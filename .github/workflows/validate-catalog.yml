@@ -1,12 +1,14 @@
-name: Validate catalog app
+name: Validate WhatsShop migration
 
 on:
   push:
     branches:
       - supabase-catalog-foundation
+      - supabase-full-migration
   pull_request:
     branches:
       - supabase-catalog-foundation
+      - supabase-full-migration
   workflow_dispatch:
 
 permissions:
