@@ -1,0 +1,477 @@
+{
+  "entities": {
+    "Profile": {
+      "title": "Profile",
+      "description": "Authenticated merchant or platform user profile with verified WhatsApp contact and plan metadata.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128 },
+        "email": { "type": "string", "format": "email", "maxLength": 200 },
+        "ownerName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "countryCode": { "type": "string", "maxLength": 10, "pattern": "^\\+[0-9]{1,4}$" },
+        "whatsappNumber": { "type": "string", "maxLength": 25 },
+        "whatsappVerified": { "type": "boolean" },
+        "plan": { "type": "string", "enum": ["free", "pro", "business"] },
+        "status": { "type": "string", "enum": ["active", "suspended"] },
+        "storageUsedBytes": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "uid",
+        "email",
+        "ownerName",
+        "countryCode",
+        "whatsappNumber",
+        "whatsappVerified",
+        "plan",
+        "status",
+        "storageUsedBytes",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Store": {
+      "title": "Store",
+      "description": "Publicly routable merchant catalog store identified by unique slug.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 60, "pattern": "^[a-z0-9\\-]+$" },
+        "ownerUid": { "type": "string", "maxLength": 128 },
+        "storeName": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "slug": { "type": "string", "minLength": 3, "maxLength": 60, "pattern": "^[a-z0-9\\-]+$" },
+        "countryCode": { "type": "string", "maxLength": 10 },
+        "whatsappNumber": { "type": "string", "maxLength": 25 },
+        "tagline": { "type": "string", "maxLength": 240 },
+        "logoUrl": { "type": "string", "maxLength": 500 },
+        "published": { "type": "boolean" },
+        "status": { "type": "string", "enum": ["active", "pending_approval", "suspended"] },
+        "plan": { "type": "string", "enum": ["free", "pro", "business"] },
+        "productsCount": { "type": "number" },
+        "ordersCount": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "ownerUid",
+        "storeName",
+        "slug",
+        "countryCode",
+        "whatsappNumber",
+        "tagline",
+        "logoUrl",
+        "published",
+        "status",
+        "plan",
+        "productsCount",
+        "ordersCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "StoreSettings": {
+      "title": "StoreSettings",
+      "description": "Theme, typography, currency, layout, and storefront messaging configuration for a store.",
+      "type": "object",
+      "properties": {
+        "storeId": { "type": "string", "maxLength": 60, "pattern": "^[a-z0-9\\-]+$" },
+        "ownerUid": { "type": "string", "maxLength": 128 },
+        "isPublic": { "type": "boolean" },
+        "storyTitle": { "type": "string", "maxLength": 140 },
+        "storyBody": { "type": "string", "maxLength": 600 },
+        "locationLine": { "type": "string", "maxLength": 140 },
+        "hoursLine": { "type": "string", "maxLength": 120 },
+        "currency": { "type": "string", "enum": ["NIO", "USD"] },
+        "showPrices": { "type": "boolean" },
+        "showOutOfStock": { "type": "boolean" },
+        "showSku": { "type": "boolean" },
+        "deliveryNote": { "type": "string", "maxLength": 200 },
+        "orderGreeting": { "type": "string", "maxLength": 200 },
+        "heroImageUrl": { "type": "string", "maxLength": 500 },
+        "heroCtaLabel": { "type": "string", "maxLength": 50 },
+        "themePreset": {
+          "type": "string",
+          "enum": ["ivory-botanical", "obsidian-amber", "paper-cobalt", "nicaragua-forest"]
+        },
+        "customAccent": { "type": "string", "maxLength": 20 },
+        "fontPairing": {
+          "type": "string",
+          "enum": ["editorial-serif", "modern-sans", "urban-geometric"]
+        },
+        "heroLayout": { "type": "string", "enum": ["split", "centered", "compact"] },
+        "gridColumns": { "type": "number" },
+        "imageRatio": { "type": "string", "enum": ["4:3", "1:1"] },
+        "cardRadius": { "type": "string", "enum": ["sharp", "soft", "rounded"] },
+        "announcementText": { "type": "string", "maxLength": 160 },
+        "showAnnouncement": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "storeId",
+        "ownerUid",
+        "isPublic",
+        "storyTitle",
+        "storyBody",
+        "locationLine",
+        "hoursLine",
+        "currency",
+        "showPrices",
+        "showOutOfStock",
+        "showSku",
+        "deliveryNote",
+        "orderGreeting",
+        "heroImageUrl",
+        "heroCtaLabel",
+        "themePreset",
+        "customAccent",
+        "fontPairing",
+        "heroLayout",
+        "gridColumns",
+        "imageRatio",
+        "cardRadius",
+        "announcementText",
+        "showAnnouncement",
+        "updatedAt"
+      ]
+    },
+    "Category": {
+      "title": "Category",
+      "description": "Catalog product category scoped to a single store.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "storeId": { "type": "string", "maxLength": 60 },
+        "ownerUid": { "type": "string", "maxLength": 128 },
+        "isPublic": { "type": "boolean" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "sortOrder": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "storeId", "ownerUid", "isPublic", "name", "sortOrder", "createdAt", "updatedAt"]
+    },
+    "Product": {
+      "title": "Product",
+      "description": "Catalog product item belonging to a single merchant store.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "storeId": { "type": "string", "maxLength": 60 },
+        "ownerUid": { "type": "string", "maxLength": 128 },
+        "isPublic": { "type": "boolean" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "category": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "price": { "type": "number" },
+        "compareAtPrice": { "type": "number" },
+        "description": { "type": "string", "maxLength": 1200 },
+        "imageUrl": { "type": "string", "maxLength": 500 },
+        "galleryUrls": { "type": "array" },
+        "variants": { "type": "array" },
+        "sku": { "type": "string", "maxLength": 40 },
+        "stockStatus": { "type": "string", "enum": ["available", "preorder", "out_of_stock"] },
+        "featured": { "type": "boolean" },
+        "consultationsCount": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "storeId",
+        "ownerUid",
+        "isPublic",
+        "name",
+        "category",
+        "price",
+        "compareAtPrice",
+        "description",
+        "imageUrl",
+        "galleryUrls",
+        "variants",
+        "sku",
+        "stockStatus",
+        "featured",
+        "consultationsCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "Customer order submitted from a public storefront toward a store owner's WhatsApp.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "storeId": { "type": "string", "maxLength": 60 },
+        "ownerUid": { "type": "string", "maxLength": 128 },
+        "customerName": { "type": "string", "maxLength": 100 },
+        "customerPhone": { "type": "string", "maxLength": 30 },
+        "customerAddress": { "type": "string", "maxLength": 240 },
+        "paymentMethod": { "type": "string", "maxLength": 60 },
+        "notes": { "type": "string", "maxLength": 400 },
+        "shippingNote": { "type": "string", "maxLength": 240 },
+        "totalAmount": { "type": "number" },
+        "currency": { "type": "string", "enum": ["NIO", "USD"] },
+        "itemsCount": { "type": "number" },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "confirmed", "preparing", "shipped", "completed", "cancelled"]
+        },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "storeId",
+        "ownerUid",
+        "customerName",
+        "customerPhone",
+        "customerAddress",
+        "paymentMethod",
+        "notes",
+        "shippingNote",
+        "totalAmount",
+        "currency",
+        "itemsCount",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "OrderItem": {
+      "title": "OrderItem",
+      "description": "Line item belonging to a customer order.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "orderId": { "type": "string", "maxLength": 128 },
+        "storeId": { "type": "string", "maxLength": 60 },
+        "ownerUid": { "type": "string", "maxLength": 128 },
+        "productId": { "type": "string", "maxLength": 128 },
+        "productName": { "type": "string", "maxLength": 120 },
+        "productImageUrl": { "type": "string", "maxLength": 500 },
+        "variant": { "type": "string", "maxLength": 60 },
+        "quantity": { "type": "number" },
+        "unitPrice": { "type": "number" },
+        "subtotal": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "orderId",
+        "storeId",
+        "ownerUid",
+        "productId",
+        "productName",
+        "productImageUrl",
+        "variant",
+        "quantity",
+        "unitPrice",
+        "subtotal",
+        "createdAt"
+      ]
+    },
+    "OrderTracking": {
+      "title": "OrderTracking",
+      "description": "Non-PII public order tracking snapshot allowing shoppers to view live preparation and shipping status by unique order ID.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "storeId": { "type": "string", "maxLength": 60 },
+        "storeName": { "type": "string", "maxLength": 80 },
+        "ownerUid": { "type": "string", "maxLength": 128 },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "confirmed", "preparing", "shipped", "completed", "cancelled"]
+        },
+        "shippingNote": { "type": "string", "maxLength": 240 },
+        "itemsSummary": { "type": "string", "maxLength": 1000 },
+        "coverImageUrl": { "type": "string", "maxLength": 500 },
+        "totalAmount": { "type": "number" },
+        "currency": { "type": "string", "enum": ["NIO", "USD"] },
+        "itemsCount": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "storeId",
+        "storeName",
+        "ownerUid",
+        "status",
+        "shippingNote",
+        "itemsSummary",
+        "coverImageUrl",
+        "totalAmount",
+        "currency",
+        "itemsCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ActivityLog": {
+      "title": "ActivityLog",
+      "description": "Immutable audit trail of sensitive platform and account operations.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "actorUid": { "type": "string", "maxLength": 128 },
+        "actorEmail": { "type": "string", "maxLength": 200 },
+        "action": { "type": "string", "maxLength": 80 },
+        "targetType": { "type": "string", "maxLength": 40 },
+        "targetId": { "type": "string", "maxLength": 128 },
+        "details": { "type": "string", "maxLength": 400 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "actorUid", "actorEmail", "action", "targetType", "targetId", "details", "createdAt"]
+    },
+    "PlatformSettings": {
+      "title": "PlatformSettings",
+      "description": "Configurable plan quotas and limits managed by the general platform admin.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 60 },
+        "freeMaxProducts": { "type": "number" },
+        "freeMaxStorageMb": { "type": "number" },
+        "proMaxProducts": { "type": "number" },
+        "proMaxStorageMb": { "type": "number" },
+        "businessMaxProducts": { "type": "number" },
+        "businessMaxStorageMb": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "freeMaxProducts",
+        "freeMaxStorageMb",
+        "proMaxProducts",
+        "proMaxStorageMb",
+        "businessMaxProducts",
+        "businessMaxStorageMb",
+        "updatedAt"
+      ]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Platform administrator registry.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128 },
+        "email": { "type": "string", "maxLength": 200 },
+        "grantedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "grantedAt"]
+    },
+    "Consultation": {
+      "title": "Consultation",
+      "description": "Recorded product consultation or WhatsApp inquiry event for merchant analytics.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "storeId": { "type": "string", "maxLength": 60 },
+        "ownerUid": { "type": "string", "maxLength": 128 },
+        "productId": { "type": "string", "maxLength": 128 },
+        "productName": { "type": "string", "maxLength": 120 },
+        "source": { "type": "string", "enum": ["view", "whatsapp"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "storeId", "ownerUid", "productId", "productName", "source", "createdAt"]
+    },
+    "PaymentRequest": {
+      "title": "PaymentRequest",
+      "description": "Bank LAFISE deposit receipt submitted by merchant during registration for admin approval and catalog activation.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "uid": { "type": "string", "maxLength": 128 },
+        "ownerName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "ownerEmail": { "type": "string", "format": "email", "maxLength": 200 },
+        "whatsappNumber": { "type": "string", "maxLength": 25 },
+        "storeId": { "type": "string", "maxLength": 60, "pattern": "^[a-z0-9\\-]+$" },
+        "storeName": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "plan": { "type": "string", "enum": ["free", "pro", "business"] },
+        "amountUsd": { "type": "number" },
+        "bankName": { "type": "string", "maxLength": 60 },
+        "bankAccount": { "type": "string", "maxLength": 40 },
+        "referenceNumber": { "type": "string", "maxLength": 60 },
+        "receiptImageUrl": { "type": "string", "maxLength": 500 },
+        "status": { "type": "string", "enum": ["pending", "approved", "rejected"] },
+        "adminNote": { "type": "string", "maxLength": 240 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "uid",
+        "ownerName",
+        "ownerEmail",
+        "whatsappNumber",
+        "storeId",
+        "storeName",
+        "plan",
+        "amountUsd",
+        "bankName",
+        "bankAccount",
+        "referenceNumber",
+        "receiptImageUrl",
+        "status",
+        "adminNote",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/profiles/{uid}": {
+      "schema": { "$ref": "#/entities/Profile" },
+      "description": "Private user profile documents isolated per owner UID."
+    },
+    "/stores/{storeId}": {
+      "schema": { "$ref": "#/entities/Store" },
+      "description": "Merchant stores indexed by unique URL slug."
+    },
+    "/store_settings/{storeId}": {
+      "schema": { "$ref": "#/entities/StoreSettings" },
+      "description": "Visual and operational configuration per store."
+    },
+    "/categories/{categoryId}": {
+      "schema": { "$ref": "#/entities/Category" },
+      "description": "Product categories scoped to each store."
+    },
+    "/products/{productId}": {
+      "schema": { "$ref": "#/entities/Product" },
+      "description": "Catalog products scoped to each store."
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/Order" },
+      "description": "Customer WhatsApp orders scoped to each store owner."
+    },
+    "/order_items/{itemId}": {
+      "schema": { "$ref": "#/entities/OrderItem" },
+      "description": "Order line items scoped to each store owner."
+    },
+    "/order_tracking/{orderId}": {
+      "schema": { "$ref": "#/entities/OrderTracking" },
+      "description": "Non-PII public order tracking snapshot readable only by direct order ID."
+    },
+    "/consultations/{consultId}": {
+      "schema": { "$ref": "#/entities/Consultation" },
+      "description": "Product consultation events scoped to each store owner."
+    },
+    "/payment_requests/{requestId}": {
+      "schema": { "$ref": "#/entities/PaymentRequest" },
+      "description": "Merchant deposit receipts pending admin verification before store activation."
+    },
+    "/activity_logs/{logId}": {
+      "schema": { "$ref": "#/entities/ActivityLog" },
+      "description": "Immutable platform audit logs."
+    },
+    "/platform_settings/{docId}": {
+      "schema": { "$ref": "#/entities/PlatformSettings" },
+      "description": "Configurable plan limits and platform settings."
+    },
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Platform administrators list."
+    }
+  }
+}

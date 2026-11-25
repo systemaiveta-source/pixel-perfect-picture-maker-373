@@ -1,0 +1,288 @@
+export type ThemePresetId = 'ivory-botanical' | 'obsidian-amber' | 'paper-cobalt' | 'nicaragua-forest';
+export type FontPairingId = 'editorial-serif' | 'modern-sans' | 'urban-geometric';
+export type HeroLayoutId = 'split' | 'centered' | 'compact';
+export type CardRadiusId = 'sharp' | 'soft' | 'rounded';
+export type ImageRatioId = '4:3' | '1:1';
+export type CurrencyCode = 'NIO' | 'USD';
+export type StockStatus = 'available' | 'preorder' | 'out_of_stock';
+export type UserPlanId = 'free' | 'pro' | 'business';
+export type AccountStatus = 'active' | 'suspended';
+export type StoreStatus = 'active' | 'pending_approval' | 'suspended';
+export type PaymentRequestStatus = 'pending' | 'approved' | 'rejected';
+export type OrderStatus =
+  | 'pending'
+  | 'confirmed'
+  | 'preparing'
+  | 'shipped'
+  | 'completed'
+  | 'cancelled';
+
+export interface CatalogProduct {
+  id: string;
+  name: string;
+  category: string;
+  price: number;
+  compareAtPrice?: number;
+  description: string;
+  imageUrl: string;
+  galleryUrls?: string[];
+  variants: string[];
+  sku: string;
+  stockStatus: StockStatus;
+  featured: boolean;
+  consultationsCount?: number;
+  whatsappUrl?: string;
+}
+
+export interface CatalogConfig {
+  storeName: string;
+  tagline: string;
+  storyTitle: string;
+  storyBody: string;
+  locationLine: string;
+  hoursLine: string;
+  whatsappNumber: string;
+  whatsappCatalogUrl: string;
+  publicCatalogUrl?: string;
+  logoUrl?: string;
+  currency: CurrencyCode;
+  showPrices: boolean;
+  showOutOfStock: boolean;
+  showSku: boolean;
+  deliveryNote: string;
+  orderGreeting: string;
+  heroImageUrl: string;
+  heroCtaLabel: string;
+  themePreset: ThemePresetId;
+  customAccent?: string;
+  fontPairing: FontPairingId;
+  heroLayout: HeroLayoutId;
+  gridColumns: 2 | 3;
+  imageRatio: ImageRatioId;
+  cardRadius: CardRadiusId;
+  announcementText: string;
+  showAnnouncement: boolean;
+}
+
+export interface CatalogState {
+  config: CatalogConfig;
+  products: CatalogProduct[];
+  updatedAt: string;
+}
+
+export interface CartItem {
+  productId: string;
+  variant: string;
+  quantity: number;
+}
+
+export interface ThemePalette {
+  id: ThemePresetId;
+  name: string;
+  description: string;
+  isDark: boolean;
+  canvas: string;
+  surface: string;
+  surfaceMuted: string;
+  ink: string;
+  inkMuted: string;
+  hairline: string;
+  accent: string;
+  accentInk: string;
+}
+
+// ---------------------------------------------------------------------------
+// Multi-Tenant Firestore Records
+// ---------------------------------------------------------------------------
+export interface UserProfile {
+  uid: string;
+  email: string;
+  ownerName: string;
+  countryCode: string;
+  whatsappNumber: string;
+  whatsappVerified: boolean;
+  plan: UserPlanId;
+  status: AccountStatus;
+  storageUsedBytes: number;
+  createdAt?: unknown;
+  updatedAt?: unknown;
+}
+
+export interface StoreRecord {
+  id: string;
+  ownerUid: string;
+  storeName: string;
+  slug: string;
+  countryCode: string;
+  whatsappNumber: string;
+  tagline: string;
+  logoUrl: string;
+  published: boolean;
+  status: StoreStatus;
+  plan: UserPlanId;
+  productsCount: number;
+  ordersCount: number;
+  createdAt?: unknown;
+  updatedAt?: unknown;
+}
+
+export interface StoreSettingsRecord {
+  storeId: string;
+  ownerUid: string;
+  isPublic: boolean;
+  storyTitle: string;
+  storyBody: string;
+  locationLine: string;
+  hoursLine: string;
+  currency: CurrencyCode;
+  showPrices: boolean;
+  showOutOfStock: boolean;
+  showSku: boolean;
+  deliveryNote: string;
+  orderGreeting: string;
+  heroImageUrl: string;
+  heroCtaLabel: string;
+  themePreset: ThemePresetId;
+  customAccent: string;
+  fontPairing: FontPairingId;
+  heroLayout: HeroLayoutId;
+  gridColumns: 2 | 3;
+  imageRatio: ImageRatioId;
+  cardRadius: CardRadiusId;
+  announcementText: string;
+  showAnnouncement: boolean;
+  updatedAt?: unknown;
+}
+
+export interface CategoryRecord {
+  id: string;
+  storeId: string;
+  ownerUid: string;
+  isPublic: boolean;
+  name: string;
+  sortOrder: number;
+  createdAt?: unknown;
+  updatedAt?: unknown;
+}
+
+export interface ProductRecord {
+  id: string;
+  storeId: string;
+  ownerUid: string;
+  isPublic: boolean;
+  name: string;
+  category: string;
+  price: number;
+  compareAtPrice: number;
+  description: string;
+  imageUrl: string;
+  galleryUrls: string[];
+  variants: string[];
+  sku: string;
+  stockStatus: StockStatus;
+  featured: boolean;
+  consultationsCount: number;
+  createdAt?: unknown;
+  updatedAt?: unknown;
+}
+
+export interface OrderRecord {
+  id: string;
+  storeId: string;
+  ownerUid: string;
+  customerName: string;
+  customerPhone: string;
+  customerAddress: string;
+  paymentMethod: string;
+  notes: string;
+  shippingNote: string;
+  totalAmount: number;
+  currency: CurrencyCode;
+  itemsCount: number;
+  status: OrderStatus;
+  createdAt?: unknown;
+  updatedAt?: unknown;
+}
+
+export interface OrderItemRecord {
+  id: string;
+  orderId: string;
+  storeId: string;
+  ownerUid: string;
+  productId: string;
+  productName: string;
+  productImageUrl: string;
+  variant: string;
+  quantity: number;
+  unitPrice: number;
+  subtotal: number;
+  createdAt?: unknown;
+}
+
+export interface OrderTrackingRecord {
+  id: string;
+  storeId: string;
+  storeName: string;
+  ownerUid: string;
+  status: OrderStatus;
+  shippingNote: string;
+  itemsSummary: string;
+  coverImageUrl: string;
+  totalAmount: number;
+  currency: CurrencyCode;
+  itemsCount: number;
+  createdAt?: unknown;
+  updatedAt?: unknown;
+}
+
+export interface ConsultationRecord {
+  id: string;
+  storeId: string;
+  ownerUid: string;
+  productId: string;
+  productName: string;
+  source: 'view' | 'whatsapp';
+  createdAt?: unknown;
+}
+
+export interface ActivityLogRecord {
+  id: string;
+  actorUid: string;
+  actorEmail: string;
+  action: string;
+  targetType: string;
+  targetId: string;
+  details: string;
+  createdAt?: unknown;
+}
+
+export interface PlatformSettingsRecord {
+  id: string;
+  freeMaxProducts: number;
+  freeMaxStorageMb: number;
+  proMaxProducts: number;
+  proMaxStorageMb: number;
+  businessMaxProducts: number;
+  businessMaxStorageMb: number;
+  updatedAt?: unknown;
+}
+
+export interface PaymentRequestRecord {
+  id: string;
+  uid: string;
+  ownerName: string;
+  ownerEmail: string;
+  whatsappNumber: string;
+  storeId: string;
+  storeName: string;
+  plan: UserPlanId;
+  amountUsd: number;
+  bankName: string;
+  bankAccount: string;
+  referenceNumber: string;
+  receiptImageUrl: string;
+  status: PaymentRequestStatus;
+  adminNote: string;
+  createdAt?: unknown;
+  updatedAt?: unknown;
+}

@@ -1,0 +1,281 @@
+import { onAuthStateChanged, signInWithPopup, signOut, type User } from 'firebase/auth';
+import { doc, getDoc } from 'firebase/firestore';
+import { useCallback, useEffect, useState } from 'react';
+import { CreateStoreEntry } from './components/CreateStoreEntry';
+import { LandingPage } from './components/LandingPage';
+import { MerchantDashboard } from './components/MerchantDashboard';
+import { OnboardingFlow } from './components/OnboardingFlow';
+import { PlatformAdminPanel } from './components/PlatformAdminPanel';
+import { PublicStorePage } from './components/PublicStorePage';
+import { getProfile, getUserStores } from './lib/catalogService';
+import { auth, db, googleAuthProvider } from './lib/firebase';
+import type { StoreRecord, UserProfile } from './types/catalog';
+
+const ADMIN_EMAIL = 'nexoinfo.ai@gmail.com';
+
+function normalizePath(raw: string): string {
+  const clean = raw.split('?')[0].replace(/\/+$/, '');
+  return clean || '/';
+}
+
+export default function App() {
+  const [path, setPath] = useState<string>(() =>
+    normalizePath(window.location.pathname)
+  );
+  const [user, setUser] = useState<User | null>(null);
+  const [authLoading, setAuthLoading] = useState(true);
+  const [accountLoading, setAccountLoading] = useState(false);
+  const [profile, setProfile] = useState<UserProfile | null>(null);
+  const [stores, setStores] = useState<StoreRecord[]>([]);
+  const [isAdmin, setIsAdmin] = useState(false);
+
+  const navigate = useCallback((targetPath: string) => {
+    const next = normalizePath(targetPath);
+    if (window.location.pathname !== next) {
+      window.history.pushState({}, '', next);
+    }
+    setPath(next);
+    window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+  }, []);
+
+  useEffect(() => {
+    const handlePop = () => {
+      setPath(normalizePath(window.location.pathname));
+    };
+    window.addEventListener('popstate', handlePop);
+    return () => window.removeEventListener('popstate', handlePop);
+  }, []);
+
+  const refreshAccount = useCallback(async (currentUser: User | null) => {
+    if (!currentUser) {
+      setProfile(null);
+      setStores([]);
+      setIsAdmin(false);
+      return;
+    }
+
+    setAccountLoading(true);
+    try {
+      const [prof, userStores] = await Promise.all([
+        getProfile(currentUser.uid),
+        getUserStores(currentUser.uid),
+      ]);
+      setProfile(prof);
+      setStores(userStores);
+
+      let adminFlag =
+        currentUser.email?.toLowerCase() === ADMIN_EMAIL && currentUser.emailVerified;
+      if (!adminFlag) {
+        try {
+          const adminSnap = await getDoc(doc(db, 'admins', currentUser.uid));
+          adminFlag = adminSnap.exists();
+        } catch {
+          adminFlag = false;
+        }
+      }
+      setIsAdmin(adminFlag);
+    } catch {
+      setProfile(null);
+      setStores([]);
+    } finally {
+      setAccountLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, async (nextUser) => {
+      setUser(nextUser);
+      setAuthLoading(false);
+      await refreshAccount(nextUser);
+    });
+    return () => unsubscribe();
+  }, [refreshAccount]);
+
+  const handleSignIn = useCallback(
+    async (preferCreate = false) => {
+      const cred = await signInWithPopup(auth, googleAuthProvider);
+      const signedUser = cred.user;
+      await refreshAccount(signedUser);
+      if (preferCreate === true) {
+        navigate('/crear');
+        return;
+      }
+      const userStores = await getUserStores(signedUser.uid);
+      if (userStores.length > 0) {
+        navigate('/panel');
+      } else {
+        navigate('/crear');
+      }
+    },
+    [navigate, refreshAccount]
+  );
+
+  const handleSignOut = useCallback(async () => {
+    await signOut(auth);
+    setProfile(null);
+    setStores([]);
+    setIsAdmin(false);
+    if (
+      path === '/panel' ||
+      path.startsWith('/panel/') ||
+      path === '/crear' ||
+      path === '/admin'
+    ) {
+      navigate('/');
+    }
+  }, [navigate, path]);
+
+  const handleOnboardingComplete = useCallback(
+    async (createdStore: StoreRecord) => {
+      if (user) {
+        await refreshAccount(user);
+      }
+      navigate(`/panel/${createdStore.slug}`);
+    },
+    [navigate, refreshAccount, user]
+  );
+
+  // Route 1: Public isolated store page (/tienda/:slug)
+  const storeMatch = path.match(/^\/tienda\/([a-z0-9\-]{3,60})$/i);
+  if (storeMatch) {
+    return (
+      <PublicStorePage
+        slug={storeMatch[1].toLowerCase()}
+        currentUid={user?.uid || null}
+        onNavigate={navigate}
+      />
+    );
+  }
+
+  const panelMatch = path.match(/^\/panel(?:\/([a-z0-9\-]{3,60}))?$/i);
+  const isPanelRoute = Boolean(panelMatch);
+
+  // Wait cleanly while initial auth resolves on protected routes
+  if (
+    (authLoading || accountLoading) &&
+    (isPanelRoute || path === '/crear' || path === '/admin')
+  ) {
+    return (
+      <div className="min-h-screen bg-[#FAF9F6] flex items-center justify-center p-6">
+        <p className="text-sm text-[#5C5B57]">Verificando sesión...</p>
+      </div>
+    );
+  }
+
+  // Route 2: Platform General Admin (/admin)
+  if (path === '/admin') {
+    if (!user || !isAdmin) {
+      return (
+        <LandingPage
+          user={user}
+          profile={profile}
+          stores={stores}
+          isAdmin={isAdmin}
+          authLoading={authLoading}
+          onSignIn={() => handleSignIn(false)}
+          onSignOut={handleSignOut}
+          onNavigate={navigate}
+        />
+      );
+    }
+    return <PlatformAdminPanel onNavigate={navigate} />;
+  }
+
+  // Route 3: Merchant Onboarding (/crear)
+  if (path === '/crear') {
+    if (!user) {
+      return (
+        <CreateStoreEntry
+          authLoading={authLoading}
+          onSignIn={() => handleSignIn(true)}
+          onNavigate={navigate}
+        />
+      );
+    }
+    return (
+      <OnboardingFlow
+        user={user}
+        existingProfile={profile}
+        onComplete={handleOnboardingComplete}
+        onCancel={() => navigate(stores.length > 0 ? '/panel' : '/')}
+      />
+    );
+  }
+
+  // Route 4: Merchant Dashboard (/panel and /panel/:slug)
+  if (isPanelRoute) {
+    if (!user) {
+      return (
+        <LandingPage
+          user={user}
+          profile={profile}
+          stores={stores}
+          isAdmin={isAdmin}
+          authLoading={authLoading}
+          onSignIn={() => handleSignIn(false)}
+          onSignOut={handleSignOut}
+          onNavigate={navigate}
+        />
+      );
+    }
+
+    if (!profile || stores.length === 0) {
+      return (
+        <OnboardingFlow
+          user={user}
+          existingProfile={profile}
+          onComplete={handleOnboardingComplete}
+          onCancel={() => navigate('/')}
+        />
+      );
+    }
+
+    const requestedSlug = panelMatch?.[1]?.toLowerCase() || '';
+    const ownedStore = requestedSlug
+      ? stores.find((s) => s.slug === requestedSlug)
+      : stores[0];
+
+    if (!ownedStore) {
+      return (
+        <div className="min-h-screen bg-[#FAF9F6] flex items-center justify-center p-6">
+          <div className="max-w-md w-full bg-white border border-black/10 rounded-xl p-6 text-center space-y-3">
+            <h1 className="text-lg font-semibold">Acceso no autorizado</h1>
+            <p className="text-sm text-[#5C5B57]">Esta tienda no pertenece a tu cuenta o no tienes permisos para administrarla.</p>
+            <button type="button" onClick={() => navigate('/panel')} className="min-h-[40px] px-4 rounded-lg bg-[#1B5E3A] text-white text-sm">Ir a mis tiendas</button>
+          </div>
+        </div>
+      );
+    }
+
+    return (
+      <MerchantDashboard
+        profile={profile}
+        stores={stores}
+        initialSlug={ownedStore.slug}
+        isAdmin={isAdmin}
+        onRefreshStores={() => refreshAccount(user)}
+        onUpdateProfileLocal={(patch) =>
+          setProfile((prev) => (prev ? { ...prev, ...patch } : prev))
+        }
+        onCreateNewStore={() => navigate('/crear')}
+        onSelectStoreSlug={(slug) => navigate(`/panel/${slug}`)}
+        onSignOut={handleSignOut}
+        onNavigate={navigate}
+      />
+    );
+  }
+
+  // Route 5: Public Platform Landing (/)
+  return (
+    <LandingPage
+      user={user}
+      profile={profile}
+      stores={stores}
+      isAdmin={isAdmin}
+      authLoading={authLoading}
+      onSignIn={handleSignIn}
+      onSignOut={handleSignOut}
+      onNavigate={navigate}
+    />
+  );
+}

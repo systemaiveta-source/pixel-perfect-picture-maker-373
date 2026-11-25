@@ -1,0 +1,1526 @@
+import {
+  Activity,
+  ArrowLeft,
+  Ban,
+  Check,
+  CheckCircle2,
+  Copy,
+  CreditCard,
+  Download,
+  ExternalLink,
+  Eye,
+  HardDrive,
+  MessageCircle,
+  Package,
+  QrCode,
+  RotateCcw,
+  Share2,
+  ShieldCheck,
+  Store,
+  Truck,
+  Users,
+  X,
+  XCircle,
+} from 'lucide-react';
+import QRCode from 'qrcode';
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import {
+  adminApprovePaymentRequest,
+  adminRejectPaymentRequest,
+  adminToggleProfileStatus,
+  adminToggleStoreStatus,
+  DEFAULT_PLATFORM_PLANS,
+  getAllPaymentRequestsForAdmin,
+  getAllPlatformOrdersForAdmin,
+  getPlatformAdminOverview,
+  logSensitiveAction,
+  PLAN_CATALOG,
+  savePlatformSettings,
+  updateOrderStatusRecord,
+} from '../lib/catalogService';
+import type {
+  ActivityLogRecord,
+  OrderItemRecord,
+  OrderRecord,
+  OrderStatus,
+  PaymentRequestRecord,
+  PlatformSettingsRecord,
+  StoreRecord,
+  UserPlanId,
+  UserProfile,
+} from '../types/catalog';
+import {
+  buildPlatformInviteMessage,
+  buildPlatformInviteWhatsAppUrl,
+  formatPrice,
+  getOrderStatusLabel,
+  getShareableOrigin,
+} from '../utils/catalogHelpers';
+import { ResilientImage } from './ResilientImage';
+
+interface PlatformAdminPanelProps {
+  onNavigate: (path: string) => void;
+}
+
+type AdminTab = 'payments' | 'share' | 'users' | 'stores' | 'orders' | 'plans' | 'logs';
+
+const ADMIN_SHARE_BASE_KEY = 'catalogo_admin_share_base_url';
+
+export function PlatformAdminPanel({ onNavigate }: PlatformAdminPanelProps) {
+  const [tab, setTab] = useState<AdminTab>('payments');
+  const initialTabSelectedRef = useRef(false);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [feedback, setFeedback] = useState<string | null>(null);
+
+  const [profiles, setProfiles] = useState<UserProfile[]>([]);
+  const [stores, setStores] = useState<StoreRecord[]>([]);
+  const [paymentRequests, setPaymentRequests] = useState<PaymentRequestRecord[]>([]);
+  const [rejectReasons, setRejectReasons] = useState<Record<string, string>>({});
+  const [processingPaymentId, setProcessingPaymentId] = useState<string | null>(null);
+  const [previewReceiptReq, setPreviewReceiptReq] = useState<PaymentRequestRecord | null>(null);
+  const [orders, setOrders] = useState<OrderRecord[]>([]);
+  const [orderItems, setOrderItems] = useState<OrderItemRecord[]>([]);
+  const [shippingNotes, setShippingNotes] = useState<Record<string, string>>({});
+  const [updatingOrderId, setUpdatingOrderId] = useState<string | null>(null);
+  const [logs, setLogs] = useState<ActivityLogRecord[]>([]);
+  const [plans, setPlans] = useState<PlatformSettingsRecord>(DEFAULT_PLATFORM_PLANS);
+  const [savingPlans, setSavingPlans] = useState(false);
+
+  const [shareBaseUrl, setShareBaseUrl] = useState<string>(() => {
+    try {
+      const saved = window.localStorage.getItem(ADMIN_SHARE_BASE_KEY);
+      if (saved && (saved.startsWith('http://') || saved.startsWith('https://'))) {
+        return saved;
+      }
+    } catch {
+      // Ignore storage access issues
+    }
+    return getShareableOrigin();
+  });
+  const [shareTargetRoute, setShareTargetRoute] = useState<'crear' | 'home'>('crear');
+  const [targetInvitePhone, setTargetInvitePhone] = useState('');
+  const [customInviteMsg, setCustomInviteMsg] = useState('');
+  const [inviteMessageEdited, setInviteMessageEdited] = useState(false);
+  const [inviteQrDataUrl, setInviteQrDataUrl] = useState('');
+  const [copiedShareField, setCopiedShareField] = useState<'url' | 'msg' | null>(null);
+
+  const inviteUrl = useMemo(() => {
+    const cleanBase =
+      (shareBaseUrl || '').trim().replace(/\/+$/, '') || getShareableOrigin();
+    return shareTargetRoute === 'crear' ? `${cleanBase}/crear` : cleanBase;
+  }, [shareBaseUrl, shareTargetRoute]);
+
+  const effectiveInviteMessage = useMemo(
+    () =>
+      inviteMessageEdited && customInviteMsg.trim()
+        ? customInviteMsg
+        : buildPlatformInviteMessage(inviteUrl),
+    [customInviteMsg, inviteMessageEdited, inviteUrl]
+  );
+
+  useEffect(() => {
+    let active = true;
+    QRCode.toDataURL(inviteUrl, {
+      width: 440,
+      margin: 2,
+      color: {
+        dark: '#171716',
+        light: '#FFFFFF',
+      },
+    })
+      .then((url) => {
+        if (active) setInviteQrDataUrl(url);
+      })
+      .catch(() => {
+        if (active) setInviteQrDataUrl('');
+      });
+    return () => {
+      active = false;
+    };
+  }, [inviteUrl]);
+
+  const handleSaveBaseUrl = (nextVal: string) => {
+    setShareBaseUrl(nextVal);
+    try {
+      window.localStorage.setItem(ADMIN_SHARE_BASE_KEY, nextVal);
+    } catch {
+      // Ignore storage issues
+    }
+  };
+
+  const handleResetBaseUrl = () => {
+    const defOrigin = getShareableOrigin();
+    setShareBaseUrl(defOrigin);
+    try {
+      window.localStorage.removeItem(ADMIN_SHARE_BASE_KEY);
+    } catch {
+      // Ignore storage issues
+    }
+  };
+
+  const handleCopyShare = async (text: string, field: 'url' | 'msg') => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedShareField(field);
+      window.setTimeout(() => setCopiedShareField(null), 2200);
+    } catch {
+      // Clipboard fallback ignored
+    }
+  };
+
+  const handleNativeShare = async () => {
+    if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+      try {
+        await navigator.share({
+          title: 'Crea tu tienda y catálogo digital para WhatsApp',
+          text: effectiveInviteMessage,
+          url: inviteUrl,
+        });
+        return;
+      } catch {
+        // Fallback to copy on cancel/error
+      }
+    }
+    await handleCopyShare(inviteUrl, 'url');
+  };
+
+  const handleDownloadInviteQr = () => {
+    if (!inviteQrDataUrl) return;
+    const a = document.createElement('a');
+    a.href = inviteQrDataUrl;
+    a.download = 'qr-crear-tienda-catalogo-studio.png';
+    a.click();
+  };
+
+  const loadOverview = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const [data, ordersData, payments] = await Promise.all([
+        getPlatformAdminOverview(),
+        getAllPlatformOrdersForAdmin(),
+        getAllPaymentRequestsForAdmin(),
+      ]);
+      setProfiles(data.profiles);
+      setStores(data.stores);
+      setLogs(data.logs);
+      setPlans(data.plans);
+      setOrders(ordersData.orders);
+      setOrderItems(ordersData.orderItems);
+      setPaymentRequests(payments);
+      if (!initialTabSelectedRef.current) {
+        initialTabSelectedRef.current = true;
+        const hasPending = payments.some((p) => p.status === 'pending');
+        setTab(hasPending ? 'payments' : 'users');
+      }
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : 'No tienes permisos para ver el panel general.'
+      );
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadOverview();
+  }, [loadOverview]);
+
+  const metrics = useMemo(() => {
+    const activeStores = stores.filter((s) => s.published && s.status === 'active').length;
+    const pendingPayments = paymentRequests.filter((p) => p.status === 'pending').length;
+    const totalStorageBytes = profiles.reduce(
+      (sum, p) => sum + (p.storageUsedBytes || 0),
+      0
+    );
+    return {
+      totalUsers: profiles.length,
+      totalStores: stores.length,
+      activeStores,
+      pendingPayments,
+      totalStorageMb: (totalStorageBytes / (1024 * 1024)).toFixed(2),
+    };
+  }, [profiles, stores, paymentRequests]);
+
+  const handleProfileUpdate = async (
+    profile: UserProfile,
+    nextStatus: UserProfile['status'],
+    nextPlan: UserPlanId
+  ) => {
+    setFeedback(null);
+    try {
+      await adminToggleProfileStatus(profile, nextStatus, nextPlan);
+      setProfiles((prev) =>
+        prev.map((p) =>
+          p.uid === profile.uid ? { ...p, status: nextStatus, plan: nextPlan } : p
+        )
+      );
+      setFeedback(`Cuenta ${profile.email} actualizada.`);
+      const refreshed = await getPlatformAdminOverview();
+      setLogs(refreshed.logs);
+    } catch (err) {
+      setFeedback(
+        err instanceof Error ? err.message : 'Error al actualizar cuenta.'
+      );
+    }
+  };
+
+  const handleStoreUpdate = async (
+    store: StoreRecord,
+    nextStatus: StoreRecord['status'],
+    nextPlan: UserPlanId
+  ) => {
+    setFeedback(null);
+    try {
+      await adminToggleStoreStatus(store, nextStatus, nextPlan);
+      setStores((prev) =>
+        prev.map((s) =>
+          s.id === store.id ? { ...s, status: nextStatus, plan: nextPlan } : s
+        )
+      );
+      setFeedback(`Catálogo /tienda/${store.slug} actualizado.`);
+      const refreshed = await getPlatformAdminOverview();
+      setLogs(refreshed.logs);
+    } catch (err) {
+      setFeedback(
+        err instanceof Error ? err.message : 'Error al actualizar catálogo.'
+      );
+    }
+  };
+
+  const handleSavePlans = async (e: FormEvent) => {
+    e.preventDefault();
+    setSavingPlans(true);
+    setFeedback(null);
+    try {
+      await savePlatformSettings({
+        freeMaxProducts: plans.freeMaxProducts,
+        freeMaxStorageMb: plans.freeMaxStorageMb,
+        proMaxProducts: plans.proMaxProducts,
+        proMaxStorageMb: plans.proMaxStorageMb,
+        businessMaxProducts: plans.businessMaxProducts,
+        businessMaxStorageMb: plans.businessMaxStorageMb,
+      });
+      setFeedback('Límites de planes actualizados.');
+      const refreshed = await getPlatformAdminOverview();
+      setLogs(refreshed.logs);
+    } catch (err) {
+      setFeedback(
+        err instanceof Error ? err.message : 'No se pudieron guardar los límites.'
+      );
+    } finally {
+      setSavingPlans(false);
+    }
+  };
+
+  const handleAdminOrderUpdate = async (
+    order: OrderRecord,
+    nextStatus: OrderStatus,
+    explicitNote?: string
+  ) => {
+    const noteToSave =
+      explicitNote ?? shippingNotes[order.id] ?? order.shippingNote ?? '';
+    setFeedback(null);
+    setUpdatingOrderId(order.id);
+    try {
+      await updateOrderStatusRecord(order.id, nextStatus, noteToSave);
+      setOrders((prev) =>
+        prev.map((o) =>
+          o.id === order.id
+            ? { ...o, status: nextStatus, shippingNote: noteToSave.trim().slice(0, 240) }
+            : o
+        )
+      );
+      await logSensitiveAction(
+        'UPDATE_ORDER_STATUS',
+        'order',
+        order.id,
+        `Pedido #${order.id.slice(-6).toUpperCase()} (${order.storeId}) actualizado a ${getOrderStatusLabel(nextStatus)}`
+      );
+      setFeedback(
+        `Pedido #${order.id.slice(-6).toUpperCase()} actualizado a ${getOrderStatusLabel(nextStatus)}.`
+      );
+      const refreshed = await getPlatformAdminOverview();
+      setLogs(refreshed.logs);
+    } catch (err) {
+      setFeedback(
+        err instanceof Error ? err.message : 'No se pudo actualizar el pedido.'
+      );
+    } finally {
+      setUpdatingOrderId(null);
+    }
+  };
+
+  const handleApprovePayment = async (req: PaymentRequestRecord) => {
+    setFeedback(null);
+    setProcessingPaymentId(req.id);
+    try {
+      await adminApprovePaymentRequest(req);
+      setFeedback(
+        `Comprobante de $${req.amountUsd} USD aprobado y catálogo /tienda/${req.storeId} activado.`
+      );
+      setPreviewReceiptReq(null);
+      await loadOverview();
+    } catch (err) {
+      setFeedback(
+        err instanceof Error ? err.message : 'No se pudo aprobar el comprobante.'
+      );
+    } finally {
+      setProcessingPaymentId(null);
+    }
+  };
+
+  const handleRejectPayment = async (req: PaymentRequestRecord) => {
+    setFeedback(null);
+    setProcessingPaymentId(req.id);
+    try {
+      await adminRejectPaymentRequest(req, rejectReasons[req.id] || '');
+      setFeedback(`Comprobante de /tienda/${req.storeId} marcado como rechazado.`);
+      setPreviewReceiptReq(null);
+      await loadOverview();
+    } catch (err) {
+      setFeedback(
+        err instanceof Error ? err.message : 'No se pudo rechazar el comprobante.'
+      );
+    } finally {
+      setProcessingPaymentId(null);
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-[#FAF9F6] flex items-center justify-center p-6">
+        <p className="text-sm text-[#5C5B57]">Cargando administración general...</p>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="min-h-screen bg-[#FAF9F6] text-[#171716] flex items-center justify-center p-6">
+        <div className="max-w-md w-full bg-white border border-black/10 rounded-xl p-8 text-center space-y-4">
+          <ShieldCheck className="w-8 h-8 mx-auto text-red-600" />
+          <h1 className="font-display text-2xl font-semibold">Acceso restringido</h1>
+          <p className="text-xs text-[#5C5B57]">{error}</p>
+          <button
+            type="button"
+            onClick={() => onNavigate('/')}
+            className="min-h-[40px] px-5 py-2 text-xs font-medium rounded-lg bg-[#171716] text-white cursor-pointer"
+          >
+            Volver al inicio
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-[#FAF9F6] text-[#171716]">
+      <header className="border-b border-black/10 bg-white sticky top-0 z-30">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => onNavigate('/')}
+              className="min-h-[38px] px-3 py-1.5 inline-flex items-center gap-1.5 text-xs font-medium rounded-lg border border-black/10 hover:bg-neutral-50 cursor-pointer"
+            >
+              <ArrowLeft className="w-4 h-4" />
+              <span>Inicio</span>
+            </button>
+            <h1 className="text-sm sm:text-base font-semibold">
+              Panel General de la Plataforma
+            </h1>
+          </div>
+
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => setTab('share')}
+              className="min-h-[38px] px-3.5 py-1.5 inline-flex items-center gap-1.5 text-xs font-medium rounded-lg bg-[#1B5E3A] text-white hover:opacity-90 cursor-pointer whitespace-nowrap"
+            >
+              <Share2 className="w-3.5 h-3.5" />
+              <span>Compartir sistema</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => onNavigate('/panel')}
+              className="min-h-[38px] px-3.5 py-1.5 text-xs font-medium rounded-lg border border-black/15 hover:bg-neutral-50 cursor-pointer whitespace-nowrap hidden sm:inline-flex items-center"
+            >
+              Mi panel de tienda
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+        {feedback && (
+          <div className="p-3.5 rounded-lg bg-white border border-black/15 text-xs flex items-center justify-between">
+            <span>{feedback}</span>
+            <button
+              type="button"
+              onClick={() => setFeedback(null)}
+              className="text-[#5C5B57] underline cursor-pointer"
+            >
+              Cerrar
+            </button>
+          </div>
+        )}
+
+        {/* Platform KPIs */}
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="p-5 rounded-xl bg-white border border-black/10 space-y-1">
+            <div className="flex items-center gap-2 text-xs text-[#5C5B57]">
+              <Users className="w-4 h-4" />
+              <span>Usuarios registrados</span>
+            </div>
+            <p className="text-2xl font-semibold tabular-nums">{metrics.totalUsers}</p>
+          </div>
+
+          <div className="p-5 rounded-xl bg-white border border-black/10 space-y-1">
+            <div className="flex items-center gap-2 text-xs text-[#5C5B57]">
+              <Store className="w-4 h-4" />
+              <span>Catálogos creados</span>
+            </div>
+            <p className="text-2xl font-semibold tabular-nums">{metrics.totalStores}</p>
+          </div>
+
+          <div className="p-5 rounded-xl bg-white border border-black/10 space-y-1">
+            <div className="flex items-center gap-2 text-xs text-[#5C5B57]">
+              <CheckCircle2 className="w-4 h-4 text-[#1B5E3A]" />
+              <span>Catálogos activos</span>
+            </div>
+            <p className="text-2xl font-semibold tabular-nums">{metrics.activeStores}</p>
+          </div>
+
+          <div className="p-5 rounded-xl bg-white border border-black/10 space-y-1">
+            <div className="flex items-center gap-2 text-xs text-[#5C5B57]">
+              <HardDrive className="w-4 h-4" />
+              <span>Almacenamiento total</span>
+            </div>
+            <p className="text-2xl font-semibold tabular-nums">
+              {metrics.totalStorageMb} MB
+            </p>
+          </div>
+        </div>
+
+        {/* Navigation Tabs */}
+        <div className="inline-flex flex-wrap items-center p-1 bg-white border border-black/10 rounded-xl gap-1">
+          {[
+            {
+              id: 'payments' as AdminTab,
+              label:
+                metrics.pendingPayments > 0
+                  ? `Comprobantes (${metrics.pendingPayments} pend.)`
+                  : `Comprobantes (${paymentRequests.length})`,
+            },
+            { id: 'share' as AdminTab, label: 'Compartir sistema' },
+            { id: 'users' as AdminTab, label: `Usuarios (${profiles.length})` },
+            { id: 'stores' as AdminTab, label: `Catálogos (${stores.length})` },
+            { id: 'orders' as AdminTab, label: `Pedidos (${orders.length})` },
+            { id: 'plans' as AdminTab, label: 'Planes y límites' },
+            { id: 'logs' as AdminTab, label: 'Registro de actividad' },
+          ].map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => setTab(item.id)}
+              className={`min-h-[38px] px-4 py-1.5 text-xs font-medium rounded-lg cursor-pointer ${
+                tab === item.id
+                  ? 'bg-[#171716] text-white'
+                  : 'text-[#5C5B57] hover:text-[#171716]'
+              }`}
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
+
+        {/* SHARE PLATFORM TAB */}
+        {tab === 'share' && (
+          <section className="p-6 rounded-xl bg-white border border-black/10 space-y-6">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h2 className="text-base font-semibold">
+                  Compartir plataforma para que nuevos usuarios creen su tienda
+                </h2>
+                <p className="text-xs text-[#5C5B57] mt-1">
+                  Envía este enlace público o código QR por WhatsApp, redes sociales o directamente a un emprendedor para que abra su propio catálogo.
+                </p>
+              </div>
+              <div className="inline-flex items-center p-1 bg-[#FAF9F6] border border-black/10 rounded-lg gap-1 shrink-0 self-start">
+                <button
+                  type="button"
+                  onClick={() => setShareTargetRoute('crear')}
+                  className={`min-h-[34px] px-3 py-1 text-xs font-medium rounded-md cursor-pointer ${
+                    shareTargetRoute === 'crear'
+                      ? 'bg-[#171716] text-white'
+                      : 'text-[#5C5B57] hover:text-[#171716]'
+                  }`}
+                >
+                  Registro directo (/crear)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShareTargetRoute('home')}
+                  className={`min-h-[34px] px-3 py-1 text-xs font-medium rounded-md cursor-pointer ${
+                    shareTargetRoute === 'home'
+                      ? 'bg-[#171716] text-white'
+                      : 'text-[#5C5B57] hover:text-[#171716]'
+                  }`}
+                >
+                  Página principal (/)
+                </button>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+              {/* Link & Direct WhatsApp Invite */}
+              <div className="lg:col-span-7 space-y-5">
+                <div className="space-y-2">
+                  <label className="block text-xs font-medium text-[#171716]">
+                    Enlace público para compartir con usuarios
+                  </label>
+                  <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                    <input
+                      type="url"
+                      readOnly
+                      value={inviteUrl}
+                      aria-label="Enlace público para crear tienda"
+                      className="flex-1 min-w-0 px-3 py-2.5 text-xs font-mono-num rounded-lg border border-black/15 bg-[#FAF9F6] focus:outline-none"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => handleCopyShare(inviteUrl, 'url')}
+                      className="min-h-[40px] px-4 py-2 inline-flex items-center justify-center gap-1.5 text-xs font-medium rounded-lg bg-[#171716] text-white hover:bg-neutral-800 shrink-0 cursor-pointer"
+                    >
+                      {copiedShareField === 'url' ? (
+                        <Check className="w-3.5 h-3.5" />
+                      ) : (
+                        <Copy className="w-3.5 h-3.5" />
+                      )}
+                      <span>{copiedShareField === 'url' ? 'Enlace copiado' : 'Copiar enlace'}</span>
+                    </button>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2 pt-1">
+                    <a
+                      href={buildPlatformInviteWhatsAppUrl(
+                        inviteUrl,
+                        '',
+                        effectiveInviteMessage
+                      )}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="min-h-[38px] px-3.5 py-2 inline-flex items-center gap-1.5 text-xs font-medium rounded-lg bg-[#1B5E3A] text-white hover:opacity-90"
+                    >
+                      <MessageCircle className="w-3.5 h-3.5" />
+                      <span>Compartir en WhatsApp</span>
+                    </a>
+
+                    <button
+                      type="button"
+                      onClick={handleNativeShare}
+                      className="min-h-[38px] px-3.5 py-2 inline-flex items-center gap-1.5 text-xs font-medium rounded-lg border border-black/15 bg-white hover:bg-neutral-50 cursor-pointer"
+                    >
+                      <Share2 className="w-3.5 h-3.5" />
+                      <span>Compartir rápido</span>
+                    </button>
+
+                    <a
+                      href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(inviteUrl)}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="min-h-[38px] px-3.5 py-2 inline-flex items-center gap-1.5 text-xs font-medium rounded-lg border border-black/15 bg-white hover:bg-neutral-50"
+                    >
+                      <ExternalLink className="w-3.5 h-3.5" />
+                      <span>Facebook</span>
+                    </a>
+
+                    <button
+                      type="button"
+                      onClick={() =>
+                        onNavigate(shareTargetRoute === 'crear' ? '/crear' : '/')
+                      }
+                      className="min-h-[38px] px-3.5 py-2 inline-flex items-center gap-1.5 text-xs font-medium rounded-lg border border-black/15 bg-white hover:bg-neutral-50 cursor-pointer"
+                    >
+                      <Eye className="w-3.5 h-3.5" />
+                      <span>Probar vista de usuario</span>
+                    </button>
+                  </div>
+                </div>
+
+                {/* Direct send to a specific merchant's WhatsApp */}
+                <div className="pt-4 border-t border-black/10 space-y-2.5">
+                  <label
+                    htmlFor="admin-invite-phone"
+                    className="block text-xs font-medium text-[#171716]"
+                  >
+                    Enviar invitación directa a un WhatsApp específico (opcional)
+                  </label>
+                  <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                    <input
+                      id="admin-invite-phone"
+                      type="tel"
+                      value={targetInvitePhone}
+                      onChange={(e) => setTargetInvitePhone(e.target.value)}
+                      placeholder="Ej. +505 8888 0000"
+                      className="flex-1 min-w-0 px-3 py-2 text-xs font-mono-num rounded-lg border border-black/15 bg-white"
+                    />
+                    <a
+                      href={buildPlatformInviteWhatsAppUrl(
+                        inviteUrl,
+                        targetInvitePhone,
+                        effectiveInviteMessage
+                      )}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="min-h-[38px] px-4 py-2 inline-flex items-center justify-center gap-1.5 text-xs font-medium rounded-lg bg-[#1B5E3A] text-white hover:opacity-90 shrink-0"
+                    >
+                      <MessageCircle className="w-3.5 h-3.5" />
+                      <span>
+                        {targetInvitePhone.replace(/\D/g, '').length >= 7
+                          ? 'Enviar a este número'
+                          : 'Elegir contacto en WhatsApp'}
+                      </span>
+                    </a>
+                  </div>
+                </div>
+
+                {/* Ready-to-send invitation message */}
+                <div className="pt-4 border-t border-black/10 space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <label
+                      htmlFor="admin-invite-msg"
+                      className="text-xs font-medium text-[#171716]"
+                    >
+                      Mensaje de invitación para nuevos comercios
+                    </label>
+                    <div className="flex items-center gap-3">
+                      {inviteMessageEdited && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setInviteMessageEdited(false);
+                            setCustomInviteMsg('');
+                          }}
+                          className="inline-flex items-center gap-1 text-[11px] text-[#5C5B57] hover:text-[#171716] cursor-pointer"
+                        >
+                          <RotateCcw className="w-3 h-3" />
+                          <span>Restablecer texto</span>
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => handleCopyShare(effectiveInviteMessage, 'msg')}
+                        className="inline-flex items-center gap-1 text-xs font-medium text-[#1B5E3A] hover:underline cursor-pointer"
+                      >
+                        {copiedShareField === 'msg' ? (
+                          <Check className="w-3.5 h-3.5" />
+                        ) : (
+                          <Copy className="w-3.5 h-3.5" />
+                        )}
+                        <span>
+                          {copiedShareField === 'msg' ? 'Mensaje copiado' : 'Copiar mensaje'}
+                        </span>
+                      </button>
+                    </div>
+                  </div>
+                  <textarea
+                    id="admin-invite-msg"
+                    rows={6}
+                    value={effectiveInviteMessage}
+                    onChange={(e) => {
+                      setInviteMessageEdited(true);
+                      setCustomInviteMsg(e.target.value);
+                    }}
+                    className="w-full p-3 text-xs rounded-lg border border-black/15 bg-[#FAF9F6] text-[#171716] leading-relaxed"
+                  />
+                </div>
+
+                {/* Optional custom domain base URL override */}
+                <div className="pt-4 border-t border-black/10 space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <label
+                      htmlFor="admin-base-url"
+                      className="text-[11px] font-medium text-[#5C5B57]"
+                    >
+                      Dominio base de la plataforma (automático o personalizado)
+                    </label>
+                    <button
+                      type="button"
+                      onClick={handleResetBaseUrl}
+                      className="inline-flex items-center gap-1 text-[11px] text-[#5C5B57] hover:text-[#171716] cursor-pointer"
+                    >
+                      <RotateCcw className="w-3 h-3" />
+                      <span>Usar dominio oficial</span>
+                    </button>
+                  </div>
+                  <input
+                    id="admin-base-url"
+                    type="url"
+                    value={shareBaseUrl}
+                    onChange={(e) => handleSaveBaseUrl(e.target.value)}
+                    placeholder={getShareableOrigin()}
+                    className="w-full px-3 py-2 text-xs font-mono-num rounded-lg border border-black/15 bg-white"
+                  />
+                </div>
+              </div>
+
+              {/* QR Code card for WhatsApp Status / Print / Instagram */}
+              <div className="lg:col-span-5 p-5 rounded-xl border border-black/10 bg-[#FAF9F6] space-y-4">
+                <div className="flex items-center gap-2">
+                  <QrCode className="w-4 h-4 text-[#1B5E3A]" />
+                  <h3 className="text-sm font-semibold">Código QR para crear tienda</h3>
+                </div>
+                <p className="text-xs text-[#5C5B57] leading-relaxed">
+                  Descarga este QR para publicarlo en tus Estados de WhatsApp, tarjetas o redes sociales. Al escanearlo, lleva al usuario directo a abrir su propia tienda.
+                </p>
+
+                <div className="p-4 rounded-xl bg-white border border-black/10 flex flex-col items-center gap-3">
+                  {inviteQrDataUrl ? (
+                    <img
+                      src={inviteQrDataUrl}
+                      alt="Código QR para registrar tienda en Catálogo Studio"
+                      className="w-48 h-48 rounded border border-black/10"
+                    />
+                  ) : (
+                    <div className="w-48 h-48 rounded bg-neutral-100 flex items-center justify-center text-xs text-[#5C5B57]">
+                      Generando QR...
+                    </div>
+                  )}
+                  <p className="text-[11px] font-mono-num text-[#5C5B57] text-center break-all">
+                    {inviteUrl}
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  disabled={!inviteQrDataUrl}
+                  onClick={handleDownloadInviteQr}
+                  className="w-full min-h-[40px] px-4 py-2 inline-flex items-center justify-center gap-1.5 text-xs font-medium rounded-lg border border-black/15 bg-white hover:bg-neutral-50 disabled:opacity-40 cursor-pointer"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  <span>Descargar código QR (PNG)</span>
+                </button>
+              </div>
+            </div>
+          </section>
+        )}
+
+        {/* PAYMENTS APPROVAL TAB */}
+        {tab === 'payments' && (
+          <section className="p-5 rounded-xl bg-white border border-black/10 space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div>
+                <h2 className="text-sm font-semibold">
+                  Solicitudes de pago históricas
+                </h2>
+                <p className="text-xs text-[#5C5B57]">
+                  Revisa el comprobante enviado en el registro y aprueba para activar el plan ($1, $5 o $10 USD) y publicar la tienda.
+                </p>
+              </div>
+              <span className="text-xs font-medium tabular-nums text-[#5C5B57]">
+                {metrics.pendingPayments} pendientes
+              </span>
+            </div>
+
+            {paymentRequests.length === 0 ? (
+              <div className="py-10 text-center space-y-2">
+                <CreditCard className="w-8 h-8 mx-auto text-[#5C5B57]" strokeWidth={1.5} />
+                <p className="text-xs text-[#5C5B57]">
+                  Aún no hay comprobantes de pago enviados por los comerciantes.
+                </p>
+              </div>
+            ) : (
+              <div className="space-y-4">
+                {paymentRequests.map((req) => {
+                  const planInfo = PLAN_CATALOG[req.plan] || PLAN_CATALOG.free;
+                  const isPending = req.status === 'pending';
+                  const isBusy = processingPaymentId === req.id;
+
+                  return (
+                    <article
+                      key={req.id}
+                      className="p-4 rounded-xl border border-black/10 bg-[#FAF9F6] flex flex-col lg:flex-row lg:items-center justify-between gap-4"
+                    >
+                      <div className="flex items-start gap-4 min-w-0">
+                        <button
+                          type="button"
+                          onClick={() => setPreviewReceiptReq(req)}
+                          className="w-20 h-20 rounded-lg overflow-hidden border border-black/15 bg-white shrink-0 relative group cursor-pointer"
+                          title="Ampliar comprobante"
+                        >
+                          <ResilientImage
+                            src={req.receiptImageUrl}
+                            alt={`Comprobante de ${req.storeName}`}
+                            fallbackTitle="Comprobante"
+                            className="w-full h-full object-cover"
+                          />
+                          <span className="absolute inset-0 bg-black/35 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-white">
+                            <Eye className="w-4 h-4" />
+                          </span>
+                        </button>
+
+                        <div className="space-y-1 min-w-0">
+                          <div className="flex flex-wrap items-center gap-2 text-xs">
+                            <span className="font-semibold text-[#171716]">
+                              {req.storeName}
+                            </span>
+                            <span aria-hidden="true">·</span>
+                            <span className="font-mono-num text-[#5C5B57]">
+                              /tienda/{req.storeId}
+                            </span>
+                            <span aria-hidden="true">·</span>
+                            <span className="font-semibold tabular-nums text-[#1B5E3A]">
+                              ${req.amountUsd} USD ({planInfo.name})
+                            </span>
+                          </div>
+                          <p className="text-xs text-[#5C5B57]">
+                            {req.ownerName} · {req.ownerEmail} · {req.whatsappNumber}
+                          </p>
+                          <p className="text-[11px] text-[#5C5B57] font-mono-num">
+                            {req.bankName} · Cuenta {req.bankAccount}
+                            {req.referenceNumber ? ` · Ref: ${req.referenceNumber}` : ' · Sin referencia escrita'}
+                          </p>
+                          <p
+                            className={`text-xs font-medium ${
+                              req.status === 'approved'
+                                ? 'text-[#1B5E3A]'
+                                : req.status === 'rejected'
+                                  ? 'text-red-700'
+                                  : 'text-amber-800'
+                            }`}
+                          >
+                            {req.status === 'pending'
+                              ? 'Pendiente de aprobación'
+                              : req.status === 'approved'
+                                ? `Aprobado · ${req.adminNote}`
+                                : `Rechazado · ${req.adminNote}`}
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="flex flex-col sm:flex-row lg:flex-col items-stretch sm:items-center lg:items-end gap-2 shrink-0">
+                        {isPending ? (
+                          <>
+                            <input
+                              type="text"
+                              value={rejectReasons[req.id] || ''}
+                              onChange={(e) =>
+                                setRejectReasons((prev) => ({
+                                  ...prev,
+                                  [req.id]: e.target.value,
+                                }))
+                              }
+                              placeholder="Motivo si rechazas (opcional)"
+                              className="min-h-[34px] px-3 py-1 text-xs rounded-lg border border-black/15 bg-white w-full sm:w-56"
+                            />
+                            <div className="flex items-center gap-2">
+                              <button
+                                type="button"
+                                onClick={() => setPreviewReceiptReq(req)}
+                                className="min-h-[36px] px-3 py-1.5 inline-flex items-center gap-1 text-xs font-medium rounded-lg border border-black/15 bg-white hover:bg-neutral-50 cursor-pointer"
+                              >
+                                <Eye className="w-3.5 h-3.5" />
+                                <span>Ver foto</span>
+                              </button>
+                              <button
+                                type="button"
+                                disabled={isBusy}
+                                onClick={() => handleRejectPayment(req)}
+                                className="min-h-[36px] px-3 py-1.5 inline-flex items-center gap-1 text-xs font-medium rounded-lg border border-red-200 text-red-700 bg-white hover:bg-red-50 disabled:opacity-50 cursor-pointer"
+                              >
+                                <XCircle className="w-3.5 h-3.5" />
+                                <span>Rechazar</span>
+                              </button>
+                              <button
+                                type="button"
+                                disabled={isBusy}
+                                onClick={() => handleApprovePayment(req)}
+                                className="min-h-[36px] px-3.5 py-1.5 inline-flex items-center gap-1 text-xs font-medium rounded-lg bg-[#1B5E3A] text-white hover:opacity-90 disabled:opacity-50 cursor-pointer"
+                              >
+                                <CheckCircle2 className="w-3.5 h-3.5" />
+                                <span>{isBusy ? 'Activando...' : 'Aprobar y activar'}</span>
+                              </button>
+                            </div>
+                          </>
+                        ) : (
+                          <div className="flex items-center gap-2">
+                            <button
+                              type="button"
+                              onClick={() => setPreviewReceiptReq(req)}
+                              className="min-h-[34px] px-3 py-1 inline-flex items-center gap-1 text-xs rounded-lg border border-black/15 bg-white hover:bg-neutral-50 cursor-pointer"
+                            >
+                              <Eye className="w-3.5 h-3.5" />
+                              <span>Ver comprobante</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => onNavigate(`/tienda/${req.storeId}`)}
+                              className="min-h-[34px] px-3 py-1 inline-flex items-center gap-1 text-xs rounded-lg border border-black/15 bg-white hover:bg-neutral-50 cursor-pointer"
+                            >
+                              <ExternalLink className="w-3.5 h-3.5" />
+                              <span>Abrir tienda</span>
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            )}
+          </section>
+        )}
+
+        {/* USERS TAB */}
+        {tab === 'users' && (
+          <section className="p-5 rounded-xl bg-white border border-black/10 overflow-x-auto">
+            <table className="w-full text-left text-xs border-collapse">
+              <thead>
+                <tr className="border-b border-black/10 text-[#5C5B57]">
+                  <th className="py-2.5 pr-4 font-medium">Propietario</th>
+                  <th className="py-2.5 px-4 font-medium">WhatsApp</th>
+                  <th className="py-2.5 px-4 font-medium">Plan</th>
+                  <th className="py-2.5 px-4 font-medium text-right">Uso MB</th>
+                  <th className="py-2.5 px-4 font-medium">Estado</th>
+                  <th className="py-2.5 pl-4 font-medium text-right">Acción</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-black/10">
+                {profiles.map((p) => (
+                  <tr key={p.uid}>
+                    <td className="py-3 pr-4">
+                      <p className="font-medium">{p.ownerName}</p>
+                      <p className="text-[11px] text-[#5C5B57]">{p.email}</p>
+                    </td>
+                    <td className="py-3 px-4 font-mono-num">{p.whatsappNumber}</td>
+                    <td className="py-3 px-4">
+                      <select
+                        value={p.plan}
+                        onChange={(e) =>
+                          handleProfileUpdate(p, p.status, e.target.value as UserPlanId)
+                        }
+                        aria-label={`Plan de ${p.email}`}
+                        className="px-2 py-1 text-xs rounded border border-black/15 bg-white"
+                      >
+                        <option value="free">Free</option>
+                        <option value="pro">Pro</option>
+                        <option value="business">Business</option>
+                      </select>
+                    </td>
+                    <td className="py-3 px-4 text-right tabular-nums">
+                      {(p.storageUsedBytes / (1024 * 1024)).toFixed(2)}
+                    </td>
+                    <td className="py-3 px-4">
+                      {p.status === 'active' ? 'Activo' : 'Suspendido'}
+                    </td>
+                    <td className="py-3 pl-4 text-right">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          handleProfileUpdate(
+                            p,
+                            p.status === 'active' ? 'suspended' : 'active',
+                            p.plan
+                          )
+                        }
+                        className={`min-h-[34px] px-3 py-1 inline-flex items-center gap-1 text-xs font-medium rounded-lg border cursor-pointer ${
+                          p.status === 'active'
+                            ? 'border-red-200 text-red-700 hover:bg-red-50'
+                            : 'border-[#1B5E3A]/30 text-[#1B5E3A] hover:bg-[#1B5E3A]/5'
+                        }`}
+                      >
+                        <Ban className="w-3.5 h-3.5" />
+                        <span>{p.status === 'active' ? 'Suspender' : 'Reactivar'}</span>
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </section>
+        )}
+
+        {/* STORES TAB */}
+        {tab === 'stores' && (
+          <section className="p-5 rounded-xl bg-white border border-black/10 overflow-x-auto">
+            <table className="w-full text-left text-xs border-collapse">
+              <thead>
+                <tr className="border-b border-black/10 text-[#5C5B57]">
+                  <th className="py-2.5 pr-4 font-medium">Catálogo / Enlace</th>
+                  <th className="py-2.5 px-4 font-medium">WhatsApp</th>
+                  <th className="py-2.5 px-4 font-medium text-right">Productos</th>
+                  <th className="py-2.5 px-4 font-medium">Plan</th>
+                  <th className="py-2.5 px-4 font-medium">Estado</th>
+                  <th className="py-2.5 pl-4 font-medium text-right">Acciones</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-black/10">
+                {stores.map((s) => (
+                  <tr key={s.id}>
+                    <td className="py-3 pr-4">
+                      <p className="font-medium">{s.storeName}</p>
+                      <p className="text-[11px] font-mono-num text-[#5C5B57]">
+                        /tienda/{s.slug}
+                      </p>
+                    </td>
+                    <td className="py-3 px-4 font-mono-num">{s.whatsappNumber}</td>
+                    <td className="py-3 px-4 text-right tabular-nums">{s.productsCount}</td>
+                    <td className="py-3 px-4">
+                      <select
+                        value={s.plan}
+                        onChange={(e) =>
+                          handleStoreUpdate(s, s.status, e.target.value as UserPlanId)
+                        }
+                        aria-label={`Plan de ${s.storeName}`}
+                        className="px-2 py-1 text-xs rounded border border-black/15 bg-white"
+                      >
+                        <option value="free">Free</option>
+                        <option value="pro">Pro</option>
+                        <option value="business">Business</option>
+                      </select>
+                    </td>
+                    <td className="py-3 px-4">
+                      {s.status === 'pending_approval'
+                        ? 'Pendiente aprobación'
+                        : s.status === 'active'
+                          ? s.published
+                            ? 'Publicado'
+                            : 'Pausado'
+                          : 'Suspendido'}
+                    </td>
+                    <td className="py-3 pl-4 text-right space-x-2 whitespace-nowrap">
+                      <button
+                        type="button"
+                        onClick={() => onNavigate(`/tienda/${s.slug}`)}
+                        className="min-h-[34px] px-2.5 py-1 inline-flex items-center gap-1 text-xs rounded-lg border border-black/15 hover:bg-neutral-50 cursor-pointer"
+                      >
+                        <ExternalLink className="w-3.5 h-3.5" />
+                        <span>Abrir</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          handleStoreUpdate(
+                            s,
+                            s.status === 'active' ? 'suspended' : 'active',
+                            s.plan
+                          )
+                        }
+                        className={`min-h-[34px] px-3 py-1 inline-flex items-center gap-1 text-xs font-medium rounded-lg border cursor-pointer ${
+                          s.status === 'active'
+                            ? 'border-red-200 text-red-700 hover:bg-red-50'
+                            : 'border-[#1B5E3A]/30 text-[#1B5E3A] hover:bg-[#1B5E3A]/5'
+                        }`}
+                      >
+                        <span>{s.status === 'active' ? 'Suspender' : 'Activar'}</span>
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </section>
+        )}
+
+        {/* ORDERS TAB */}
+        {tab === 'orders' && (
+          <section className="p-5 rounded-xl bg-white border border-black/10 space-y-4">
+            <div>
+              <h2 className="text-sm font-semibold">Pedidos y envíos de la plataforma</h2>
+              <p className="text-xs text-[#5C5B57]">
+                Supervisa artículos pedidos con su fotografía y actualiza el estado de envío visible para el cliente.
+              </p>
+            </div>
+
+            {orders.length === 0 ? (
+              <div className="py-10 text-center space-y-2">
+                <Package className="w-8 h-8 mx-auto text-[#5C5B57]" strokeWidth={1.5} />
+                <p className="text-xs text-[#5C5B57]">Aún no hay pedidos registrados.</p>
+              </div>
+            ) : (
+              <div className="space-y-4">
+                {orders.map((order) => {
+                  const items = orderItems.filter((oi) => oi.orderId === order.id);
+                  const currentNote =
+                    shippingNotes[order.id] ?? order.shippingNote ?? '';
+                  return (
+                    <article
+                      key={order.id}
+                      className="p-4 rounded-xl border border-black/10 bg-[#FAF9F6] space-y-3"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-3">
+                        <div className="space-y-0.5">
+                          <div className="flex flex-wrap items-center gap-2 text-xs">
+                            <span className="font-mono-num font-semibold">
+                              #{order.id.slice(-6).toUpperCase()}
+                            </span>
+                            <span aria-hidden="true">·</span>
+                            <span className="font-medium">/tienda/{order.storeId}</span>
+                            <span aria-hidden="true">·</span>
+                            <span>{order.customerName}</span>
+                            {order.customerPhone && (
+                              <>
+                                <span aria-hidden="true">·</span>
+                                <span className="font-mono-num text-[#5C5B57]">
+                                  {order.customerPhone}
+                                </span>
+                              </>
+                            )}
+                          </div>
+                          <p className="text-[11px] text-[#5C5B57]">
+                            {order.paymentMethod}
+                            {order.customerAddress ? ` · ${order.customerAddress}` : ''}
+                          </p>
+                        </div>
+
+                        <div className="flex items-center gap-2.5">
+                          <span className="text-sm font-semibold tabular-nums">
+                            {formatPrice(order.totalAmount, order.currency)}
+                          </span>
+                          <select
+                            value={order.status}
+                            disabled={updatingOrderId === order.id}
+                            onChange={(e) =>
+                              handleAdminOrderUpdate(
+                                order,
+                                e.target.value as OrderStatus
+                              )
+                            }
+                            aria-label={`Estado del pedido ${order.id}`}
+                            className="min-h-[36px] px-2.5 py-1 text-xs rounded-lg border border-black/15 bg-white"
+                          >
+                            <option value="pending">Pendiente</option>
+                            <option value="confirmed">Confirmado</option>
+                            <option value="preparing">En preparación</option>
+                            <option value="shipped">Enviado</option>
+                            <option value="completed">Entregado</option>
+                            <option value="cancelled">Cancelado</option>
+                          </select>
+                        </div>
+                      </div>
+
+                      {items.length > 0 && (
+                        <ul className="divide-y divide-black/10 bg-white border border-black/10 rounded-lg px-3 py-1 text-xs">
+                          {items.map((item) => (
+                            <li
+                              key={item.id}
+                              className="py-2 flex items-center justify-between gap-3"
+                            >
+                              <div className="flex items-center gap-2.5 min-w-0">
+                                <div className="w-10 h-10 rounded overflow-hidden bg-neutral-100 border border-black/10 shrink-0">
+                                  <ResilientImage
+                                    src={item.productImageUrl || ''}
+                                    alt={item.productName}
+                                    fallbackTitle={item.productName}
+                                    className="w-full h-full object-cover"
+                                  />
+                                </div>
+                                <span className="truncate">
+                                  <span className="font-semibold tabular-nums">
+                                    {item.quantity}x
+                                  </span>{' '}
+                                  {item.productName}
+                                  {item.variant ? ` (${item.variant})` : ''}
+                                </span>
+                              </div>
+                              <span className="tabular-nums text-[#5C5B57] shrink-0">
+                                {formatPrice(item.subtotal, order.currency)}
+                              </span>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+
+                      <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 bg-white border border-black/10 rounded-lg p-2.5">
+                        <input
+                          type="text"
+                          value={currentNote}
+                          onChange={(e) =>
+                            setShippingNotes((prev) => ({
+                              ...prev,
+                              [order.id]: e.target.value,
+                            }))
+                          }
+                          placeholder="Detalle de envío visible para el cliente (ej. Enviado por motorizado)"
+                          aria-label={`Detalle de envío para pedido ${order.id}`}
+                          className="flex-1 min-h-[34px] px-3 py-1 text-xs rounded border border-black/15 bg-[#FAF9F6]"
+                        />
+                        <div className="flex items-center gap-2 shrink-0">
+                          {order.status !== 'shipped' && (
+                            <button
+                              type="button"
+                              disabled={updatingOrderId === order.id}
+                              onClick={() =>
+                                handleAdminOrderUpdate(order, 'shipped', currentNote)
+                              }
+                              className="min-h-[34px] px-3 py-1 inline-flex items-center gap-1.5 text-xs font-medium rounded bg-[#1B5E3A] text-white hover:opacity-90 cursor-pointer"
+                            >
+                              <Truck className="w-3.5 h-3.5" />
+                              <span>Marcar enviado</span>
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            disabled={updatingOrderId === order.id}
+                            onClick={() =>
+                              handleAdminOrderUpdate(order, order.status, currentNote)
+                            }
+                            className="min-h-[34px] px-3 py-1 text-xs font-medium rounded border border-black/15 hover:bg-neutral-50 cursor-pointer"
+                          >
+                            Guardar
+                          </button>
+                        </div>
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            )}
+          </section>
+        )}
+
+        {/* PLANS TAB */}
+        {tab === 'plans' && (
+          <form
+            onSubmit={handleSavePlans}
+            className="p-6 rounded-xl bg-white border border-black/10 space-y-5 max-w-3xl"
+          >
+            <div>
+              <h2 className="text-base font-semibold">Límites y cuotas por plan</h2>
+              <p className="text-xs text-[#5C5B57]">
+                Define el máximo de productos e imágenes permitido para planes gratuitos y comerciales.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div className="p-4 rounded-lg border border-black/10 bg-[#FAF9F6] space-y-3">
+                <h3 className="text-xs font-semibold">Plan Inicial ($1 USD)</h3>
+                <div>
+                  <label className="block text-[11px] text-[#5C5B57] mb-1">
+                    Máx. productos
+                  </label>
+                  <input
+                    type="number"
+                    min={1}
+                    value={plans.freeMaxProducts}
+                    onChange={(e) =>
+                      setPlans({
+                        ...plans,
+                        freeMaxProducts: Number.parseInt(e.target.value, 10) || 1,
+                      })
+                    }
+                    className="w-full px-3 py-2 text-xs rounded border border-black/15 bg-white tabular-nums"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] text-[#5C5B57] mb-1">
+                    Almacenamiento (MB)
+                  </label>
+                  <input
+                    type="number"
+                    min={1}
+                    value={plans.freeMaxStorageMb}
+                    onChange={(e) =>
+                      setPlans({
+                        ...plans,
+                        freeMaxStorageMb: Number.parseInt(e.target.value, 10) || 1,
+                      })
+                    }
+                    className="w-full px-3 py-2 text-xs rounded border border-black/15 bg-white tabular-nums"
+                  />
+                </div>
+              </div>
+
+              <div className="p-4 rounded-lg border border-black/10 bg-[#FAF9F6] space-y-3">
+                <h3 className="text-xs font-semibold">Plan Pro ($5 USD)</h3>
+                <div>
+                  <label className="block text-[11px] text-[#5C5B57] mb-1">
+                    Máx. productos
+                  </label>
+                  <input
+                    type="number"
+                    min={1}
+                    value={plans.proMaxProducts}
+                    onChange={(e) =>
+                      setPlans({
+                        ...plans,
+                        proMaxProducts: Number.parseInt(e.target.value, 10) || 1,
+                      })
+                    }
+                    className="w-full px-3 py-2 text-xs rounded border border-black/15 bg-white tabular-nums"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] text-[#5C5B57] mb-1">
+                    Almacenamiento (MB)
+                  </label>
+                  <input
+                    type="number"
+                    min={1}
+                    value={plans.proMaxStorageMb}
+                    onChange={(e) =>
+                      setPlans({
+                        ...plans,
+                        proMaxStorageMb: Number.parseInt(e.target.value, 10) || 1,
+                      })
+                    }
+                    className="w-full px-3 py-2 text-xs rounded border border-black/15 bg-white tabular-nums"
+                  />
+                </div>
+              </div>
+
+              <div className="p-4 rounded-lg border border-black/10 bg-[#FAF9F6] space-y-3">
+                <h3 className="text-xs font-semibold">Plan Empresas ($10 USD)</h3>
+                <div>
+                  <label className="block text-[11px] text-[#5C5B57] mb-1">
+                    Máx. productos
+                  </label>
+                  <input
+                    type="number"
+                    min={1}
+                    value={plans.businessMaxProducts}
+                    onChange={(e) =>
+                      setPlans({
+                        ...plans,
+                        businessMaxProducts: Number.parseInt(e.target.value, 10) || 1,
+                      })
+                    }
+                    className="w-full px-3 py-2 text-xs rounded border border-black/15 bg-white tabular-nums"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] text-[#5C5B57] mb-1">
+                    Almacenamiento (MB)
+                  </label>
+                  <input
+                    type="number"
+                    min={1}
+                    value={plans.businessMaxStorageMb}
+                    onChange={(e) =>
+                      setPlans({
+                        ...plans,
+                        businessMaxStorageMb: Number.parseInt(e.target.value, 10) || 1,
+                      })
+                    }
+                    className="w-full px-3 py-2 text-xs rounded border border-black/15 bg-white tabular-nums"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <button
+              type="submit"
+              disabled={savingPlans}
+              className="min-h-[42px] px-5 py-2 text-xs font-medium rounded-lg bg-[#1B5E3A] text-white hover:opacity-90 disabled:opacity-50 cursor-pointer"
+            >
+              {savingPlans ? 'Guardando...' : 'Guardar configuración de planes'}
+            </button>
+          </form>
+        )}
+
+        {/* ACTIVITY LOGS TAB */}
+        {tab === 'logs' && (
+          <section className="p-5 rounded-xl bg-white border border-black/10 space-y-3">
+            <div className="flex items-center gap-2">
+              <Activity className="w-4 h-4 text-[#5C5B57]" />
+              <h2 className="text-sm font-semibold">Registro de operaciones sensibles</h2>
+            </div>
+
+            {logs.length === 0 ? (
+              <p className="text-xs text-[#5C5B57] py-4">No hay eventos registrados aún.</p>
+            ) : (
+              <ul className="divide-y divide-black/10 text-xs">
+                {logs.map((log) => (
+                  <li key={log.id} className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-1">
+                    <div>
+                      <span className="font-mono-num font-semibold">{log.action}</span>
+                      <span className="mx-2 text-[#5C5B57]">·</span>
+                      <span>{log.details}</span>
+                    </div>
+                    <span className="text-[11px] text-[#5C5B57] shrink-0">
+                      {log.actorEmail}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        )}
+      </main>
+
+      {previewReceiptReq && (
+        <div
+          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4"
+          onClick={() => setPreviewReceiptReq(null)}
+        >
+          <div
+            className="bg-white rounded-xl max-w-lg w-full overflow-hidden border border-black/10 shadow-xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="px-4 py-3 border-b border-black/10 flex items-center justify-between gap-2">
+              <div className="min-w-0">
+                <p className="text-sm font-semibold truncate">
+                  Comprobante · {previewReceiptReq.storeName}
+                </p>
+                <p className="text-[11px] text-[#5C5B57] tabular-nums">
+                  ${previewReceiptReq.amountUsd} USD · {previewReceiptReq.bankName} {previewReceiptReq.bankAccount}
+                  {previewReceiptReq.referenceNumber ? ` · Ref: ${previewReceiptReq.referenceNumber}` : ''}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPreviewReceiptReq(null)}
+                aria-label="Cerrar vista de comprobante"
+                className="min-h-[36px] min-w-[36px] inline-flex items-center justify-center rounded-lg hover:bg-neutral-100 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="p-4 bg-[#FAF9F6] flex items-center justify-center max-h-[65vh] overflow-auto">
+              <ResilientImage
+                src={previewReceiptReq.receiptImageUrl}
+                alt={`Comprobante de ${previewReceiptReq.storeName}`}
+                fallbackTitle="Comprobante de depósito"
+                className="max-h-[58vh] w-auto rounded-lg border border-black/10 object-contain"
+              />
+            </div>
+            <div className="px-4 py-3 border-t border-black/10 flex items-center justify-end gap-2 bg-white">
+              {previewReceiptReq.status === 'pending' && (
+                <>
+                  <button
+                    type="button"
+                    disabled={processingPaymentId === previewReceiptReq.id}
+                    onClick={() => handleRejectPayment(previewReceiptReq)}
+                    className="min-h-[38px] px-3.5 py-1.5 text-xs font-medium rounded-lg border border-red-200 text-red-700 hover:bg-red-50 cursor-pointer"
+                  >
+                    Rechazar
+                  </button>
+                  <button
+                    type="button"
+                    disabled={processingPaymentId === previewReceiptReq.id}
+                    onClick={() => handleApprovePayment(previewReceiptReq)}
+                    className="min-h-[38px] px-4 py-1.5 text-xs font-medium rounded-lg bg-[#1B5E3A] text-white hover:opacity-90 cursor-pointer"
+                  >
+                    Aprobar y activar tienda
+                  </button>
+                </>
+              )}
+              <button
+                type="button"
+                onClick={() => setPreviewReceiptReq(null)}
+                className="min-h-[38px] px-3.5 py-1.5 text-xs font-medium rounded-lg border border-black/15 hover:bg-neutral-50 cursor-pointer"
+              >
+                Cerrar
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

@@ -1,0 +1,471 @@
+import type {
+  CardRadiusId,
+  CatalogConfig,
+  CatalogProduct,
+  CartItem,
+  CurrencyCode,
+  OrderStatus,
+} from '../types/catalog';
+
+export const DEFAULT_PUBLIC_APP_ORIGIN =
+  'https://ais-pre-gr3iid52cx52rjudtbmjvc-653760036345.us-east1.run.app';
+
+export function getShareableOrigin(): string {
+  if (typeof window !== 'undefined' && window.location?.origin) {
+    const { protocol, hostname, origin } = window.location;
+    if (hostname.startsWith('ais-dev-')) {
+      return `${protocol}//${hostname.replace(/^ais-dev-/, 'ais-pre-')}`;
+    }
+    return origin;
+  }
+  return DEFAULT_PUBLIC_APP_ORIGIN;
+}
+
+export function sanitizePhoneDigits(phone: string): string {
+  const digits = phone.replace(/\D/g, '');
+  return digits || '50589964700';
+}
+
+export function formatPrice(amount: number, currency: CurrencyCode): string {
+  const safe = Number.isFinite(amount) ? amount : 0;
+  if (currency === 'USD') {
+    return `$ ${safe.toLocaleString('en-US', {
+      minimumFractionDigits: safe % 1 === 0 ? 0 : 2,
+      maximumFractionDigits: 2,
+    })}`;
+  }
+  return `C$ ${safe.toLocaleString('en-US', {
+    minimumFractionDigits: safe % 1 === 0 ? 0 : 2,
+    maximumFractionDigits: 2,
+  })}`;
+}
+
+export function getRadiusClass(radius: CardRadiusId): string {
+  switch (radius) {
+    case 'sharp':
+      return 'rounded-none';
+    case 'rounded':
+      return 'rounded-2xl';
+    case 'soft':
+    default:
+      return 'rounded-lg';
+  }
+}
+
+export function getStockLabel(status: CatalogProduct['stockStatus']): string {
+  switch (status) {
+    case 'preorder':
+      return 'Bajo pedido';
+    case 'out_of_stock':
+      return 'Agotado';
+    case 'available':
+    default:
+      return 'Disponible';
+  }
+}
+
+export function getOrderStatusLabel(status: OrderStatus): string {
+  switch (status) {
+    case 'confirmed':
+      return 'Confirmado';
+    case 'preparing':
+      return 'En preparación';
+    case 'shipped':
+      return 'Enviado';
+    case 'completed':
+      return 'Entregado';
+    case 'cancelled':
+      return 'Cancelado';
+    case 'pending':
+    default:
+      return 'Pendiente';
+  }
+}
+
+export function toAbsoluteMediaUrl(
+  rawUrl: string | undefined,
+  config?: CatalogConfig
+): string {
+  const trimmed = (rawUrl || '').trim();
+  if (!trimmed || trimmed.startsWith('data:')) {
+    return '';
+  }
+  if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
+    return trimmed;
+  }
+  if (trimmed.startsWith('/')) {
+    let origin = getShareableOrigin();
+    if (config?.publicCatalogUrl) {
+      try {
+        origin = new URL(getEffectivePublicUrl(config)).origin;
+      } catch {
+        // Keep shareable origin fallback
+      }
+    }
+    return origin ? `${origin.replace(/\/+$/, '')}${trimmed}` : trimmed;
+  }
+  return '';
+}
+
+export function buildOrderTrackingUrl(config: CatalogConfig, orderId: string): string {
+  const base = getEffectivePublicUrl(config).split('?')[0].replace(/\/+$/, '');
+  return `${base}?pedido=${encodeURIComponent(orderId)}`;
+}
+
+export function buildWhatsAppCatalogUrl(config: CatalogConfig): string {
+  const trimmed = config.whatsappCatalogUrl.trim();
+  if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
+    return trimmed;
+  }
+  return `https://wa.me/c/${sanitizePhoneDigits(config.whatsappNumber)}`;
+}
+
+export function buildSingleProductWhatsAppUrl(
+  config: CatalogConfig,
+  product: CatalogProduct,
+  variant: string,
+  quantity: number,
+  selectedImageUrl?: string
+): string {
+  const digits = sanitizePhoneDigits(config.whatsappNumber);
+  const priceText = config.showPrices
+    ? ` (${formatPrice(product.price * quantity, config.currency)})`
+    : '';
+  const variantText = variant ? ` — Opción: ${variant}` : '';
+  const skuText = config.showSku && product.sku ? ` [${product.sku}]` : '';
+  const imageLink = toAbsoluteMediaUrl(selectedImageUrl || product.imageUrl, config);
+  const lines = [
+    config.orderGreeting || 'Hola, te escribo desde tu catálogo:',
+    '',
+    `• ${quantity}x ${product.name}${variantText}${skuText}${priceText}`,
+  ];
+  if (imageLink) {
+    lines.push(`  Foto del artículo: ${imageLink}`);
+  }
+  lines.push('', '¿Me confirmas disponibilidad y envío?');
+  return `https://wa.me/${digits}?text=${encodeURIComponent(lines.join('\n'))}`;
+}
+
+export interface OrderCustomerDetails {
+  name: string;
+  phone: string;
+  address: string;
+  paymentMethod: string;
+  notes: string;
+}
+
+export function buildOrderSummaryText(
+  config: CatalogConfig,
+  cartItems: CartItem[],
+  products: CatalogProduct[],
+  customer: OrderCustomerDetails,
+  trackingUrl?: string
+): string {
+  const lines: string[] = [
+    config.orderGreeting || 'Hola, te comparto mi pedido desde el catálogo web:',
+    '',
+  ];
+
+  let total = 0;
+  for (const item of cartItems) {
+    const product = products.find((p) => p.id === item.productId);
+    if (!product) continue;
+    const subtotal = product.price * item.quantity;
+    total += subtotal;
+    const variantStr = item.variant ? ` (${item.variant})` : '';
+    const skuStr = config.showSku && product.sku ? ` [${product.sku}]` : '';
+    const priceStr = config.showPrices
+      ? ` — ${formatPrice(subtotal, config.currency)}`
+      : '';
+    lines.push(`• ${item.quantity}x ${product.name}${variantStr}${skuStr}${priceStr}`);
+    const imageLink = toAbsoluteMediaUrl(product.imageUrl, config);
+    if (imageLink) {
+      lines.push(`  Foto: ${imageLink}`);
+    }
+  }
+
+  lines.push('');
+  if (config.showPrices) {
+    lines.push(`Total estimado: ${formatPrice(total, config.currency)}`);
+  }
+
+  if (customer.name.trim()) {
+    lines.push(`Cliente: ${customer.name.trim()}`);
+  }
+  if (customer.phone.trim()) {
+    lines.push(`Teléfono: ${customer.phone.trim()}`);
+  }
+  if (customer.address.trim()) {
+    lines.push(`Entrega: ${customer.address.trim()}`);
+  }
+  if (customer.paymentMethod.trim()) {
+    lines.push(`Pago: ${customer.paymentMethod.trim()}`);
+  }
+  if (customer.notes.trim()) {
+    lines.push(`Notas: ${customer.notes.trim()}`);
+  }
+  if (trackingUrl) {
+    lines.push('');
+    lines.push(`Seguir estado del envío: ${trackingUrl}`);
+  }
+
+  return lines.join('\n');
+}
+
+export function buildWhatsAppOrderUrl(
+  config: CatalogConfig,
+  cartItems: CartItem[],
+  products: CatalogProduct[],
+  customer: OrderCustomerDetails,
+  trackingUrl?: string
+): string {
+  const digits = sanitizePhoneDigits(config.whatsappNumber);
+  const message = buildOrderSummaryText(config, cartItems, products, customer, trackingUrl);
+  return `https://wa.me/${digits}?text=${encodeURIComponent(message)}`;
+}
+
+export function parseBulkWhatsAppCatalogText(
+  rawText: string,
+  fallbackImage: string
+): CatalogProduct[] {
+  const lines = rawText
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean);
+
+  const parsed: CatalogProduct[] = [];
+  const baseStamp = Date.now();
+
+  for (let i = 0; i < lines.length; i += 1) {
+    const line = lines[i];
+    // Skip obvious CSV headers
+    if (
+      i === 0 &&
+      /^(nombre|producto|title|name)[,;|]/i.test(line)
+    ) {
+      continue;
+    }
+
+    // Format 1: Pipe, semicolon, or CSV delimited -> Name | Price | Category | Description | Variants
+    if (line.includes('|') || line.includes(';') || (line.match(/,/g)?.length ?? 0) >= 2) {
+      const separator = line.includes('|') ? '|' : line.includes(';') ? ';' : ',';
+      const parts = line.split(separator).map((p) => p.trim());
+      const name = parts[0];
+      if (!name) continue;
+      const rawPrice = (parts[1] || '0').replace(/[^0-9.]/g, '');
+      const price = Number.parseFloat(rawPrice) || 0;
+      const category = parts[2] || 'General';
+      const description =
+        parts[3] || 'Artículo importado desde tu catálogo de WhatsApp.';
+      const variants = parts[4]
+        ? parts[4]
+            .split('/')
+            .map((v) => v.trim())
+            .filter(Boolean)
+        : ['Estándar'];
+
+      parsed.push({
+        id: `imp-${baseStamp}-${i}`,
+        name,
+        price,
+        category,
+        description,
+        imageUrl: fallbackImage,
+        variants,
+        sku: `WA-${String(parsed.length + 1).padStart(3, '0')}`,
+        stockStatus: 'available',
+        featured: false,
+      });
+      continue;
+    }
+
+    // Format 2: Free-form line with price e.g. "Camisa Polo Negra C$ 650" or "Zapatos Deportivos - $45"
+    const priceMatch = line.match(/(?:C\$|\$|NIO|USD)?\s*(\d+(?:[.,]\d{1,2})?)\s*$/i);
+    if (priceMatch) {
+      const cleanName = line
+        .slice(0, priceMatch.index)
+        .replace(/[-–:|•]+$/, '')
+        .trim();
+      const priceVal = Number.parseFloat(priceMatch[1].replace(',', '.')) || 0;
+      if (cleanName) {
+        parsed.push({
+          id: `imp-${baseStamp}-${i}`,
+          name: cleanName,
+          price: priceVal,
+          category: 'Catálogo WhatsApp',
+          description: 'Artículo importado desde texto de WhatsApp.',
+          imageUrl: fallbackImage,
+          variants: ['Estándar'],
+          sku: `WA-${String(parsed.length + 1).padStart(3, '0')}`,
+          stockStatus: 'available',
+          featured: false,
+        });
+        continue;
+      }
+    }
+
+    // Format 3: Simple product title per line
+    parsed.push({
+      id: `imp-${baseStamp}-${i}`,
+      name: line.replace(/^[•\-*]\s*/, ''),
+      price: 0,
+      category: 'Catálogo WhatsApp',
+      description: 'Edita el precio, foto y detalles desde el editor de productos.',
+      imageUrl: fallbackImage,
+      variants: ['Estándar'],
+      sku: `WA-${String(parsed.length + 1).padStart(3, '0')}`,
+      stockStatus: 'available',
+      featured: false,
+    });
+  }
+
+  return parsed;
+}
+
+export async function compressImageFile(file: File, maxDimension = 960): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('No se pudo leer el archivo de imagen.'));
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = () => reject(new Error('Formato de imagen no compatible.'));
+      img.onload = () => {
+        const scale = Math.min(1, maxDimension / Math.max(img.width, img.height));
+        const width = Math.max(1, Math.round(img.width * scale));
+        const height = Math.max(1, Math.round(img.height * scale));
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          resolve(String(reader.result));
+          return;
+        }
+        ctx.drawImage(img, 0, 0, width, height);
+        resolve(canvas.toDataURL('image/jpeg', 0.84));
+      };
+      img.src = String(reader.result);
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+function escapeCsvCell(value: string): string {
+  const clean = value.replace(/\r?\n/g, ' ').trim();
+  if (clean.includes(',') || clean.includes('"')) {
+    return `"${clean.replace(/"/g, '""')}"`;
+  }
+  return clean;
+}
+
+export function getEffectivePublicUrl(config: CatalogConfig): string {
+  const custom = config.publicCatalogUrl?.trim();
+  if (custom && (custom.startsWith('http://') || custom.startsWith('https://'))) {
+    if (custom.includes('ais-dev-')) {
+      return custom.replace('ais-dev-', 'ais-pre-');
+    }
+    return custom;
+  }
+  return getShareableOrigin();
+}
+
+export function buildPlatformInviteMessage(inviteUrl: string): string {
+  return [
+    '¡Hola! Te invito a crear tu propia tienda y catálogo digital con pedidos directo a tu WhatsApp.',
+    '',
+    'Cómo abrir tu tienda en minutos:',
+    `1. Entra aquí: ${inviteUrl}`,
+    '2. Inicia sesión con Google y agrega tu número de WhatsApp.',
+    '3. Personaliza tu tienda con tu logotipo, portada y productos.',
+    '4. Comparte tu enlace y recibe pedidos directamente en WhatsApp.',
+  ].join('\n');
+}
+
+export function buildPlatformInviteWhatsAppUrl(
+  inviteUrl: string,
+  targetPhone?: string,
+  customMessage?: string
+): string {
+  const message = (customMessage || '').trim() || buildPlatformInviteMessage(inviteUrl);
+  const cleanDigits = (targetPhone || '').replace(/\D/g, '');
+  if (cleanDigits.length >= 7) {
+    return `https://wa.me/${cleanDigits}?text=${encodeURIComponent(message)}`;
+  }
+  return `https://wa.me/?text=${encodeURIComponent(message)}`;
+}
+
+export function buildWhatsAppWelcomeSnippet(
+  config: CatalogConfig,
+  publicUrl: string
+): string {
+  return [
+    `¡Hola! Gracias por escribir a *${config.storeName}*.`,
+    'Aquí puedes ver nuestro catálogo completo actualizado con precios, fotos y hacer tu pedido directo:',
+    publicUrl,
+    '',
+    'Si buscas algo específico, dime qué necesitas y con gusto te atiendo.',
+  ].join('\n');
+}
+
+export function buildWhatsAppShareCatalogUrl(
+  config: CatalogConfig,
+  publicUrl: string
+): string {
+  const text = `Mira el catálogo de *${config.storeName}* y haz tu pedido directo por WhatsApp:\n${publicUrl}`;
+  return `https://wa.me/?text=${encodeURIComponent(text)}`;
+}
+
+export function buildMetaCommerceCsv(
+  config: CatalogConfig,
+  products: CatalogProduct[],
+  baseUrl: string
+): string {
+  const header = [
+    'id',
+    'title',
+    'description',
+    'availability',
+    'condition',
+    'price',
+    'link',
+    'image_link',
+    'brand',
+  ].join(',');
+
+  const cleanBase = baseUrl.replace(/\/+$/, '');
+  const currency = config.currency === 'USD' ? 'USD' : 'NIO';
+
+  const rows = products.map((product) => {
+    const availability =
+      product.stockStatus === 'out_of_stock'
+        ? 'out of stock'
+        : product.stockStatus === 'preorder'
+          ? 'available for order'
+          : 'in stock';
+
+    const priceStr = `${product.price.toFixed(2)} ${currency}`;
+    const productLink = `${cleanBase}/#catalogo`;
+    let imageLink = product.imageUrl || '';
+    if (imageLink.startsWith('/')) {
+      imageLink = `${cleanBase}${imageLink}`;
+    } else if (imageLink.startsWith('data:')) {
+      // Meta CSV requires an HTTP/HTTPS image URL; leave blank for base64 uploads so feed remains valid
+      imageLink = '';
+    }
+
+    return [
+      escapeCsvCell(product.sku || product.id),
+      escapeCsvCell(product.name),
+      escapeCsvCell(product.description || product.name),
+      availability,
+      'new',
+      escapeCsvCell(priceStr),
+      escapeCsvCell(productLink),
+      escapeCsvCell(imageLink),
+      escapeCsvCell(config.storeName || 'Tienda'),
+    ].join(',');
+  });
+
+  return [header, ...rows].join('\n');
+}
+

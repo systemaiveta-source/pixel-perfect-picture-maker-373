@@ -1,0 +1,258 @@
+import { MessageCircle, Minus, Plus, ShoppingBag, X } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import type { CatalogConfig, CatalogProduct } from '../types/catalog';
+import {
+  buildSingleProductWhatsAppUrl,
+  formatPrice,
+  getRadiusClass,
+  getStockLabel,
+} from '../utils/catalogHelpers';
+import { ResilientImage } from './ResilientImage';
+
+interface ProductModalProps {
+  product: CatalogProduct | null;
+  config: CatalogConfig;
+  onClose: () => void;
+  onAddToCart: (product: CatalogProduct, variant: string, quantity: number) => void;
+  onDirectWhatsAppClick?: (product: CatalogProduct) => void;
+}
+
+export function ProductModal({
+  product,
+  config,
+  onClose,
+  onAddToCart,
+  onDirectWhatsAppClick,
+}: ProductModalProps) {
+  const [selectedVariant, setSelectedVariant] = useState('');
+  const [quantity, setQuantity] = useState(1);
+  const [activeImage, setActiveImage] = useState('');
+
+  const allImages = useMemo(() => {
+    if (!product) return [];
+    const list = [product.imageUrl, ...(product.galleryUrls || [])]
+      .map((u) => u.trim())
+      .filter(Boolean);
+    return Array.from(new Set(list));
+  }, [product]);
+
+  useEffect(() => {
+    if (product) {
+      setSelectedVariant(product.variants[0] || '');
+      setQuantity(1);
+      setActiveImage(product.imageUrl);
+    }
+  }, [product]);
+
+  useEffect(() => {
+    if (!product) return;
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handleKey);
+    return () => window.removeEventListener('keydown', handleKey);
+  }, [product, onClose]);
+
+  if (!product) return null;
+
+  const radius = getRadiusClass(config.cardRadius);
+  const isOutOfStock = product.stockStatus === 'out_of_stock';
+  const directWhatsAppUrl = buildSingleProductWhatsAppUrl(
+    config,
+    product,
+    selectedVariant,
+    quantity,
+    activeImage || product.imageUrl
+  );
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-black/55 backdrop-blur-[2px]"
+      onClick={onClose}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="pdp-title"
+    >
+      <div
+        className={`relative w-full max-w-4xl max-h-[92vh] overflow-y-auto bg-[var(--surface)] text-[var(--ink)] border border-[var(--hairline)] shadow-2xl ${radius}`}
+        onClick={(e) => e.stopPropagation()}
+      >
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Cerrar detalle del producto"
+          className="absolute top-4 right-4 z-10 w-10 h-10 flex items-center justify-center rounded-full bg-[var(--surface)]/90 text-[var(--ink)] border border-[var(--hairline)] hover:bg-[var(--surface-muted)] transition-colors cursor-pointer"
+        >
+          <X className="w-5 h-5" />
+        </button>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 items-stretch">
+          <div className="bg-[var(--surface-muted)] flex flex-col">
+            <div className="flex-1 min-h-[260px] md:min-h-[380px]">
+              <ResilientImage
+                src={activeImage || product.imageUrl}
+                alt={product.name}
+                fallbackTitle={product.name}
+                className="w-full h-full object-cover aspect-[4/3] md:aspect-auto"
+              />
+            </div>
+
+            {allImages.length > 1 && (
+              <div className="p-3 bg-[var(--surface)] border-t border-[var(--hairline)] flex items-center gap-2 overflow-x-auto">
+                {allImages.map((imgUrl, idx) => {
+                  const selected = (activeImage || product.imageUrl) === imgUrl;
+                  return (
+                    <button
+                      key={`${imgUrl}-${idx}`}
+                      type="button"
+                      onClick={() => setActiveImage(imgUrl)}
+                      aria-label={`Ver imagen ${idx + 1} de ${product.name}`}
+                      className={`w-14 h-14 shrink-0 overflow-hidden border transition-all cursor-pointer ${radius} ${
+                        selected
+                          ? 'border-[var(--accent)] ring-2 ring-[var(--accent)]/30'
+                          : 'border-[var(--hairline)] opacity-75 hover:opacity-100'
+                      }`}
+                    >
+                      <ResilientImage
+                        src={imgUrl}
+                        alt={`${product.name} vista ${idx + 1}`}
+                        className="w-full h-full object-cover"
+                      />
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
+          <div className="p-6 sm:p-8 flex flex-col justify-between gap-6">
+            <div className="space-y-4">
+              <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--ink-muted)]">
+                <span>{product.category}</span>
+                <span aria-hidden="true">·</span>
+                <span>{getStockLabel(product.stockStatus)}</span>
+                {config.showSku && product.sku && (
+                  <>
+                    <span aria-hidden="true">·</span>
+                    <span className="font-mono-num">{product.sku}</span>
+                  </>
+                )}
+              </div>
+
+              <h2
+                id="pdp-title"
+                className="text-2xl sm:text-3xl font-semibold tracking-tight text-balance"
+              >
+                {product.name}
+              </h2>
+
+              {config.showPrices && (
+                <div className="flex items-baseline gap-3">
+                  <span className="text-2xl font-semibold tabular-nums text-[var(--ink)]">
+                    {formatPrice(product.price, config.currency)}
+                  </span>
+                  {product.compareAtPrice && product.compareAtPrice > product.price && (
+                    <span className="text-sm line-through tabular-nums text-[var(--ink-muted)]">
+                      {formatPrice(product.compareAtPrice, config.currency)}
+                    </span>
+                  )}
+                </div>
+              )}
+
+              <p className="text-[15px] leading-relaxed text-[var(--ink-muted)]">
+                {product.description}
+              </p>
+
+              {product.variants.length > 0 && (
+                <div className="pt-2 space-y-2.5">
+                  <div className="text-xs font-medium text-[var(--ink-muted)]">
+                    Opciones disponibles
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {product.variants.map((variant) => {
+                      const active = selectedVariant === variant;
+                      return (
+                        <button
+                          key={variant}
+                          type="button"
+                          onClick={() => setSelectedVariant(variant)}
+                          className={`px-3.5 py-2 text-xs font-medium transition-colors border whitespace-nowrap shrink-0 cursor-pointer min-h-[40px] ${radius} ${
+                            active
+                              ? 'bg-[var(--accent)] text-[var(--accent-ink)] border-[var(--accent)]'
+                              : 'bg-transparent text-[var(--ink)] border-[var(--hairline)] hover:bg-[var(--surface-muted)]'
+                          }`}
+                        >
+                          {variant}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <div className="space-y-3 pt-4 border-t border-[var(--hairline)]">
+              <div className="flex items-center gap-3">
+                <div
+                  className={`inline-flex items-center border border-[var(--hairline)] bg-[var(--canvas)] ${radius}`}
+                >
+                  <button
+                    type="button"
+                    onClick={() => setQuantity((q) => Math.max(1, q - 1))}
+                    aria-label="Reducir cantidad"
+                    className="w-10 h-11 flex items-center justify-center text-[var(--ink)] hover:bg-[var(--surface-muted)] transition-colors cursor-pointer"
+                  >
+                    <Minus className="w-4 h-4" />
+                  </button>
+                  <span className="w-10 text-center text-sm font-medium tabular-nums">
+                    {quantity}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setQuantity((q) => q + 1)}
+                    aria-label="Aumentar cantidad"
+                    className="w-10 h-11 flex items-center justify-center text-[var(--ink)] hover:bg-[var(--surface-muted)] transition-colors cursor-pointer"
+                  >
+                    <Plus className="w-4 h-4" />
+                  </button>
+                </div>
+
+                <button
+                  type="button"
+                  disabled={isOutOfStock}
+                  onClick={() => {
+                    onAddToCart(product, selectedVariant, quantity);
+                    onClose();
+                  }}
+                  className={`flex-1 min-h-[44px] px-5 py-2.5 inline-flex items-center justify-center gap-2 text-sm font-medium transition-opacity cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed ${radius} bg-[var(--accent)] text-[var(--accent-ink)] hover:opacity-90`}
+                >
+                  <ShoppingBag className="w-4 h-4" />
+                  <span className="whitespace-nowrap">
+                    {isOutOfStock ? 'Agotado' : 'Agregar a la bolsa'}
+                  </span>
+                </button>
+              </div>
+
+              <a
+                href={directWhatsAppUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => onDirectWhatsAppClick?.(product)}
+                className={`w-full min-h-[44px] px-5 py-2.5 inline-flex items-center justify-center gap-2 text-sm font-medium border border-[var(--hairline)] bg-[var(--surface-muted)] text-[var(--ink)] hover:opacity-85 transition-opacity ${radius}`}
+              >
+                <MessageCircle className="w-4 h-4" />
+                <span>Pedir directo por WhatsApp</span>
+              </a>
+
+              {config.deliveryNote && (
+                <p className="text-xs text-[var(--ink-muted)] pt-1">
+                  {config.deliveryNote}
+                </p>
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

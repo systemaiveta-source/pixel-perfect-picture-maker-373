@@ -1,0 +1,369 @@
+import { Check, Copy, MessageCircle, Minus, Plus, ShoppingBag, Trash2, Truck, X } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { makeId } from '../lib/catalogService';
+import type { CartItem, CatalogConfig, CatalogProduct } from '../types/catalog';
+import {
+  buildOrderSummaryText,
+  buildOrderTrackingUrl,
+  buildWhatsAppOrderUrl,
+  formatPrice,
+  getRadiusClass,
+  type OrderCustomerDetails,
+} from '../utils/catalogHelpers';
+import { ResilientImage } from './ResilientImage';
+
+interface CartDrawerProps {
+  open: boolean;
+  onClose: () => void;
+  config: CatalogConfig;
+  products: CatalogProduct[];
+  cartItems: CartItem[];
+  onUpdateQuantity: (productId: string, variant: string, delta: number) => void;
+  onRemoveItem: (productId: string, variant: string) => void;
+  onClearCart: () => void;
+  onSubmitOrder?: (
+    customer: OrderCustomerDetails,
+    draftOrderId: string
+  ) => Promise<string | null>;
+  onOpenOrderTracker?: (orderId: string) => void;
+}
+
+export function CartDrawer({
+  open,
+  onClose,
+  config,
+  products,
+  cartItems,
+  onUpdateQuantity,
+  onRemoveItem,
+  onClearCart,
+  onSubmitOrder,
+  onOpenOrderTracker,
+}: CartDrawerProps) {
+  const [customer, setCustomer] = useState<OrderCustomerDetails>({
+    name: '',
+    phone: '',
+    address: '',
+    paymentMethod: 'Efectivo contra entrega',
+    notes: '',
+  });
+  const [copied, setCopied] = useState(false);
+  const [orderSent, setOrderSent] = useState(false);
+  const [draftOrderId, setDraftOrderId] = useState<string>(() => makeId('ord'));
+  const [recordedOrderId, setRecordedOrderId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handleKey);
+    return () => window.removeEventListener('keydown', handleKey);
+  }, [open, onClose]);
+
+  useEffect(() => {
+    if (cartItems.length === 0) {
+      setOrderSent(false);
+      setRecordedOrderId(null);
+      setDraftOrderId(makeId('ord'));
+    }
+  }, [cartItems.length]);
+
+  if (!open) return null;
+
+  const radius = getRadiusClass(config.cardRadius);
+
+  const enrichedItems = cartItems
+    .map((item) => {
+      const product = products.find((p) => p.id === item.productId);
+      return product ? { ...item, product } : null;
+    })
+    .filter((entry): entry is CartItem & { product: CatalogProduct } => entry !== null);
+
+  const totalAmount = enrichedItems.reduce(
+    (sum, entry) => sum + entry.product.price * entry.quantity,
+    0
+  );
+
+  const trackingUrl = onSubmitOrder
+    ? buildOrderTrackingUrl(config, recordedOrderId || draftOrderId)
+    : undefined;
+  const whatsappUrl = buildWhatsAppOrderUrl(
+    config,
+    cartItems,
+    products,
+    customer,
+    trackingUrl
+  );
+  const summaryText = buildOrderSummaryText(
+    config,
+    cartItems,
+    products,
+    customer,
+    trackingUrl
+  );
+
+  const handleCopySummary = async () => {
+    try {
+      await navigator.clipboard.writeText(summaryText);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2200);
+    } catch {
+      // Clipboard may be blocked in restricted frames
+    }
+  };
+
+  const handleCheckoutWhatsApp = () => {
+    setOrderSent(true);
+    if (onSubmitOrder && recordedOrderId !== draftOrderId) {
+      const idToSave = draftOrderId;
+      setRecordedOrderId(idToSave);
+      onSubmitOrder(customer, idToSave)
+        .then((id) => {
+          if (id) setRecordedOrderId(id);
+        })
+        .catch(() => {
+          // Order link still opens WhatsApp even if telemetry persistence fails
+        });
+    }
+  };
+
+  const handleClear = () => {
+    setOrderSent(false);
+    setRecordedOrderId(null);
+    setDraftOrderId(makeId('ord'));
+    onClearCart();
+  };
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex justify-end bg-black/45 backdrop-blur-[1px]"
+      onClick={onClose}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="cart-drawer-title"
+    >
+      <div
+        className="w-full max-w-md h-full bg-[var(--surface)] text-[var(--ink)] border-l border-[var(--hairline)] shadow-2xl flex flex-col"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="px-6 py-5 border-b border-[var(--hairline)] flex items-center justify-between">
+          <div>
+            <h2 id="cart-drawer-title" className="text-lg font-semibold">
+              Tu Pedido
+            </h2>
+            <p className="text-xs text-[var(--ink-muted)] mt-0.5">
+              Tu pedido se envía directo al WhatsApp de la tienda
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Cerrar bolsa de pedido"
+            className="w-10 h-10 flex items-center justify-center rounded-full hover:bg-[var(--surface-muted)] transition-colors cursor-pointer"
+          >
+            <X className="w-5 h-5" />
+          </button>
+        </div>
+
+        <div className="flex-1 overflow-y-auto px-6 py-5 space-y-6">
+          {enrichedItems.length === 0 ? (
+            <div className="py-16 text-center space-y-3">
+              <ShoppingBag className="w-9 h-9 mx-auto text-[var(--ink-muted)] opacity-55" strokeWidth={1.5} />
+              <p className="text-sm font-medium">Tu bolsa está vacía</p>
+              <p className="text-xs text-[var(--ink-muted)] max-w-[26ch] mx-auto">
+                Agrega productos del catálogo para armar tu pedido y enviarlo por WhatsApp.
+              </p>
+            </div>
+          ) : (
+            <>
+              <ul className="divide-y divide-[var(--hairline)]">
+                {enrichedItems.map((entry) => (
+                  <li
+                    key={`${entry.productId}-${entry.variant}`}
+                    className="py-4 first:pt-0 flex gap-4 items-start"
+                  >
+                    <div className={`w-20 h-20 shrink-0 overflow-hidden bg-[var(--surface-muted)] ${radius}`}>
+                      <ResilientImage
+                        src={entry.product.imageUrl}
+                        alt={entry.product.name}
+                        fallbackTitle={entry.product.name}
+                        className="w-full h-full object-cover"
+                      />
+                    </div>
+                    <div className="flex-1 min-w-0 space-y-1.5">
+                      <div className="flex items-start justify-between gap-2">
+                        <h3 className="text-sm font-medium leading-snug truncate">
+                          {entry.product.name}
+                        </h3>
+                        <button
+                          type="button"
+                          onClick={() => onRemoveItem(entry.productId, entry.variant)}
+                          aria-label={`Eliminar ${entry.product.name}`}
+                          className="p-1 text-[var(--ink-muted)] hover:text-[var(--ink)] transition-colors cursor-pointer"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
+                      {entry.variant && (
+                        <p className="text-xs text-[var(--ink-muted)]">{entry.variant}</p>
+                      )}
+                      <div className="flex items-center justify-between pt-1">
+                        <div className={`inline-flex items-center border border-[var(--hairline)] ${radius}`}>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              onUpdateQuantity(entry.productId, entry.variant, -1)
+                            }
+                            aria-label="Reducir cantidad"
+                            className="w-8 h-8 flex items-center justify-center hover:bg-[var(--surface-muted)] cursor-pointer"
+                          >
+                            <Minus className="w-3.5 h-3.5" />
+                          </button>
+                          <span className="w-8 text-center text-xs font-medium tabular-nums">
+                            {entry.quantity}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              onUpdateQuantity(entry.productId, entry.variant, 1)
+                            }
+                            aria-label="Aumentar cantidad"
+                            className="w-8 h-8 flex items-center justify-center hover:bg-[var(--surface-muted)] cursor-pointer"
+                          >
+                            <Plus className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                        {config.showPrices && (
+                          <span className="text-sm font-semibold tabular-nums">
+                            {formatPrice(entry.product.price * entry.quantity, config.currency)}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+
+              <div className="pt-4 border-t border-[var(--hairline)] space-y-3">
+                <p className="text-xs font-semibold text-[var(--ink)]">
+                  Datos para coordinar entrega
+                </p>
+                <div className="space-y-2.5">
+                  <input
+                    type="text"
+                    placeholder="Tu nombre"
+                    value={customer.name}
+                    onChange={(e) => setCustomer({ ...customer, name: e.target.value })}
+                    className={`w-full px-3.5 py-2.5 text-sm bg-[var(--canvas)] border border-[var(--hairline)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)] ${radius}`}
+                  />
+                  <input
+                    type="tel"
+                    placeholder="Tu teléfono / WhatsApp"
+                    value={customer.phone}
+                    onChange={(e) => setCustomer({ ...customer, phone: e.target.value })}
+                    className={`w-full px-3.5 py-2.5 text-sm bg-[var(--canvas)] border border-[var(--hairline)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)] ${radius}`}
+                  />
+                  <input
+                    type="text"
+                    placeholder="Dirección o punto de entrega"
+                    value={customer.address}
+                    onChange={(e) => setCustomer({ ...customer, address: e.target.value })}
+                    className={`w-full px-3.5 py-2.5 text-sm bg-[var(--canvas)] border border-[var(--hairline)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)] ${radius}`}
+                  />
+                  <select
+                    value={customer.paymentMethod}
+                    onChange={(e) =>
+                      setCustomer({ ...customer, paymentMethod: e.target.value })
+                    }
+                    aria-label="Método de pago"
+                    className={`w-full px-3.5 py-2.5 text-sm bg-[var(--canvas)] border border-[var(--hairline)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)] ${radius}`}
+                  >
+                    <option value="Efectivo contra entrega">Efectivo contra entrega</option>
+                    <option value="Transferencia bancaria">Transferencia bancaria</option>
+                    <option value="Tarjeta / Link de pago">Tarjeta / Link de pago</option>
+                  </select>
+                  <textarea
+                    rows={2}
+                    placeholder="Notas adicionales (ej. horario preferido)"
+                    value={customer.notes}
+                    onChange={(e) => setCustomer({ ...customer, notes: e.target.value })}
+                    className={`w-full px-3.5 py-2.5 text-sm bg-[var(--canvas)] border border-[var(--hairline)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)] ${radius}`}
+                  />
+                </div>
+              </div>
+
+              {orderSent && (
+                <div className={`p-3.5 text-xs bg-[var(--surface-muted)] border border-[var(--hairline)] space-y-2 ${radius}`}>
+                  <p className="font-medium text-[var(--ink)]">
+                    {recordedOrderId
+                      ? `Pedido #${recordedOrderId.slice(-6).toUpperCase()} registrado con imágenes y enlace de seguimiento.`
+                      : 'Pedido preparado para WhatsApp con fotos de los artículos.'}
+                  </p>
+                  <p className="text-[var(--ink-muted)]">
+                    Si la ventana no abrió automáticamente, usa Copiar resumen. Cuando el vendedor marque tu pedido como Enviado podrás verlo aquí mismo.
+                  </p>
+                  {onOpenOrderTracker && recordedOrderId && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onClose();
+                        onOpenOrderTracker(recordedOrderId);
+                      }}
+                      className={`w-full min-h-[38px] px-3 py-1.5 inline-flex items-center justify-center gap-1.5 text-xs font-medium bg-[var(--surface)] border border-[var(--hairline)] hover:bg-[var(--canvas)] cursor-pointer ${radius}`}
+                    >
+                      <Truck className="w-3.5 h-3.5" />
+                      <span>Ver estado y envío del pedido</span>
+                    </button>
+                  )}
+                </div>
+              )}
+            </>
+          )}
+        </div>
+
+        {enrichedItems.length > 0 && (
+          <div className="p-6 border-t border-[var(--hairline)] bg-[var(--surface)] space-y-3">
+            {config.showPrices && (
+              <div className="flex items-baseline justify-between">
+                <span className="text-sm text-[var(--ink-muted)]">Total estimado</span>
+                <span className="text-xl font-semibold tabular-nums">
+                  {formatPrice(totalAmount, config.currency)}
+                </span>
+              </div>
+            )}
+
+            <a
+              href={whatsappUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={handleCheckoutWhatsApp}
+              className={`w-full min-h-[46px] px-5 py-3 inline-flex items-center justify-center gap-2 text-sm font-medium bg-[var(--accent)] text-[var(--accent-ink)] hover:opacity-90 transition-opacity ${radius}`}
+            >
+              <MessageCircle className="w-4 h-4" />
+              <span>Realizar pedido por WhatsApp</span>
+            </a>
+
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={handleCopySummary}
+                className={`flex-1 min-h-[40px] px-4 py-2 inline-flex items-center justify-center gap-2 text-xs font-medium border border-[var(--hairline)] hover:bg-[var(--surface-muted)] transition-colors cursor-pointer ${radius}`}
+              >
+                {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                <span>{copied ? 'Mensaje copiado' : 'Copiar resumen'}</span>
+              </button>
+              <button
+                type="button"
+                onClick={handleClear}
+                className={`min-h-[40px] px-4 py-2 text-xs font-medium text-[var(--ink-muted)] hover:text-[var(--ink)] border border-[var(--hairline)] hover:bg-[var(--surface-muted)] transition-colors cursor-pointer ${radius}`}
+              >
+                Vaciar
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

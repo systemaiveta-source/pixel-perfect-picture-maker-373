@@ -1,0 +1,1735 @@
+import {
+  ArrowLeft,
+  Check,
+  Copy,
+  Download,
+  ExternalLink,
+  FileUp,
+  ImagePlus,
+  MessageCircle,
+  Monitor,
+  Palette,
+  Plus,
+  Save,
+  SlidersHorizontal,
+  Smartphone,
+  Store,
+  Tag,
+  Trash2,
+  Upload,
+  X,
+} from 'lucide-react';
+import { useMemo, useRef, useState, type ChangeEvent } from 'react';
+import {
+  DEFAULT_CATALOG_STATE,
+  FONT_PAIRINGS,
+  STARTER_IMAGES,
+  THEME_PALETTES,
+} from '../data/defaultCatalog';
+import { makeId, uploadValidatedImage } from '../lib/catalogService';
+import type {
+  CardRadiusId,
+  CatalogConfig,
+  CatalogProduct,
+  CategoryRecord,
+  FontPairingId,
+  HeroLayoutId,
+  ImageRatioId,
+  StockStatus,
+  StoreRecord,
+  ThemePresetId,
+  UserProfile,
+} from '../types/catalog';
+import {
+  buildWhatsAppCatalogUrl,
+  compressImageFile,
+  formatPrice,
+  getEffectivePublicUrl,
+  getStockLabel,
+  parseBulkWhatsAppCatalogText,
+} from '../utils/catalogHelpers';
+import { ResilientImage } from './ResilientImage';
+import { StorefrontView } from './StorefrontView';
+import { WhatsAppPublishPanel } from './WhatsAppPublishPanel';
+
+export type StudioTab = 'design' | 'products' | 'whatsapp' | 'import' | 'brand';
+
+interface StudioEditorProps {
+  store: StoreRecord;
+  profile: UserProfile;
+  config: CatalogConfig;
+  products: CatalogProduct[];
+  categories: CategoryRecord[];
+  planLimits: { maxProducts: number; maxStorageMb: number; maxImagesPerProduct: number };
+  saveStatus: 'idle' | 'saving' | 'saved' | 'error';
+  initialTab?: StudioTab;
+  onUpdateConfig: (patch: Partial<CatalogConfig>) => void;
+  onSaveProduct: (product: CatalogProduct, isNew: boolean) => Promise<void>;
+  onDeleteProduct: (productId: string) => Promise<void>;
+  onDuplicateProduct: (product: CatalogProduct) => Promise<void>;
+  onImportProducts: (items: CatalogProduct[]) => Promise<void>;
+  onSaveCategory: (name: string, existingId?: string) => Promise<void>;
+  onDeleteCategory: (categoryId: string) => Promise<void>;
+  onStorageAdded: (addedBytes: number) => void;
+  onExportStoreJson: () => void;
+  onImportStoreJson: (data: {
+    config?: Partial<CatalogConfig>;
+    products?: CatalogProduct[];
+  }) => Promise<void>;
+  onOpenPublicStore: () => void;
+  onExitStudio?: () => void;
+}
+
+function createEmptyProduct(): CatalogProduct {
+  return {
+    id: makeId('prod'),
+    name: '',
+    category: 'General',
+    price: 0,
+    description: '',
+    imageUrl: STARTER_IMAGES[0].url,
+    galleryUrls: [],
+    variants: ['Estándar'],
+    sku: `CAT-${String(Math.floor(100 + Math.random() * 900))}`,
+    stockStatus: 'available',
+    featured: false,
+  };
+}
+
+export function StudioEditor({
+  store,
+  profile,
+  config,
+  products,
+  categories,
+  planLimits,
+  saveStatus,
+  initialTab = 'products',
+  onUpdateConfig,
+  onSaveProduct,
+  onDeleteProduct,
+  onDuplicateProduct,
+  onImportProducts,
+  onSaveCategory,
+  onDeleteCategory,
+  onStorageAdded,
+  onExportStoreJson,
+  onImportStoreJson,
+  onOpenPublicStore,
+  onExitStudio,
+}: StudioEditorProps) {
+  const [activeTab, setActiveTab] = useState<StudioTab>(initialTab);
+  const [previewViewport, setPreviewViewport] = useState<'desktop' | 'mobile'>('desktop');
+  const [showMobilePreview, setShowMobilePreview] = useState(false);
+
+  const [editingProduct, setEditingProduct] = useState<CatalogProduct | null>(null);
+  const [isNewProduct, setIsNewProduct] = useState(false);
+  const [variantsInput, setVariantsInput] = useState('');
+  const [productSearch, setProductSearch] = useState('');
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [savingProduct, setSavingProduct] = useState(false);
+  const [uploadingImage, setUploadingImage] = useState(false);
+
+  const [newCategoryName, setNewCategoryName] = useState('');
+  const [showCategoryManager, setShowCategoryManager] = useState(false);
+
+  const [bulkText, setBulkText] = useState('');
+  const [feedback, setFeedback] = useState<string | null>(null);
+  const [copiedLink, setCopiedLink] = useState(false);
+
+  const productFileInputRef = useRef<HTMLInputElement>(null);
+  const galleryFileInputRef = useRef<HTMLInputElement>(null);
+  const heroFileInputRef = useRef<HTMLInputElement>(null);
+  const logoFileInputRef = useRef<HTMLInputElement>(null);
+  const jsonImportInputRef = useRef<HTMLInputElement>(null);
+
+  const publicUrl = getEffectivePublicUrl(config);
+  const atProductLimit = products.length >= planLimits.maxProducts;
+
+  const existingCategoryNames = useMemo(() => {
+    const set = new Set<string>();
+    for (const c of categories) {
+      if (c.name.trim()) set.add(c.name.trim());
+    }
+    for (const p of products) {
+      if (p.category.trim()) set.add(p.category.trim());
+    }
+    return Array.from(set);
+  }, [categories, products]);
+
+  const parsedBulkPreview = useMemo(() => {
+    if (!bulkText.trim()) return [];
+    return parseBulkWhatsAppCatalogText(bulkText, STARTER_IMAGES[0].url);
+  }, [bulkText]);
+
+  const filteredProducts = useMemo(() => {
+    const q = productSearch.trim().toLowerCase();
+    if (!q) return products;
+    return products.filter(
+      (p) =>
+        p.name.toLowerCase().includes(q) ||
+        p.category.toLowerCase().includes(q) ||
+        p.sku.toLowerCase().includes(q)
+    );
+  }, [products, productSearch]);
+
+  const startNewProduct = () => {
+    if (atProductLimit) {
+      setFeedback(
+        `Alcanzaste el límite de ${planLimits.maxProducts} productos de tu plan (${store.plan.toUpperCase()}).`
+      );
+      return;
+    }
+    const empty = createEmptyProduct();
+    setEditingProduct(empty);
+    setIsNewProduct(true);
+    setVariantsInput(empty.variants.join(', '));
+  };
+
+  const startEditingProduct = (product: CatalogProduct) => {
+    setEditingProduct({
+      ...product,
+      galleryUrls: [...(product.galleryUrls || [])],
+    });
+    setIsNewProduct(false);
+    setVariantsInput(product.variants.join(', '));
+  };
+
+  const handleSaveProductSubmit = async () => {
+    if (!editingProduct || !editingProduct.name.trim()) return;
+    setSavingProduct(true);
+    try {
+      const parsedVariants = variantsInput
+        .split(',')
+        .map((v) => v.trim())
+        .filter(Boolean);
+
+      const maxGallerySlots = Math.max(0, planLimits.maxImagesPerProduct - 1);
+      const normalized: CatalogProduct = {
+        ...editingProduct,
+        name: editingProduct.name.trim(),
+        category: editingProduct.category.trim() || 'General',
+        price: Number.isFinite(editingProduct.price)
+          ? Math.max(0, editingProduct.price)
+          : 0,
+        compareAtPrice:
+          editingProduct.compareAtPrice && editingProduct.compareAtPrice > 0
+            ? editingProduct.compareAtPrice
+            : undefined,
+        galleryUrls: (editingProduct.galleryUrls || []).slice(0, maxGallerySlots),
+        variants: parsedVariants.length > 0 ? parsedVariants : ['Estándar'],
+      };
+
+      await onSaveProduct(normalized, isNewProduct);
+      setEditingProduct(null);
+      setIsNewProduct(false);
+    } catch (err) {
+      setFeedback(
+        err instanceof Error ? err.message : 'No se pudo guardar el producto.'
+      );
+    } finally {
+      setSavingProduct(false);
+    }
+  };
+
+  const handleDuplicate = async (product: CatalogProduct) => {
+    if (atProductLimit) {
+      setFeedback(
+        `Alcanzaste el límite de ${planLimits.maxProducts} productos de tu plan.`
+      );
+      return;
+    }
+    try {
+      await onDuplicateProduct(product);
+    } catch (err) {
+      setFeedback(
+        err instanceof Error ? err.message : 'No se pudo duplicar el producto.'
+      );
+    }
+  };
+
+  const handleDelete = async (id: string) => {
+    try {
+      await onDeleteProduct(id);
+      setConfirmDeleteId(null);
+      if (editingProduct?.id === id) {
+        setEditingProduct(null);
+      }
+    } catch (err) {
+      setFeedback(
+        err instanceof Error ? err.message : 'No se pudo eliminar el producto.'
+      );
+    }
+  };
+
+  const handleUploadPrimaryAndGallery = async (
+    e: ChangeEvent<HTMLInputElement>,
+    mode: 'primary' | 'gallery'
+  ) => {
+    const files = Array.from(e.target.files || []);
+    if (files.length === 0 || !editingProduct) return;
+
+    const maxTotalImages = Math.max(1, planLimits.maxImagesPerProduct);
+    const maxGallerySlots = Math.max(0, maxTotalImages - 1);
+    const currentGallery = editingProduct.galleryUrls || [];
+    const availableSlots =
+      mode === 'primary'
+        ? maxTotalImages
+        : Math.max(0, maxGallerySlots - currentGallery.length);
+
+    if (availableSlots <= 0) {
+      setFeedback(
+        `Tu plan permite hasta ${maxTotalImages} fotos por producto. Elimina una foto de la galería para subir otra.`
+      );
+      e.target.value = '';
+      return;
+    }
+
+    const filesToUpload = files.slice(0, availableSlots);
+    if (files.length > availableSlots) {
+      setFeedback(
+        `Se subirán ${availableSlots} imagen(es) porque tu plan permite un máximo de ${maxTotalImages} fotos por producto.`
+      );
+    } else {
+      setFeedback(null);
+    }
+
+    setUploadingImage(true);
+    let addedBytesTotal = 0;
+
+    try {
+      const uploadedUrls: string[] = [];
+      for (const file of filesToUpload) {
+        const dataUrl = await compressImageFile(file, 960);
+        const result = await uploadValidatedImage(
+          dataUrl,
+          profile.storageUsedBytes + addedBytesTotal,
+          planLimits.maxStorageMb
+        );
+        uploadedUrls.push(result.url);
+        addedBytesTotal += result.bytes;
+      }
+
+      if (addedBytesTotal > 0) {
+        onStorageAdded(addedBytesTotal);
+      }
+
+      if (mode === 'primary' && uploadedUrls.length > 0) {
+        const [first, ...rest] = uploadedUrls;
+        const mergedGallery = [...currentGallery, ...rest].slice(0, maxGallerySlots);
+        setEditingProduct({
+          ...editingProduct,
+          imageUrl: first,
+          galleryUrls: mergedGallery,
+        });
+      } else if (uploadedUrls.length > 0) {
+        const mergedGallery = [...currentGallery, ...uploadedUrls].slice(0, maxGallerySlots);
+        setEditingProduct({
+          ...editingProduct,
+          galleryUrls: mergedGallery,
+        });
+      }
+    } catch (err) {
+      setFeedback(
+        err instanceof Error
+          ? err.message
+          : 'No se pudo subir la imagen. Verifica que sea JPG, PNG o WebP menor a 2 MB.'
+      );
+    } finally {
+      setUploadingImage(false);
+      e.target.value = '';
+    }
+  };
+
+  const handleUploadStoreAsset = async (
+    e: ChangeEvent<HTMLInputElement>,
+    target: 'hero' | 'logo'
+  ) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadingImage(true);
+    setFeedback(null);
+    try {
+      const dataUrl = await compressImageFile(file, target === 'hero' ? 1400 : 512);
+      const result = await uploadValidatedImage(
+        dataUrl,
+        profile.storageUsedBytes,
+        planLimits.maxStorageMb
+      );
+      onStorageAdded(result.bytes);
+      if (target === 'hero') {
+        onUpdateConfig({ heroImageUrl: result.url });
+      } else {
+        onUpdateConfig({ logoUrl: result.url });
+      }
+    } catch (err) {
+      setFeedback(
+        err instanceof Error ? err.message : 'No se pudo subir la imagen.'
+      );
+    } finally {
+      setUploadingImage(false);
+      e.target.value = '';
+    }
+  };
+
+  const handleImportParsedBulk = async () => {
+    if (parsedBulkPreview.length === 0) return;
+    const remainingSlots = Math.max(0, planLimits.maxProducts - products.length);
+    if (remainingSlots === 0) {
+      setFeedback(
+        `Tu catálogo ya alcanzó el máximo de ${planLimits.maxProducts} productos de tu plan.`
+      );
+      return;
+    }
+    const toImport = parsedBulkPreview.slice(0, remainingSlots);
+    try {
+      await onImportProducts(toImport);
+      setBulkText('');
+      setFeedback(
+        `Se agregaron ${toImport.length} productos al catálogo. Ya puedes editar sus fotos o precios.`
+      );
+      setActiveTab('products');
+    } catch (err) {
+      setFeedback(
+        err instanceof Error ? err.message : 'Error al importar productos.'
+      );
+    }
+  };
+
+  const handleImportJson = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const parsed = JSON.parse(text) as {
+        config?: Partial<CatalogConfig>;
+        products?: CatalogProduct[];
+      };
+      if (!parsed?.config && !Array.isArray(parsed?.products)) {
+        setFeedback('El archivo JSON no corresponde a un respaldo de catálogo válido.');
+        return;
+      }
+      await onImportStoreJson(parsed);
+      setFeedback('Respaldo de tienda restaurado correctamente.');
+    } catch (err) {
+      setFeedback(
+        err instanceof Error ? err.message : 'No se pudo leer el archivo JSON.'
+      );
+    }
+    e.target.value = '';
+  };
+
+  const handleAddCategory = async () => {
+    const clean = newCategoryName.trim();
+    if (!clean) return;
+    try {
+      await onSaveCategory(clean);
+      setNewCategoryName('');
+    } catch (err) {
+      setFeedback(
+        err instanceof Error ? err.message : 'No se pudo crear la categoría.'
+      );
+    }
+  };
+
+  const handleCopyShareUrl = async () => {
+    try {
+      await navigator.clipboard.writeText(publicUrl);
+      setCopiedLink(true);
+      setTimeout(() => setCopiedLink(false), 2000);
+    } catch {
+      // Clipboard fallback ignored
+    }
+  };
+
+  const whatsappCatalogUrl = buildWhatsAppCatalogUrl(config);
+
+  return (
+    <div className="min-h-screen flex flex-col bg-[#F5F5F4] text-[#171716]">
+      {/* Studio Top Toolbar */}
+      <div className="h-16 px-4 sm:px-6 bg-white border-b border-black/10 flex items-center justify-between gap-4 shrink-0">
+        <div className="flex items-center gap-3 min-w-0">
+          {onExitStudio && (
+            <button
+              type="button"
+              onClick={onExitStudio}
+              className="min-h-[40px] px-3.5 py-2 inline-flex items-center gap-2 text-xs font-medium rounded-lg border border-black/10 hover:bg-black/5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <ArrowLeft className="w-4 h-4" />
+              <span>Panel</span>
+            </button>
+          )}
+          <div className="hidden sm:block h-5 w-px bg-black/10" />
+          <div className="min-w-0">
+            <h1 className="text-sm font-semibold truncate">
+              Editor · {config.storeName}
+            </h1>
+            <p className="text-xs text-neutral-500 truncate">
+              {saveStatus === 'saving'
+                ? 'Guardando cambios en la nube...'
+                : saveStatus === 'error'
+                  ? 'No se pudieron sincronizar los últimos cambios'
+                  : `Sincronizado · /tienda/${store.slug}`}
+            </p>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-2 shrink-0">
+          <div className="hidden lg:inline-flex items-center p-1 bg-neutral-100 rounded-lg border border-black/5">
+            <button
+              type="button"
+              onClick={() => setPreviewViewport('desktop')}
+              className={`px-3 py-1.5 inline-flex items-center gap-1.5 text-xs font-medium rounded-md transition-colors cursor-pointer ${
+                previewViewport === 'desktop'
+                  ? 'bg-white text-neutral-900 shadow-xs'
+                  : 'text-neutral-600 hover:text-neutral-900'
+              }`}
+            >
+              <Monitor className="w-3.5 h-3.5" />
+              <span>Escritorio</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setPreviewViewport('mobile')}
+              className={`px-3 py-1.5 inline-flex items-center gap-1.5 text-xs font-medium rounded-md transition-colors cursor-pointer ${
+                previewViewport === 'mobile'
+                  ? 'bg-white text-neutral-900 shadow-xs'
+                  : 'text-neutral-600 hover:text-neutral-900'
+              }`}
+            >
+              <Smartphone className="w-3.5 h-3.5" />
+              <span>Móvil</span>
+            </button>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setShowMobilePreview((v) => !v)}
+            className="min-h-[40px] px-3 py-2 lg:hidden inline-flex items-center gap-1.5 text-xs font-medium rounded-lg border border-black/10 hover:bg-neutral-50 cursor-pointer"
+          >
+            <Smartphone className="w-3.5 h-3.5" />
+            <span>{showMobilePreview ? 'Editar' : 'Vista previa'}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={handleCopyShareUrl}
+            className="min-h-[40px] px-3.5 py-2 hidden sm:inline-flex items-center gap-1.5 text-xs font-medium rounded-lg border border-black/10 hover:bg-neutral-50 transition-colors whitespace-nowrap cursor-pointer"
+          >
+            {copiedLink ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+            <span>{copiedLink ? 'Enlace copiado' : 'Copiar enlace'}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={onOpenPublicStore}
+            className="min-h-[40px] px-4 py-2 inline-flex items-center gap-1.5 text-xs font-medium rounded-lg bg-[#171716] text-white hover:bg-neutral-800 transition-colors whitespace-nowrap cursor-pointer"
+          >
+            <ExternalLink className="w-3.5 h-3.5" />
+            <span>Abrir tienda</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Split Workspace */}
+      <div className="flex-1 flex flex-col lg:flex-row min-h-0">
+        {/* Left Controls Sidebar */}
+        <aside
+          className={`w-full lg:w-[440px] xl:w-[470px] bg-white border-r border-black/10 flex-col lg:h-[calc(100vh-4rem)] ${
+            showMobilePreview ? 'hidden lg:flex' : 'flex'
+          }`}
+        >
+          {/* Tab Strip */}
+          <div className="px-3 pt-3 pb-2 border-b border-black/10 grid grid-cols-5 gap-1 bg-neutral-50/70">
+            {[
+              { id: 'products' as StudioTab, label: 'Productos', icon: Store },
+              { id: 'design' as StudioTab, label: 'Diseño', icon: Palette },
+              { id: 'brand' as StudioTab, label: 'Negocio', icon: SlidersHorizontal },
+              { id: 'whatsapp' as StudioTab, label: 'Compartir', icon: MessageCircle },
+              { id: 'import' as StudioTab, label: 'Importar', icon: FileUp },
+            ].map((tab) => {
+              const Icon = tab.icon;
+              const active = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => {
+                    setActiveTab(tab.id);
+                    setEditingProduct(null);
+                  }}
+                  className={`min-h-[40px] px-1.5 py-2 flex items-center justify-center gap-1 text-[11px] font-medium rounded-lg transition-colors whitespace-nowrap cursor-pointer ${
+                    active
+                      ? 'bg-[#171716] text-white'
+                      : 'text-neutral-600 hover:text-neutral-900 hover:bg-black/5'
+                  }`}
+                >
+                  <Icon className="w-3.5 h-3.5 shrink-0" />
+                  <span>{tab.label}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="flex-1 overflow-y-auto p-5 space-y-6">
+            {feedback && (
+              <div className="p-3.5 rounded-lg bg-neutral-100 border border-black/10 text-xs flex items-start justify-between gap-3">
+                <span>{feedback}</span>
+                <button
+                  type="button"
+                  onClick={() => setFeedback(null)}
+                  className="text-neutral-500 hover:text-neutral-900 font-medium cursor-pointer shrink-0"
+                >
+                  Cerrar
+                </button>
+              </div>
+            )}
+
+            {/* TAB 1: DESIGN */}
+            {activeTab === 'design' && (
+              <div className="space-y-7">
+                <section className="space-y-3">
+                  <div className="flex items-center justify-between">
+                    <h2 className="text-xs font-semibold text-neutral-900">
+                      Paleta de colores
+                    </h2>
+                    {config.customAccent && (
+                      <button
+                        type="button"
+                        onClick={() => onUpdateConfig({ customAccent: undefined })}
+                        className="text-xs text-neutral-500 hover:text-neutral-900 underline cursor-pointer"
+                      >
+                        Restaurar acento
+                      </button>
+                    )}
+                  </div>
+                  <div className="grid grid-cols-2 gap-2.5">
+                    {(Object.keys(THEME_PALETTES) as ThemePresetId[]).map((presetKey) => {
+                      const palette = THEME_PALETTES[presetKey];
+                      const active = config.themePreset === presetKey;
+                      return (
+                        <button
+                          key={presetKey}
+                          type="button"
+                          onClick={() =>
+                            onUpdateConfig({ themePreset: presetKey, customAccent: undefined })
+                          }
+                          className={`p-3 rounded-lg border text-left transition-colors cursor-pointer ${
+                            active
+                              ? 'border-[#171716] bg-neutral-50'
+                              : 'border-black/10 hover:border-black/25'
+                          }`}
+                        >
+                          <div className="flex items-center gap-1.5 mb-2">
+                            <span
+                              className="w-4 h-4 rounded-full border border-black/15"
+                              style={{ backgroundColor: palette.canvas }}
+                            />
+                            <span
+                              className="w-4 h-4 rounded-full border border-black/15"
+                              style={{ backgroundColor: palette.ink }}
+                            />
+                            <span
+                              className="w-4 h-4 rounded-full border border-black/15"
+                              style={{ backgroundColor: palette.accent }}
+                            />
+                          </div>
+                          <p className="text-xs font-semibold text-neutral-900">
+                            {palette.name}
+                          </p>
+                          <p className="text-[11px] text-neutral-500 mt-0.5 line-clamp-2">
+                            {palette.description}
+                          </p>
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  <div className="pt-2 flex items-center justify-between gap-4 border-t border-black/5">
+                    <label
+                      htmlFor="custom-accent-picker"
+                      className="text-xs font-medium text-neutral-700"
+                    >
+                      Color de acento personalizado
+                    </label>
+                    <div className="flex items-center gap-2">
+                      <span className="text-xs font-mono-num text-neutral-500">
+                        {config.customAccent || THEME_PALETTES[config.themePreset].accent}
+                      </span>
+                      <input
+                        id="custom-accent-picker"
+                        type="color"
+                        value={config.customAccent || THEME_PALETTES[config.themePreset].accent}
+                        onChange={(e) => onUpdateConfig({ customAccent: e.target.value })}
+                        className="w-9 h-9 rounded-md border border-black/15 cursor-pointer bg-transparent p-0.5"
+                      />
+                    </div>
+                  </div>
+                </section>
+
+                <section className="space-y-3 pt-5 border-t border-black/10">
+                  <h2 className="text-xs font-semibold text-neutral-900">Tipografía</h2>
+                  <div className="space-y-2">
+                    {(Object.keys(FONT_PAIRINGS) as FontPairingId[]).map((fontKey) => {
+                      const pairing = FONT_PAIRINGS[fontKey];
+                      const active = config.fontPairing === fontKey;
+                      return (
+                        <button
+                          key={fontKey}
+                          type="button"
+                          onClick={() => onUpdateConfig({ fontPairing: fontKey })}
+                          className={`w-full px-3.5 py-2.5 rounded-lg border text-left flex items-center justify-between transition-colors cursor-pointer ${
+                            active
+                              ? 'border-[#171716] bg-neutral-50'
+                              : 'border-black/10 hover:border-black/25'
+                          }`}
+                        >
+                          <div>
+                            <p className="text-xs font-semibold text-neutral-900">
+                              {pairing.name}
+                            </p>
+                            <p className="text-[11px] text-neutral-500">
+                              {pairing.subtitle}
+                            </p>
+                          </div>
+                          {active && <Check className="w-4 h-4 text-neutral-900" />}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </section>
+
+                <section className="space-y-4 pt-5 border-t border-black/10">
+                  <h2 className="text-xs font-semibold text-neutral-900">
+                    Estructura de la vitrina
+                  </h2>
+
+                  <div className="space-y-2">
+                    <span className="text-xs text-neutral-600">Estilo de portada</span>
+                    <div className="grid grid-cols-3 gap-2">
+                      {(
+                        [
+                          { id: 'split', label: 'Dividido' },
+                          { id: 'centered', label: 'Centrado' },
+                          { id: 'compact', label: 'Compacto' },
+                        ] as { id: HeroLayoutId; label: string }[]
+                      ).map((opt) => (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          onClick={() => onUpdateConfig({ heroLayout: opt.id })}
+                          className={`min-h-[40px] px-3 py-2 text-xs font-medium rounded-lg border transition-colors cursor-pointer ${
+                            config.heroLayout === opt.id
+                              ? 'bg-[#171716] text-white border-[#171716]'
+                              : 'border-black/10 text-neutral-700 hover:bg-neutral-50'
+                          }`}
+                        >
+                          {opt.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <span className="text-xs text-neutral-600">Columnas</span>
+                      <div className="grid grid-cols-2 gap-1.5">
+                        {([3, 2] as const).map((cols) => (
+                          <button
+                            key={cols}
+                            type="button"
+                            onClick={() => onUpdateConfig({ gridColumns: cols })}
+                            className={`min-h-[40px] px-3 py-2 text-xs font-medium rounded-lg border transition-colors cursor-pointer ${
+                              config.gridColumns === cols
+                                ? 'bg-[#171716] text-white border-[#171716]'
+                                : 'border-black/10 text-neutral-700 hover:bg-neutral-50'
+                            }`}
+                          >
+                            {cols} col
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="space-y-2">
+                      <span className="text-xs text-neutral-600">Foto producto</span>
+                      <div className="grid grid-cols-2 gap-1.5">
+                        {(['4:3', '1:1'] as ImageRatioId[]).map((ratio) => (
+                          <button
+                            key={ratio}
+                            type="button"
+                            onClick={() => onUpdateConfig({ imageRatio: ratio })}
+                            className={`min-h-[40px] px-3 py-2 text-xs font-medium rounded-lg border transition-colors cursor-pointer ${
+                              config.imageRatio === ratio
+                                ? 'bg-[#171716] text-white border-[#171716]'
+                                : 'border-black/10 text-neutral-700 hover:bg-neutral-50'
+                            }`}
+                          >
+                            {ratio}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="space-y-2">
+                    <span className="text-xs text-neutral-600">Bordes de tarjetas y botones</span>
+                    <div className="grid grid-cols-3 gap-2">
+                      {(
+                        [
+                          { id: 'sharp', label: 'Recto' },
+                          { id: 'soft', label: 'Suave' },
+                          { id: 'rounded', label: 'Redondo' },
+                        ] as { id: CardRadiusId; label: string }[]
+                      ).map((opt) => (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          onClick={() => onUpdateConfig({ cardRadius: opt.id })}
+                          className={`min-h-[40px] px-3 py-2 text-xs font-medium rounded-lg border transition-colors cursor-pointer ${
+                            config.cardRadius === opt.id
+                              ? 'bg-[#171716] text-white border-[#171716]'
+                              : 'border-black/10 text-neutral-700 hover:bg-neutral-50'
+                          }`}
+                        >
+                          {opt.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </section>
+
+                <section className="space-y-3 pt-5 border-t border-black/10">
+                  <div className="flex items-center justify-between">
+                    <label
+                      htmlFor="announcement-toggle"
+                      className="text-xs font-semibold text-neutral-900"
+                    >
+                      Cintillo superior de anuncio
+                    </label>
+                    <input
+                      id="announcement-toggle"
+                      type="checkbox"
+                      checked={config.showAnnouncement}
+                      onChange={(e) =>
+                        onUpdateConfig({ showAnnouncement: e.target.checked })
+                      }
+                      className="w-4 h-4 accent-[#171716] cursor-pointer"
+                    />
+                  </div>
+                  {config.showAnnouncement && (
+                    <input
+                      type="text"
+                      value={config.announcementText}
+                      onChange={(e) =>
+                        onUpdateConfig({ announcementText: e.target.value })
+                      }
+                      placeholder="Texto del anuncio superior..."
+                      className="w-full px-3.5 py-2.5 text-sm rounded-lg border border-black/15 focus:outline-none focus:ring-2 focus:ring-[#171716]"
+                    />
+                  )}
+                </section>
+              </div>
+            )}
+
+            {/* TAB 2: PRODUCTS & CATEGORIES */}
+            {activeTab === 'products' && !editingProduct && (
+              <div className="space-y-4">
+                <div className="flex items-center justify-between gap-3">
+                  <div>
+                    <h2 className="text-sm font-semibold">
+                      Productos ({products.length}/{planLimits.maxProducts})
+                    </h2>
+                    <p className="text-[11px] text-neutral-500 tabular-nums">
+                      Plan {store.plan.toUpperCase()} · Almacenamiento{' '}
+                      {(profile.storageUsedBytes / (1024 * 1024)).toFixed(1)} MB /{' '}
+                      {planLimits.maxStorageMb} MB
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={startNewProduct}
+                    className="min-h-[40px] px-3.5 py-2 inline-flex items-center gap-1.5 text-xs font-medium rounded-lg bg-[#171716] text-white hover:bg-neutral-800 transition-colors cursor-pointer shrink-0"
+                  >
+                    <Plus className="w-4 h-4" />
+                    <span>Nuevo producto</span>
+                  </button>
+                </div>
+
+                {/* Category Manager Accordion */}
+                <div className="border border-black/10 rounded-lg bg-neutral-50/70">
+                  <button
+                    type="button"
+                    onClick={() => setShowCategoryManager((v) => !v)}
+                    className="w-full px-3.5 py-2.5 flex items-center justify-between text-xs font-medium text-neutral-800 cursor-pointer"
+                  >
+                    <span className="inline-flex items-center gap-2">
+                      <Tag className="w-3.5 h-3.5 text-neutral-600" />
+                      <span>Categorías ({categories.length})</span>
+                    </span>
+                    <span className="text-[11px] text-neutral-500">
+                      {showCategoryManager ? 'Ocultar' : 'Administrar'}
+                    </span>
+                  </button>
+
+                  {showCategoryManager && (
+                    <div className="px-3.5 pb-3.5 pt-1 border-t border-black/10 space-y-2.5">
+                      <div className="flex items-center gap-2">
+                        <input
+                          type="text"
+                          value={newCategoryName}
+                          onChange={(e) => setNewCategoryName(e.target.value)}
+                          placeholder="Nueva categoría..."
+                          className="flex-1 px-3 py-2 text-xs rounded-lg border border-black/15 bg-white focus:outline-none focus:ring-2 focus:ring-[#171716]"
+                        />
+                        <button
+                          type="button"
+                          onClick={handleAddCategory}
+                          disabled={!newCategoryName.trim()}
+                          className="min-h-[34px] px-3 py-1.5 text-xs font-medium rounded-lg bg-[#171716] text-white disabled:opacity-40 cursor-pointer"
+                        >
+                          Agregar
+                        </button>
+                      </div>
+                      <ul className="divide-y divide-black/10 bg-white border border-black/10 rounded-lg">
+                        {categories.map((cat) => (
+                          <li
+                            key={cat.id}
+                            className="px-3 py-2 flex items-center justify-between text-xs"
+                          >
+                            <span className="font-medium truncate">{cat.name}</span>
+                            <button
+                              type="button"
+                              onClick={() => onDeleteCategory(cat.id)}
+                              aria-label={`Eliminar categoría ${cat.name}`}
+                              className="p-1 text-neutral-500 hover:text-red-600 cursor-pointer"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </li>
+                        ))}
+                        {categories.length === 0 && (
+                          <li className="px-3 py-2.5 text-[11px] text-neutral-500">
+                            Agrega categorías personalizadas para organizar tu tienda.
+                          </li>
+                        )}
+                      </ul>
+                    </div>
+                  )}
+                </div>
+
+                <input
+                  type="search"
+                  value={productSearch}
+                  onChange={(e) => setProductSearch(e.target.value)}
+                  placeholder="Filtrar productos..."
+                  className="w-full px-3.5 py-2 text-sm rounded-lg border border-black/15 focus:outline-none focus:ring-2 focus:ring-[#171716]"
+                />
+
+                <ul className="divide-y divide-black/10 border border-black/10 rounded-lg overflow-hidden">
+                  {filteredProducts.map((product) => (
+                    <li
+                      key={product.id}
+                      className="p-3 bg-white flex items-center gap-3 hover:bg-neutral-50 transition-colors"
+                    >
+                      <div className="w-14 h-14 rounded-md overflow-hidden bg-neutral-100 shrink-0">
+                        <ResilientImage
+                          src={product.imageUrl}
+                          alt={product.name}
+                          className="w-full h-full object-cover"
+                        />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <p className="text-xs font-semibold truncate">{product.name}</p>
+                        <p className="text-[11px] text-neutral-500 truncate">
+                          {product.category} · {getStockLabel(product.stockStatus)}
+                        </p>
+                        <p className="text-xs font-medium tabular-nums mt-0.5">
+                          {formatPrice(product.price, config.currency)}
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-1 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => startEditingProduct(product)}
+                          className="px-2.5 py-1.5 text-xs font-medium rounded-md border border-black/10 hover:bg-neutral-100 cursor-pointer"
+                        >
+                          Editar
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDuplicate(product)}
+                          aria-label={`Duplicar ${product.name}`}
+                          className="p-2 text-neutral-500 hover:text-neutral-900 rounded-md hover:bg-neutral-100 cursor-pointer"
+                        >
+                          <Copy className="w-3.5 h-3.5" />
+                        </button>
+                        {confirmDeleteId === product.id ? (
+                          <button
+                            type="button"
+                            onClick={() => handleDelete(product.id)}
+                            className="px-2 py-1.5 text-[11px] font-medium rounded-md bg-red-600 text-white cursor-pointer"
+                          >
+                            Confirmar
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => setConfirmDeleteId(product.id)}
+                            aria-label={`Eliminar ${product.name}`}
+                            className="p-2 text-neutral-500 hover:text-red-600 rounded-md hover:bg-neutral-100 cursor-pointer"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        )}
+                      </div>
+                    </li>
+                  ))}
+                  {filteredProducts.length === 0 && (
+                    <li className="p-6 text-center text-xs text-neutral-500">
+                      {products.length === 0
+                        ? 'Aún no tienes productos. Haz clic en "Nuevo producto" para subir el primero.'
+                        : 'No hay productos que coincidan con tu búsqueda.'}
+                    </li>
+                  )}
+                </ul>
+              </div>
+            )}
+
+            {/* PRODUCT CREATE / EDIT FORM */}
+            {activeTab === 'products' && editingProduct && (
+              <div className="space-y-4">
+                <div className="flex items-center justify-between">
+                  <button
+                    type="button"
+                    onClick={() => setEditingProduct(null)}
+                    className="inline-flex items-center gap-1.5 text-xs font-medium text-neutral-600 hover:text-neutral-900 cursor-pointer"
+                  >
+                    <ArrowLeft className="w-3.5 h-3.5" />
+                    <span>Volver a la lista</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleSaveProductSubmit}
+                    disabled={!editingProduct.name.trim() || savingProduct || uploadingImage}
+                    className="min-h-[38px] px-4 py-1.5 text-xs font-medium rounded-lg bg-[#171716] text-white hover:bg-neutral-800 disabled:opacity-40 cursor-pointer"
+                  >
+                    {savingProduct ? 'Guardando...' : 'Guardar producto'}
+                  </button>
+                </div>
+
+                <div className="space-y-3.5">
+                  <div>
+                    <label className="block text-xs font-medium text-neutral-700 mb-1">
+                      Nombre del producto
+                    </label>
+                    <input
+                      type="text"
+                      value={editingProduct.name}
+                      onChange={(e) =>
+                        setEditingProduct({ ...editingProduct, name: e.target.value })
+                      }
+                      placeholder="Ej. Camisa de Lino Natural"
+                      className="w-full px-3.5 py-2.5 text-sm rounded-lg border border-black/15 focus:outline-none focus:ring-2 focus:ring-[#171716]"
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-xs font-medium text-neutral-700 mb-1">
+                        Categoría
+                      </label>
+                      <input
+                        type="text"
+                        list="catalog-categories"
+                        value={editingProduct.category}
+                        onChange={(e) =>
+                          setEditingProduct({
+                            ...editingProduct,
+                            category: e.target.value,
+                          })
+                        }
+                        className="w-full px-3.5 py-2.5 text-sm rounded-lg border border-black/15 focus:outline-none focus:ring-2 focus:ring-[#171716]"
+                      />
+                      <datalist id="catalog-categories">
+                        {existingCategoryNames.map((c) => (
+                          <option key={c} value={c} />
+                        ))}
+                      </datalist>
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-medium text-neutral-700 mb-1">
+                        Código / SKU
+                      </label>
+                      <input
+                        type="text"
+                        value={editingProduct.sku}
+                        onChange={(e) =>
+                          setEditingProduct({ ...editingProduct, sku: e.target.value })
+                        }
+                        className="w-full px-3.5 py-2.5 text-sm font-mono-num rounded-lg border border-black/15 focus:outline-none focus:ring-2 focus:ring-[#171716]"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-xs font-medium text-neutral-700 mb-1">
+                        Precio ({config.currency === 'USD' ? '$' : 'C$'})
+                      </label>
+                      <input
+                        type="number"
+                        min={0}
+                        step="any"
+                        value={editingProduct.price}
+                        onChange={(e) =>
+                          setEditingProduct({
+                            ...editingProduct,
+                            price: Number.parseFloat(e.target.value) || 0,
+                          })
+                        }
+                        className="w-full px-3.5 py-2.5 text-sm tabular-nums rounded-lg border border-black/15 focus:outline-none focus:ring-2 focus:ring-[#171716]"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-medium text-neutral-700 mb-1">
+                        Precio anterior (oferta)
+                      </label>
+                      <input
+                        type="number"
+                        min={0}
+                        step="any"
+                        value={editingProduct.compareAtPrice ?? ''}
+                        onChange={(e) =>
+                          setEditingProduct({
+                            ...editingProduct,
+                            compareAtPrice: e.target.value
+                              ? Number.parseFloat(e.target.value) || 0
+                              : undefined,
+                          })
+                        }
+                        placeholder="Para mostrar descuento"
+                        className="w-full px-3.5 py-2.5 text-sm tabular-nums rounded-lg border border-black/15 focus:outline-none focus:ring-2 focus:ring-[#171716]"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-3 items-end">
+                    <div>
+                      <label className="block text-xs font-medium text-neutral-700 mb-1">
+                        Disponibilidad
+                      </label>
+                      <select
+                        value={editingProduct.stockStatus}
+                        onChange={(e) =>
+                          setEditingProduct({
+                            ...editingProduct,
+                            stockStatus: e.target.value as StockStatus,
+                          })
+                        }
+                        className="w-full px-3.5 py-2.5 text-sm rounded-lg border border-black/15 bg-white focus:outline-none focus:ring-2 focus:ring-[#171716]"
+                      >
+                        <option value="available">Disponible</option>
+                        <option value="preorder">Bajo pedido</option>
+                        <option value="out_of_stock">Agotado</option>
+                      </select>
+                    </div>
+
+                    <label className="flex items-center gap-2 pb-2.5 text-xs font-medium text-neutral-700 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={editingProduct.featured}
+                        onChange={(e) =>
+                          setEditingProduct({
+                            ...editingProduct,
+                            featured: e.target.checked,
+                          })
+                        }
+                        className="w-4 h-4 accent-[#171716]"
+                      />
+                      <span>Destacado</span>
+                    </label>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-medium text-neutral-700 mb-1">
+                      Opciones / Variantes (separadas por coma)
+                    </label>
+                    <input
+                      type="text"
+                      value={variantsInput}
+                      onChange={(e) => setVariantsInput(e.target.value)}
+                      placeholder="Ej. S, M, L o Negro, Blanco"
+                      className="w-full px-3.5 py-2.5 text-sm rounded-lg border border-black/15 focus:outline-none focus:ring-2 focus:ring-[#171716]"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-medium text-neutral-700 mb-1">
+                      Descripción
+                    </label>
+                    <textarea
+                      rows={3}
+                      value={editingProduct.description}
+                      onChange={(e) =>
+                        setEditingProduct({
+                          ...editingProduct,
+                          description: e.target.value,
+                        })
+                      }
+                      className="w-full px-3.5 py-2.5 text-sm rounded-lg border border-black/15 focus:outline-none focus:ring-2 focus:ring-[#171716]"
+                    />
+                  </div>
+
+                  {/* Multi-Photo Upload Section */}
+                  <div className="space-y-3 pt-2 border-t border-black/10">
+                    <div className="flex items-center justify-between">
+                      <label className="text-xs font-medium text-neutral-700">
+                        Fotografía principal
+                      </label>
+                      <button
+                        type="button"
+                        disabled={uploadingImage}
+                        onClick={() => productFileInputRef.current?.click()}
+                        className="inline-flex items-center gap-1.5 text-xs font-medium text-[#171716] hover:underline cursor-pointer disabled:opacity-40"
+                      >
+                        <Upload className="w-3.5 h-3.5" />
+                        <span>{uploadingImage ? 'Optimizando...' : 'Subir fotos'}</span>
+                      </button>
+                      <input
+                        ref={productFileInputRef}
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp"
+                        multiple
+                        onChange={(e) => handleUploadPrimaryAndGallery(e, 'primary')}
+                        className="hidden"
+                      />
+                    </div>
+
+                    <div className="flex items-center gap-3">
+                      <div className="w-20 h-16 rounded-md overflow-hidden bg-neutral-100 border border-black/10 shrink-0">
+                        <ResilientImage
+                          src={editingProduct.imageUrl}
+                          alt={editingProduct.name || 'Vista previa'}
+                          className="w-full h-full object-cover"
+                        />
+                      </div>
+                      <input
+                        type="url"
+                        value={editingProduct.imageUrl}
+                        onChange={(e) =>
+                          setEditingProduct({
+                            ...editingProduct,
+                            imageUrl: e.target.value,
+                          })
+                        }
+                        placeholder="O pega URL de imagen..."
+                        className="flex-1 px-3 py-2 text-xs rounded-lg border border-black/15 focus:outline-none focus:ring-2 focus:ring-[#171716]"
+                      />
+                    </div>
+
+                    {/* Galería adicional según plan (2, 3 o 5 imágenes totales por producto) */}
+                    {(() => {
+                      const maxTotal = Math.max(1, planLimits.maxImagesPerProduct);
+                      const maxGallery = Math.max(0, maxTotal - 1);
+                      const galleryList = (editingProduct.galleryUrls || []).slice(0, maxGallery);
+                      const totalUsed = (editingProduct.imageUrl ? 1 : 0) + galleryList.length;
+
+                      return (
+                        <div className="space-y-2 pt-1">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-xs font-medium text-neutral-700 tabular-nums">
+                              Fotos del producto ({Math.min(totalUsed, maxTotal)}/{maxTotal} según tu plan)
+                            </span>
+                            {galleryList.length < maxGallery && (
+                              <button
+                                type="button"
+                                disabled={uploadingImage}
+                                onClick={() => galleryFileInputRef.current?.click()}
+                                className="inline-flex items-center gap-1 text-xs font-medium text-neutral-700 hover:text-neutral-950 cursor-pointer"
+                              >
+                                <ImagePlus className="w-3.5 h-3.5" />
+                                <span>Agregar fotos ({galleryList.length}/{maxGallery})</span>
+                              </button>
+                            )}
+                            <input
+                              ref={galleryFileInputRef}
+                              type="file"
+                              accept="image/jpeg,image/png,image/webp"
+                              multiple
+                              onChange={(e) => handleUploadPrimaryAndGallery(e, 'gallery')}
+                              className="hidden"
+                            />
+                          </div>
+
+                          {galleryList.length > 0 && (
+                            <div className="flex flex-wrap gap-2">
+                              {galleryList.map((url, idx) => (
+                                <div
+                                  key={`${url}-${idx}`}
+                                  className="relative w-16 h-16 rounded-md overflow-hidden border border-black/15 bg-neutral-100"
+                                >
+                                  <ResilientImage
+                                    src={url}
+                                    alt={`Galería ${idx + 1}`}
+                                    className="w-full h-full object-cover"
+                                  />
+                                  <button
+                                    type="button"
+                                    aria-label="Quitar foto de galería"
+                                    onClick={() =>
+                                      setEditingProduct({
+                                        ...editingProduct,
+                                        galleryUrls: galleryList.filter((_, i) => i !== idx),
+                                      })
+                                    }
+                                    className="absolute top-0.5 right-0.5 w-5 h-5 rounded-full bg-black/70 text-white flex items-center justify-center cursor-pointer"
+                                  >
+                                    <X className="w-3 h-3" />
+                                  </button>
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })()}
+
+                    <div className="flex flex-wrap gap-1.5 pt-1">
+                      {STARTER_IMAGES.slice(0, 5).map((img) => (
+                        <button
+                          key={img.url}
+                          type="button"
+                          onClick={() =>
+                            setEditingProduct({ ...editingProduct, imageUrl: img.url })
+                          }
+                          className={`px-2 py-1 text-[11px] rounded border cursor-pointer ${
+                            editingProduct.imageUrl === img.url
+                              ? 'border-[#171716] bg-neutral-100 font-medium'
+                              : 'border-black/10 text-neutral-600 hover:bg-neutral-50'
+                          }`}
+                        >
+                          {img.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* TAB 3: PUBLISH & SHARE */}
+            {activeTab === 'whatsapp' && (
+              <WhatsAppPublishPanel
+                config={config}
+                products={products}
+                readOnlyPublicUrl
+                onUpdateConfig={onUpdateConfig}
+              />
+            )}
+
+            {/* TAB 4: IMPORT & STORE BACKUP (NO PUBLIC SOURCE EXPORT) */}
+            {activeTab === 'import' && (
+              <div className="space-y-6">
+                <section className="p-4 rounded-lg bg-neutral-50 border border-black/10 space-y-3">
+                  <h2 className="text-xs font-semibold text-neutral-900">
+                    Tu catálogo en WhatsApp Business
+                  </h2>
+                  <p className="text-xs leading-relaxed text-neutral-600">
+                    Consulta tu enlace de WhatsApp Business para traer tus productos aquí con el importador por texto.
+                  </p>
+                  <a
+                    href={whatsappCatalogUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="min-h-[40px] px-4 py-2 inline-flex items-center gap-2 text-xs font-medium rounded-lg bg-[#171716] text-white hover:bg-neutral-800 transition-colors"
+                  >
+                    <ExternalLink className="w-3.5 h-3.5" />
+                    <span>Abrir catálogo {config.whatsappNumber}</span>
+                  </a>
+                </section>
+
+                <section className="space-y-3">
+                  <h2 className="text-xs font-semibold text-neutral-900">
+                    Importador rápido por texto o CSV
+                  </h2>
+                  <p className="text-xs text-neutral-600 leading-relaxed">
+                    Pega una lista de tus productos (uno por línea). Puedes usar{' '}
+                    <span className="font-mono-num">Nombre | Precio | Categoría | Descripción</span>{' '}
+                    o líneas simples como <span className="font-mono-num">Camisa Polo Negra C$ 650</span>.
+                  </p>
+
+                  <textarea
+                    rows={6}
+                    value={bulkText}
+                    onChange={(e) => setBulkText(e.target.value)}
+                    placeholder={`Ejemplo:\nTermo Térmico 500ml | 650 | Accesorios | Acero inoxidable\nMochila Urbana Negra | 1450 | Bolsos | Impermeable 15"\nGorra Clásica C$ 380`}
+                    className="w-full p-3 text-xs font-mono-num rounded-lg border border-black/15 focus:outline-none focus:ring-2 focus:ring-[#171716]"
+                  />
+
+                  {parsedBulkPreview.length > 0 && (
+                    <div className="space-y-2.5">
+                      <p className="text-xs font-medium text-neutral-700">
+                        Vista previa detectada ({parsedBulkPreview.length} productos):
+                      </p>
+                      <ul className="max-h-40 overflow-y-auto divide-y divide-black/10 border border-black/10 rounded-lg text-xs">
+                        {parsedBulkPreview.map((item) => (
+                          <li
+                            key={item.id}
+                            className="px-3 py-2 flex items-center justify-between gap-2 bg-white"
+                          >
+                            <span className="truncate font-medium">{item.name}</span>
+                            <span className="tabular-nums text-neutral-600 shrink-0">
+                              {formatPrice(item.price, config.currency)}
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
+                      <button
+                        type="button"
+                        onClick={handleImportParsedBulk}
+                        className="w-full min-h-[42px] px-4 py-2 text-xs font-medium rounded-lg bg-[#171716] text-white hover:bg-neutral-800 cursor-pointer"
+                      >
+                        Agregar al catálogo
+                      </button>
+                    </div>
+                  )}
+                </section>
+
+                <section className="pt-5 border-t border-black/10 space-y-3">
+                  <h2 className="text-xs font-semibold text-neutral-900">
+                    Respaldo de mi tienda (JSON)
+                  </h2>
+                  <p className="text-xs text-neutral-600 leading-relaxed">
+                    Exporta o restaura únicamente la configuración y productos de tu catálogo <span className="font-medium">{store.storeName}</span>.
+                  </p>
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <button
+                      type="button"
+                      onClick={onExportStoreJson}
+                      className="min-h-[40px] px-3 py-2 inline-flex items-center justify-center gap-1.5 text-xs font-medium rounded-lg border border-black/15 hover:bg-neutral-50 cursor-pointer"
+                    >
+                      <Download className="w-3.5 h-3.5" />
+                      <span>Exportar respaldo</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => jsonImportInputRef.current?.click()}
+                      className="min-h-[40px] px-3 py-2 inline-flex items-center justify-center gap-1.5 text-xs font-medium rounded-lg border border-black/15 hover:bg-neutral-50 cursor-pointer"
+                    >
+                      <Upload className="w-3.5 h-3.5" />
+                      <span>Restaurar JSON</span>
+                    </button>
+                    <input
+                      ref={jsonImportInputRef}
+                      type="file"
+                      accept="application/json,.json"
+                      onChange={handleImportJson}
+                      className="hidden"
+                    />
+                  </div>
+                </section>
+              </div>
+            )}
+
+            {/* TAB 5: BRAND, LOGO & WHATSAPP */}
+            {activeTab === 'brand' && (
+              <div className="space-y-4">
+                {/* Logo del negocio */}
+                <div className="p-3.5 rounded-lg border border-black/10 bg-neutral-50/70 space-y-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-semibold text-neutral-900">
+                      Logotipo del negocio
+                    </span>
+                    <div className="flex items-center gap-3">
+                      {config.logoUrl && (
+                        <button
+                          type="button"
+                          onClick={() => onUpdateConfig({ logoUrl: '' })}
+                          className="text-xs text-neutral-500 hover:text-red-600 underline cursor-pointer"
+                        >
+                          Quitar
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        disabled={uploadingImage}
+                        onClick={() => logoFileInputRef.current?.click()}
+                        className="inline-flex items-center gap-1.5 text-xs font-medium text-[#171716] hover:underline cursor-pointer"
+                      >
+                        <Upload className="w-3.5 h-3.5" />
+                        <span>{uploadingImage ? 'Subiendo...' : 'Subir logo'}</span>
+                      </button>
+                    </div>
+                    <input
+                      ref={logoFileInputRef}
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp"
+                      onChange={(e) => handleUploadStoreAsset(e, 'logo')}
+                      className="hidden"
+                    />
+                  </div>
+                  <div className="flex items-center gap-3">
+                    {config.logoUrl ? (
+                      <ResilientImage
+                        src={config.logoUrl}
+                        alt="Logo actual"
+                        fallbackTitle={config.storeName}
+                        className="w-12 h-12 rounded-lg object-contain p-1 border border-black/10 bg-white shrink-0"
+                      />
+                    ) : (
+                      <div className="w-12 h-12 rounded-lg border border-dashed border-black/20 flex items-center justify-center text-[10px] text-neutral-400 shrink-0">
+                        Sin logo
+                      </div>
+                    )}
+                    <input
+                      type="url"
+                      value={config.logoUrl || ''}
+                      onChange={(e) => onUpdateConfig({ logoUrl: e.target.value })}
+                      placeholder="URL del logotipo (opcional)"
+                      className="flex-1 px-3 py-2 text-xs rounded-lg border border-black/15 bg-white"
+                    />
+                  </div>
+                  <p className="text-[11px] text-neutral-500">
+                    El logotipo se muestra a los clientes en la cabecera, portada y directorio público de tu tienda.
+                  </p>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-medium text-neutral-700 mb-1">
+                    Nombre de tu tienda o negocio
+                  </label>
+                  <input
+                    type="text"
+                    value={config.storeName}
+                    onChange={(e) => onUpdateConfig({ storeName: e.target.value })}
+                    className="w-full px-3.5 py-2.5 text-sm rounded-lg border border-black/15 focus:outline-none focus:ring-2 focus:ring-[#171716]"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-medium text-neutral-700 mb-1">
+                    Titular principal de portada
+                  </label>
+                  <input
+                    type="text"
+                    value={config.storyTitle}
+                    onChange={(e) => onUpdateConfig({ storyTitle: e.target.value })}
+                    className="w-full px-3.5 py-2.5 text-sm rounded-lg border border-black/15 focus:outline-none focus:ring-2 focus:ring-[#171716]"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-medium text-neutral-700 mb-1">
+                    Descripción corta bajo el titular
+                  </label>
+                  <textarea
+                    rows={2}
+                    value={config.tagline}
+                    onChange={(e) => onUpdateConfig({ tagline: e.target.value })}
+                    className="w-full px-3.5 py-2.5 text-sm rounded-lg border border-black/15 focus:outline-none focus:ring-2 focus:ring-[#171716]"
+                  />
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-medium text-neutral-700 mb-1">
+                      WhatsApp de pedidos
+                    </label>
+                    <input
+                      type="text"
+                      value={config.whatsappNumber}
+                      onChange={(e) => onUpdateConfig({ whatsappNumber: e.target.value })}
+                      className="w-full px-3.5 py-2.5 text-sm font-mono-num rounded-lg border border-black/15 focus:outline-none focus:ring-2 focus:ring-[#171716]"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-medium text-neutral-700 mb-1">
+                      Moneda
+                    </label>
+                    <select
+                      value={config.currency}
+                      onChange={(e) =>
+                        onUpdateConfig({
+                          currency: e.target.value as CatalogConfig['currency'],
+                        })
+                      }
+                      className="w-full px-3.5 py-2.5 text-sm rounded-lg border border-black/15 bg-white focus:outline-none focus:ring-2 focus:ring-[#171716]"
+                    >
+                      <option value="NIO">Córdoba (C$)</option>
+                      <option value="USD">Dólar ($)</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-medium text-neutral-700 mb-1">
+                    Ubicación y envíos
+                  </label>
+                  <input
+                    type="text"
+                    value={config.locationLine}
+                    onChange={(e) => onUpdateConfig({ locationLine: e.target.value })}
+                    className="w-full px-3.5 py-2.5 text-sm rounded-lg border border-black/15 focus:outline-none focus:ring-2 focus:ring-[#171716]"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-medium text-neutral-700 mb-1">
+                    Horario de atención
+                  </label>
+                  <input
+                    type="text"
+                    value={config.hoursLine}
+                    onChange={(e) => onUpdateConfig({ hoursLine: e.target.value })}
+                    className="w-full px-3.5 py-2.5 text-sm rounded-lg border border-black/15 focus:outline-none focus:ring-2 focus:ring-[#171716]"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-medium text-neutral-700 mb-1">
+                    Nota de entrega y pagos
+                  </label>
+                  <input
+                    type="text"
+                    value={config.deliveryNote}
+                    onChange={(e) => onUpdateConfig({ deliveryNote: e.target.value })}
+                    className="w-full px-3.5 py-2.5 text-sm rounded-lg border border-black/15 focus:outline-none focus:ring-2 focus:ring-[#171716]"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-medium text-neutral-700 mb-1">
+                    Saludo automático en pedidos de WhatsApp
+                  </label>
+                  <input
+                    type="text"
+                    value={config.orderGreeting}
+                    onChange={(e) => onUpdateConfig({ orderGreeting: e.target.value })}
+                    className="w-full px-3.5 py-2.5 text-sm rounded-lg border border-black/15 focus:outline-none focus:ring-2 focus:ring-[#171716]"
+                  />
+                </div>
+
+                <div className="space-y-2.5 pt-3 border-t border-black/10">
+                  <label className="flex items-center justify-between text-xs font-medium text-neutral-700 cursor-pointer">
+                    <span>Mostrar precios en tarjetas</span>
+                    <input
+                      type="checkbox"
+                      checked={config.showPrices}
+                      onChange={(e) => onUpdateConfig({ showPrices: e.target.checked })}
+                      className="w-4 h-4 accent-[#171716]"
+                    />
+                  </label>
+                  <label className="flex items-center justify-between text-xs font-medium text-neutral-700 cursor-pointer">
+                    <span>Mostrar productos agotados</span>
+                    <input
+                      type="checkbox"
+                      checked={config.showOutOfStock}
+                      onChange={(e) =>
+                        onUpdateConfig({ showOutOfStock: e.target.checked })
+                      }
+                      className="w-4 h-4 accent-[#171716]"
+                    />
+                  </label>
+                  <label className="flex items-center justify-between text-xs font-medium text-neutral-700 cursor-pointer">
+                    <span>Mostrar código SKU</span>
+                    <input
+                      type="checkbox"
+                      checked={config.showSku}
+                      onChange={(e) => onUpdateConfig({ showSku: e.target.checked })}
+                      className="w-4 h-4 accent-[#171716]"
+                    />
+                  </label>
+                </div>
+
+                <div className="p-3.5 rounded-lg border border-black/10 bg-neutral-50/70 space-y-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-semibold text-neutral-900">
+                      Imagen de portada de tu tienda
+                    </span>
+                    <button
+                      type="button"
+                      disabled={uploadingImage}
+                      onClick={() => heroFileInputRef.current?.click()}
+                      className="inline-flex items-center gap-1.5 text-xs font-medium text-[#171716] hover:underline cursor-pointer"
+                    >
+                      <Upload className="w-3.5 h-3.5" />
+                      <span>{uploadingImage ? 'Subiendo...' : 'Subir portada'}</span>
+                    </button>
+                    <input
+                      ref={heroFileInputRef}
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp"
+                      onChange={(e) => handleUploadStoreAsset(e, 'hero')}
+                      className="hidden"
+                    />
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <ResilientImage
+                      src={config.heroImageUrl}
+                      alt={`Portada de ${config.storeName}`}
+                      fallbackTitle={config.storeName}
+                      className="w-20 h-12 rounded-lg object-cover border border-black/10 bg-white shrink-0"
+                    />
+                    <input
+                      type="url"
+                      value={config.heroImageUrl}
+                      onChange={(e) => onUpdateConfig({ heroImageUrl: e.target.value })}
+                      placeholder="URL de imagen de portada..."
+                      className="flex-1 px-3 py-2 text-xs rounded-lg border border-black/15 bg-white"
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onUpdateConfig({
+                        heroImageUrl: DEFAULT_CATALOG_STATE.config.heroImageUrl,
+                      })
+                    }
+                    className="text-[11px] text-neutral-500 hover:text-neutral-900 underline cursor-pointer"
+                  >
+                    Usar foto editorial por defecto
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        </aside>
+
+        {/* Right Live Preview Pane */}
+        <section
+          className={`flex-1 flex-col bg-neutral-200/70 p-4 sm:p-6 overflow-y-auto lg:h-[calc(100vh-4rem)] ${
+            showMobilePreview ? 'flex' : 'hidden lg:flex'
+          }`}
+        >
+          <div className="mb-3 flex items-center justify-between text-xs text-neutral-600">
+            <span>Vista previa en tiempo real</span>
+            <span>{previewViewport === 'mobile' ? '390px · Móvil' : 'Ancho completo · Escritorio'}</span>
+          </div>
+
+          <div
+            className={`mx-auto w-full bg-[var(--canvas)] border border-black/10 rounded-xl shadow-lg overflow-hidden transition-all duration-200 ${
+              previewViewport === 'mobile' ? 'max-w-[390px]' : 'max-w-full'
+            }`}
+          >
+            <div className="max-h-[calc(100vh-9.5rem)] overflow-y-auto">
+              <StorefrontView
+                config={config}
+                products={products}
+                categoryNames={categories.map((c) => c.name)}
+                cartCount={0}
+                isPreview
+                onSelectProduct={() => {}}
+                onQuickAdd={() => {}}
+                onOpenCart={() => {}}
+              />
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+  );
+}

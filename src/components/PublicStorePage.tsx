@@ -1,0 +1,375 @@
+import { ArrowLeft, LayoutDashboard, Store } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { FONT_PAIRINGS, THEME_PALETTES } from '../data/defaultCatalog';
+import {
+  getStoreBundle,
+  recordProductConsultation,
+  recordToCatalogProduct,
+  storeToCatalogConfig,
+  submitPublicOrder,
+} from '../lib/catalogService';
+import type {
+  CartItem,
+  CatalogProduct,
+  CategoryRecord,
+  StoreRecord,
+  StoreSettingsRecord,
+} from '../types/catalog';
+import type { OrderCustomerDetails } from '../utils/catalogHelpers';
+import { CartDrawer } from './CartDrawer';
+import { OrderTrackerModal } from './OrderTrackerModal';
+import { ProductModal } from './ProductModal';
+import { StorefrontView } from './StorefrontView';
+
+interface PublicStorePageProps {
+  slug: string;
+  currentUid: string | null;
+  onNavigate: (path: string) => void;
+}
+
+export function PublicStorePage({
+  slug,
+  currentUid,
+  onNavigate,
+}: PublicStorePageProps) {
+  const [loading, setLoading] = useState(true);
+  const [bundle, setBundle] = useState<{
+    store: StoreRecord;
+    settings: StoreSettingsRecord;
+    categories: CategoryRecord[];
+    products: CatalogProduct[];
+  } | null>(null);
+
+  const [cartItems, setCartItems] = useState<CartItem[]>([]);
+  const [selectedProduct, setSelectedProduct] = useState<CatalogProduct | null>(null);
+  const [cartOpen, setCartOpen] = useState(false);
+  const [trackerOpen, setTrackerOpen] = useState(false);
+  const [trackerOrderId, setTrackerOrderId] = useState('');
+  const [recentOrderIds, setRecentOrderIds] = useState<string[]>([]);
+
+  const cartStorageKey = `wa_cart_${slug}`;
+  const ordersStorageKey = `wa_recent_orders_${slug}`;
+
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(cartStorageKey);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) setCartItems(parsed);
+      } else {
+        setCartItems([]);
+      }
+    } catch {
+      setCartItems([]);
+    }
+  }, [cartStorageKey]);
+
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(ordersStorageKey);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) {
+          setRecentOrderIds(parsed.filter((v) => typeof v === 'string'));
+        }
+      } else {
+        setRecentOrderIds([]);
+      }
+    } catch {
+      setRecentOrderIds([]);
+    }
+  }, [ordersStorageKey]);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const pedidoParam = params.get('pedido')?.trim();
+    if (pedidoParam) {
+      setTrackerOrderId(pedidoParam);
+      setTrackerOpen(true);
+    }
+  }, [slug]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(cartStorageKey, JSON.stringify(cartItems));
+    } catch {
+      // Storage quota ignored
+    }
+  }, [cartItems, cartStorageKey]);
+
+  useEffect(() => {
+    let active = true;
+    setLoading(true);
+    getStoreBundle(slug, true)
+      .then((res) => {
+        if (!active) return;
+        if (!res || !res.store.published || res.store.status !== 'active') {
+          setBundle(null);
+          return;
+        }
+        setBundle({
+          store: res.store,
+          settings: res.settings,
+          categories: res.categories,
+          products: res.products.map(recordToCatalogProduct),
+        });
+      })
+      .catch(() => {
+        if (active) setBundle(null);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [slug]);
+
+  const config = useMemo(() => {
+    if (!bundle) return null;
+    return storeToCatalogConfig(bundle.store, bundle.settings);
+  }, [bundle]);
+
+  useEffect(() => {
+    if (!config) return;
+    const palette =
+      THEME_PALETTES[config.themePreset] || THEME_PALETTES['ivory-botanical'];
+    const fonts =
+      FONT_PAIRINGS[config.fontPairing] || FONT_PAIRINGS['editorial-serif'];
+    const root = document.documentElement;
+    root.classList.toggle('dark', palette.isDark);
+    root.style.setProperty('--canvas', palette.canvas);
+    root.style.setProperty('--surface', palette.surface);
+    root.style.setProperty('--surface-muted', palette.surfaceMuted);
+    root.style.setProperty('--ink', palette.ink);
+    root.style.setProperty('--ink-muted', palette.inkMuted);
+    root.style.setProperty('--hairline', palette.hairline);
+    root.style.setProperty('--accent', config.customAccent || palette.accent);
+    root.style.setProperty('--accent-ink', palette.accentInk);
+    root.style.setProperty('--font-display', fonts.display);
+    root.style.setProperty('--font-body', fonts.body);
+
+    return () => {
+      const def = THEME_PALETTES['ivory-botanical'];
+      root.classList.remove('dark');
+      root.style.setProperty('--canvas', def.canvas);
+      root.style.setProperty('--surface', def.surface);
+      root.style.setProperty('--surface-muted', def.surfaceMuted);
+      root.style.setProperty('--ink', def.ink);
+      root.style.setProperty('--ink-muted', def.inkMuted);
+      root.style.setProperty('--hairline', def.hairline);
+      root.style.setProperty('--accent', def.accent);
+      root.style.setProperty('--accent-ink', def.accentInk);
+    };
+  }, [config]);
+
+  const handleAddToCart = useCallback(
+    (product: CatalogProduct, variant: string, quantity: number) => {
+      if (product.stockStatus === 'out_of_stock') return;
+      setCartItems((prev) => {
+        const idx = prev.findIndex(
+          (item) => item.productId === product.id && item.variant === variant
+        );
+        if (idx >= 0) {
+          return prev.map((item, i) =>
+            i === idx ? { ...item, quantity: item.quantity + quantity } : item
+          );
+        }
+        return [...prev, { productId: product.id, variant, quantity }];
+      });
+    },
+    []
+  );
+
+  const handleQuickAdd = useCallback(
+    (product: CatalogProduct) => {
+      handleAddToCart(product, product.variants[0] || '', 1);
+      setCartOpen(true);
+    },
+    [handleAddToCart]
+  );
+
+  const handleUpdateCartQuantity = useCallback(
+    (productId: string, variant: string, delta: number) => {
+      setCartItems((prev) =>
+        prev
+          .map((item) =>
+            item.productId === productId && item.variant === variant
+              ? { ...item, quantity: item.quantity + delta }
+              : item
+          )
+          .filter((item) => item.quantity > 0)
+      );
+    },
+    []
+  );
+
+  const handleRemoveCartItem = useCallback((productId: string, variant: string) => {
+    setCartItems((prev) =>
+      prev.filter(
+        (item) => !(item.productId === productId && item.variant === variant)
+      )
+    );
+  }, []);
+
+  const handleSubmitOrder = useCallback(
+    async (
+      customer: OrderCustomerDetails,
+      draftOrderId: string
+    ): Promise<string | null> => {
+      if (!bundle || !config) return null;
+      const savedOrderId = await submitPublicOrder(
+        bundle.store,
+        config.currency,
+        cartItems,
+        bundle.products,
+        customer,
+        draftOrderId
+      );
+      setRecentOrderIds((prev) => {
+        const next = [savedOrderId, ...prev.filter((id) => id !== savedOrderId)].slice(
+          0,
+          10
+        );
+        try {
+          localStorage.setItem(ordersStorageKey, JSON.stringify(next));
+        } catch {
+          // Ignore quota errors
+        }
+        return next;
+      });
+      setTrackerOrderId(savedOrderId);
+      return savedOrderId;
+    },
+    [bundle, config, cartItems, ordersStorageKey]
+  );
+
+  const handleProductConsulted = useCallback(
+    (product: CatalogProduct, source: 'view' | 'whatsapp') => {
+      if (!bundle) return;
+      recordProductConsultation(bundle.store, product, source);
+    },
+    [bundle]
+  );
+
+  const handleOpenTracker = useCallback(
+    (orderId?: string) => {
+      setTrackerOrderId(orderId || recentOrderIds[0] || '');
+      setTrackerOpen(true);
+    },
+    [recentOrderIds]
+  );
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-[#FAF9F6] flex items-center justify-center p-6">
+        <p className="text-sm text-[#5C5B57]">Cargando catálogo...</p>
+      </div>
+    );
+  }
+
+  if (!bundle || !config) {
+    return (
+      <div className="min-h-screen bg-[#FAF9F6] text-[#171716] flex items-center justify-center p-6">
+        <div className="max-w-md w-full bg-white border border-black/10 rounded-xl p-8 text-center space-y-4">
+          <Store className="w-9 h-9 mx-auto text-[#5C5B57]" strokeWidth={1.5} />
+          <h1 className="font-display text-2xl font-semibold">
+            Catálogo no disponible
+          </h1>
+          <p className="text-xs text-[#5C5B57] leading-relaxed">
+            La dirección <span className="font-mono-num">/tienda/{slug}</span> no existe, está pendiente de aprobación por el administrador o se encuentra pausada por su propietario.
+          </p>
+          <div className="flex flex-wrap items-center justify-center gap-2.5">
+            {currentUid && (
+              <button
+                type="button"
+                onClick={() => onNavigate(`/panel/${slug}`)}
+                className="min-h-[42px] px-4 py-2 inline-flex items-center gap-2 text-xs font-medium rounded-lg bg-[#1B5E3A] text-white cursor-pointer"
+              >
+                <LayoutDashboard className="w-4 h-4" />
+                <span>Mi panel admin</span>
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => onNavigate('/')}
+              className="min-h-[42px] px-5 py-2 inline-flex items-center gap-2 text-xs font-medium rounded-lg bg-[#171716] text-white cursor-pointer"
+            >
+              <ArrowLeft className="w-4 h-4" />
+              <span>Ir al inicio</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  const isOwner = Boolean(currentUid && currentUid === bundle.store.ownerUid);
+  const totalCartCount = cartItems.reduce((sum, item) => sum + item.quantity, 0);
+
+  return (
+    <>
+      {isOwner && (
+        <div className="bg-[#171716] text-white px-4 py-2 text-xs">
+          <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
+            <span className="truncate">
+              Vista de tu catálogo{' '}
+              <span className="font-mono-num opacity-80">/tienda/{bundle.store.slug}</span>
+            </span>
+            <button
+              type="button"
+              onClick={() => onNavigate(`/panel/${bundle.store.slug}`)}
+              className="min-h-[32px] px-3 py-1 inline-flex items-center gap-1.5 text-xs font-medium rounded-md bg-[#1B5E3A] text-white hover:opacity-90 cursor-pointer shrink-0"
+            >
+              <LayoutDashboard className="w-3.5 h-3.5" />
+              <span>Abrir mi panel admin</span>
+            </button>
+          </div>
+        </div>
+      )}
+
+      <StorefrontView
+        config={config}
+        products={bundle.products}
+        categoryNames={bundle.categories.map((c) => c.name)}
+        cartCount={totalCartCount}
+        isOwner={isOwner}
+        onSelectProduct={(p) => setSelectedProduct(p)}
+        onQuickAdd={handleQuickAdd}
+        onOpenCart={() => setCartOpen(true)}
+        onOpenStudio={() => onNavigate(`/panel/${bundle.store.slug}`)}
+        onProductConsulted={handleProductConsulted}
+        onOpenOrderTracker={handleOpenTracker}
+      />
+
+      <ProductModal
+        product={selectedProduct}
+        config={config}
+        onClose={() => setSelectedProduct(null)}
+        onAddToCart={handleAddToCart}
+        onDirectWhatsAppClick={(p) => handleProductConsulted(p, 'whatsapp')}
+      />
+
+      <CartDrawer
+        open={cartOpen}
+        onClose={() => setCartOpen(false)}
+        config={config}
+        products={bundle.products}
+        cartItems={cartItems}
+        onUpdateQuantity={handleUpdateCartQuantity}
+        onRemoveItem={handleRemoveCartItem}
+        onClearCart={() => setCartItems([])}
+        onSubmitOrder={handleSubmitOrder}
+        onOpenOrderTracker={handleOpenTracker}
+      />
+
+      <OrderTrackerModal
+        open={trackerOpen}
+        onClose={() => setTrackerOpen(false)}
+        config={config}
+        initialOrderId={trackerOrderId}
+        recentOrderIds={recentOrderIds}
+      />
+    </>
+  );
+}

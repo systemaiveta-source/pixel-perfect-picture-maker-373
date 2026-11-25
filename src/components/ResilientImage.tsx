@@ -1,0 +1,45 @@
+import { Package } from 'lucide-react';
+import { useState } from 'react';
+
+interface ResilientImageProps {
+  src?: string;
+  alt: string;
+  className?: string;
+  fallbackTitle?: string;
+}
+
+export function ResilientImage({
+  src,
+  alt,
+  className = '',
+  fallbackTitle,
+}: ResilientImageProps) {
+  const [failed, setFailed] = useState(false);
+
+  if (!src || failed) {
+    return (
+      <div
+        className={`flex flex-col items-center justify-center gap-2 bg-[var(--surface-muted)] text-[var(--ink-muted)] p-6 text-center select-none ${className}`}
+        role="img"
+        aria-label={alt}
+      >
+        <Package className="w-7 h-7 opacity-55" strokeWidth={1.5} />
+        {fallbackTitle && (
+          <span className="text-xs font-medium tracking-wide max-w-[18ch] line-clamp-2 opacity-80">
+            {fallbackTitle}
+          </span>
+        )}
+      </div>
+    );
+  }
+
+  return (
+    <img
+      src={src}
+      alt={alt}
+      referrerPolicy="no-referrer"
+      onError={() => setFailed(true)}
+      className={className}
+    />
+  );
+}

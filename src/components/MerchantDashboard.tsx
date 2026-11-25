@@ -1,0 +1,1427 @@
+import {
+  ArrowLeft,
+  BarChart3,
+  Check,
+  Clock,
+  Copy,
+  ExternalLink,
+  Eye,
+  EyeOff,
+  ImagePlus,
+  Loader2,
+  LogOut,
+  MessageCircle,
+  Package,
+  Palette,
+  Plus,
+  ShoppingBag,
+  Truck,
+} from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react';
+import { DEFAULT_CATALOG_STATE } from '../data/defaultCatalog';
+import {
+  deleteCategoryRecord,
+  deleteProductRecord,
+  getPlatformSettings,
+  getPlanLimits,
+  getStoreBundle,
+  getStoreOrdersAndAnalytics,
+  getUserPaymentRequests,
+  incrementProfileStorage,
+  makeId,
+  PLAN_CATALOG,
+  recordToCatalogProduct,
+  saveCategoryRecord,
+  saveStoreAndSettings,
+  storeToCatalogConfig,
+  submitResubmittedPaymentReceipt,
+  updateOrderStatusRecord,
+  uploadValidatedImage,
+  upsertProductRecord,
+} from '../lib/catalogService';
+import type {
+  CatalogConfig,
+  CatalogProduct,
+  CategoryRecord,
+  ConsultationRecord,
+  OrderItemRecord,
+  OrderRecord,
+  OrderStatus,
+  PaymentRequestRecord,
+  PlatformSettingsRecord,
+  ProductRecord,
+  StoreRecord,
+  StoreSettingsRecord,
+  UserPlanId,
+  UserProfile,
+} from '../types/catalog';
+import {
+  buildOrderTrackingUrl,
+  buildWhatsAppShareCatalogUrl,
+  compressImageFile,
+  formatPrice,
+  getEffectivePublicUrl,
+  getOrderStatusLabel,
+  sanitizePhoneDigits,
+} from '../utils/catalogHelpers';
+import { ResilientImage } from './ResilientImage';
+import { StudioEditor, type StudioTab } from './StudioEditor';
+
+interface MerchantDashboardProps {
+  profile: UserProfile;
+  stores: StoreRecord[];
+  initialSlug?: string;
+  isAdmin: boolean;
+  onRefreshStores: () => Promise<void>;
+  onUpdateProfileLocal: (patch: Partial<UserProfile>) => void;
+  onCreateNewStore: () => void;
+  onSelectStoreSlug?: (slug: string) => void;
+  onSignOut: () => Promise<void>;
+  onNavigate: (path: string) => void;
+}
+
+type DashboardSection = 'overview' | 'orders' | 'editor';
+
+export function MerchantDashboard({
+  profile,
+  stores,
+  initialSlug,
+  isAdmin,
+  onRefreshStores,
+  onUpdateProfileLocal,
+  onCreateNewStore,
+  onSelectStoreSlug,
+  onSignOut,
+  onNavigate,
+}: MerchantDashboardProps) {
+  const [selectedSlug, setSelectedSlug] = useState<string>(
+    initialSlug || stores[0]?.slug || ''
+  );
+  const [section, setSection] = useState<DashboardSection>('overview');
+  const [editorInitialTab, setEditorInitialTab] = useState<StudioTab>('products');
+
+  const [store, setStore] = useState<StoreRecord | null>(null);
+  const [settings, setSettings] = useState<StoreSettingsRecord | null>(null);
+  const [config, setConfig] = useState<CatalogConfig | null>(null);
+  const [categories, setCategories] = useState<CategoryRecord[]>([]);
+  const [productRecords, setProductRecords] = useState<ProductRecord[]>([]);
+  const [orders, setOrders] = useState<OrderRecord[]>([]);
+  const [orderItems, setOrderItems] = useState<OrderItemRecord[]>([]);
+  const [consultations, setConsultations] = useState<ConsultationRecord[]>([]);
+  const [platformPlans, setPlatformPlans] = useState<PlatformSettingsRecord | null>(null);
+  const [paymentRequests, setPaymentRequests] = useState<PaymentRequestRecord[]>([]);
+  const [resubmitPlan, setResubmitPlan] = useState<UserPlanId>('free');
+  const [resubmitReference, setResubmitReference] = useState('');
+  const [resubmitReceiptUrl, setResubmitReceiptUrl] = useState('');
+  const [uploadingResubmit, setUploadingResubmit] = useState(false);
+  const [submittingResubmit, setSubmittingResubmit] = useState(false);
+  const [resubmitMessage, setResubmitMessage] = useState<string | null>(null);
+  const [uploadingLogo, setUploadingLogo] = useState(false);
+  const [uploadingHero, setUploadingHero] = useState(false);
+
+  const [loading, setLoading] = useState(true);
+  const [saveStatus, setSaveStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
+  const [copiedUrl, setCopiedUrl] = useState(false);
+  const [copiedTrackingId, setCopiedTrackingId] = useState<string | null>(null);
+  const [shippingNotes, setShippingNotes] = useState<Record<string, string>>({});
+  const [updatingOrderId, setUpdatingOrderId] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const saveTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    if (initialSlug && stores.some((s) => s.slug === initialSlug)) {
+      setSelectedSlug(initialSlug);
+    } else if (!selectedSlug && stores.length > 0) {
+      setSelectedSlug(stores[0].slug);
+    }
+  }, [initialSlug, stores, selectedSlug]);
+
+  const loadStoreData = useCallback(
+    async (slug: string) => {
+      if (!slug) {
+        setLoading(false);
+        return;
+      }
+      setLoading(true);
+      setError(null);
+      try {
+        const [bundle, analytics, plans, payments] = await Promise.all([
+          getStoreBundle(slug, false),
+          getStoreOrdersAndAnalytics(slug, profile.uid),
+          getPlatformSettings(),
+          getUserPaymentRequests(profile.uid, slug).catch(() => []),
+        ]);
+
+        if (!bundle) {
+          setError('No se pudo cargar este catálogo.');
+          return;
+        }
+
+        setStore(bundle.store);
+        setSettings(bundle.settings);
+        setConfig(storeToCatalogConfig(bundle.store, bundle.settings));
+        setCategories(bundle.categories);
+        setProductRecords(bundle.products);
+        setOrders(
+          analytics.orders.sort((a, b) => String(b.id).localeCompare(String(a.id)))
+        );
+        setOrderItems(analytics.orderItems);
+        setConsultations(analytics.consultations);
+        setPlatformPlans(plans);
+        setPaymentRequests(payments);
+        setResubmitPlan(payments[0]?.plan || bundle.store.plan);
+      } catch (err) {
+        setError(
+          err instanceof Error ? err.message : 'Error al cargar el panel de tienda.'
+        );
+      } finally {
+        setLoading(false);
+      }
+    },
+    [profile.uid]
+  );
+
+  useEffect(() => {
+    loadStoreData(selectedSlug);
+  }, [selectedSlug, loadStoreData]);
+
+  const catalogProducts = useMemo(
+    () => productRecords.map(recordToCatalogProduct),
+    [productRecords]
+  );
+
+  const planLimits = useMemo(
+    () =>
+      getPlanLimits(
+        store?.plan || profile.plan,
+        platformPlans || undefined
+      ),
+    [store?.plan, profile.plan, platformPlans]
+  );
+
+  const mostConsultedProducts = useMemo(() => {
+    const map = new Map<
+      string,
+      { productId: string; name: string; views: number; whatsappClicks: number; orderedQty: number }
+    >();
+
+    for (const p of catalogProducts) {
+      map.set(p.id, {
+        productId: p.id,
+        name: p.name,
+        views: 0,
+        whatsappClicks: 0,
+        orderedQty: 0,
+      });
+    }
+
+    for (const c of consultations) {
+      const current = map.get(c.productId) || {
+        productId: c.productId,
+        name: c.productName,
+        views: 0,
+        whatsappClicks: 0,
+        orderedQty: 0,
+      };
+      if (c.source === 'whatsapp') current.whatsappClicks += 1;
+      else current.views += 1;
+      map.set(c.productId, current);
+    }
+
+    for (const item of orderItems) {
+      const current = map.get(item.productId) || {
+        productId: item.productId,
+        name: item.productName,
+        views: 0,
+        whatsappClicks: 0,
+        orderedQty: 0,
+      };
+      current.orderedQty += item.quantity;
+      map.set(item.productId, current);
+    }
+
+    return Array.from(map.values())
+      .map((entry) => ({
+        ...entry,
+        score: entry.views + entry.whatsappClicks * 2 + entry.orderedQty * 3,
+      }))
+      .sort((a, b) => b.score - a.score)
+      .slice(0, 8);
+  }, [catalogProducts, consultations, orderItems]);
+
+  const schedulePersistConfig = useCallback(
+    (nextConfig: CatalogConfig, nextPublished: boolean) => {
+      if (!store) return;
+      if (saveTimerRef.current) {
+        window.clearTimeout(saveTimerRef.current);
+      }
+      setSaveStatus('saving');
+      saveTimerRef.current = window.setTimeout(async () => {
+        try {
+          await saveStoreAndSettings(
+            store,
+            nextConfig,
+            nextPublished,
+            categories,
+            productRecords
+          );
+          setStore((prev) =>
+            prev
+              ? {
+                  ...prev,
+                  storeName: nextConfig.storeName,
+                  whatsappNumber: nextConfig.whatsappNumber,
+                  tagline: nextConfig.tagline,
+                  logoUrl: nextConfig.logoUrl || '',
+                  published: nextPublished,
+                }
+              : prev
+          );
+          setSaveStatus('saved');
+        } catch {
+          setSaveStatus('error');
+        }
+      }, 400);
+    },
+    [store, categories, productRecords]
+  );
+
+  const handleUpdateConfig = useCallback(
+    (patch: Partial<CatalogConfig>) => {
+      if (!config || !store) return;
+      const nextConfig = { ...config, ...patch };
+      setConfig(nextConfig);
+      schedulePersistConfig(nextConfig, store.published);
+    },
+    [config, store, schedulePersistConfig]
+  );
+
+  const handleTogglePublish = async () => {
+    if (!store || !config || store.status !== 'active') return;
+    const nextPublished = !store.published;
+    setSaveStatus('saving');
+    try {
+      await saveStoreAndSettings(
+        store,
+        config,
+        nextPublished,
+        categories,
+        productRecords
+      );
+      setStore({ ...store, published: nextPublished });
+      setSaveStatus('saved');
+      await onRefreshStores();
+    } catch {
+      setSaveStatus('error');
+    }
+  };
+
+  const handleUploadResubmitReceipt = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setResubmitMessage(null);
+    setUploadingResubmit(true);
+    try {
+      const compressed = await compressImageFile(file, 1200);
+      const uploaded = await uploadValidatedImage(
+        compressed,
+        profile.storageUsedBytes,
+        Math.max(20, planLimits.maxStorageMb)
+      );
+      setResubmitReceiptUrl(uploaded.url);
+    } catch (err) {
+      setResubmitMessage(
+        err instanceof Error ? err.message : 'No se pudo subir el comprobante.'
+      );
+    } finally {
+      setUploadingResubmit(false);
+    }
+  };
+
+  const handleSubmitResubmittedPayment = async () => {
+    if (!store || !resubmitReceiptUrl) return;
+    setSubmittingResubmit(true);
+    setResubmitMessage(null);
+    try {
+      const created = await submitResubmittedPaymentReceipt(
+        profile,
+        store,
+        resubmitPlan,
+        resubmitReceiptUrl,
+        resubmitReference
+      );
+      setPaymentRequests((prev) => [created, ...prev]);
+      setResubmitReceiptUrl('');
+      setResubmitReference('');
+      setResubmitMessage(
+        'Nuevo comprobante enviado. El administrador general lo revisará para activar tu catálogo.'
+      );
+    } catch (err) {
+      setResubmitMessage(
+        err instanceof Error ? err.message : 'No se pudo enviar el comprobante.'
+      );
+    } finally {
+      setSubmittingResubmit(false);
+    }
+  };
+
+  const handleUploadDashboardLogo = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file || !store || !config) return;
+    setUploadingLogo(true);
+    setSaveStatus('saving');
+    try {
+      const compressed = await compressImageFile(file, 512);
+      const uploaded = await uploadValidatedImage(
+        compressed,
+        profile.storageUsedBytes,
+        Math.max(20, planLimits.maxStorageMb)
+      );
+      handleStorageAdded(uploaded.bytes);
+      const nextConfig = { ...config, logoUrl: uploaded.url };
+      setConfig(nextConfig);
+      await saveStoreAndSettings(
+        store,
+        nextConfig,
+        store.published,
+        categories,
+        productRecords
+      );
+      setStore({ ...store, logoUrl: uploaded.url });
+      setSaveStatus('saved');
+      await onRefreshStores();
+    } catch {
+      setSaveStatus('error');
+    } finally {
+      setUploadingLogo(false);
+    }
+  };
+
+  const handleRemoveDashboardLogo = async () => {
+    if (!store || !config) return;
+    setSaveStatus('saving');
+    try {
+      const nextConfig = { ...config, logoUrl: '' };
+      setConfig(nextConfig);
+      await saveStoreAndSettings(
+        store,
+        nextConfig,
+        store.published,
+        categories,
+        productRecords
+      );
+      setStore({ ...store, logoUrl: '' });
+      setSaveStatus('saved');
+      await onRefreshStores();
+    } catch {
+      setSaveStatus('error');
+    }
+  };
+
+  const handleUploadDashboardHero = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file || !store || !config) return;
+    setUploadingHero(true);
+    setSaveStatus('saving');
+    try {
+      const compressed = await compressImageFile(file, 1400);
+      const uploaded = await uploadValidatedImage(
+        compressed,
+        profile.storageUsedBytes,
+        Math.max(20, planLimits.maxStorageMb)
+      );
+      handleStorageAdded(uploaded.bytes);
+      const nextConfig = { ...config, heroImageUrl: uploaded.url };
+      setConfig(nextConfig);
+      await saveStoreAndSettings(
+        store,
+        nextConfig,
+        store.published,
+        categories,
+        productRecords
+      );
+      setSaveStatus('saved');
+    } catch {
+      setSaveStatus('error');
+    } finally {
+      setUploadingHero(false);
+    }
+  };
+
+  const handleRestoreDashboardHero = async () => {
+    if (!store || !config) return;
+    setSaveStatus('saving');
+    try {
+      const nextConfig = {
+        ...config,
+        heroImageUrl: DEFAULT_CATALOG_STATE.config.heroImageUrl,
+      };
+      setConfig(nextConfig);
+      await saveStoreAndSettings(
+        store,
+        nextConfig,
+        store.published,
+        categories,
+        productRecords
+      );
+      setSaveStatus('saved');
+    } catch {
+      setSaveStatus('error');
+    }
+  };
+
+  const handleSaveProduct = async (product: CatalogProduct, isNew: boolean) => {
+    if (!store || !config) return;
+    setSaveStatus('saving');
+    const saved = await upsertProductRecord(store, product, isNew);
+    const nextRecords = isNew
+      ? [saved, ...productRecords]
+      : productRecords.map((p) => (p.id === saved.id ? saved : p));
+    setProductRecords(nextRecords);
+    await saveStoreAndSettings(store, config, store.published, categories, nextRecords);
+    setSaveStatus('saved');
+  };
+
+  const handleDeleteProduct = async (productId: string) => {
+    if (!store || !config) return;
+    setSaveStatus('saving');
+    await deleteProductRecord(productId);
+    const nextRecords = productRecords.filter((p) => p.id !== productId);
+    setProductRecords(nextRecords);
+    await saveStoreAndSettings(store, config, store.published, categories, nextRecords);
+    setSaveStatus('saved');
+  };
+
+  const handleDuplicateProduct = async (product: CatalogProduct) => {
+    const copy: CatalogProduct = {
+      ...product,
+      id: makeId('prod'),
+      name: `${product.name} (Copia)`,
+      sku: product.sku ? `${product.sku}-B` : '',
+    };
+    await handleSaveProduct(copy, true);
+  };
+
+  const handleImportProducts = async (items: CatalogProduct[]) => {
+    if (!store || !config) return;
+    setSaveStatus('saving');
+    const created: ProductRecord[] = [];
+    for (const item of items) {
+      const saved = await upsertProductRecord(store, item, true);
+      created.push(saved);
+    }
+    const nextRecords = [...created, ...productRecords];
+    setProductRecords(nextRecords);
+    await saveStoreAndSettings(store, config, store.published, categories, nextRecords);
+    setSaveStatus('saved');
+  };
+
+  const handleSaveCategory = async (name: string, existingId?: string) => {
+    if (!store) return;
+    const saved = await saveCategoryRecord(
+      store,
+      name,
+      categories.length + 1,
+      existingId
+    );
+    setCategories((prev) =>
+      existingId ? prev.map((c) => (c.id === existingId ? saved : c)) : [...prev, saved]
+    );
+  };
+
+  const handleDeleteCategory = async (categoryId: string) => {
+    await deleteCategoryRecord(categoryId);
+    setCategories((prev) => prev.filter((c) => c.id !== categoryId));
+  };
+
+  const handleStorageAdded = (addedBytes: number) => {
+    const nextBytes = profile.storageUsedBytes + addedBytes;
+    onUpdateProfileLocal({ storageUsedBytes: nextBytes });
+    incrementProfileStorage(profile.uid, nextBytes).catch(() => {});
+  };
+
+  const handleExportStoreJson = () => {
+    if (!config || !store) return;
+    const payload = {
+      storeSlug: store.slug,
+      exportedAt: new Date().toISOString(),
+      config,
+      products: catalogProducts,
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], {
+      type: 'application/json',
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `respaldo-${store.slug}-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const handleImportStoreJson = async (data: {
+    config?: Partial<CatalogConfig>;
+    products?: CatalogProduct[];
+  }) => {
+    if (!store || !config) return;
+    const nextConfig: CatalogConfig = {
+      ...DEFAULT_CATALOG_STATE.config,
+      ...config,
+      ...data.config,
+      publicCatalogUrl: config.publicCatalogUrl,
+    };
+    setConfig(nextConfig);
+
+    let nextRecords = productRecords;
+    if (Array.isArray(data.products)) {
+      const allowed = data.products.slice(0, planLimits.maxProducts);
+      const uploaded: ProductRecord[] = [];
+      for (const prod of allowed) {
+        const saved = await upsertProductRecord(store, { ...prod, id: makeId('prod') }, true);
+        uploaded.push(saved);
+      }
+      nextRecords = [...uploaded, ...productRecords].slice(0, planLimits.maxProducts);
+      setProductRecords(nextRecords);
+    }
+    await saveStoreAndSettings(store, nextConfig, store.published, categories, nextRecords);
+    setSaveStatus('saved');
+  };
+
+  const handleOrderStatusChange = async (
+    orderId: string,
+    nextStatus: OrderStatus,
+    explicitNote?: string
+  ) => {
+    const targetOrder = orders.find((o) => o.id === orderId);
+    const noteToSave =
+      explicitNote ?? shippingNotes[orderId] ?? targetOrder?.shippingNote ?? '';
+    setUpdatingOrderId(orderId);
+    try {
+      await updateOrderStatusRecord(orderId, nextStatus, noteToSave);
+      setOrders((prev) =>
+        prev.map((o) =>
+          o.id === orderId
+            ? { ...o, status: nextStatus, shippingNote: noteToSave.trim().slice(0, 240) }
+            : o
+        )
+      );
+    } finally {
+      setUpdatingOrderId(null);
+    }
+  };
+
+  const handleCopyTrackingUrl = async (orderId: string) => {
+    if (!config) return;
+    try {
+      await navigator.clipboard.writeText(buildOrderTrackingUrl(config, orderId));
+      setCopiedTrackingId(orderId);
+      setTimeout(() => setCopiedTrackingId(null), 2000);
+    } catch {
+      // Clipboard blocked
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-[#FAF9F6] flex items-center justify-center p-6">
+        <p className="text-sm text-[#5C5B57]">Cargando tu panel de administración...</p>
+      </div>
+    );
+  }
+
+  if (!store || !config || !settings) {
+    return (
+      <div className="min-h-screen bg-[#FAF9F6] text-[#171716] flex items-center justify-center p-6">
+        <div className="max-w-md w-full bg-white border border-black/10 rounded-xl p-8 text-center space-y-4">
+          <h1 className="font-display text-2xl font-semibold">
+            Crea tu primer catálogo
+          </h1>
+          <p className="text-xs text-[#5C5B57]">
+            {error || 'Aún no tienes una tienda configurada en tu cuenta.'}
+          </p>
+          <div className="flex flex-wrap justify-center gap-3">
+            <button
+              type="button"
+              onClick={onCreateNewStore}
+              className="min-h-[42px] px-5 py-2 text-xs font-medium rounded-lg bg-[#1B5E3A] text-white cursor-pointer"
+            >
+              Crear catálogo
+            </button>
+            <button
+              type="button"
+              onClick={() => onNavigate('/')}
+              className="min-h-[42px] px-4 py-2 text-xs font-medium rounded-lg border border-black/15 cursor-pointer"
+            >
+              Ir al inicio
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (section === 'editor') {
+    return (
+      <StudioEditor
+        store={store}
+        profile={profile}
+        config={config}
+        products={catalogProducts}
+        categories={categories}
+        planLimits={planLimits}
+        saveStatus={saveStatus}
+        initialTab={editorInitialTab}
+        onUpdateConfig={handleUpdateConfig}
+        onSaveProduct={handleSaveProduct}
+        onDeleteProduct={handleDeleteProduct}
+        onDuplicateProduct={handleDuplicateProduct}
+        onImportProducts={handleImportProducts}
+        onSaveCategory={handleSaveCategory}
+        onDeleteCategory={handleDeleteCategory}
+        onStorageAdded={handleStorageAdded}
+        onExportStoreJson={handleExportStoreJson}
+        onImportStoreJson={handleImportStoreJson}
+        onOpenPublicStore={() => onNavigate(`/tienda/${store.slug}`)}
+        onExitStudio={() => setSection('overview')}
+      />
+    );
+  }
+
+  const publicUrl = getEffectivePublicUrl(config);
+  const shareWhatsAppUrl = buildWhatsAppShareCatalogUrl(config, publicUrl);
+  const facebookShareUrl = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(publicUrl)}`;
+  const storageUsedMb = (profile.storageUsedBytes / (1024 * 1024)).toFixed(2);
+
+  const handleCopyPublicUrl = async () => {
+    try {
+      await navigator.clipboard.writeText(publicUrl);
+      setCopiedUrl(true);
+      setTimeout(() => setCopiedUrl(false), 2000);
+    } catch {
+      // Clipboard blocked
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-[#FAF9F6] text-[#171716]">
+      {/* Top Bar Contract */}
+      <header className="border-b border-black/10 bg-white sticky top-0 z-30">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+          <div className="flex items-center gap-3 min-w-0">
+            <button
+              type="button"
+              onClick={() => onNavigate('/')}
+              aria-label="Volver al inicio"
+              className="min-h-[40px] px-3 py-2 inline-flex items-center gap-1.5 text-xs font-medium rounded-lg border border-black/10 hover:bg-neutral-50 cursor-pointer shrink-0"
+            >
+              <ArrowLeft className="w-4 h-4" />
+              <span className="hidden sm:inline">Inicio</span>
+            </button>
+
+            {config.logoUrl && (
+              <ResilientImage
+                src={config.logoUrl}
+                alt={`Logo de ${store.storeName}`}
+                fallbackTitle={store.storeName}
+                className="w-9 h-9 rounded-lg object-contain p-0.5 border border-black/10 bg-white shrink-0 hidden sm:block"
+              />
+            )}
+
+            <div className="min-w-0">
+              <p className="text-sm font-semibold truncate">
+                Panel admin · {store.storeName}
+              </p>
+              <p className="text-[11px] text-[#5C5B57] font-mono-num truncate">
+                /tienda/{store.slug}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2 shrink-0">
+            {stores.length > 1 && (
+              <select
+                value={selectedSlug}
+                onChange={(e) => {
+                  const next = e.target.value;
+                  setSelectedSlug(next);
+                  onSelectStoreSlug?.(next);
+                }}
+                aria-label="Cambiar de tienda"
+                className="min-h-[38px] px-2.5 py-1.5 text-xs rounded-lg border border-black/15 bg-white"
+              >
+                {stores.map((s) => (
+                  <option key={s.id} value={s.slug}>
+                    {s.storeName}
+                  </option>
+                ))}
+              </select>
+            )}
+
+            {isAdmin && (
+              <button
+                type="button"
+                onClick={() => onNavigate('/admin')}
+                className="min-h-[38px] px-3 py-1.5 inline-flex items-center text-xs font-medium rounded-lg border border-[#1B5E3A]/30 text-[#1B5E3A] hover:bg-[#1B5E3A]/5 cursor-pointer whitespace-nowrap"
+              >
+                <span className="sm:hidden">Admin</span>
+                <span className="hidden sm:inline">Admin general</span>
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={() => onNavigate(`/tienda/${store.slug}`)}
+              className="min-h-[38px] px-3.5 py-1.5 inline-flex items-center gap-1.5 text-xs font-medium rounded-lg bg-[#1B5E3A] text-white hover:opacity-90 cursor-pointer"
+            >
+              <ExternalLink className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Ver tienda</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={onSignOut}
+              aria-label="Cerrar sesión"
+              className="min-h-[38px] px-2.5 py-1.5 inline-flex items-center text-xs rounded-lg border border-black/10 hover:bg-neutral-50 cursor-pointer"
+            >
+              <LogOut className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+        {profile.status === 'suspended' || store.status === 'suspended' ? (
+          <div className="p-4 rounded-xl bg-red-50 border border-red-200 text-xs text-red-900">
+            Este catálogo o tu cuenta fue suspendido por el administrador de la plataforma. Tu tienda pública no está visible para clientes.
+          </div>
+        ) : null}
+
+        {store.status === 'pending_approval' && (
+          <div className="p-4 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900">
+            Este catálogo está pendiente de revisión y todavía no aparece en el directorio público. No necesitas realizar depósitos ni enviar comprobantes desde esta pantalla.
+          </div>
+        )}
+
+
+        {/* Mobile & Desktop Navigation Strip */}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="inline-flex items-center p-1 bg-white border border-black/10 rounded-xl">
+            <button
+              type="button"
+              onClick={() => setSection('overview')}
+              className={`min-h-[40px] px-4 py-2 inline-flex items-center gap-2 text-xs font-medium rounded-lg cursor-pointer ${
+                section === 'overview'
+                  ? 'bg-[#171716] text-white'
+                  : 'text-[#5C5B57] hover:text-[#171716]'
+              }`}
+            >
+              <BarChart3 className="w-4 h-4" />
+              <span>Resumen</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setSection('orders')}
+              className={`min-h-[40px] px-4 py-2 inline-flex items-center gap-2 text-xs font-medium rounded-lg cursor-pointer ${
+                section === 'orders'
+                  ? 'bg-[#171716] text-white'
+                  : 'text-[#5C5B57] hover:text-[#171716]'
+              }`}
+            >
+              <ShoppingBag className="w-4 h-4" />
+              <span className="tabular-nums">Pedidos ({orders.length})</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setEditorInitialTab('products');
+                setSection('editor');
+              }}
+              className="min-h-[40px] px-4 py-2 inline-flex items-center gap-2 text-xs font-medium rounded-lg text-[#5C5B57] hover:text-[#171716] cursor-pointer"
+            >
+              <Palette className="w-4 h-4" />
+              <span>Editar catálogo y fotos</span>
+            </button>
+          </div>
+
+          <button
+            type="button"
+            onClick={onCreateNewStore}
+            className="min-h-[40px] px-4 py-2 inline-flex items-center gap-1.5 text-xs font-medium rounded-lg border border-black/15 bg-white hover:bg-neutral-50 cursor-pointer"
+          >
+            <Plus className="w-4 h-4" />
+            <span>Crear otro catálogo</span>
+          </button>
+        </div>
+
+        {/* SECTION: OVERVIEW */}
+        {section === 'overview' && (
+          <div className="space-y-6">
+            {/* 4 KPI Cards */}
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+              <div className="p-5 rounded-xl bg-white border border-black/10 space-y-1.5">
+                <p className="text-xs text-[#5C5B57]">Productos</p>
+                <p className="text-2xl font-semibold tabular-nums">
+                  {productRecords.length} / {planLimits.maxProducts}
+                </p>
+                <p className="text-[11px] text-[#5C5B57]">Plan {store.plan.toUpperCase()}</p>
+              </div>
+
+              <div className="p-5 rounded-xl bg-white border border-black/10 space-y-1.5">
+                <p className="text-xs text-[#5C5B57]">Pedidos recibidos</p>
+                <p className="text-2xl font-semibold tabular-nums">{orders.length}</p>
+                <p className="text-[11px] text-[#5C5B57]">Registrados desde tu vitrina</p>
+              </div>
+
+              <div className="p-5 rounded-xl bg-white border border-black/10 space-y-1.5">
+                <p className="text-xs text-[#5C5B57]">Consultas de clientes</p>
+                <p className="text-2xl font-semibold tabular-nums">{consultations.length}</p>
+                <p className="text-[11px] text-[#5C5B57]">Vistas y clics directos a WhatsApp</p>
+              </div>
+
+              <div className="p-5 rounded-xl bg-white border border-black/10 space-y-1.5">
+                <p className="text-xs text-[#5C5B57]">Almacenamiento fotos</p>
+                <p className="text-2xl font-semibold tabular-nums">
+                  {storageUsedMb} MB
+                </p>
+                <p className="text-[11px] text-[#5C5B57] tabular-nums">
+                  Límite: {planLimits.maxStorageMb} MB
+                </p>
+              </div>
+            </div>
+
+            {/* Publication & Public Link Card */}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+              <section className="lg:col-span-7 p-6 rounded-xl bg-white border border-black/10 space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h2 className="text-base font-semibold">
+                      Enlace público y estado de publicación
+                    </h2>
+                    <p className="text-xs text-[#5C5B57] mt-0.5">
+                      Los pedidos del carrito llegan directamente a {store.whatsappNumber}.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={store.status !== 'active'}
+                    onClick={handleTogglePublish}
+                    className={`min-h-[40px] px-4 py-2 inline-flex items-center gap-2 text-xs font-medium rounded-lg border disabled:opacity-65 ${
+                      store.status !== 'active'
+                        ? 'bg-amber-50 text-amber-900 border-amber-200 cursor-not-allowed'
+                        : store.published
+                          ? 'bg-[#1B5E3A] text-white border-[#1B5E3A] cursor-pointer'
+                          : 'bg-neutral-100 text-[#171716] border-black/15 cursor-pointer'
+                    }`}
+                  >
+                    {store.status === 'pending_approval' ? (
+                      <>
+                        <Clock className="w-4 h-4" />
+                        <span>Pendiente de aprobación</span>
+                      </>
+                    ) : store.status === 'suspended' ? (
+                      <>
+                        <EyeOff className="w-4 h-4" />
+                        <span>Suspendido</span>
+                      </>
+                    ) : store.published ? (
+                      <>
+                        <Eye className="w-4 h-4" />
+                        <span>Publicado</span>
+                      </>
+                    ) : (
+                      <>
+                        <EyeOff className="w-4 h-4" />
+                        <span>Pausado (clic para publicar)</span>
+                      </>
+                    )}
+                  </button>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <input
+                    type="text"
+                    readOnly
+                    value={publicUrl}
+                    className="flex-1 min-w-0 px-3.5 py-2.5 text-xs font-mono-num rounded-lg border border-black/15 bg-[#FAF9F6]"
+                  />
+                  <button
+                    type="button"
+                    onClick={handleCopyPublicUrl}
+                    className="min-h-[40px] px-4 py-2 inline-flex items-center gap-1.5 text-xs font-medium rounded-lg border border-black/15 hover:bg-neutral-50 cursor-pointer shrink-0"
+                  >
+                    {copiedUrl ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
+                    <span>{copiedUrl ? 'Copiado' : 'Copiar'}</span>
+                  </button>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2.5 pt-1">
+                  <a
+                    href={shareWhatsAppUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="min-h-[38px] px-3.5 py-2 inline-flex items-center gap-1.5 text-xs font-medium rounded-lg bg-[#171716] text-white hover:bg-neutral-800"
+                  >
+                    <MessageCircle className="w-3.5 h-3.5" />
+                    <span>Compartir en WhatsApp</span>
+                  </a>
+                  <a
+                    href={facebookShareUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="min-h-[38px] px-3.5 py-2 inline-flex items-center gap-1.5 text-xs font-medium rounded-lg border border-black/15 hover:bg-neutral-50"
+                  >
+                    <ExternalLink className="w-3.5 h-3.5" />
+                    <span>Facebook</span>
+                  </a>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditorInitialTab('whatsapp');
+                      setSection('editor');
+                    }}
+                    className="min-h-[38px] px-3.5 py-2 inline-flex items-center gap-1.5 text-xs font-medium rounded-lg border border-black/15 hover:bg-neutral-50 cursor-pointer"
+                  >
+                    <span>QR, Instagram, TikTok y CSV Meta</span>
+                  </button>
+                </div>
+              </section>
+
+              {/* Quick Logo Upload & Actions */}
+              <section className="lg:col-span-5 p-6 rounded-xl bg-white border border-black/10 space-y-4">
+                <div className="p-3.5 rounded-lg border border-black/10 bg-[#FAF9F6] flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-3 min-w-0">
+                    {config.logoUrl ? (
+                      <ResilientImage
+                        src={config.logoUrl}
+                        alt={`Logo de ${store.storeName}`}
+                        fallbackTitle={store.storeName}
+                        className="w-12 h-12 rounded-lg object-contain p-1 border border-black/10 bg-white shrink-0"
+                      />
+                    ) : (
+                      <div className="w-12 h-12 rounded-lg border border-dashed border-black/20 bg-white flex items-center justify-center text-[10px] text-[#5C5B57] shrink-0">
+                        Sin logo
+                      </div>
+                    )}
+                    <div className="min-w-0">
+                      <p className="text-xs font-semibold">Logo de la tienda</p>
+                      <p className="text-[11px] text-[#5C5B57] truncate">
+                        Visible para todos los clientes
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    {config.logoUrl && (
+                      <button
+                        type="button"
+                        onClick={handleRemoveDashboardLogo}
+                        className="min-h-[34px] px-2.5 py-1 text-[11px] rounded-md border border-black/15 bg-white hover:bg-neutral-50 cursor-pointer"
+                      >
+                        Quitar
+                      </button>
+                    )}
+                    <label className="min-h-[34px] px-3 py-1 inline-flex items-center gap-1.5 text-xs font-medium rounded-md bg-[#171716] text-white hover:bg-neutral-800 cursor-pointer whitespace-nowrap">
+                      {uploadingLogo ? (
+                        <>
+                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                          <span>Subiendo...</span>
+                        </>
+                      ) : (
+                        <>
+                          <ImagePlus className="w-3.5 h-3.5" />
+                          <span>{config.logoUrl ? 'Cambiar' : 'Subir logo'}</span>
+                        </>
+                      )}
+                      <input
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp"
+                        onChange={handleUploadDashboardLogo}
+                        disabled={uploadingLogo}
+                        className="sr-only"
+                      />
+                    </label>
+                  </div>
+                </div>
+
+                <div className="p-3.5 rounded-lg border border-black/10 bg-[#FAF9F6] flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <ResilientImage
+                      src={config.heroImageUrl}
+                      alt={`Portada de ${store.storeName}`}
+                      fallbackTitle={store.storeName}
+                      className="w-16 h-12 rounded-lg object-cover border border-black/10 bg-white shrink-0"
+                    />
+                    <div className="min-w-0">
+                      <p className="text-xs font-semibold">Imagen de portada</p>
+                      <p className="text-[11px] text-[#5C5B57] truncate">
+                        Banner principal de tu vitrina
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    {config.heroImageUrl !== DEFAULT_CATALOG_STATE.config.heroImageUrl && (
+                      <button
+                        type="button"
+                        onClick={handleRestoreDashboardHero}
+                        className="min-h-[34px] px-2.5 py-1 text-[11px] rounded-md border border-black/15 bg-white hover:bg-neutral-50 cursor-pointer"
+                      >
+                        Restaurar
+                      </button>
+                    )}
+                    <label className="min-h-[34px] px-3 py-1 inline-flex items-center gap-1.5 text-xs font-medium rounded-md bg-[#171716] text-white hover:bg-neutral-800 cursor-pointer whitespace-nowrap">
+                      {uploadingHero ? (
+                        <>
+                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                          <span>Subiendo...</span>
+                        </>
+                      ) : (
+                        <>
+                          <ImagePlus className="w-3.5 h-3.5" />
+                          <span>Cambiar portada</span>
+                        </>
+                      )}
+                      <input
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp"
+                        onChange={handleUploadDashboardHero}
+                        disabled={uploadingHero}
+                        className="sr-only"
+                      />
+                    </label>
+                  </div>
+                </div>
+
+                <h2 className="text-base font-semibold">Accesos rápidos</h2>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditorInitialTab('products');
+                      setSection('editor');
+                    }}
+                    className="min-h-[44px] px-4 py-2.5 text-left rounded-lg border border-black/10 hover:bg-[#FAF9F6] cursor-pointer"
+                  >
+                    <p className="text-xs font-semibold">Productos y fotos</p>
+                    <p className="text-[11px] text-[#5C5B57]">Subir galería y precios</p>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditorInitialTab('design');
+                      setSection('editor');
+                    }}
+                    className="min-h-[44px] px-4 py-2.5 text-left rounded-lg border border-black/10 hover:bg-[#FAF9F6] cursor-pointer"
+                  >
+                    <p className="text-xs font-semibold">Colores y estilo</p>
+                    <p className="text-[11px] text-[#5C5B57]">Paleta, portada y fuentes</p>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditorInitialTab('brand');
+                      setSection('editor');
+                    }}
+                    className="min-h-[44px] px-4 py-2.5 text-left rounded-lg border border-black/10 hover:bg-[#FAF9F6] cursor-pointer"
+                  >
+                    <p className="text-xs font-semibold">Logo y WhatsApp</p>
+                    <p className="text-[11px] text-[#5C5B57]">Número, horario y envíos</p>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditorInitialTab('import');
+                      setSection('editor');
+                    }}
+                    className="min-h-[44px] px-4 py-2.5 text-left rounded-lg border border-black/10 hover:bg-[#FAF9F6] cursor-pointer"
+                  >
+                    <p className="text-xs font-semibold">Respaldo e importador</p>
+                    <p className="text-[11px] text-[#5C5B57]">Texto masivo y JSON</p>
+                  </button>
+                </div>
+              </section>
+            </div>
+
+            {/* Most Consulted Products Table */}
+            <section className="p-6 rounded-xl bg-white border border-black/10 space-y-4">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h2 className="text-base font-semibold">
+                    Productos más consultados y pedidos
+                  </h2>
+                  <p className="text-xs text-[#5C5B57]">
+                    Resumen de interés según aperturas en el catálogo, clics directos a WhatsApp y unidades pedidas.
+                  </p>
+                </div>
+              </div>
+
+              {mostConsultedProducts.length === 0 ? (
+                <p className="text-xs text-[#5C5B57] py-4">
+                  Aún no hay productos o consultas registradas en este catálogo.
+                </p>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-xs border-collapse">
+                    <thead>
+                      <tr className="border-b border-black/10 text-[#5C5B57]">
+                        <th className="py-2.5 pr-4 font-medium">Producto</th>
+                        <th className="py-2.5 px-4 font-medium text-right">Vistas</th>
+                        <th className="py-2.5 px-4 font-medium text-right">Clics WhatsApp</th>
+                        <th className="py-2.5 pl-4 font-medium text-right">Unidades pedidas</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-black/10">
+                      {mostConsultedProducts.map((row) => (
+                        <tr key={row.productId}>
+                          <td className="py-3 pr-4 font-medium text-[#171716]">
+                            {row.name}
+                          </td>
+                          <td className="py-3 px-4 text-right tabular-nums text-[#5C5B57]">
+                            {row.views}
+                          </td>
+                          <td className="py-3 px-4 text-right tabular-nums text-[#5C5B57]">
+                            {row.whatsappClicks}
+                          </td>
+                          <td className="py-3 pl-4 text-right tabular-nums font-semibold">
+                            {row.orderedQty}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </section>
+          </div>
+        )}
+
+        {/* SECTION: ORDERS */}
+        {section === 'orders' && (
+          <section className="p-6 rounded-xl bg-white border border-black/10 space-y-4">
+            <div>
+              <h2 className="text-base font-semibold">Pedidos recibidos desde tu catálogo</h2>
+              <p className="text-xs text-[#5C5B57]">
+                Cada vez que un cliente presiona Realizar pedido por WhatsApp, queda registrado aquí para tu seguimiento.
+              </p>
+            </div>
+
+            {orders.length === 0 ? (
+              <div className="py-12 text-center space-y-2">
+                <Package className="w-8 h-8 mx-auto text-[#5C5B57]" strokeWidth={1.5} />
+                <p className="text-sm font-medium">Aún no has recibido pedidos</p>
+                <p className="text-xs text-[#5C5B57]">
+                  Comparte tu enlace <span className="font-mono-num">/tienda/{store.slug}</span> para recibir tu primer pedido.
+                </p>
+              </div>
+            ) : (
+              <div className="space-y-4">
+                {orders.map((order) => {
+                  const items = orderItems.filter((oi) => oi.orderId === order.id);
+                  const isTerminal =
+                    order.status === 'completed' || order.status === 'cancelled';
+                  const currentShippingNote =
+                    shippingNotes[order.id] ?? order.shippingNote ?? '';
+                  const trackingUrl = buildOrderTrackingUrl(config, order.id);
+                  const customerWa = order.customerPhone
+                    ? `https://wa.me/${sanitizePhoneDigits(order.customerPhone)}?text=${encodeURIComponent(
+                        `Hola ${order.customerName}, tu pedido #${order.id.slice(-6).toUpperCase()} en ${store.storeName} ahora está: ${getOrderStatusLabel(order.status)}.${
+                          currentShippingNote ? ` Detalle: ${currentShippingNote}.` : ''
+                        } Puedes ver el estado aquí: ${trackingUrl}`
+                      )}`
+                    : null;
+
+                  return (
+                    <article
+                      key={order.id}
+                      className="p-4 sm:p-5 rounded-xl border border-black/10 bg-[#FAF9F6] space-y-3"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-3">
+                        <div className="space-y-0.5">
+                          <div className="flex items-center gap-2 text-xs">
+                            <span className="font-mono-num font-semibold">
+                              #{order.id.slice(-6).toUpperCase()}
+                            </span>
+                            <span aria-hidden="true">·</span>
+                            <span className="font-medium text-[#171716]">
+                              {order.customerName}
+                            </span>
+                            {order.customerPhone && (
+                              <>
+                                <span aria-hidden="true">·</span>
+                                <span className="font-mono-num text-[#5C5B57]">
+                                  {order.customerPhone}
+                                </span>
+                              </>
+                            )}
+                          </div>
+                          <p className="text-[11px] text-[#5C5B57]">
+                            {order.paymentMethod}
+                            {order.customerAddress ? ` · Entrega: ${order.customerAddress}` : ''}
+                          </p>
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-2.5">
+                          <span className="text-base font-semibold tabular-nums">
+                            {formatPrice(order.totalAmount, order.currency)}
+                          </span>
+
+                          <select
+                            value={order.status}
+                            disabled={isTerminal || updatingOrderId === order.id}
+                            onChange={(e) =>
+                              handleOrderStatusChange(
+                                order.id,
+                                e.target.value as OrderStatus
+                              )
+                            }
+                            aria-label="Estado del pedido"
+                            className="min-h-[36px] px-2.5 py-1 text-xs rounded-lg border border-black/15 bg-white disabled:opacity-70"
+                          >
+                            <option value="pending">Pendiente</option>
+                            <option value="confirmed">Confirmado</option>
+                            <option value="preparing">En preparación</option>
+                            <option value="shipped">Enviado</option>
+                            <option value="completed">Entregado</option>
+                            <option value="cancelled">Cancelado</option>
+                          </select>
+                        </div>
+                      </div>
+
+                      {items.length > 0 && (
+                        <ul className="divide-y divide-black/10 bg-white border border-black/10 rounded-lg px-3.5 py-1 text-xs">
+                          {items.map((item) => {
+                            const fallbackProduct = catalogProducts.find(
+                              (p) => p.id === item.productId
+                            );
+                            const imgSrc =
+                              item.productImageUrl || fallbackProduct?.imageUrl || '';
+                            return (
+                              <li
+                                key={item.id}
+                                className="py-2.5 flex items-center justify-between gap-3"
+                              >
+                                <div className="flex items-center gap-3 min-w-0">
+                                  <div className="w-11 h-11 rounded-md overflow-hidden bg-neutral-100 border border-black/10 shrink-0">
+                                    <ResilientImage
+                                      src={imgSrc}
+                                      alt={item.productName}
+                                      fallbackTitle={item.productName}
+                                      className="w-full h-full object-cover"
+                                    />
+                                  </div>
+                                  <span className="truncate">
+                                    <span className="font-semibold tabular-nums">
+                                      {item.quantity}x
+                                    </span>{' '}
+                                    {item.productName}{' '}
+                                    {item.variant ? `(${item.variant})` : ''}
+                                  </span>
+                                </div>
+                                <span className="tabular-nums text-[#5C5B57] shrink-0">
+                                  {formatPrice(item.subtotal, order.currency)}
+                                </span>
+                              </li>
+                            );
+                          })}
+                        </ul>
+                      )}
+
+                      {!isTerminal && (
+                        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 bg-white border border-black/10 rounded-lg p-2.5">
+                          <input
+                            type="text"
+                            value={currentShippingNote}
+                            onChange={(e) =>
+                              setShippingNotes((prev) => ({
+                                ...prev,
+                                [order.id]: e.target.value,
+                              }))
+                            }
+                            placeholder="Detalle de envío para el cliente (ej. Motorizado en camino, guía #...)"
+                            aria-label={`Nota de envío para pedido ${order.id}`}
+                            className="flex-1 min-h-[36px] px-3 py-1.5 text-xs rounded-md border border-black/15 bg-[#FAF9F6]"
+                          />
+                          <div className="flex items-center gap-2 shrink-0">
+                            {order.status !== 'shipped' && (
+                              <button
+                                type="button"
+                                disabled={updatingOrderId === order.id}
+                                onClick={() =>
+                                  handleOrderStatusChange(
+                                    order.id,
+                                    'shipped',
+                                    currentShippingNote
+                                  )
+                                }
+                                className="min-h-[36px] px-3 py-1.5 inline-flex items-center gap-1.5 text-xs font-medium rounded-md bg-[#1B5E3A] text-white hover:opacity-90 disabled:opacity-60 cursor-pointer"
+                              >
+                                <Truck className="w-3.5 h-3.5" />
+                                <span>Marcar enviado</span>
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              disabled={updatingOrderId === order.id}
+                              onClick={() =>
+                                handleOrderStatusChange(
+                                  order.id,
+                                  order.status,
+                                  currentShippingNote
+                                )
+                              }
+                              className="min-h-[36px] px-3 py-1.5 text-xs font-medium rounded-md border border-black/15 hover:bg-neutral-50 disabled:opacity-60 cursor-pointer"
+                            >
+                              Guardar nota
+                            </button>
+                          </div>
+                        </div>
+                      )}
+
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                        <span className="text-[#5C5B57]">
+                          {order.notes ? `Nota del cliente: ${order.notes}` : 'Sin notas adicionales'}
+                          {order.shippingNote ? ` · Envío: ${order.shippingNote}` : ''}
+                        </span>
+                        <div className="flex flex-wrap items-center gap-3">
+                          <button
+                            type="button"
+                            onClick={() => handleCopyTrackingUrl(order.id)}
+                            className="inline-flex items-center gap-1 font-medium text-[#171716] hover:underline cursor-pointer"
+                          >
+                            {copiedTrackingId === order.id ? (
+                              <Check className="w-3.5 h-3.5 text-[#1B5E3A]" />
+                            ) : (
+                              <Copy className="w-3.5 h-3.5" />
+                            )}
+                            <span>
+                              {copiedTrackingId === order.id
+                                ? 'Enlace copiado'
+                                : 'Copiar seguimiento'}
+                            </span>
+                          </button>
+                          {customerWa && (
+                            <a
+                              href={customerWa}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1.5 font-medium text-[#1B5E3A] hover:underline"
+                            >
+                              <MessageCircle className="w-3.5 h-3.5" />
+                              <span>Notificar al cliente por WhatsApp</span>
+                            </a>
+                          )}
+                        </div>
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            )}
+          </section>
+        )}
+      </main>
+    </div>
+  );
+}

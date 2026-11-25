@@ -1,0 +1,6 @@
+{
+  "name": "Catálogo Studio WhatsApp",
+  "description": "Sistema personalizable para visualizar, editar y compartir tu catálogo de WhatsApp (+505 8996 4700) con pedidos directos.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
