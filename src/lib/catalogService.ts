@@ -344,6 +344,10 @@ export interface OnboardingPayload {
 }
 
 export async function createAccountAndStore(payload: OnboardingPayload): Promise<StoreRecord> {
+  const normalizedPhone = payload.whatsappNumber.replace(/\\D/g, '');
+  if (normalizedPhone.length < 8) {
+    throw new Error('Ingresa un número de WhatsApp válido con código de país.');
+  }
   const cleanSlug = slugifyStoreName(payload.slug);
   if (cleanSlug.length < 3) throw new Error('El enlace personalizado debe tener al menos 3 caracteres válidos.');
   if (!payload.isTrial && (!payload.receiptImageUrl || payload.durationMonths < 1)) {
@@ -378,6 +382,9 @@ export async function createAccountAndStore(payload: OnboardingPayload): Promise
     updated_at: nowIso,
   };
   const { error: profileError } = await supabase.from('profiles').upsert(profileRow, { onConflict: 'uid' });
+  if (profileError?.code === '23505') {
+    throw new Error('Este número de WhatsApp ya está registrado en otra cuenta. Inicia sesión con la cuenta que ya lo utiliza.');
+  }
   if (profileError) throw new Error(profileError.message);
 
   const store: StoreRecord = {
