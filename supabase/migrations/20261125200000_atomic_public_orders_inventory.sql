@@ -124,7 +124,7 @@ begin
       id, order_id, store_id, owner_uid, product_id, product_name,
       product_image_url, variant, quantity, unit_price, subtotal
     ) values (
-      gen_random_uuid()::text, p_order_id, v_store.id, v_store.owner_uid,
+      gen_random_uuid()::text, p_order_id, v_catalog_store_id, v_store.owner_uid,
       v_product.id, left(v_product.name,120), left(v_product.image_url,500),
       v_variant, v_qty, v_product.price, v_subtotal
     );
