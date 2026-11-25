@@ -875,7 +875,7 @@ export function PlatformAdminPanel({ onNavigate }: PlatformAdminPanelProps) {
                             </span>
                             <span aria-hidden="true">·</span>
                             <span className="font-semibold tabular-nums text-[#1B5E3A]">
-                              ${req.amountUsd} USD ({planInfo.name})
+                              ${req.amountUsd} USD ({planInfo.name} · {req.durationMonths} {req.durationMonths === 1 ? 'mes' : 'meses'})
                             </span>
                           </div>
                           <p className="text-xs text-[#5C5B57]">
