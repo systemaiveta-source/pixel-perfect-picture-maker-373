@@ -1,4 +1,4 @@
-const CACHE_NAME = 'whatsshop-shell-v1';
+const CACHE_NAME = 'whatsshop-shell-v2';
 const APP_SHELL = ['/manifest.webmanifest', '/whatsapp-icon.svg'];
 
 self.addEventListener('install', (event) => {
@@ -34,8 +34,8 @@ self.addEventListener('push', (event) => {
   const title = payload.title || 'WhatsShop';
   const options = {
     body: payload.body || 'Tienes una nueva actualización.',
-    icon: payload.icon || '/whatsapp-icon.svg',
-    badge: payload.badge || '/whatsapp-icon.svg',
+    icon: payload.icon || 'https://uozukxwezkqpfhjlzwjz.supabase.co/storage/v1/object/public/catalog-media/277e9c26-b33f-4344-a6ac-a28b56f6cc5f/image-1795628910524-qkh8gz.jpg',
+    badge: payload.badge || 'https://uozukxwezkqpfhjlzwjz.supabase.co/storage/v1/object/public/catalog-media/277e9c26-b33f-4344-a6ac-a28b56f6cc5f/image-1795628910524-qkh8gz.jpg',
     image: payload.image,
     tag: payload.tag || 'whatsshop-update',
     data: { url: payload.url || '/' },
