@@ -24,7 +24,7 @@ export function PhoneAuth({ onSuccess, onCancel, mode = 'auth' }: PhoneAuthProps
     setError(null);
     setNotice(null);
 
-    if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(normalizedEmail)) {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
       setError('Escribe un correo electrónico válido.');
       return;
     }
