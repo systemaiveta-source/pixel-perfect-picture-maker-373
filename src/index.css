@@ -321,3 +321,157 @@
     flex-basis: 100%;
   }
 }
+
+
+/* Merchant dashboard: keep essential account and QR actions visible on every screen. */
+@layer components {
+  .merchant-dashboard-shell {
+    width: 100%;
+    min-width: 0;
+    overflow-x: clip;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  .merchant-dashboard-header > div {
+    min-height: 4rem;
+    height: auto;
+    padding-top: .65rem;
+    padding-bottom: .65rem;
+    flex-wrap: wrap;
+    row-gap: .65rem;
+  }
+
+  .merchant-dashboard-header > div > div:first-child {
+    flex: 1 1 15rem;
+    min-width: 0;
+  }
+
+  .merchant-dashboard-header > div > div:last-child {
+    display: flex;
+    flex: 1 1 auto;
+    min-width: 0;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: .5rem;
+  }
+
+  .merchant-dashboard-header button,
+  .merchant-dashboard-header select {
+    max-width: 100%;
+    min-width: 0;
+    touch-action: manipulation;
+  }
+
+  .merchant-dashboard-nav {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .merchant-dashboard-nav > div:first-child {
+    display: flex;
+    flex-wrap: wrap;
+    max-width: 100%;
+    gap: .25rem;
+  }
+
+  .merchant-dashboard-nav button {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .merchant-dashboard-shell main,
+  .merchant-dashboard-shell section {
+    min-width: 0;
+    max-width: 100%;
+  }
+}
+
+@media (max-width: 640px) {
+  .merchant-dashboard-header > div {
+    align-items: stretch;
+    padding-left: max(.75rem, env(safe-area-inset-left, 0px));
+    padding-right: max(.75rem, env(safe-area-inset-right, 0px));
+  }
+
+  .merchant-dashboard-header > div > div:first-child,
+  .merchant-dashboard-header > div > div:last-child {
+    width: 100%;
+    flex: 1 1 100%;
+  }
+
+  .merchant-dashboard-header > div > div:last-child {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    justify-content: stretch;
+  }
+
+  .merchant-dashboard-header > div > div:last-child > button,
+  .merchant-dashboard-header > div > div:last-child > select {
+    width: 100%;
+    min-height: 42px;
+    justify-content: center;
+    white-space: normal;
+    font-size: .72rem;
+    line-height: 1.2;
+  }
+
+  .merchant-dashboard-header .merchant-logout {
+    grid-column: 1 / -1;
+    min-height: 44px;
+  }
+
+  .merchant-dashboard-nav {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .merchant-dashboard-nav > div:first-child {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+  }
+
+  .merchant-dashboard-nav > div:first-child > button {
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    justify-content: center;
+    padding-left: .45rem;
+    padding-right: .45rem;
+    font-size: .7rem;
+    line-height: 1.2;
+  }
+
+  .merchant-dashboard-nav > button {
+    width: 100%;
+    min-height: 44px;
+    justify-content: center;
+  }
+
+  .merchant-dashboard-shell main {
+    padding-left: max(.75rem, env(safe-area-inset-left, 0px));
+    padding-right: max(.75rem, env(safe-area-inset-right, 0px));
+    padding-top: 1rem;
+  }
+
+  .merchant-dashboard-shell .grid {
+    min-width: 0;
+  }
+
+  .merchant-dashboard-shell .overflow-x-auto {
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-inline: contain;
+  }
+}
+
+@media (max-width: 360px) {
+  .merchant-dashboard-header > div > div:last-child {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .merchant-dashboard-nav > div:first-child {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
