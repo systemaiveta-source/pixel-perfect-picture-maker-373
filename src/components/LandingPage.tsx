@@ -302,7 +302,7 @@ export function LandingPage({
                 </div>
                 <button
                   type="button"
-                  onClick={() => onNavigate('/crear')}
+                  onClick={() => onNavigate('/crear/nueva')}
                   className="min-h-[38px] px-4 py-2 inline-flex items-center gap-1.5 text-xs font-medium rounded-lg border border-black/15 bg-[#FAF9F6] hover:bg-neutral-100 cursor-pointer self-start sm:self-auto"
                 >
                   <Plus className="w-3.5 h-3.5" />
