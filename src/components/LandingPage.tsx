@@ -91,7 +91,7 @@ export function LandingPage({
             aria-label="WhatsShop, página de inicio"
             className="font-display text-xl font-semibold tracking-tight text-[#171716] whitespace-nowrap shrink-0 cursor-pointer self-center md:self-auto"
           >
-            <img src="https://uozukxwezkqpfhjlzwjz.supabase.co/storage/v1/object/public/catalog-media/277e9c26-b33f-4344-a6ac-a28b56f6cc5f/image-1795628910524-qkh8gz.jpg" alt="WhatsShop" decoding="async" fetchPriority="high" className="block h-24 sm:h-28 md:h-24 w-auto max-w-[min(88vw,360px)] object-contain" />
+            <img src="https://uozukxwezkqpfhjlzwjz.supabase.co/storage/v1/object/public/catalog-media/277e9c26-b33f-4344-a6ac-a28b56f6cc5f/image-1795628910524-qkh8gz.jpg" alt="WhatsShop" decoding="async" fetchPriority="high" className="whatsshop-brand-logo block w-auto object-contain" />
           </button>
 
           <nav
