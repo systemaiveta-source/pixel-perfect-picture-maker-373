@@ -77,10 +77,19 @@ export default function App() {
     }
 
     try {
-      const [prof, userStores] = await Promise.all([
+      const [loadedProfile, userStores] = await Promise.all([
         getProfile(currentUser.uid),
         getUserStores(currentUser.uid),
       ]);
+      let prof = loadedProfile;
+      // Keep the verified login email on the permanent profile as a recovery identifier.
+      if (prof && currentUser.email && currentUser.emailVerified && prof.email !== currentUser.email) {
+        const { error: emailSyncError } = await supabase
+          .from('profiles')
+          .update({ email: currentUser.email, updated_at: new Date().toISOString() })
+          .eq('uid', currentUser.uid);
+        if (!emailSyncError) prof = { ...prof, email: currentUser.email };
+      }
       setProfile(prof);
       setStores(userStores);
     } catch {
