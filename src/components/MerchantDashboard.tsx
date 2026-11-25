@@ -15,6 +15,7 @@ import {
   Palette,
   Plus,
   ShoppingBag,
+  Smartphone,
   Truck,
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react';
@@ -781,6 +782,15 @@ export function MerchantDashboard({
               <span className="hidden sm:inline">Ver tienda</span>
             </button>
 
+            <button
+              type="button"
+              onClick={() => onNavigate('/acceso-dispositivo')}
+              aria-label="Vincular dispositivo"
+              title="Vincular dispositivo"
+              className="min-h-[38px] px-2.5 py-1.5 inline-flex items-center text-xs rounded-lg border border-[#1B5E3A]/25 text-[#1B5E3A] hover:bg-[#1B5E3A]/5 cursor-pointer"
+            >
+              <Smartphone className="w-4 h-4" />
+            </button>
             <button
               type="button"
               onClick={onSignOut}

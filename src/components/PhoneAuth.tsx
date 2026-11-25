@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { ArrowLeft, Loader2, MessageCircle, ShieldCheck } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 
-interface PhoneAuthProps { onSuccess: () => void; onCancel: () => void; }
+interface PhoneAuthProps { onSuccess: () => void; onCancel: () => void; onDeviceLink: () => void; }
 
 const COUNTRY_CODES = [
   { code: '+505', label: 'Nicaragua (+505)' }, { code: '+506', label: 'Costa Rica (+506)' },
@@ -14,7 +14,7 @@ const COUNTRY_CODES = [
   { code: '+34', label: 'España (+34)' },
 ];
 
-export function PhoneAuth({ onSuccess, onCancel }: PhoneAuthProps) {
+export function PhoneAuth({ onSuccess, onCancel, onDeviceLink }: PhoneAuthProps) {
   const [countryCode, setCountryCode] = useState('+505');
   const [phone, setPhone] = useState('');
   const [busy, setBusy] = useState(false);
@@ -71,6 +71,7 @@ export function PhoneAuth({ onSuccess, onCancel }: PhoneAuthProps) {
         <button type="button" onClick={continueWithPhone} disabled={busy} className="w-full min-h-12 rounded-lg bg-[#1B5E3A] text-white text-sm font-semibold inline-flex items-center justify-center gap-2 disabled:opacity-50">
           {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <MessageCircle className="w-4 h-4" />} Continuar
         </button>
+        <button type="button" onClick={onDeviceLink} className="w-full min-h-11 rounded-lg border border-[#1B5E3A]/30 text-[#1B5E3A] text-sm font-semibold">Ya tengo una cuenta · Vincular dispositivo con QR</button>
         <div className="pt-4 border-t border-black/10 flex items-start gap-2 text-[11px] leading-relaxed text-[#5C5B57]">
           <ShieldCheck className="w-4 h-4 text-[#1B5E3A] shrink-0" />
           <span>El número se guarda como dato de contacto y queda sin verificar. No se genera, envía ni solicita ningún código.</span>

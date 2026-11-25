@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { PhoneAuth } from './components/PhoneAuth';
+import { DeviceLink } from './components/DeviceLink';
 import { LandingPage } from './components/LandingPage';
 import { MerchantDashboard } from './components/MerchantDashboard';
 import { OnboardingFlow } from './components/OnboardingFlow';
@@ -129,6 +130,8 @@ export default function App() {
     [navigate, refreshAccount, user]
   );
 
+  if (path === '/acceso-dispositivo') return <DeviceLink user={user} onBack={() => navigate(user ? '/panel' : '/login')} />;
+
   // Route 1: Public isolated store page (/tienda/:slug)
   const storeMatch = path.match(/^\/tienda\/([a-z0-9\-]{3,60})$/i);
   if (storeMatch) {
@@ -150,7 +153,7 @@ export default function App() {
       return <LandingPage user={user} profile={profile} stores={stores} isAdmin={isAdmin}
         authLoading={authLoading} onSignIn={handleSignIn} onSignOut={handleSignOut} onNavigate={navigate} />;
     }
-    return <PhoneAuth onSuccess={() => navigate('/')} onCancel={() => navigate('/')} />;
+    return <PhoneAuth onSuccess={() => navigate('/')} onCancel={() => navigate('/')} onDeviceLink={() => navigate('/acceso-dispositivo')} />;
   }
 
   // Wait cleanly while initial auth resolves on protected routes
@@ -187,7 +190,7 @@ export default function App() {
   // Route 3: Merchant Onboarding (/crear)
   if (path === '/crear') {
     if (!user) {
-      return <PhoneAuth onSuccess={() => navigate('/crear')} onCancel={() => navigate('/')} />;
+      return <PhoneAuth onSuccess={() => navigate('/crear')} onCancel={() => navigate('/')} onDeviceLink={() => navigate('/acceso-dispositivo')} />;
     }
     return (
       <OnboardingFlow
