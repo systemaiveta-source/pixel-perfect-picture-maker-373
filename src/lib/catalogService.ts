@@ -371,10 +371,10 @@ export async function createAccountAndStore(payload: OnboardingPayload): Promise
     country_code: payload.countryCode.trim().slice(0, 10),
     whatsapp_number: payload.whatsappNumber.trim().slice(0, 25),
     whatsapp_verified: Boolean(payload.whatsappVerified),
-    plan: payload.plan,
+    plan: payload.isTrial ? 'free' : (existingProfile?.plan || 'free'),
     status: existingProfile?.status || 'active',
     storage_used_bytes: existingProfile?.storageUsedBytes || 0,
-    subscription_expires_at: expiresAt,
+    subscription_expires_at: payload.isTrial ? expiresAt : (existingProfile?.subscriptionExpiresAt || null),
     updated_at: nowIso,
   };
   const { error: profileError } = await supabase.from('profiles').upsert(profileRow, { onConflict: 'uid' });
