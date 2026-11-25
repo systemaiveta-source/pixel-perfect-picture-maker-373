@@ -92,13 +92,13 @@ export function LandingPage({
     <div className="min-h-screen bg-[#FAF9F6] text-[#171716]">
       {/* Top Bar Contract: strictly 3 zones separated by gap-8 */}
       <header className="border-b border-black/10 bg-white/85 backdrop-blur-sm sticky top-0 z-30">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-8">
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 min-h-16 py-2 flex items-center justify-between gap-2 sm:gap-4 md:gap-8">
           <button
             type="button"
             onClick={() => onNavigate('/')}
             className="font-display text-xl font-semibold tracking-tight text-[#171716] whitespace-nowrap shrink-0 cursor-pointer"
           >
-            <img src="/whatsshop-logo.svg" alt="WhatsShop" className="h-9 w-auto max-w-[150px]" />
+            <img src="/whatsshop-logo.svg" alt="WhatsShop" className="h-8 sm:h-9 w-auto max-w-[112px] sm:max-w-[150px]" />
           </button>
 
           <nav
@@ -134,7 +134,7 @@ export function LandingPage({
             )}
           </nav>
 
-          <div className="flex items-center gap-2.5 shrink-0">
+          <div className="flex items-center gap-1 sm:gap-2.5 shrink-0">
             {isAdmin && (
               <button
                 type="button"
@@ -151,7 +151,7 @@ export function LandingPage({
                   onClick={() =>
                     onNavigate(stores.length > 0 ? `/panel/${stores[0].slug}` : '/crear')
                   }
-                  className="min-h-[40px] px-4 py-2 inline-flex items-center gap-2 text-xs font-medium rounded-lg bg-[#1B5E3A] text-white hover:opacity-90 transition-opacity whitespace-nowrap cursor-pointer"
+                  className="min-h-[40px] px-2.5 sm:px-4 py-2 inline-flex items-center gap-1.5 sm:gap-2 text-[11px] sm:text-xs font-medium rounded-lg bg-[#1B5E3A] text-white hover:opacity-90 transition-opacity whitespace-nowrap cursor-pointer"
                 >
                   <LayoutDashboard className="w-4 h-4" />
                   <span>{stores.length > 0 ? 'Mi Panel Admin' : 'Crear catálogo'}</span>
