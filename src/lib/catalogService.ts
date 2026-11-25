@@ -42,6 +42,7 @@ import {
   type OrderCustomerDetails,
 } from '../utils/catalogHelpers';
 import { auth, db } from './firebase';
+import { supabase } from './supabase';
 import { handleFirestoreError, OperationType } from './firestoreErrors';
 
 export const PLAN_CATALOG: Record<
@@ -273,17 +274,28 @@ export async function uploadValidatedImage(
       `Superaste el límite de almacenamiento de tu plan (${maxStorageMb} MB).`
     );
   }
-  const headers = await getAuthHeaders();
-  const resp = await fetch('/api/media/upload', {
-    method: 'POST',
-    headers,
-    body: JSON.stringify({ dataUrl }),
-  });
-  const data = await resp.json();
-  if (!resp.ok) {
-    throw new Error(data.error || 'Error al subir la imagen.');
+  const { data: authData, error: authError } = await supabase.auth.getUser();
+  if (authError || !authData.user) {
+    throw new Error('Debes iniciar sesión para subir imágenes.');
   }
-  return data;
+  const match = dataUrl.match(/^data:(image\/(?:jpeg|png|webp));base64,([\s\S]+)$/);
+  if (!match) throw new Error('Formato de imagen no válido. Usa JPG, PNG o WebP.');
+  const mimeType = match[1];
+  const binary = atob(match[2]);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
+  const extension = mimeType === 'image/jpeg' ? 'jpg' : mimeType.split('/')[1];
+  const filePath = `${authData.user.id}/${makeId('image')}.${extension}`;
+  const { error: uploadError } = await supabase.storage
+    .from('catalog-media')
+    .upload(filePath, new Blob([bytes], { type: mimeType }), {
+      contentType: mimeType,
+      cacheControl: '3600',
+      upsert: false,
+    });
+  if (uploadError) throw new Error(uploadError.message || 'Error al subir la imagen.');
+  const { data } = supabase.storage.from('catalog-media').getPublicUrl(filePath);
+  return { url: data.publicUrl, bytes: bytes.byteLength };
 }
 
 // ---------------------------------------------------------------------------
