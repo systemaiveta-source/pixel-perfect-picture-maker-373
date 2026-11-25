@@ -311,35 +311,17 @@ export async function uploadValidatedImage(
 // ---------------------------------------------------------------------------
 // Activity Logging (Audit Trail)
 // ---------------------------------------------------------------------------
-export async function logSensitiveAction(
-  action: string,
-  targetType: string,
-  targetId: string,
-  details: string
-): Promise<void> {
-  const user = auth.currentUser;
-  if (!user || !user.email) return;
-  const logId = makeId('log');
-  const path = `activity_logs/${logId}`;
-  try {
-    await setDoc(doc(db, 'activity_logs', logId), {
-      id: logId,
-      actorUid: user.uid,
-      actorEmail: user.email.slice(0, 200),
-      action: action.slice(0, 80),
-      targetType: targetType.slice(0, 40),
-      targetId: targetId.slice(0, 128),
-      details: details.slice(0, 400),
-      createdAt: serverTimestamp(),
-    });
-  } catch (error) {
-    handleFirestoreError(error, OperationType.CREATE, path);
-  }
+export async function logSensitiveAction(action: string, targetType: string, targetId: string, details: string): Promise<void> {
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return;
+  const { error } = await supabase.from('activity_logs').insert({
+    id: makeId('log'), actor_uid:user.id, actor_email:(user.email || '').slice(0,200),
+    action:action.slice(0,80), target_type:targetType.slice(0,40),
+    target_id:targetId.slice(0,128), details:details.slice(0,400),
+  });
+  if (error) console.warn('Activity log unavailable:',error.message);
 }
 
-// ---------------------------------------------------------------------------
-// Profiles & Onboarding
-// ---------------------------------------------------------------------------
 export async function getProfile(uid: string): Promise<UserProfile | null> {
   const { data, error } = await supabase.from('profiles').select('*').eq('uid', uid).maybeSingle();
   if (error) throw new Error(error.message);
@@ -353,19 +335,9 @@ export async function checkSlugAvailable(slug: string): Promise<boolean> {
   return !data;
 }
 
-export async function incrementProfileStorage(
-  uid: string,
-  newTotalBytes: number
-): Promise<void> {
-  const path = `profiles/${uid}`;
-  try {
-    await updateDoc(doc(db, 'profiles', uid), {
-      storageUsedBytes: Math.max(0, Math.round(newTotalBytes)),
-      updatedAt: serverTimestamp(),
-    });
-  } catch (error) {
-    handleFirestoreError(error, OperationType.UPDATE, path);
-  }
+export async function incrementProfileStorage(uid: string, newTotalBytes: number): Promise<void> {
+  const { error } = await supabase.from('profiles').update({ storage_used_bytes: Math.max(0,Math.round(newTotalBytes)) }).eq('uid',uid);
+  if (error) throw new Error(error.message);
 }
 
 export interface OnboardingPayload {
@@ -773,40 +745,13 @@ export async function getStoreOrdersAndAnalytics(storeId: string, ownerUid: stri
   };
 }
 
-export async function updateOrderStatusRecord(
-  orderId: string,
-  status: OrderStatus,
-  shippingNote = ''
-): Promise<void> {
-  const cleanOrderId = sanitizeId(orderId);
-  const cleanNote = shippingNote.trim().slice(0, 240);
-  const path = `orders/${cleanOrderId}`;
-  try {
-    let hasTrackingDoc = false;
-    try {
-      const trackingSnap = await getDoc(doc(db, 'order_tracking', cleanOrderId));
-      hasTrackingDoc = trackingSnap.exists();
-    } catch {
-      hasTrackingDoc = false;
-    }
-
-    const batch = writeBatch(db);
-    batch.update(doc(db, 'orders', cleanOrderId), {
-      status,
-      shippingNote: cleanNote,
-      updatedAt: serverTimestamp(),
-    });
-    if (hasTrackingDoc) {
-      batch.update(doc(db, 'order_tracking', cleanOrderId), {
-        status,
-        shippingNote: cleanNote,
-        updatedAt: serverTimestamp(),
-      });
-    }
-    await batch.commit();
-  } catch (error) {
-    handleFirestoreError(error, OperationType.UPDATE, path);
-  }
+export async function updateOrderStatusRecord(orderId: string, status: OrderStatus, shippingNote = ''): Promise<void> {
+  const cleanId = sanitizeId(orderId);
+  const cleanNote = shippingNote.trim().slice(0,240);
+  const { error } = await supabase.from('orders').update({status,shipping_note:cleanNote}).eq('id',cleanId);
+  if (error) throw new Error(error.message);
+  const tracking = await supabase.from('order_tracking').update({status,shipping_note:cleanNote}).eq('id',cleanId);
+  if (tracking.error) throw new Error(tracking.error.message);
 }
 
 export function subscribeOrderTracking(
@@ -830,55 +775,30 @@ export function subscribeOrderTracking(
   );
 }
 
-export async function getAllPlatformOrdersForAdmin(): Promise<{
-  orders: OrderRecord[];
-  orderItems: OrderItemRecord[];
-}> {
-  try {
-    const [ordersSnap, itemsSnap] = await Promise.all([
-      getDocs(collection(db, 'orders')),
-      getDocs(collection(db, 'order_items')),
-    ]);
-    const orders = ordersSnap.docs
-      .map((d) => d.data() as OrderRecord)
-      .sort((a, b) => String(b.id).localeCompare(String(a.id)));
-    return {
-      orders,
-      orderItems: itemsSnap.docs.map((d) => d.data() as OrderItemRecord),
-    };
-  } catch (error) {
-    handleFirestoreError(error, OperationType.LIST, 'orders');
-  }
+export async function getAllPlatformOrdersForAdmin(): Promise<{orders:OrderRecord[];orderItems:OrderItemRecord[]}> {
+  const [orders,items] = await Promise.all([
+    supabase.from('orders').select('*').order('created_at',{ascending:false}),
+    supabase.from('order_items').select('*'),
+  ]);
+  if (orders.error) throw new Error(orders.error.message);
+  if (items.error) throw new Error(items.error.message);
+  return {orders:(orders.data||[]).map(row=>fromSupabaseRow<OrderRecord>(row)),orderItems:(items.data||[]).map(row=>fromSupabaseRow<OrderItemRecord>(row))};
 }
 
-// ---------------------------------------------------------------------------
-// General Platform Admin Functions
-// ---------------------------------------------------------------------------
 export async function getPlatformSettings(): Promise<PlatformSettingsRecord> {
   const { data, error } = await supabase.from('platform_settings').select('*').eq('id','plans').maybeSingle();
   if (error || !data) return DEFAULT_PLATFORM_PLANS;
   return fromSupabaseRow<PlatformSettingsRecord>(data);
 }
 
-export async function savePlatformSettings(
-  settings: Omit<PlatformSettingsRecord, 'id' | 'updatedAt'>
-): Promise<void> {
-  const path = 'platform_settings/plans';
-  try {
-    await setDoc(doc(db, 'platform_settings', 'plans'), {
-      id: 'plans',
-      ...settings,
-      updatedAt: serverTimestamp(),
-    });
-    await logSensitiveAction(
-      'UPDATE_PLATFORM_PLANS',
-      'platform_settings',
-      'plans',
-      `Límites actualizados: Free(${settings.freeMaxProducts}p/${settings.freeMaxStorageMb}MB), Pro(${settings.proMaxProducts}p/${settings.proMaxStorageMb}MB)`
-    );
-  } catch (error) {
-    handleFirestoreError(error, OperationType.WRITE, path);
-  }
+export async function savePlatformSettings(settings: Omit<PlatformSettingsRecord,'id'|'updatedAt'>): Promise<void> {
+  const { error } = await supabase.from('platform_settings').upsert({ id:'plans', ...{
+    free_max_products: settings.freeMaxProducts, free_max_storage_mb: settings.freeMaxStorageMb,
+    pro_max_products: settings.proMaxProducts, pro_max_storage_mb: settings.proMaxStorageMb,
+    business_max_products: settings.businessMaxProducts, business_max_storage_mb: settings.businessMaxStorageMb,
+  }});
+  if (error) throw new Error(error.message);
+  await logSensitiveAction('UPDATE_PLATFORM_PLANS','platform_settings','plans','Límites de planes actualizados');
 }
 
 export async function getPlatformAdminOverview(): Promise<{
