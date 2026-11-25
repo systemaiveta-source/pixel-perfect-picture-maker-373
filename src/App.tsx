@@ -101,6 +101,13 @@ export default function App() {
     return () => listener.subscription.unsubscribe();
   }, [refreshAccount]);
 
+  useEffect(() => {
+    // Returning store owners should land in their existing dashboard, not be asked to create another store.
+    if (path === '/crear' && user && !authLoading && !accountLoading && stores.length > 0) {
+      navigate('/panel');
+    }
+  }, [path, user, authLoading, accountLoading, stores.length, navigate]);
+
   const handleSignIn = useCallback(async () => {
     navigate('/login');
   }, [navigate]);
@@ -159,7 +166,7 @@ export default function App() {
   // Wait cleanly while initial auth resolves on protected routes
   if (
     (authLoading || accountLoading) &&
-    (isPanelRoute || path === '/crear' || path === '/admin')
+    (isPanelRoute || (path === '/crear' || path === '/crear/nueva') || path === '/admin')
   ) {
     return (
       <div className="min-h-screen bg-[#FAF9F6] flex items-center justify-center p-6">
@@ -188,9 +195,17 @@ export default function App() {
   }
 
   // Route 3: Merchant Onboarding (/crear)
-  if (path === '/crear') {
+  if (path === '/crear' && user && stores.length > 0) {
+    return (
+      <div className="min-h-screen bg-[#FAF9F6] flex items-center justify-center p-6">
+        <p className="text-sm text-[#5C5B57]">Abriendo tu tienda...</p>
+      </div>
+    );
+  }
+
+  if (path === '/crear' || path === '/crear/nueva') {
     if (!user) {
-      return <PhoneAuth onSuccess={() => navigate('/crear')} onCancel={() => navigate('/')} onDeviceLink={() => navigate('/acceso-dispositivo')} />;
+      return <PhoneAuth onSuccess={() => navigate('/crear/nueva')} onCancel={() => navigate('/')} onDeviceLink={() => navigate('/acceso-dispositivo')} />;
     }
     return (
       <OnboardingFlow
@@ -257,7 +272,7 @@ export default function App() {
         onUpdateProfileLocal={(patch) =>
           setProfile((prev) => (prev ? { ...prev, ...patch } : prev))
         }
-        onCreateNewStore={() => navigate('/crear')}
+        onCreateNewStore={() => navigate('/crear/nueva')}
         onSelectStoreSlug={(slug) => navigate(`/panel/${slug}`)}
         onSignOut={handleSignOut}
         onNavigate={navigate}
