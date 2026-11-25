@@ -751,66 +751,26 @@ export async function submitPublicOrder(
   }
 }
 
-export async function recordProductConsultation(
-  store: StoreRecord,
-  product: CatalogProduct,
-  source: 'view' | 'whatsapp'
-): Promise<void> {
-  const consultId = makeId('con');
-  try {
-    await setDoc(doc(db, 'consultations', consultId), {
-      id: consultId,
-      storeId: store.id,
-      ownerUid: store.ownerUid,
-      productId: sanitizeId(product.id),
-      productName: product.name.slice(0, 120),
-      source,
-      createdAt: serverTimestamp(),
-    });
-  } catch {
-    // Non-blocking analytics event
-  }
+export async function recordProductConsultation(store: StoreRecord, product: CatalogProduct, source: 'view' | 'whatsapp'): Promise<void> {
+  const { error } = await supabase.from('consultations').insert({
+    id: makeId('con'), store_id: store.id, owner_uid: store.ownerUid,
+    product_id: sanitizeId(product.id), product_name: product.name.slice(0,120), source,
+  });
+  if (error) console.warn('Consultation analytics unavailable:', error.message);
 }
 
-export async function getStoreOrdersAndAnalytics(
-  storeId: string,
-  ownerUid: string
-): Promise<{
-  orders: OrderRecord[];
-  orderItems: OrderItemRecord[];
-  consultations: ConsultationRecord[];
-}> {
-  try {
-    const ordersSnap = await getDocs(
-      query(
-        collection(db, 'orders'),
-        where('storeId', '==', storeId),
-        where('ownerUid', '==', ownerUid)
-      )
-    );
-    const itemsSnap = await getDocs(
-      query(
-        collection(db, 'order_items'),
-        where('storeId', '==', storeId),
-        where('ownerUid', '==', ownerUid)
-      )
-    );
-    const consultSnap = await getDocs(
-      query(
-        collection(db, 'consultations'),
-        where('storeId', '==', storeId),
-        where('ownerUid', '==', ownerUid)
-      )
-    );
-
-    return {
-      orders: ordersSnap.docs.map((d) => d.data() as OrderRecord),
-      orderItems: itemsSnap.docs.map((d) => d.data() as OrderItemRecord),
-      consultations: consultSnap.docs.map((d) => d.data() as ConsultationRecord),
-    };
-  } catch (error) {
-    handleFirestoreError(error, OperationType.LIST, `orders?storeId=${storeId}`);
-  }
+export async function getStoreOrdersAndAnalytics(storeId: string, ownerUid: string): Promise<{orders:OrderRecord[];orderItems:OrderItemRecord[];consultations:ConsultationRecord[]}> {
+  const [orders, items, consultations] = await Promise.all([
+    supabase.from('orders').select('*').eq('store_id',storeId).eq('owner_uid',ownerUid).order('created_at',{ascending:false}),
+    supabase.from('order_items').select('*').eq('store_id',storeId).eq('owner_uid',ownerUid),
+    supabase.from('consultations').select('*').eq('store_id',storeId).eq('owner_uid',ownerUid).order('created_at',{ascending:false}),
+  ]);
+  for (const result of [orders,items,consultations]) if (result.error) throw new Error(result.error.message);
+  return {
+    orders:(orders.data||[]).map(row=>fromSupabaseRow<OrderRecord>(row)),
+    orderItems:(items.data||[]).map(row=>fromSupabaseRow<OrderItemRecord>(row)),
+    consultations:(consultations.data||[]).map(row=>fromSupabaseRow<ConsultationRecord>(row)),
+  };
 }
 
 export async function updateOrderStatusRecord(
@@ -895,13 +855,9 @@ export async function getAllPlatformOrdersForAdmin(): Promise<{
 // General Platform Admin Functions
 // ---------------------------------------------------------------------------
 export async function getPlatformSettings(): Promise<PlatformSettingsRecord> {
-  try {
-    const snap = await getDoc(doc(db, 'platform_settings', 'plans'));
-    if (snap.exists()) return snap.data() as PlatformSettingsRecord;
-    return DEFAULT_PLATFORM_PLANS;
-  } catch {
-    return DEFAULT_PLATFORM_PLANS;
-  }
+  const { data, error } = await supabase.from('platform_settings').select('*').eq('id','plans').maybeSingle();
+  if (error || !data) return DEFAULT_PLATFORM_PLANS;
+  return fromSupabaseRow<PlatformSettingsRecord>(data);
 }
 
 export async function savePlatformSettings(
