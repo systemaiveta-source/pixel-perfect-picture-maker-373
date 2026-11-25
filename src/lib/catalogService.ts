@@ -641,6 +641,7 @@ export async function upsertProductRecord(store: StoreRecord, product: CatalogPr
     image_url: payload.imageUrl, gallery_urls: payload.galleryUrls, variants: payload.variants,
     sku: payload.sku,
     stock_status: payload.stockStatus === 'available' ? 'in_stock' : payload.stockStatus,
+    stock_quantity: payload.stockQuantity,
     featured: payload.featured, consultations_count: isNew ? 0 : payload.consultationsCount,
   };
   const { error } = isNew
