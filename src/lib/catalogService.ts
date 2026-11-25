@@ -673,19 +673,43 @@ export async function deleteCategoryRecord(categoryId: string): Promise<void> {
 }
 
 export async function submitPublicOrder(store: StoreRecord, currency: 'NIO'|'USD', cartItems: CartItem[], products: CatalogProduct[], customer: OrderCustomerDetails, customOrderId?: string): Promise<string> {
-  const orderId=customOrderId?sanitizeId(customOrderId):makeId('ord');const trackingCode=crypto.randomUUID();
-  const enriched=cartItems.map(item=>{const product=products.find(p=>p.id===item.productId);return product?{...item,product,subtotal:product.price*item.quantity}:null;}).filter((x):x is NonNullable<typeof x>=>x!==null);
-  if(!enriched.length)throw new Error('Tu bolsa no tiene artículos válidos.');
-  const totalAmount=enriched.reduce((s,e)=>s+e.subtotal,0),itemsCount=enriched.reduce((s,e)=>s+e.quantity,0);
-  const itemsSummary=enriched.map(e=>`${e.quantity}x ${e.product.name}${e.variant?` (${e.variant})`:''}`).join(', ').slice(0,1000);
-  const {error:oe}=await supabase.from('orders').insert({id:orderId,store_id:store.id,owner_uid:store.ownerUid,customer_name:(customer.name.trim()||'Cliente Web').slice(0,100),customer_phone:customer.phone.trim().slice(0,30),customer_address:customer.address.trim().slice(0,240),payment_method:(customer.paymentMethod.trim()||'Efectivo contra entrega').slice(0,60),notes:customer.notes.trim().slice(0,400),shipping_note:'',total_amount:totalAmount,currency,items_count:Math.min(100,Math.max(1,itemsCount)),status:'pending'});
-  if(oe)throw new Error(oe.message);
-  const rows=enriched.map((e,i)=>({id:makeId('oi'+i),order_id:orderId,store_id:store.id,owner_uid:store.ownerUid,product_id:sanitizeId(e.product.id),product_name:e.product.name.slice(0,120),product_image_url:(e.product.imageUrl||'').slice(0,500),variant:(e.variant||'Estándar').slice(0,60),quantity:Math.min(999,Math.max(1,e.quantity)),unit_price:Math.max(0,e.product.price),subtotal:Math.max(0,e.subtotal)}));
-  const {error:ie}=await supabase.from('order_items').insert(rows);
-  if(ie){await supabase.from('orders').delete().eq('id',orderId);throw new Error(ie.message);}
-  const {error:te}=await supabase.from('order_tracking').insert({tracking_code:trackingCode,order_id:orderId,store_id:store.id,store_name:(store.storeName||'Tienda').slice(0,80),owner_uid:store.ownerUid,status:'pending',shipping_note:'',items_summary:itemsSummary,cover_image_url:(enriched[0]?.product.imageUrl||'').slice(0,500),total_amount:totalAmount,currency,items_count:Math.min(100,Math.max(1,itemsCount))});
-  if(te){await supabase.from('order_items').delete().eq('order_id',orderId);await supabase.from('orders').delete().eq('id',orderId);throw new Error(te.message);}
-  return trackingCode;
+  const orderId = customOrderId ? sanitizeId(customOrderId) : makeId('ord');
+  const trackingCode = crypto.randomUUID();
+  const enriched = cartItems
+    .map((item) => {
+      const product = products.find((candidate) => candidate.id === item.productId);
+      return product ? { ...item, product } : null;
+    })
+    .filter((item): item is NonNullable<typeof item> => item !== null);
+
+  if (!enriched.length) throw new Error('Tu bolsa no tiene artículos válidos.');
+  if (enriched.some((item) => !Number.isInteger(item.quantity) || item.quantity < 1 || item.quantity > 999)) {
+    throw new Error('La cantidad de un producto no es válida.');
+  }
+
+  // El servidor vuelve a consultar precios y existencias, bloquea las filas y
+  // crea pedido, detalle y seguimiento dentro de una sola transacción SQL.
+  const { data, error } = await supabase.rpc('submit_public_order_atomic', {
+    p_store_id: store.id,
+    p_order_id: orderId,
+    p_tracking_code: trackingCode,
+    p_currency: currency,
+    p_customer: {
+      name: customer.name,
+      phone: customer.phone,
+      address: customer.address,
+      paymentMethod: customer.paymentMethod,
+      notes: customer.notes,
+    },
+    p_items: enriched.map((item) => ({
+      productId: item.product.id,
+      quantity: item.quantity,
+      variant: item.variant || 'Estándar',
+    })),
+  });
+
+  if (error) throw new Error(error.message);
+  return String(data || trackingCode);
 }
 
 export async function recordProductConsultation(store: StoreRecord, product: CatalogProduct, source: 'view' | 'whatsapp'): Promise<void> {
