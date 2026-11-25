@@ -567,7 +567,7 @@ export async function getStoreBundle(
   let productsQuery = supabase.from('products').select('*').eq('store_id', cleanSlug);
   if (publicOnly) {
     categoriesQuery = categoriesQuery.eq('is_public', true);
-    productsQuery = productsQuery.eq('is_public', true);
+    productsQuery = productsQuery.eq('is_public', true).neq('stock_status', 'out_of_stock').or('stock_quantity.is.null,stock_quantity.gt.0');
   } else {
     categoriesQuery = categoriesQuery.eq('owner_uid', store.ownerUid);
     productsQuery = productsQuery.eq('owner_uid', store.ownerUid);
