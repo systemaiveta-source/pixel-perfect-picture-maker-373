@@ -1,6 +1,11 @@
 name: Import source ZIP
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - supabase-catalog-foundation
+    paths:
+      - catalog-studio-source.zip
 permissions:
   contents: write
 jobs:
