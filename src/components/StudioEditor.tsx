@@ -450,7 +450,7 @@ export function StudioEditor({
   return (
     <div className="min-h-screen flex flex-col bg-[#F5F5F4] text-[#171716]">
       {/* Studio Top Toolbar */}
-      <div className="h-16 px-4 sm:px-6 bg-white border-b border-black/10 flex items-center justify-between gap-4 shrink-0">
+      <div className="studio-editor-toolbar min-h-16 px-4 sm:px-6 bg-white border-b border-black/10 flex items-center justify-between gap-4 shrink-0">
         <div className="flex items-center gap-3 min-w-0">
           {onExitStudio && (
             <button
