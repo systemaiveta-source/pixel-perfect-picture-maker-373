@@ -217,6 +217,7 @@ export interface OrderRecord {
   currency: CurrencyCode;
   itemsCount: number;
   status: OrderStatus;
+  agentId?: string | null;
   createdAt?: unknown;
   updatedAt?: unknown;
 }
