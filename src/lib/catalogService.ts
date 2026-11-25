@@ -15,6 +15,7 @@ import type {
   PlatformSettingsRecord,
   ProductRecord,
   StoreRecord,
+  StoreAgentRecord,
   StoreSettingsRecord,
   StoreStatus,
   UserPlanId,
@@ -541,6 +542,38 @@ export async function getUserStores(uid: string): Promise<StoreRecord[]> {
   const { data, error } = await supabase.from('stores').select('*').eq('owner_uid', uid).order('created_at', { ascending: true });
   if (error) throw new Error(error.message);
   return (data || []).map((row) => fromSupabaseRow<StoreRecord>(row));
+}
+
+export async function getStoreAgents(ownerStoreId: string): Promise<StoreAgentRecord[]> {
+  const { data, error } = await supabase
+    .from('store_agents')
+    .select('*')
+    .eq('owner_store_id', ownerStoreId)
+    .order('created_at', { ascending: false });
+  if (error) throw new Error(error.message);
+  return (data || []).map((row) => fromSupabaseRow<StoreAgentRecord>(row));
+}
+
+export async function createStoreAgent(
+  ownerStoreId: string,
+  displayName: string,
+  whatsappNumber: string,
+  slug: string
+): Promise<{ agentId: string; agentStoreId: string; agentSlug: string }> {
+  const { data, error } = await supabase.rpc('create_store_agent', {
+    p_owner_store_id: ownerStoreId,
+    p_display_name: displayName.trim(),
+    p_whatsapp_number: whatsappNumber.trim(),
+    p_slug: slugifyStoreName(slug),
+  });
+  if (error) throw new Error(error.message);
+  const row = Array.isArray(data) ? data[0] : data;
+  if (!row) throw new Error('No se pudo crear el agente.');
+  return {
+    agentId: row.agent_id,
+    agentStoreId: row.agent_store_id,
+    agentSlug: row.agent_slug,
+  };
 }
 
 export async function getPublicStoresDirectory(): Promise<StoreRecord[]> {
