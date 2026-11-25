@@ -1,5 +1,3 @@
-import { onAuthStateChanged, signInWithPopup, signOut, type User } from 'firebase/auth';
-import { doc, getDoc } from 'firebase/firestore';
 import { useCallback, useEffect, useState } from 'react';
 import { CreateStoreEntry } from './components/CreateStoreEntry';
 import { LandingPage } from './components/LandingPage';
@@ -8,7 +6,8 @@ import { OnboardingFlow } from './components/OnboardingFlow';
 import { PlatformAdminPanel } from './components/PlatformAdminPanel';
 import { PublicStorePage } from './components/PublicStorePage';
 import { getProfile, getUserStores } from './lib/catalogService';
-import { auth, db, googleAuthProvider } from './lib/firebase';
+import { supabase } from './lib/supabase';
+import type { AppUser } from './types/auth';
 import type { StoreRecord, UserProfile } from './types/catalog';
 
 const ADMIN_EMAIL = 'nexoinfo.ai@gmail.com';
@@ -22,7 +21,7 @@ export default function App() {
   const [path, setPath] = useState<string>(() =>
     normalizePath(window.location.pathname)
   );
-  const [user, setUser] = useState<User | null>(null);
+  const [user, setUser] = useState<AppUser | null>(null);
   const [authLoading, setAuthLoading] = useState(true);
   const [accountLoading, setAccountLoading] = useState(false);
   const [profile, setProfile] = useState<UserProfile | null>(null);
@@ -46,7 +45,7 @@ export default function App() {
     return () => window.removeEventListener('popstate', handlePop);
   }, []);
 
-  const refreshAccount = useCallback(async (currentUser: User | null) => {
+  const refreshAccount = useCallback(async (currentUser: AppUser | null) => {
     if (!currentUser) {
       setProfile(null);
       setStores([]);
@@ -67,8 +66,8 @@ export default function App() {
         currentUser.email?.toLowerCase() === ADMIN_EMAIL && currentUser.emailVerified;
       if (!adminFlag) {
         try {
-          const adminSnap = await getDoc(doc(db, 'admins', currentUser.uid));
-          adminFlag = adminSnap.exists();
+          const { data: roleRow } = await supabase.from('user_roles').select('role').eq('user_id', currentUser.uid).eq('role', 'admin').maybeSingle();
+          adminFlag = Boolean(roleRow);
         } catch {
           adminFlag = false;
         }
@@ -83,35 +82,32 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, async (nextUser) => {
+    const { data: listener } = supabase.auth.onAuthStateChange(async (_event, session) => {
+      const authUser = session?.user;
+      const nextUser: AppUser | null = authUser ? {
+        uid: authUser.id,
+        email: authUser.email || null,
+        displayName: authUser.user_metadata?.full_name || authUser.user_metadata?.name || null,
+        emailVerified: Boolean(authUser.email_confirmed_at),
+        photoURL: authUser.user_metadata?.avatar_url || null,
+      } : null;
       setUser(nextUser);
       setAuthLoading(false);
       await refreshAccount(nextUser);
     });
-    return () => unsubscribe();
+    return () => listener.subscription.unsubscribe();
   }, [refreshAccount]);
 
   const handleSignIn = useCallback(
     async (preferCreate = false) => {
-      const cred = await signInWithPopup(auth, googleAuthProvider);
-      const signedUser = cred.user;
-      await refreshAccount(signedUser);
-      if (preferCreate === true) {
-        navigate('/crear');
-        return;
-      }
-      const userStores = await getUserStores(signedUser.uid);
-      if (userStores.length > 0) {
-        navigate('/panel');
-      } else {
-        navigate('/crear');
-      }
+      const { error } = await supabase.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: window.location.origin } });
+      if (error) throw error;
     },
     [navigate, refreshAccount]
   );
 
   const handleSignOut = useCallback(async () => {
-    await signOut(auth);
+    await supabase.auth.signOut();
     setProfile(null);
     setStores([]);
     setIsAdmin(false);
