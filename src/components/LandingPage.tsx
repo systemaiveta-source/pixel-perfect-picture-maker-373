@@ -173,7 +173,7 @@ export function LandingPage({
                 className="min-h-[40px] px-4 py-2 inline-flex items-center gap-2 text-xs font-medium rounded-lg bg-[#1B5E3A] text-white hover:opacity-90 transition-opacity whitespace-nowrap cursor-pointer disabled:opacity-50"
               >
                 <LogIn className="w-4 h-4" />
-                <span>{signingIn ? 'Conectando...' : 'Entrar / Crear catálogo'}</span>
+                <span>{signingIn ? 'Conectando...' : 'Entrar / Crear cuenta'}</span>
               </button>
             )}
           </div>
@@ -390,7 +390,7 @@ export function LandingPage({
                 <ShieldCheck className="w-6 h-6 text-[#1B5E3A]" />
                 <h3 className="text-base font-semibold">1. Verifica tu WhatsApp</h3>
                 <p className="text-xs leading-relaxed text-[#5C5B57]">
-                  Inicia sesión con tu cuenta, ingresa tu número con código de país, valida tu código OTP de 6 dígitos y elige tu enlace único.
+                  Regístrate o inicia sesión con tu número de WhatsApp y un código único de seis dígitos.
                 </p>
               </div>
 
