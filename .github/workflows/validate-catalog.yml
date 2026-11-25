@@ -5,6 +5,10 @@ on:
     branches:
       - supabase-catalog-foundation
       - supabase-full-migration
+      - supabase-auth-backend-cleanup
+      - main
+      - supabase-auth-backend-cleanup
+      - main
       - supabase-migration-original
   pull_request:
     branches:
