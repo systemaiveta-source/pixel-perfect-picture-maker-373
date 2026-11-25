@@ -13,6 +13,11 @@ export function AdminEmailAccess({ onCancel }: { onCancel: () => void }) {
     setBusy(true);
     setError(null);
     try {
+      // Clear any anonymous/customer session first. Otherwise the existing
+      // session can leave the owner stuck on the "not an admin" screen.
+      const { error: signOutError } = await supabase.auth.signOut();
+      if (signOutError) throw signOutError;
+
       const { error: authError } = await supabase.auth.signInWithOtp({
         email: OWNER_EMAIL,
         options: {
