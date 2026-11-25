@@ -39,9 +39,8 @@ as $
 $$;
 
 grant usage on schema private to anon, authenticated;
+revoke all on function private.is_platform_admin() from public;
 grant execute on function private.is_platform_admin() to anon, authenticated;
-grant execute on function private.owns_store(text) to anon, authenticated;
-grant execute on function private.store_is_public(text) to anon, authenticated;
 
 create table if not exists public.stores (
   id text primary key check (id ~ '^[a-z0-9-]{3,60}$'),
@@ -83,6 +82,11 @@ as $$
     where id = p_store_id and status = 'active' and published = true
   );
 $$;
+
+revoke all on function private.owns_store(text) from public;
+grant execute on function private.owns_store(text) to anon, authenticated;
+revoke all on function private.store_is_public(text) from public;
+grant execute on function private.store_is_public(text) to anon, authenticated;
 
 create table if not exists public.store_settings (
   store_id text primary key references public.stores(id) on delete cascade,
@@ -273,7 +277,7 @@ create or replace function public.protect_profile_and_store_fields()
 returns trigger
 language plpgsql security definer
 set search_path = ''
-as $$
+as $
 begin
   if auth.uid() is not null and not private.is_platform_admin() then
     if tg_table_name = 'profiles' then
