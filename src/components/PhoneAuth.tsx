@@ -69,6 +69,26 @@ export function PhoneAuth({ onSuccess, onCancel, mode = 'auth' }: PhoneAuthProps
             options: { emailRedirectTo },
           });
           if (signupError) throw signupError;
+
+          // Supabase deliberately returns a successful-looking response for an
+          // already-registered email. In that case it does not send another
+          // confirmation message from signUp; explicitly request a resend.
+          const isExistingAccount = Boolean(
+            data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0
+          );
+          if (isExistingAccount) {
+            const { error: resendError } = await supabase.auth.resend({
+              type: 'signup',
+              email: normalizedEmail,
+              options: { emailRedirectTo },
+            });
+            if (resendError) throw resendError;
+            setNotice(
+              `Si tu cuenta todavía está pendiente de verificación, solicitamos un nuevo correo para ${normalizedEmail}. Si ya confirmaste esa dirección, inicia sesión con tu contraseña.`
+            );
+            return;
+          }
+
           if (data.session) {
             onSuccess();
             return;
