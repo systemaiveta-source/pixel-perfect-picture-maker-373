@@ -402,7 +402,7 @@ export async function createAccountAndStore(payload: OnboardingPayload): Promise
     country_code: profileRow.country_code, whatsapp_number: profileRow.whatsapp_number,
     tagline: store.tagline, logo_url: store.logoUrl, published: isPublished,
     status: store.status, plan: store.plan, products_count: starterProducts.length, orders_count: 0,
-    subscription_expires_at: expiresAt,
+    subscription_expires_at: expiresAt, is_trial: payload.isTrial,
   };
   const { error: storeError } = await supabase.from('stores').insert(storeRow);
   if (storeError) throw new Error(storeError.message);
