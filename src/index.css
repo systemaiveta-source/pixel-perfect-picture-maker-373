@@ -1111,3 +1111,195 @@
     font-size: .65rem;
   }
 }
+
+
+/* WhatsShop authenticated top bar: keep logo and account actions on one row,
+   and move only the navigation links to a deliberate second row when needed. */
+@layer components {
+  .landing-header-inner {
+    min-width: 0;
+  }
+
+  .landing-header-inner > button:first-child,
+  .landing-header-actions,
+  .landing-nav {
+    min-width: 0;
+  }
+
+  .landing-header-actions > button {
+    flex: 0 1 auto;
+    min-width: 0;
+    max-width: 100%;
+    white-space: nowrap;
+  }
+
+  .landing-header-actions > button:first-child span {
+    display: inline-block;
+    max-width: clamp(3.5rem, 11vw, 8rem);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+@media (min-width: 768px) and (max-width: 1100px) {
+  .landing-header-inner {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "brand actions"
+      "nav nav";
+    align-items: center;
+    height: auto;
+    min-height: 4rem;
+    gap: .5rem 1rem;
+    padding-top: .65rem;
+    padding-bottom: .65rem;
+  }
+
+  .landing-header-inner > button:first-child { grid-area: brand; }
+  .landing-nav {
+    grid-area: nav;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    width: 100%;
+    gap: .5rem 1rem;
+  }
+  .landing-header-actions {
+    grid-area: actions;
+    display: flex;
+    flex-wrap: nowrap;
+    justify-content: flex-end;
+    gap: .35rem;
+  }
+  .landing-header-actions > button {
+    min-height: 40px;
+    padding: .45rem .6rem;
+    font-size: .72rem;
+  }
+}
+
+@media (max-width: 767px) {
+  .landing-header-inner {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "brand actions"
+      "nav nav";
+    align-items: center;
+    justify-content: stretch;
+    gap: .5rem .4rem;
+    width: 100%;
+    height: auto;
+    min-height: 3.75rem;
+  }
+
+  .landing-header-inner > button:first-child {
+    grid-area: brand;
+    justify-self: start;
+    max-width: 100%;
+  }
+
+  .landing-header-inner > button:first-child img {
+    display: block;
+    width: auto;
+    max-width: clamp(5.5rem, 27vw, 8rem);
+    height: auto;
+    max-height: 2.15rem;
+    object-fit: contain;
+  }
+
+  .landing-header-actions {
+    grid-area: actions;
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: .25rem;
+    width: auto;
+    max-width: 100%;
+  }
+
+  .landing-header-actions > button {
+    display: inline-flex;
+    flex: 0 1 auto;
+    align-items: center;
+    justify-content: center;
+    min-width: 2.35rem;
+    min-height: 2.5rem;
+    max-width: 100%;
+    padding: .4rem .5rem;
+    gap: .3rem;
+    font-size: .7rem;
+    line-height: 1.15;
+    white-space: nowrap;
+  }
+
+  .landing-header-actions > button:first-child span {
+    max-width: clamp(2.8rem, 17vw, 6rem);
+  }
+
+  .landing-nav {
+    grid-area: nav;
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-items: stretch;
+    justify-content: stretch;
+    width: 100%;
+    gap: .3rem;
+    margin: 0;
+    padding-top: .45rem;
+    border-top: 1px solid rgba(23, 23, 22, .08);
+  }
+
+  .landing-nav > a,
+  .landing-nav > button {
+    min-width: 0;
+    min-height: 2.5rem;
+    padding: .4rem .25rem;
+    font-size: .7rem;
+    line-height: 1.15;
+    overflow-wrap: anywhere;
+    white-space: normal;
+    text-align: center;
+  }
+}
+
+@media (max-width: 380px) {
+  .landing-header-inner {
+    padding-left: max(.65rem, env(safe-area-inset-left, 0px));
+    padding-right: max(.65rem, env(safe-area-inset-right, 0px));
+    gap: .4rem .25rem;
+  }
+
+  .landing-header-inner > button:first-child img {
+    max-width: 5.5rem;
+    max-height: 1.9rem;
+  }
+
+  .landing-header-actions { gap: .15rem; }
+
+  .landing-header-actions > button {
+    min-width: 2.15rem;
+    min-height: 2.35rem;
+    padding: .35rem .35rem;
+    font-size: .64rem;
+  }
+
+  .landing-header-actions > button:first-child span {
+    max-width: 3.2rem;
+  }
+
+  .landing-nav {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .landing-header *,
+  .landing-nav * {
+    scroll-behavior: auto;
+    transition-duration: .01ms !important;
+  }
+}
