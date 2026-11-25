@@ -501,7 +501,7 @@ export async function getUserStores(uid: string): Promise<StoreRecord[]> {
 }
 
 export async function getPublicStoresDirectory(): Promise<StoreRecord[]> {
-  const { data, error } = await supabase.from('stores').select('*').eq('published', true).eq('status', 'active').order('created_at', { ascending: false }).limit(12);
+  const { data, error } = await supabase.from('stores').select('*').eq('published', true).eq('status', 'active').or(`subscription_expires_at.is.null,subscription_expires_at.gt.${new Date().toISOString()}`).order('created_at', { ascending: false }).limit(12);
   if (error) throw new Error(error.message);
   return (data || []).map((row) => fromSupabaseRow<StoreRecord>(row));
 }
@@ -516,6 +516,8 @@ export async function getStoreBundle(
   if (storeError || !storeRow) return null;
   const store = fromSupabaseRow<StoreRecord>(storeRow);
   if (publicOnly && (!store.published || store.status !== 'active')) return null;
+  const subscriptionExpiry = storeRow.subscription_expires_at as string | null | undefined;
+  if (publicOnly && subscriptionExpiry && new Date(subscriptionExpiry).getTime() <= Date.now()) return null;
   const { data: settingsRow, error: settingsError } = await supabase.from('store_settings').select('*').eq('store_id', cleanSlug).maybeSingle();
   if (settingsError || !settingsRow) return null;
   let categoriesQuery = supabase.from('categories').select('*').eq('store_id', cleanSlug);
