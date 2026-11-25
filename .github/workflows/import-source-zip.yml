@@ -5,7 +5,7 @@ on:
     branches:
       - supabase-catalog-foundation
     paths:
-      - catalog-studio-source.zip
+      - catalogo-studio-whatsapp-corregido.zip
 permissions:
   contents: write
 jobs:
@@ -21,7 +21,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          ZIP="catalog-studio-source.zip"
+          ZIP="catalogo-studio-whatsapp-corregido.zip"
           test -f "$ZIP" || { echo "Missing $ZIP in repository root"; exit 1; }
           rm -rf /tmp/catalog-source
           mkdir -p /tmp/catalog-source
