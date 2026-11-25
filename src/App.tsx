@@ -121,6 +121,20 @@ export default function App() {
     }
   }, [path, user, authLoading, accountLoading, stores.length, navigate]);
 
+  useEffect(() => {
+    // After login or a restored session, send existing store owners straight to their own dashboard.
+    // A sign-out clears the user, so this never redirects logged-out visitors.
+    if (
+      (path === '/' || path === '/login') &&
+      user &&
+      !authLoading &&
+      !accountLoading &&
+      stores.length > 0
+    ) {
+      navigate('/panel');
+    }
+  }, [path, user, authLoading, accountLoading, stores.length, navigate]);
+
   const handleSignIn = useCallback(async () => {
     navigate('/login');
   }, [navigate]);
