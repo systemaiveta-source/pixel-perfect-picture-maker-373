@@ -592,13 +592,26 @@ export async function getStoreBundle(
   if (storeError || !storeRow) return null;
   const store = fromSupabaseRow<StoreRecord>(storeRow);
   if (publicOnly && (!store.published || store.status !== 'active')) return null;
-  const subscriptionExpiry = storeRow.subscription_expires_at as string | null | undefined;
-  if (publicOnly && subscriptionExpiry && new Date(subscriptionExpiry).getTime() <= Date.now()) return null;
+  // A child storefront follows the parent subscription and publication status,
+  // so renewing or suspending the main store applies to every agent immediately.
+  const catalogStoreId = store.parentStoreId || store.id;
+  if (publicOnly && store.parentStoreId) {
+    const { data: parentRow, error: parentError } = await supabase
+      .from('stores')
+      .select('published,status,subscription_expires_at')
+      .eq('id', catalogStoreId)
+      .maybeSingle();
+    if (parentError || !parentRow || !parentRow.published || parentRow.status !== 'active') return null;
+    const parentExpiry = parentRow.subscription_expires_at as string | null | undefined;
+    if (parentExpiry && new Date(parentExpiry).getTime() <= Date.now()) return null;
+  } else if (publicOnly) {
+    const subscriptionExpiry = storeRow.subscription_expires_at as string | null | undefined;
+    if (subscriptionExpiry && new Date(subscriptionExpiry).getTime() <= Date.now()) return null;
+  }
   const { data: settingsRow, error: settingsError } = await supabase.from('store_settings').select('*').eq('store_id', cleanSlug).maybeSingle();
   if (settingsError || !settingsRow) return null;
   // Agent storefronts display the parent store's canonical catalog.
   // Stock is never copied into agent stores.
-  const catalogStoreId = store.parentStoreId || store.id;
   let categoriesQuery = supabase.from('categories').select('*').eq('store_id', catalogStoreId);
   let productsQuery = supabase.from('products').select('*').eq('store_id', catalogStoreId);
   if (publicOnly) {
