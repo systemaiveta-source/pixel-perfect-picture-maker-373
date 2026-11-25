@@ -12,7 +12,7 @@ import {
   Smartphone,
   Store,
 } from 'lucide-react';
-import type { User } from 'firebase/auth';
+import type { AppUser } from '../types/auth';
 import { useEffect, useState } from 'react';
 import {
   getPublicStoresDirectory,
@@ -21,7 +21,7 @@ import type { StoreRecord, UserProfile } from '../types/catalog';
 import { ResilientImage } from './ResilientImage';
 
 interface LandingPageProps {
-  user: User | null;
+  user: AppUser | null;
   profile: UserProfile | null;
   stores: StoreRecord[];
   isAdmin: boolean;
