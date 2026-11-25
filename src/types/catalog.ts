@@ -5,7 +5,7 @@ export type CardRadiusId = 'sharp' | 'soft' | 'rounded';
 export type ImageRatioId = '4:3' | '1:1';
 export type CurrencyCode = 'NIO' | 'USD';
 export type StockStatus = 'available' | 'preorder' | 'out_of_stock';
-export type UserPlanId = 'free' | 'pro' | 'business';
+export type UserPlanId = 'free' | 'pro' | 'business' | 'enterprise';
 export type AccountStatus = 'active' | 'suspended';
 export type StoreStatus = 'active' | 'pending_approval' | 'suspended';
 export type PaymentRequestStatus = 'pending' | 'approved' | 'rejected';
@@ -31,6 +31,7 @@ export interface CatalogProduct {
   stockStatus: StockStatus;
   featured: boolean;
   consultationsCount?: number;
+  stockQuantity?: number | null;
   whatsappUrl?: string;
 }
 
@@ -184,6 +185,7 @@ export interface ProductRecord {
   stockStatus: StockStatus;
   featured: boolean;
   consultationsCount: number;
+  stockQuantity?: number | null;
   createdAt?: unknown;
   updatedAt?: unknown;
 }
@@ -266,6 +268,8 @@ export interface PlatformSettingsRecord {
   proMaxStorageMb: number;
   businessMaxProducts: number;
   businessMaxStorageMb: number;
+  enterpriseMaxProducts?: number;
+  enterpriseMaxStorageMb?: number;
   updatedAt?: unknown;
 }
 
