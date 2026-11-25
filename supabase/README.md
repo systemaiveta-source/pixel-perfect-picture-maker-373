@@ -10,7 +10,9 @@
 - Se optimizaron las expresiones RLS para evaluar `auth.uid()` una vez por sentencia; el aviso `auth_rls_initplan` dejó de aparecer en el asesor.
 - Se añadió y aplicó `platform_settings_policy_cleanup`: separa las políticas administrativas de INSERT/UPDATE/DELETE y conserva la lectura pública existente. La advertencia de políticas permisivas SELECT duplicadas desapareció.
 - Siguen apareciendo 21 avisos informativos de índices aún no utilizados (esperable antes de conectar la aplicación).
+- El código fuente original ya fue importado desde `catalogo-studio-whatsapp-corregido.zip` mediante GitHub Actions (ejecución 45549927526, resultado `success`).
 - La aplicación todavía NO está conectada a Supabase ni se ha publicado.
+- Se corrigió la política `consultations_insert_public_store`: ahora exige que `owner_uid` coincida con el propietario real de la tienda publicada y activa.
 
 ## Esquema creado
 
@@ -18,13 +20,11 @@ Perfiles, roles, tiendas, ajustes de tienda, categorías, productos, pedidos, ar
 
 Las tablas tienen RLS habilitada. Esto confirma que la protección está activada, pero no sustituye las pruebas de autorización con dos cuentas distintas. No considerar la aplicación lista para producción hasta completar esas pruebas.
 
-## Código fuente pendiente de integrar
+## Código fuente integrado
 
-El repositorio de esta rama todavía contiene una plantilla TanStack Start de Lovable, no la aplicación Catálogo Studio WhatsApp. El ZIP principal fue inspeccionado: incluye 63 archivos, una interfaz React/Vite, servidor Express y servicios Firebase. La carga directa de todo el ZIP aún no se ha realizado.
+El código del ZIP `catalogo-studio-whatsapp-corregido.zip` ya está integrado en esta rama. La aplicación es React 19 + Vite + Express y su capa de autenticación/datos todavía usa Firebase Authentication y Cloud Firestore.
 
-El ZIP completo más reciente identificado es `catalogo-studio-whatsapp-corregido.zip`. Contiene la aplicación React 19 + Vite + Express, pero su capa de autenticación y datos sigue usando Firebase Authentication y Cloud Firestore. No debe copiarse encima de esta plantilla sin una migración controlada.
-
-La aplicación del ZIP incluye componentes de catálogo, panel de comercio, administración, tienda pública, editor, pedidos y publicación por WhatsApp. También contiene ajustes multiusuario que deben conservarse al migrar.
+Se conservaron los componentes de catálogo, panel de comercio, administración, tienda pública, editor, pedidos y publicación por WhatsApp. La integración a Supabase debe hacerse por etapas; no se ha reemplazado Firebase todavía.
 
 ## Próximas etapas obligatorias
 
