@@ -1,5 +1,5 @@
 import { ArrowLeft, ArrowRight, ImagePlus, Loader2, MessageCircle, Store } from 'lucide-react';
-import type { User } from 'firebase/auth';
+import type { AppUser } from '../types/auth';
 import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react';
 import { checkSlugAvailable, createAccountAndStore, slugifyStoreName, uploadValidatedImage } from '../lib/catalogService';
 import type { StoreRecord, UserProfile } from '../types/catalog';
@@ -16,7 +16,7 @@ const COUNTRY_CODES = [
 ];
 
 interface OnboardingFlowProps {
-  user: User;
+  user: AppUser;
   existingProfile: UserProfile | null;
   onComplete: (store: StoreRecord) => Promise<void>;
   onCancel: () => void;
