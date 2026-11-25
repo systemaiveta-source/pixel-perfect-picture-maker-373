@@ -803,7 +803,7 @@ export function MerchantDashboard({
         </div>
       </header>
 
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+      <main className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-5 sm:space-y-6">
         {profile.status === 'suspended' || store.status === 'suspended' ? (
           <div className="p-4 rounded-xl bg-red-50 border border-red-200 text-xs text-red-900">
             Este catálogo o tu cuenta fue suspendido por el administrador de la plataforma. Tu tienda pública no está visible para clientes.
@@ -819,11 +819,11 @@ export function MerchantDashboard({
 
         {/* Mobile & Desktop Navigation Strip */}
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="inline-flex items-center p-1 bg-white border border-black/10 rounded-xl">
+          <div className="flex flex-wrap items-center p-1 bg-white border border-black/10 rounded-xl gap-1 w-full sm:w-auto">
             <button
               type="button"
               onClick={() => setSection('overview')}
-              className={`min-h-[40px] px-4 py-2 inline-flex items-center gap-2 text-xs font-medium rounded-lg cursor-pointer ${
+              className={`min-h-[40px] px-2.5 sm:px-4 py-2 inline-flex items-center gap-1.5 sm:gap-2 text-[11px] sm:text-xs font-medium rounded-lg cursor-pointer ${
                 section === 'overview'
                   ? 'bg-[#171716] text-white'
                   : 'text-[#5C5B57] hover:text-[#171716]'
@@ -850,7 +850,7 @@ export function MerchantDashboard({
                 setEditorInitialTab('products');
                 setSection('editor');
               }}
-              className="min-h-[40px] px-4 py-2 inline-flex items-center gap-2 text-xs font-medium rounded-lg text-[#5C5B57] hover:text-[#171716] cursor-pointer"
+              className="min-h-[40px] px-2.5 sm:px-4 py-2 inline-flex items-center gap-1.5 sm:gap-2 text-[11px] sm:text-xs font-medium rounded-lg text-[#5C5B57] hover:text-[#171716] cursor-pointer"
             >
               <Palette className="w-4 h-4" />
               <span>Editar catálogo y fotos</span>
