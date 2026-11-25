@@ -123,10 +123,23 @@ export interface StoreRecord {
   status: StoreStatus;
   plan: UserPlanId;
   isTrial?: boolean;
+  parentStoreId?: string | null;
+  agentId?: string | null;
   productsCount: number;
   ordersCount: number;
   createdAt?: unknown;
   updatedAt?: unknown;
+}
+
+export interface StoreAgentRecord {
+  id: string;
+  ownerUid: string;
+  ownerStoreId: string;
+  agentStoreId: string;
+  displayName: string;
+  whatsappNumber: string;
+  active: boolean;
+  createdAt?: unknown;
 }
 
 export interface StoreSettingsRecord {
