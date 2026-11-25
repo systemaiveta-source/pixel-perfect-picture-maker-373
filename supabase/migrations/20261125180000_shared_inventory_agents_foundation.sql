@@ -100,3 +100,16 @@ create trigger store_agents_set_updated_at
 -- resolver productos desde owner_store_id y asignar agent_id al pedido.
 -- El descuento de stock se implementará mediante una RPC transaccional antes
 -- de habilitar pedidos con inventario cuantificado.
+
+-- Habilita el nuevo nivel de suscripcion sin cambiar planes existentes.
+alter table public.profiles drop constraint if exists profiles_plan_check;
+alter table public.profiles add constraint profiles_plan_check
+  check (plan in ('free','pro','business','enterprise'));
+
+alter table public.stores drop constraint if exists stores_plan_check;
+alter table public.stores add constraint stores_plan_check
+  check (plan in ('free','pro','business','enterprise'));
+
+alter table public.payment_requests drop constraint if exists payment_requests_plan_check;
+alter table public.payment_requests add constraint payment_requests_plan_check
+  check (plan in ('pro','business','enterprise'));
