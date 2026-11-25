@@ -475,3 +475,31 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+
+@media (max-width: 640px) {
+  .studio-editor-toolbar {
+    min-height: 4rem;
+    height: auto;
+    padding-top: .65rem;
+    padding-bottom: .65rem;
+    flex-wrap: wrap;
+    align-items: center;
+    row-gap: .5rem;
+  }
+
+  .studio-editor-toolbar > div:first-child {
+    flex: 1 1 12rem;
+    min-width: 0;
+  }
+
+  .studio-editor-toolbar > div:last-child {
+    flex: 0 0 auto;
+    margin-left: auto;
+  }
+
+  .studio-editor-toolbar button {
+    min-height: 42px;
+    touch-action: manipulation;
+  }
+}
