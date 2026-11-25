@@ -55,6 +55,26 @@ export default function App() {
     }
 
     setAccountLoading(true);
+
+    // Resolve the platform-admin role independently from profile/store loading.
+    // A failure in either customer-data query must never suppress a valid admin role.
+    try {
+      const { data: adminResult, error: adminError } = await supabase.rpc('is_platform_admin');
+      if (!adminError) {
+        setIsAdmin(Boolean(adminResult));
+      } else {
+        const { data: roleRow, error: roleError } = await supabase
+          .from('user_roles')
+          .select('role')
+          .eq('user_id', currentUser.uid)
+          .eq('role', 'admin')
+          .maybeSingle();
+        setIsAdmin(!roleError && Boolean(roleRow));
+      }
+    } catch {
+      setIsAdmin(false);
+    }
+
     try {
       const [prof, userStores] = await Promise.all([
         getProfile(currentUser.uid),
@@ -62,18 +82,6 @@ export default function App() {
       ]);
       setProfile(prof);
       setStores(userStores);
-
-      let adminFlag =
-        currentUser.email?.toLowerCase() === ADMIN_EMAIL && currentUser.emailVerified;
-      if (!adminFlag) {
-        try {
-          const { data: roleRow } = await supabase.from('user_roles').select('role').eq('user_id', currentUser.uid).eq('role', 'admin').maybeSingle();
-          adminFlag = Boolean(roleRow);
-        } catch {
-          adminFlag = false;
-        }
-      }
-      setIsAdmin(adminFlag);
     } catch {
       setProfile(null);
       setStores([]);
