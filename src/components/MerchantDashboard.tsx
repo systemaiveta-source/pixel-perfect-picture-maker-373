@@ -745,6 +745,25 @@ export function MerchantDashboard({
           </div>
 
           <div className="merchant-header-actions flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={onCreateNewStore}
+              className="mobile-header-action sm:hidden min-h-[44px] px-3 py-2 inline-flex items-center justify-center gap-1.5 text-xs font-semibold rounded-lg bg-[#1B5E3A] text-white cursor-pointer"
+            >
+              <Plus className="w-4 h-4 shrink-0" />
+              <span>Crear tienda</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setEditorInitialTab('whatsapp');
+                setSection('editor');
+              }}
+              className="mobile-header-action sm:hidden min-h-[44px] px-3 py-2 inline-flex items-center justify-center gap-1.5 text-xs font-medium rounded-lg border border-black/15 bg-white cursor-pointer"
+            >
+              <QrCode className="w-4 h-4 shrink-0" />
+              <span>QR</span>
+            </button>
             {stores.length > 1 && (
               <select
                 value={selectedSlug}
@@ -864,7 +883,7 @@ export function MerchantDashboard({
           <button
             type="button"
             onClick={onCreateNewStore}
-            className="min-h-[40px] px-4 py-2 inline-flex items-center gap-1.5 text-xs font-medium rounded-lg border border-black/15 bg-white hover:bg-neutral-50 cursor-pointer"
+            className="hidden sm:inline-flex min-h-[40px] px-4 py-2 items-center gap-1.5 text-xs font-medium rounded-lg border border-black/15 bg-white hover:bg-neutral-50 cursor-pointer"
           >
             <Plus className="w-4 h-4" />
             <span>Crear otro catálogo</span>
@@ -997,7 +1016,7 @@ export function MerchantDashboard({
                       setEditorInitialTab('whatsapp');
                       setSection('editor');
                     }}
-                    className="merchant-qr-action min-h-[38px] px-3.5 py-2 inline-flex items-center gap-1.5 text-xs font-medium rounded-lg border border-black/15 hover:bg-neutral-50 cursor-pointer"
+                    className="merchant-qr-action hidden sm:inline-flex min-h-[38px] px-3.5 py-2 items-center gap-1.5 text-xs font-medium rounded-lg border border-black/15 hover:bg-neutral-50 cursor-pointer"
                   >
                     <QrCode className="w-4 h-4 shrink-0" />
                     <span>Código QR y redes sociales</span>
