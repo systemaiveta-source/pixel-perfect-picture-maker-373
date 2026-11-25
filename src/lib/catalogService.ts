@@ -602,138 +602,58 @@ export async function saveStoreAndSettings(
   }
 }
 
-export async function upsertProductRecord(
-  store: StoreRecord,
-  product: CatalogProduct,
-  isNew: boolean
-): Promise<ProductRecord> {
+export async function upsertProductRecord(store: StoreRecord, product: CatalogProduct, isNew: boolean): Promise<ProductRecord> {
   const id = sanitizeId(product.id || makeId('prod'));
   const isPublic = store.published && store.status === 'active';
   const payload: ProductRecord = {
-    id,
-    storeId: store.id,
-    ownerUid: store.ownerUid,
-    isPublic,
-    name: product.name.trim().slice(0, 120),
-    category: (product.category.trim() || 'General').slice(0, 60),
-    price: Number.isFinite(product.price) ? Math.max(0, product.price) : 0,
-    compareAtPrice:
-      product.compareAtPrice && product.compareAtPrice > 0
-        ? product.compareAtPrice
-        : 0,
-    description: product.description.trim().slice(0, 1200),
-    imageUrl: product.imageUrl.slice(0, 500),
-    galleryUrls: (product.galleryUrls || []).slice(0, 5).map((u) => u.slice(0, 500)),
-    variants: product.variants.slice(0, 15).map((v) => v.trim().slice(0, 60)).filter(Boolean),
-    sku: product.sku.trim().slice(0, 40),
-    stockStatus: product.stockStatus,
-    featured: Boolean(product.featured),
-    consultationsCount: product.consultationsCount || 0,
-    updatedAt: serverTimestamp(),
+    id, storeId: store.id, ownerUid: store.ownerUid, isPublic,
+    name: product.name.trim().slice(0,120), category: (product.category.trim() || 'General').slice(0,60),
+    price: Number.isFinite(product.price) ? Math.max(0,product.price) : 0,
+    compareAtPrice: product.compareAtPrice && product.compareAtPrice > 0 ? product.compareAtPrice : 0,
+    description: product.description.trim().slice(0,1200), imageUrl: product.imageUrl.slice(0,500),
+    galleryUrls: (product.galleryUrls || []).slice(0,5).map(u=>u.slice(0,500)),
+    variants: product.variants.slice(0,15).map(v=>v.trim().slice(0,60)).filter(Boolean),
+    sku: product.sku.trim().slice(0,40), stockStatus: product.stockStatus,
+    featured: Boolean(product.featured), consultationsCount: product.consultationsCount || 0,
+    updatedAt: new Date().toISOString(),
   };
-
-  const path = `products/${id}`;
-  try {
-    if (isNew) {
-      await setDoc(doc(db, 'products', id), {
-        ...payload,
-        consultationsCount: 0,
-        createdAt: serverTimestamp(),
-      });
-    } else {
-      await updateDoc(doc(db, 'products', id), {
-        isPublic: payload.isPublic,
-        name: payload.name,
-        category: payload.category,
-        price: payload.price,
-        compareAtPrice: payload.compareAtPrice,
-        description: payload.description,
-        imageUrl: payload.imageUrl,
-        galleryUrls: payload.galleryUrls,
-        variants: payload.variants,
-        sku: payload.sku,
-        stockStatus: payload.stockStatus,
-        featured: payload.featured,
-        updatedAt: serverTimestamp(),
-      });
-    }
-    return payload;
-  } catch (error) {
-    handleFirestoreError(
-      error,
-      isNew ? OperationType.CREATE : OperationType.UPDATE,
-      path
-    );
-  }
+  const row = {
+    id, store_id: store.id, owner_uid: store.ownerUid, is_public: isPublic,
+    name: payload.name, category: payload.category, price: payload.price,
+    compare_at_price: payload.compareAtPrice || null, description: payload.description,
+    image_url: payload.imageUrl, gallery_urls: payload.galleryUrls, variants: payload.variants,
+    sku: payload.sku,
+    stock_status: payload.stockStatus === 'available' ? 'in_stock' : payload.stockStatus,
+    featured: payload.featured, consultations_count: isNew ? 0 : payload.consultationsCount,
+  };
+  const { error } = isNew
+    ? await supabase.from('products').insert(row)
+    : await supabase.from('products').update(row).eq('id', id).eq('store_id', store.id);
+  if (error) throw new Error(error.message);
+  return payload;
 }
 
 export async function deleteProductRecord(productId: string): Promise<void> {
-  const path = `products/${productId}`;
-  try {
-    await deleteDoc(doc(db, 'products', productId));
-  } catch (error) {
-    handleFirestoreError(error, OperationType.DELETE, path);
-  }
+  const { error } = await supabase.from('products').delete().eq('id', productId);
+  if (error) throw new Error(error.message);
 }
 
-export async function saveCategoryRecord(
-  store: StoreRecord,
-  name: string,
-  sortOrder: number,
-  existingId?: string
-): Promise<CategoryRecord> {
+export async function saveCategoryRecord(store: StoreRecord, name: string, sortOrder: number, existingId?: string): Promise<CategoryRecord> {
   const id = sanitizeId(existingId || makeId('cat'));
   const isPublic = store.published && store.status === 'active';
-  const path = `categories/${id}`;
-  try {
-    if (existingId) {
-      await updateDoc(doc(db, 'categories', id), {
-        name: name.trim().slice(0, 60),
-        sortOrder,
-        isPublic,
-        updatedAt: serverTimestamp(),
-      });
-    } else {
-      await setDoc(doc(db, 'categories', id), {
-        id,
-        storeId: store.id,
-        ownerUid: store.ownerUid,
-        isPublic,
-        name: name.trim().slice(0, 60),
-        sortOrder,
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-      });
-    }
-    return {
-      id,
-      storeId: store.id,
-      ownerUid: store.ownerUid,
-      isPublic,
-      name: name.trim().slice(0, 60),
-      sortOrder,
-    };
-  } catch (error) {
-    handleFirestoreError(
-      error,
-      existingId ? OperationType.UPDATE : OperationType.CREATE,
-      path
-    );
-  }
+  const row = { id, store_id: store.id, owner_uid: store.ownerUid, is_public: isPublic, name: name.trim().slice(0,60), sort_order: sortOrder };
+  const { error } = existingId
+    ? await supabase.from('categories').update({name:row.name,sort_order:sortOrder,is_public:isPublic}).eq('id',id).eq('store_id',store.id)
+    : await supabase.from('categories').insert(row);
+  if (error) throw new Error(error.message);
+  return { id, storeId:store.id, ownerUid:store.ownerUid, isPublic, name:row.name, sortOrder };
 }
 
 export async function deleteCategoryRecord(categoryId: string): Promise<void> {
-  const path = `categories/${categoryId}`;
-  try {
-    await deleteDoc(doc(db, 'categories', categoryId));
-  } catch (error) {
-    handleFirestoreError(error, OperationType.DELETE, path);
-  }
+  const { error } = await supabase.from('categories').delete().eq('id', categoryId);
+  if (error) throw new Error(error.message);
 }
 
-// ---------------------------------------------------------------------------
-// Public Shopper Orders & Product Consultations
-// ---------------------------------------------------------------------------
 export async function submitPublicOrder(
   store: StoreRecord,
   currency: 'NIO' | 'USD',
