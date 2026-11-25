@@ -22,7 +22,7 @@ declare
 begin
   if v_uid is null then raise exception 'Debes iniciar sesión'; end if;
   if length(btrim(p_display_name)) not between 2 and 100 then raise exception 'Nombre de agente no válido'; end if;
-  v_phone := regexp_replace(coalesce(p_whatsapp_number,''), '[^0-9+]', '', 'g');
+  v_phone := regexp_replace(coalesce(p_whatsapp_number,''), '[^0-9]', '', 'g');
   if length(regexp_replace(v_phone,'[^0-9]','','g')) not between 7 and 15 then
     raise exception 'Número de WhatsApp no válido';
   end if;
