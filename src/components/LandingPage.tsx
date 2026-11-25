@@ -388,9 +388,9 @@ export function LandingPage({
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
               <div className="p-6 rounded-xl border border-black/10 bg-[#FAF9F6] space-y-3">
                 <ShieldCheck className="w-6 h-6 text-[#1B5E3A]" />
-                <h3 className="text-base font-semibold">1. Verifica tu WhatsApp</h3>
+                <h3 className="text-base font-semibold">1. Agrega tu WhatsApp</h3>
                 <p className="text-xs leading-relaxed text-[#5C5B57]">
-                  Regístrate o inicia sesión con tu número de WhatsApp y un código único de seis dígitos.
+                  Escribe tu número de WhatsApp para recibir directamente los pedidos. Por ahora no se envían códigos de verificación.
                 </p>
               </div>
 
