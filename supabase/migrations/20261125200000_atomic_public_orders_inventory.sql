@@ -80,15 +80,6 @@ begin
     v_subtotal := v_product.price * v_qty;
     v_total := v_total + v_subtotal;
     v_count := v_count + v_qty;
-    v_variant := left(coalesce(nullif(btrim(v_item->>'variant'),''),'Estándar'),60);
-    insert into public.order_items (
-      id, order_id, store_id, owner_uid, product_id, product_name,
-      product_image_url, variant, quantity, unit_price, subtotal
-    ) values (
-      gen_random_uuid()::text, p_order_id, v_store.id, v_store.owner_uid,
-      v_product.id, left(v_product.name,120), left(v_product.image_url,500),
-      v_variant, v_qty, v_product.price, v_subtotal
-    );
     if v_summary <> '' then v_summary := v_summary || ', '; end if;
     v_summary := left(v_summary || v_qty::text || 'x ' || v_product.name,1000);
     if v_cover = '' then v_cover := left(v_product.image_url,500); end if;
@@ -103,6 +94,26 @@ begin
     p_order_id, v_store.id, v_store.owner_uid, v_name, v_phone, v_address,
     v_payment, v_notes, '', v_total, p_currency, v_count, 'pending'
   );
+
+  -- El pedido padre ya existe; ahora se insertan sus líneas (FK order_id).
+  for v_item in select value from jsonb_array_elements(p_items)
+  loop
+    v_qty := (v_item->>'quantity')::integer;
+    select * into v_product from public.products
+    where id = left(v_item->>'productId',120) and store_id = v_store.id
+      and owner_uid = v_store.owner_uid;
+    if not found then raise exception 'Producto no encontrado al finalizar el pedido'; end if;
+    v_variant := left(coalesce(nullif(btrim(v_item->>'variant'),''),'Estándar'),60);
+    v_subtotal := v_product.price * v_qty;
+    insert into public.order_items (
+      id, order_id, store_id, owner_uid, product_id, product_name,
+      product_image_url, variant, quantity, unit_price, subtotal
+    ) values (
+      gen_random_uuid()::text, p_order_id, v_store.id, v_store.owner_uid,
+      v_product.id, left(v_product.name,120), left(v_product.image_url,500),
+      v_variant, v_qty, v_product.price, v_subtotal
+    );
+  end loop;
 
   insert into public.order_tracking (
     id, tracking_code, order_id, store_id, store_name, owner_uid, status,
