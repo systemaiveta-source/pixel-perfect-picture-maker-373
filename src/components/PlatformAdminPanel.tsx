@@ -60,13 +60,14 @@ import { ResilientImage } from './ResilientImage';
 
 interface PlatformAdminPanelProps {
   onNavigate: (path: string) => void;
+  onSignOut: () => Promise<void>;
 }
 
 type AdminTab = 'payments' | 'share' | 'users' | 'stores' | 'orders' | 'plans' | 'logs';
 
 const ADMIN_SHARE_BASE_KEY = 'catalogo_admin_share_base_url';
 
-export function PlatformAdminPanel({ onNavigate }: PlatformAdminPanelProps) {
+export function PlatformAdminPanel({ onNavigate, onSignOut }: PlatformAdminPanelProps) {
   const [tab, setTab] = useState<AdminTab>('payments');
   const initialTabSelectedRef = useRef(false);
   const [loading, setLoading] = useState(true);
@@ -436,6 +437,14 @@ export function PlatformAdminPanel({ onNavigate }: PlatformAdminPanelProps) {
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={onSignOut}
+              className="min-h-[38px] px-3 py-1.5 inline-flex items-center gap-1.5 text-xs font-medium rounded-lg border border-black/15 hover:bg-neutral-50 cursor-pointer"
+            >
+              <LogOut className="w-4 h-4" />
+              <span>Salir</span>
+            </button>
             <button
               type="button"
               onClick={() => setTab('share')}
