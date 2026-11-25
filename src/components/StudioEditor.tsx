@@ -1,5 +1,6 @@
 import {
   ArrowLeft,
+  LogOut,
   Check,
   Copy,
   Download,
@@ -78,6 +79,7 @@ interface StudioEditorProps {
   }) => Promise<void>;
   onOpenPublicStore: () => void;
   onExitStudio?: () => void;
+  onSignOut?: () => Promise<void>;
 }
 
 function createEmptyProduct(): CatalogProduct {
@@ -117,6 +119,7 @@ export function StudioEditor({
   onImportStoreJson,
   onOpenPublicStore,
   onExitStudio,
+  onSignOut,
 }: StudioEditorProps) {
   const [activeTab, setActiveTab] = useState<StudioTab>(initialTab);
   const [previewViewport, setPreviewViewport] = useState<'desktop' | 'mobile'>('desktop');
@@ -475,6 +478,18 @@ export function StudioEditor({
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
+          {onSignOut && (
+            <button
+              type="button"
+              onClick={onSignOut}
+              aria-label="Cerrar sesión"
+              title="Cerrar sesión"
+              className="min-h-[40px] px-3 py-2 inline-flex items-center justify-center gap-1.5 text-xs font-medium rounded-lg border border-black/15 bg-white hover:bg-neutral-50 cursor-pointer"
+            >
+              <LogOut className="w-4 h-4" />
+              <span className="hidden sm:inline">Cerrar sesión</span>
+            </button>
+          )}
           <div className="hidden lg:inline-flex items-center p-1 bg-neutral-100 rounded-lg border border-black/5">
             <button
               type="button"
