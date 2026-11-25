@@ -15,8 +15,9 @@ import {
 import type { AppUser } from '../types/auth';
 import { useEffect, useState } from 'react';
 import {
-  getPublicStoresDirectory,
+  getPublicStoresDirectory, PLAN_CATALOG,
 } from '../lib/catalogService';
+import { SUBSCRIPTION_OPTIONS } from '../lib/subscriptionPlans';
 import type { StoreRecord, UserProfile } from '../types/catalog';
 import { ResilientImage } from './ResilientImage';
 
@@ -411,6 +412,41 @@ export function LandingPage({
                   Tus clientes eligen productos, ven el total en su carrito y presionan Realizar pedido por WhatsApp directo hacia tu chat.
                 </p>
               </div>
+            </div>
+          </div>
+        </section>
+
+        {/* Subscription plans and included benefits */}
+        <section id="planes" className="py-14 border-t border-black/10 bg-[#FAF9F6]">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-7">
+            <div className="max-w-2xl space-y-2">
+              <h2 className="font-display text-2xl sm:text-3xl font-semibold tracking-tight">Planes de suscripción</h2>
+              <p className="text-sm text-[#5C5B57]">Cada opción muestra su duración, límite de productos, almacenamiento y cantidad de agentes de WhatsApp incluidos.</p>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
+              {Object.entries(SUBSCRIPTION_OPTIONS).map(([key, option]) => {
+                const plan = PLAN_CATALOG[option.plan];
+                return (
+                  <article key={key} className="rounded-xl border border-black/10 bg-white p-5 flex flex-col gap-3">
+                    <div className="space-y-1">
+                      <p className="text-xs font-medium text-[#1B5E3A]">{option.label}</p>
+                      <h3 className="text-lg font-semibold">{plan.name}</h3>
+                      <p className="text-2xl font-semibold tabular-nums">{option.price} <span className="text-xs font-normal text-[#5C5B57]">USD · {option.description}</span></p>
+                    </div>
+                    <ul className="space-y-2 text-xs text-[#4F4E49]">
+                      {plan.features.map((feature) => (
+                        <li key={feature} className="flex gap-2">
+                          <span className="text-[#1B5E3A]">✓</span>
+                          <span>{feature}</span>
+                        </li>
+                      ))}
+                    </ul>
+                    <button type="button" onClick={handlePrimaryCta} className="mt-auto min-h-[42px] rounded-lg bg-[#1B5E3A] px-4 py-2 text-xs font-semibold text-white hover:opacity-90 cursor-pointer">
+                      Elegir esta opción
+                    </button>
+                  </article>
+                );
+              })}
             </div>
           </div>
         </section>

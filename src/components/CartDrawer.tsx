@@ -1,5 +1,5 @@
 import { Check, Copy, MessageCircle, Minus, Plus, ShoppingBag, Trash2, Truck, X } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type MouseEvent } from 'react';
 import { makeId } from '../lib/catalogService';
 import type { CartItem, CatalogConfig, CatalogProduct } from '../types/catalog';
 import {
@@ -51,6 +51,9 @@ export function CartDrawer({
   const [orderSent, setOrderSent] = useState(false);
   const [draftOrderId, setDraftOrderId] = useState<string>(() => makeId('ord'));
   const [recordedOrderId, setRecordedOrderId] = useState<string | null>(null);
+  const [submittedDraftId, setSubmittedDraftId] = useState<string | null>(null);
+  const [submittingOrder, setSubmittingOrder] = useState(false);
+  const [checkoutError, setCheckoutError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!open) return;
@@ -65,6 +68,8 @@ export function CartDrawer({
     if (cartItems.length === 0) {
       setOrderSent(false);
       setRecordedOrderId(null);
+      setSubmittedDraftId(null);
+      setCheckoutError(null);
       setDraftOrderId(makeId('ord'));
     }
   }, [cartItems.length]);
@@ -113,18 +118,48 @@ export function CartDrawer({
     }
   };
 
-  const handleCheckoutWhatsApp = () => {
-    setOrderSent(true);
-    if (onSubmitOrder && recordedOrderId !== draftOrderId) {
-      const idToSave = draftOrderId;
-      setRecordedOrderId(idToSave);
-      onSubmitOrder(customer, idToSave)
-        .then((id) => {
-          if (id) setRecordedOrderId(id);
-        })
-        .catch(() => {
-          // Order link still opens WhatsApp even if telemetry persistence fails
-        });
+  const handleCheckoutWhatsApp = async (event: MouseEvent<HTMLAnchorElement>) => {
+    event.preventDefault();
+    if (submittingOrder) return;
+
+    // Open a blank tab synchronously from the tap so the browser does not block
+    // the WhatsApp handoff while the order is saved securely in Supabase.
+    const whatsappWindow = window.open('about:blank', '_blank');
+    setSubmittingOrder(true);
+    setCheckoutError(null);
+
+    try {
+      let trackingCode = recordedOrderId;
+      if (onSubmitOrder && submittedDraftId !== draftOrderId) {
+        trackingCode = await onSubmitOrder(customer, draftOrderId);
+        if (!trackingCode) throw new Error('No se pudo registrar el pedido. Inténtalo nuevamente.');
+        setRecordedOrderId(trackingCode);
+        setSubmittedDraftId(draftOrderId);
+      }
+
+      const finalTrackingUrl = onSubmitOrder
+        ? buildOrderTrackingUrl(config, trackingCode || draftOrderId)
+        : undefined;
+      const finalWhatsappUrl = buildWhatsAppOrderUrl(
+        config,
+        cartItems,
+        products,
+        customer,
+        finalTrackingUrl
+      );
+
+      setOrderSent(true);
+      if (whatsappWindow) {
+        whatsappWindow.location.href = finalWhatsappUrl;
+      } else {
+        window.location.assign(finalWhatsappUrl);
+      }
+    } catch (err) {
+      whatsappWindow?.close();
+      setOrderSent(false);
+      setCheckoutError(err instanceof Error ? err.message : 'No se pudo registrar el pedido.');
+    } finally {
+      setSubmittingOrder(false);
     }
   };
 
@@ -333,15 +368,21 @@ export function CartDrawer({
               </div>
             )}
 
+            {checkoutError && (
+              <p role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-800">
+                {checkoutError}
+              </p>
+            )}
             <a
               href={whatsappUrl}
               target="_blank"
               rel="noopener noreferrer"
+              aria-disabled={submittingOrder}
               onClick={handleCheckoutWhatsApp}
-              className={`w-full min-h-[46px] px-5 py-3 inline-flex items-center justify-center gap-2 text-sm font-medium bg-[var(--accent)] text-[var(--accent-ink)] hover:opacity-90 transition-opacity ${radius}`}
+              className={`w-full min-h-[46px] px-5 py-3 inline-flex items-center justify-center gap-2 text-sm font-medium bg-[var(--accent)] text-[var(--accent-ink)] hover:opacity-90 transition-opacity ${radius} ${submittingOrder ? 'opacity-60 pointer-events-none' : ''}`}
             >
               <MessageCircle className="w-4 h-4" />
-              <span>Realizar pedido por WhatsApp</span>
+              <span>{submittingOrder ? 'Registrando pedido...' : 'Realizar pedido por WhatsApp'}</span>
             </a>
 
             <div className="flex items-center gap-2">

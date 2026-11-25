@@ -305,6 +305,8 @@ export function PlatformAdminPanel({ onNavigate, onSignOut }: PlatformAdminPanel
         proMaxStorageMb: plans.proMaxStorageMb,
         businessMaxProducts: plans.businessMaxProducts,
         businessMaxStorageMb: plans.businessMaxStorageMb,
+        enterpriseMaxProducts: plans.enterpriseMaxProducts ?? 5000,
+        enterpriseMaxStorageMb: plans.enterpriseMaxStorageMb ?? 2048,
       });
       setFeedback('Límites de planes actualizados.');
       const refreshed = await getPlatformAdminOverview();
@@ -1307,7 +1309,7 @@ export function PlatformAdminPanel({ onNavigate, onSignOut }: PlatformAdminPanel
               </p>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
               <div className="p-4 rounded-lg border border-black/10 bg-[#FAF9F6] space-y-3">
                 <h3 className="text-xs font-semibold">Plan Inicial ($1 USD)</h3>
                 <div>
@@ -1417,6 +1419,29 @@ export function PlatformAdminPanel({ onNavigate, onSignOut }: PlatformAdminPanel
                         businessMaxStorageMb: Number.parseInt(e.target.value, 10) || 1,
                       })
                     }
+                    className="w-full px-3 py-2 text-xs rounded border border-black/15 bg-white tabular-nums"
+                  />
+                </div>
+              </div>
+              <div className="p-4 rounded-lg border border-black/10 bg-[#FAF9F6] space-y-3">
+                <h3 className="text-xs font-semibold">Plan Corporativo ($20 USD) · 10 agentes</h3>
+                <div>
+                  <label className="block text-[11px] text-[#5C5B57] mb-1">Máx. productos</label>
+                  <input
+                    type="number"
+                    min={1}
+                    value={plans.enterpriseMaxProducts ?? 5000}
+                    onChange={(e) => setPlans({ ...plans, enterpriseMaxProducts: Number.parseInt(e.target.value, 10) || 1 })}
+                    className="w-full px-3 py-2 text-xs rounded border border-black/15 bg-white tabular-nums"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] text-[#5C5B57] mb-1">Almacenamiento (MB)</label>
+                  <input
+                    type="number"
+                    min={1}
+                    value={plans.enterpriseMaxStorageMb ?? 2048}
+                    onChange={(e) => setPlans({ ...plans, enterpriseMaxStorageMb: Number.parseInt(e.target.value, 10) || 1 })}
                     className="w-full px-3 py-2 text-xs rounded border border-black/15 bg-white tabular-nums"
                   />
                 </div>

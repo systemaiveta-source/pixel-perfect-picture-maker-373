@@ -1,8 +1,9 @@
 import { ArrowLeft, ArrowRight, ImagePlus, Loader2, MessageCircle, Store } from 'lucide-react';
 import type { AppUser } from '../types/auth';
 import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react';
-import { checkSlugAvailable, createAccountAndStore, slugifyStoreName, uploadValidatedImage } from '../lib/catalogService';
-import type { StoreRecord, UserPlanId, UserProfile } from '../types/catalog';
+import { checkSlugAvailable, createAccountAndStore, slugifyStoreName, uploadValidatedImage, PLAN_CATALOG } from '../lib/catalogService';
+import { SUBSCRIPTION_OPTIONS, type SubscriptionChoice } from '../lib/subscriptionPlans';
+import type { StoreRecord, UserProfile } from '../types/catalog';
 import { compressImageFile } from '../utils/catalogHelpers';
 
 const COUNTRY_CODES = [
@@ -15,16 +16,6 @@ const COUNTRY_CODES = [
   { code: '+34', label: 'España (+34)' },
 ];
 
-type SubscriptionChoice = 'trial' | 'monthly' | 'quarterly' | 'semiannual' | 'annual';
-const SUBSCRIPTION_OPTIONS: Record<SubscriptionChoice, {
-  label: string; price: string; description: string; plan: UserPlanId; durationMonths: number; isTrial: boolean;
-}> = {
-  trial: { label: 'Prueba gratuita', price: '$0', description: '8 días para probar WhatsShop', plan: 'free', durationMonths: 0, isTrial: true },
-  monthly: { label: 'Mensual', price: '$1', description: '1 mes de servicio', plan: 'free', durationMonths: 1, isTrial: false },
-  quarterly: { label: 'Trimestral', price: '$5', description: '3 meses de servicio', plan: 'pro', durationMonths: 3, isTrial: false },
-  semiannual: { label: 'Semestral', price: '$10', description: '6 meses de servicio', plan: 'business', durationMonths: 6, isTrial: false },
-  annual: { label: 'Anual', price: '$20', description: '12 meses de servicio', plan: 'business', durationMonths: 12, isTrial: false },
-};
 
 interface OnboardingFlowProps {
   user: AppUser;
@@ -159,8 +150,16 @@ export function OnboardingFlow({ user, existingProfile, onComplete, onCancel }: 
                   <label key={key} className={`p-3 rounded-lg border bg-white flex items-start gap-3 cursor-pointer ${selectedPlan === key ? 'border-[#1B5E3A] ring-1 ring-[#1B5E3A]' : 'border-black/15'}`}>
                     <input type="radio" name="subscriptionPlan" value={key} checked={selectedPlan === key} onChange={() => setSelectedPlan(key)} className="mt-1 accent-[#1B5E3A]" />
                     <span className="min-w-0">
-                      <span className="block text-sm font-semibold">{option.label} · {option.price}</span>
+                      <span className="block text-sm font-semibold">{PLAN_CATALOG[option.plan].name} · {option.label} · {option.price}</span>
                       <span className="block text-[11px] text-[#5C5B57]">{option.description}</span>
+                      <ul className="mt-2 space-y-1 text-[11px] text-[#4F4E49]">
+                        {PLAN_CATALOG[option.plan].features.map((feature) => (
+                          <li key={feature} className="flex gap-1.5">
+                            <span className="text-[#1B5E3A]">✓</span>
+                            <span>{feature}</span>
+                          </li>
+                        ))}
+                      </ul>
                     </span>
                   </label>
                 ))}

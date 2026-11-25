@@ -15,6 +15,7 @@ import type {
   PlatformSettingsRecord,
   ProductRecord,
   StoreRecord,
+  StoreAgentRecord,
   StoreSettingsRecord,
   StoreStatus,
   UserPlanId,
@@ -44,6 +45,7 @@ export const PLAN_CATALOG: Record<
     name: string;
     priceUsd: number;
     maxImagesPerProduct: number;
+    maxAgents: number;
     description: string;
     features: string[];
   }
@@ -53,12 +55,14 @@ export const PLAN_CATALOG: Record<
     name: 'Plan Inicial',
     priceUsd: 1,
     maxImagesPerProduct: 2,
+    maxAgents: 1,
     description: 'Ideal para emprender con tu primer catálogo y recibir pedidos por WhatsApp.',
     features: [
       'Hasta 25 productos',
       'Hasta 2 fotos por producto',
       '20 MB en fotografías optimizadas',
       'Enlace único /tienda/tu-marca',
+      '1 agente con WhatsApp propio',
     ],
   },
   pro: {
@@ -66,12 +70,14 @@ export const PLAN_CATALOG: Record<
     name: 'Plan Pro',
     priceUsd: 5,
     maxImagesPerProduct: 3,
+    maxAgents: 2,
     description: 'Para comercios en crecimiento con mayor inventario y múltiples catálogos.',
     features: [
-      'Hasta 250 productos',
+      'Hasta 40 productos',
       'Hasta 3 fotos por producto',
       '250 MB de almacenamiento',
       'Analítica de productos consultados',
+      'Hasta 2 agentes con WhatsApp propio',
     ],
   },
   business: {
@@ -79,12 +85,30 @@ export const PLAN_CATALOG: Record<
     name: 'Plan Empresas',
     priceUsd: 10,
     maxImagesPerProduct: 5,
+    maxAgents: 5,
     description: 'Para distribuidoras y marcas con catálogos extensos y exportación Meta.',
     features: [
-      'Hasta 2,000 productos',
+      'Hasta 250 productos',
       'Hasta 5 fotos por producto',
       '1 GB de almacenamiento',
       'Respaldos y exportación CSV Meta',
+      'Hasta 5 agentes con WhatsApp propio',
+    ],
+  },
+  enterprise: {
+    id: 'enterprise',
+    name: 'Plan Corporativo',
+    priceUsd: 20,
+    maxImagesPerProduct: 8,
+    maxAgents: 10,
+    description: 'Para operaciones con varios vendedores y un inventario centralizado.',
+    features: [
+      'Hasta 5,000 productos',
+      'Hasta 8 fotos por producto',
+      '2 GB de almacenamiento',
+      'Inventario compartido entre tiendas',
+      'Hasta 10 agentes con WhatsApp propio',
+      'Panel central de pedidos y existencias',
     ],
   },
 };
@@ -93,10 +117,12 @@ export const DEFAULT_PLATFORM_PLANS: PlatformSettingsRecord = {
   id: 'plans',
   freeMaxProducts: 25,
   freeMaxStorageMb: 20,
-  proMaxProducts: 250,
+  proMaxProducts: 40,
   proMaxStorageMb: 250,
-  businessMaxProducts: 2000,
+  businessMaxProducts: 250,
   businessMaxStorageMb: 1024,
+  enterpriseMaxProducts: 5000,
+  enterpriseMaxStorageMb: 2048,
 };
 
 export function slugifyStoreName(name: string): string {
@@ -170,25 +196,35 @@ export function recordToCatalogProduct(rec: ProductRecord): CatalogProduct {
     stockStatus: rec.stockStatus,
     featured: rec.featured,
     consultationsCount: rec.consultationsCount || 0,
+    stockQuantity: rec.stockQuantity ?? null,
   };
 }
 
 export function getPlanLimits(
   plan: UserPlanId,
   settings: PlatformSettingsRecord = DEFAULT_PLATFORM_PLANS
-): { maxProducts: number; maxStorageMb: number; maxImagesPerProduct: number } {
+): { maxProducts: number; maxStorageMb: number; maxImagesPerProduct: number; maxAgents: number } {
   switch (plan) {
+    case 'enterprise':
+      return {
+        maxProducts: settings.enterpriseMaxProducts ?? 5000,
+        maxStorageMb: settings.enterpriseMaxStorageMb ?? 2048,
+        maxImagesPerProduct: PLAN_CATALOG.enterprise.maxImagesPerProduct,
+        maxAgents: PLAN_CATALOG.enterprise.maxAgents,
+      };
     case 'business':
       return {
         maxProducts: settings.businessMaxProducts,
         maxStorageMb: settings.businessMaxStorageMb,
         maxImagesPerProduct: PLAN_CATALOG.business.maxImagesPerProduct,
+        maxAgents: PLAN_CATALOG.business.maxAgents,
       };
     case 'pro':
       return {
         maxProducts: settings.proMaxProducts,
         maxStorageMb: settings.proMaxStorageMb,
         maxImagesPerProduct: PLAN_CATALOG.pro.maxImagesPerProduct,
+        maxAgents: PLAN_CATALOG.pro.maxAgents,
       };
     case 'free':
     default:
@@ -196,6 +232,7 @@ export function getPlanLimits(
         maxProducts: settings.freeMaxProducts,
         maxStorageMb: settings.freeMaxStorageMb,
         maxImagesPerProduct: PLAN_CATALOG.free.maxImagesPerProduct,
+        maxAgents: PLAN_CATALOG.free.maxAgents,
       };
   }
 }
@@ -502,9 +539,41 @@ export async function createAccountAndStore(payload: OnboardingPayload): Promise
 }
 
 export async function getUserStores(uid: string): Promise<StoreRecord[]> {
-  const { data, error } = await supabase.from('stores').select('*').eq('owner_uid', uid).order('created_at', { ascending: true });
+  const { data, error } = await supabase.from('stores').select('*').eq('owner_uid', uid).is('parent_store_id', null).order('created_at', { ascending: true });
   if (error) throw new Error(error.message);
   return (data || []).map((row) => fromSupabaseRow<StoreRecord>(row));
+}
+
+export async function getStoreAgents(ownerStoreId: string): Promise<StoreAgentRecord[]> {
+  const { data, error } = await supabase
+    .from('store_agents')
+    .select('*')
+    .eq('owner_store_id', ownerStoreId)
+    .order('created_at', { ascending: false });
+  if (error) throw new Error(error.message);
+  return (data || []).map((row) => fromSupabaseRow<StoreAgentRecord>(row));
+}
+
+export async function createStoreAgent(
+  ownerStoreId: string,
+  displayName: string,
+  whatsappNumber: string,
+  slug: string
+): Promise<{ agentId: string; agentStoreId: string; agentSlug: string }> {
+  const { data, error } = await supabase.rpc('create_store_agent', {
+    p_owner_store_id: ownerStoreId,
+    p_display_name: displayName.trim(),
+    p_whatsapp_number: whatsappNumber.trim(),
+    p_slug: slugifyStoreName(slug),
+  });
+  if (error) throw new Error(error.message);
+  const row = Array.isArray(data) ? data[0] : data;
+  if (!row) throw new Error('No se pudo crear el agente.');
+  return {
+    agentId: row.agent_id,
+    agentStoreId: row.agent_store_id,
+    agentSlug: row.agent_slug,
+  };
 }
 
 export async function getPublicStoresDirectory(): Promise<StoreRecord[]> {
@@ -523,15 +592,31 @@ export async function getStoreBundle(
   if (storeError || !storeRow) return null;
   const store = fromSupabaseRow<StoreRecord>(storeRow);
   if (publicOnly && (!store.published || store.status !== 'active')) return null;
-  const subscriptionExpiry = storeRow.subscription_expires_at as string | null | undefined;
-  if (publicOnly && subscriptionExpiry && new Date(subscriptionExpiry).getTime() <= Date.now()) return null;
+  // A child storefront follows the parent subscription and publication status,
+  // so renewing or suspending the main store applies to every agent immediately.
+  const catalogStoreId = store.parentStoreId || store.id;
+  if (publicOnly && store.parentStoreId) {
+    const { data: parentRow, error: parentError } = await supabase
+      .from('stores')
+      .select('published,status,subscription_expires_at')
+      .eq('id', catalogStoreId)
+      .maybeSingle();
+    if (parentError || !parentRow || !parentRow.published || parentRow.status !== 'active') return null;
+    const parentExpiry = parentRow.subscription_expires_at as string | null | undefined;
+    if (parentExpiry && new Date(parentExpiry).getTime() <= Date.now()) return null;
+  } else if (publicOnly) {
+    const subscriptionExpiry = storeRow.subscription_expires_at as string | null | undefined;
+    if (subscriptionExpiry && new Date(subscriptionExpiry).getTime() <= Date.now()) return null;
+  }
   const { data: settingsRow, error: settingsError } = await supabase.from('store_settings').select('*').eq('store_id', cleanSlug).maybeSingle();
   if (settingsError || !settingsRow) return null;
-  let categoriesQuery = supabase.from('categories').select('*').eq('store_id', cleanSlug);
-  let productsQuery = supabase.from('products').select('*').eq('store_id', cleanSlug);
+  // Agent storefronts display the parent store's canonical catalog.
+  // Stock is never copied into agent stores.
+  let categoriesQuery = supabase.from('categories').select('*').eq('store_id', catalogStoreId);
+  let productsQuery = supabase.from('products').select('*').eq('store_id', catalogStoreId);
   if (publicOnly) {
     categoriesQuery = categoriesQuery.eq('is_public', true);
-    productsQuery = productsQuery.eq('is_public', true);
+    productsQuery = productsQuery.eq('is_public', true).neq('stock_status', 'out_of_stock').or('stock_quantity.is.null,stock_quantity.gt.0');
   } else {
     categoriesQuery = categoriesQuery.eq('owner_uid', store.ownerUid);
     productsQuery = productsQuery.eq('owner_uid', store.ownerUid);
@@ -605,6 +690,7 @@ export async function upsertProductRecord(store: StoreRecord, product: CatalogPr
     image_url: payload.imageUrl, gallery_urls: payload.galleryUrls, variants: payload.variants,
     sku: payload.sku,
     stock_status: payload.stockStatus === 'available' ? 'in_stock' : payload.stockStatus,
+    stock_quantity: payload.stockQuantity,
     featured: payload.featured, consultations_count: isNew ? 0 : payload.consultationsCount,
   };
   const { error } = isNew
@@ -636,24 +722,48 @@ export async function deleteCategoryRecord(categoryId: string): Promise<void> {
 }
 
 export async function submitPublicOrder(store: StoreRecord, currency: 'NIO'|'USD', cartItems: CartItem[], products: CatalogProduct[], customer: OrderCustomerDetails, customOrderId?: string): Promise<string> {
-  const orderId=customOrderId?sanitizeId(customOrderId):makeId('ord');const trackingCode=crypto.randomUUID();
-  const enriched=cartItems.map(item=>{const product=products.find(p=>p.id===item.productId);return product?{...item,product,subtotal:product.price*item.quantity}:null;}).filter((x):x is NonNullable<typeof x>=>x!==null);
-  if(!enriched.length)throw new Error('Tu bolsa no tiene artículos válidos.');
-  const totalAmount=enriched.reduce((s,e)=>s+e.subtotal,0),itemsCount=enriched.reduce((s,e)=>s+e.quantity,0);
-  const itemsSummary=enriched.map(e=>`${e.quantity}x ${e.product.name}${e.variant?` (${e.variant})`:''}`).join(', ').slice(0,1000);
-  const {error:oe}=await supabase.from('orders').insert({id:orderId,store_id:store.id,owner_uid:store.ownerUid,customer_name:(customer.name.trim()||'Cliente Web').slice(0,100),customer_phone:customer.phone.trim().slice(0,30),customer_address:customer.address.trim().slice(0,240),payment_method:(customer.paymentMethod.trim()||'Efectivo contra entrega').slice(0,60),notes:customer.notes.trim().slice(0,400),shipping_note:'',total_amount:totalAmount,currency,items_count:Math.min(100,Math.max(1,itemsCount)),status:'pending'});
-  if(oe)throw new Error(oe.message);
-  const rows=enriched.map((e,i)=>({id:makeId('oi'+i),order_id:orderId,store_id:store.id,owner_uid:store.ownerUid,product_id:sanitizeId(e.product.id),product_name:e.product.name.slice(0,120),product_image_url:(e.product.imageUrl||'').slice(0,500),variant:(e.variant||'Estándar').slice(0,60),quantity:Math.min(999,Math.max(1,e.quantity)),unit_price:Math.max(0,e.product.price),subtotal:Math.max(0,e.subtotal)}));
-  const {error:ie}=await supabase.from('order_items').insert(rows);
-  if(ie){await supabase.from('orders').delete().eq('id',orderId);throw new Error(ie.message);}
-  const {error:te}=await supabase.from('order_tracking').insert({tracking_code:trackingCode,order_id:orderId,store_id:store.id,store_name:(store.storeName||'Tienda').slice(0,80),owner_uid:store.ownerUid,status:'pending',shipping_note:'',items_summary:itemsSummary,cover_image_url:(enriched[0]?.product.imageUrl||'').slice(0,500),total_amount:totalAmount,currency,items_count:Math.min(100,Math.max(1,itemsCount))});
-  if(te){await supabase.from('order_items').delete().eq('order_id',orderId);await supabase.from('orders').delete().eq('id',orderId);throw new Error(te.message);}
-  return trackingCode;
+  const orderId = customOrderId ? sanitizeId(customOrderId) : makeId('ord');
+  const trackingCode = crypto.randomUUID();
+  const enriched = cartItems
+    .map((item) => {
+      const product = products.find((candidate) => candidate.id === item.productId);
+      return product ? { ...item, product } : null;
+    })
+    .filter((item): item is NonNullable<typeof item> => item !== null);
+
+  if (!enriched.length) throw new Error('Tu bolsa no tiene artículos válidos.');
+  if (enriched.some((item) => !Number.isInteger(item.quantity) || item.quantity < 1 || item.quantity > 999)) {
+    throw new Error('La cantidad de un producto no es válida.');
+  }
+
+  // El servidor vuelve a consultar precios y existencias, bloquea las filas y
+  // crea pedido, detalle y seguimiento dentro de una sola transacción SQL.
+  const { data, error } = await supabase.rpc('submit_public_order_atomic', {
+    p_store_id: store.id,
+    p_order_id: orderId,
+    p_tracking_code: trackingCode,
+    p_currency: currency,
+    p_customer: {
+      name: customer.name,
+      phone: customer.phone,
+      address: customer.address,
+      paymentMethod: customer.paymentMethod,
+      notes: customer.notes,
+    },
+    p_items: enriched.map((item) => ({
+      productId: item.product.id,
+      quantity: item.quantity,
+      variant: item.variant || 'Estándar',
+    })),
+  });
+
+  if (error) throw new Error(error.message);
+  return String(data || trackingCode);
 }
 
 export async function recordProductConsultation(store: StoreRecord, product: CatalogProduct, source: 'view' | 'whatsapp'): Promise<void> {
   const { error } = await supabase.from('consultations').insert({
-    id: makeId('con'), store_id: store.id, owner_uid: store.ownerUid,
+    id: makeId('con'), store_id: store.parentStoreId || store.id, owner_uid: store.ownerUid,
     product_id: sanitizeId(product.id), product_name: product.name.slice(0,120), source,
   });
   if (error) console.warn('Consultation analytics unavailable:', error.message);
@@ -710,6 +820,8 @@ export async function savePlatformSettings(settings: Omit<PlatformSettingsRecord
     free_max_products: settings.freeMaxProducts, free_max_storage_mb: settings.freeMaxStorageMb,
     pro_max_products: settings.proMaxProducts, pro_max_storage_mb: settings.proMaxStorageMb,
     business_max_products: settings.businessMaxProducts, business_max_storage_mb: settings.businessMaxStorageMb,
+    enterprise_max_products: settings.enterpriseMaxProducts ?? 5000,
+    enterprise_max_storage_mb: settings.enterpriseMaxStorageMb ?? 2048,
   }});
   if (error) throw new Error(error.message);
   await logSensitiveAction('UPDATE_PLATFORM_PLANS','platform_settings','plans','Límites de planes actualizados');

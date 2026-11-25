@@ -1131,7 +1131,33 @@ export function StudioEditor({
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-3 items-end">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-end">
+                    <div>
+                      <label className="block text-xs font-medium text-neutral-700 mb-1">
+                        Existencias (opcional)
+                      </label>
+                      <input
+                        type="number"
+                        min="0"
+                        step="1"
+                        inputMode="numeric"
+                        value={editingProduct.stockQuantity ?? ''}
+                        onChange={(e) => {
+                          const raw = e.target.value;
+                          const quantity = raw === '' ? null : Math.max(0, Math.floor(Number(raw) || 0));
+                          setEditingProduct({
+                            ...editingProduct,
+                            stockQuantity: quantity,
+                            stockStatus: quantity === null
+                              ? editingProduct.stockStatus
+                              : quantity === 0 ? 'out_of_stock' : 'available',
+                          });
+                        }}
+                        placeholder="Sin control de cantidad"
+                        className="w-full px-3.5 py-2.5 text-sm rounded-lg border border-black/15 bg-white focus:outline-none focus:ring-2 focus:ring-[#171716]"
+                      />
+                      <p className="mt-1 text-[10px] text-neutral-500">Si lo dejas vacío, no se controla la cantidad.</p>
+                    </div>
                     <div>
                       <label className="block text-xs font-medium text-neutral-700 mb-1">
                         Disponibilidad
@@ -1151,8 +1177,7 @@ export function StudioEditor({
                         <option value="out_of_stock">Agotado</option>
                       </select>
                     </div>
-
-                    <label className="flex items-center gap-2 pb-2.5 text-xs font-medium text-neutral-700 cursor-pointer">
+                    <label className="flex items-center gap-2 text-xs font-medium text-neutral-700 cursor-pointer">
                       <input
                         type="checkbox"
                         checked={editingProduct.featured}
