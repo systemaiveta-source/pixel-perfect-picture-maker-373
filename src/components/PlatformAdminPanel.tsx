@@ -1468,7 +1468,7 @@ export function PlatformAdminPanel({ onNavigate }: PlatformAdminPanelProps) {
                   Comprobante · {previewReceiptReq.storeName}
                 </p>
                 <p className="text-[11px] text-[#5C5B57] tabular-nums">
-                  ${previewReceiptReq.amountUsd} USD · {previewReceiptReq.bankName} {previewReceiptReq.bankAccount}
+                  ${previewReceiptReq.amountUsd} USD · {previewReceiptReq.durationMonths} meses · {previewReceiptReq.bankName} {previewReceiptReq.bankAccount}
                   {previewReceiptReq.referenceNumber ? ` · Ref: ${previewReceiptReq.referenceNumber}` : ''}
                 </p>
               </div>
