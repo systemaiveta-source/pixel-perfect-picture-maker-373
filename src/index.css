@@ -1477,9 +1477,7 @@ html.dark .whatsshop-theme-toggle {
   background: #26352c;
   border-color: var(--hairline);
 }
-html.dark .whatsshop-brand-logo {
-  mix-blend-mode: multiply;
-}
 .whatsshop-brand-logo {
-  mix-blend-mode: multiply;
+  mix-blend-mode: normal;
+  background-color: transparent;
 }
