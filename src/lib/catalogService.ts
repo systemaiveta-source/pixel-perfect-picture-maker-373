@@ -563,8 +563,11 @@ export async function getStoreBundle(
   if (publicOnly && subscriptionExpiry && new Date(subscriptionExpiry).getTime() <= Date.now()) return null;
   const { data: settingsRow, error: settingsError } = await supabase.from('store_settings').select('*').eq('store_id', cleanSlug).maybeSingle();
   if (settingsError || !settingsRow) return null;
-  let categoriesQuery = supabase.from('categories').select('*').eq('store_id', cleanSlug);
-  let productsQuery = supabase.from('products').select('*').eq('store_id', cleanSlug);
+  // Agent storefronts display the parent store's canonical catalog.
+  // Stock is never copied into agent stores.
+  const catalogStoreId = store.parentStoreId || store.id;
+  let categoriesQuery = supabase.from('categories').select('*').eq('store_id', catalogStoreId);
+  let productsQuery = supabase.from('products').select('*').eq('store_id', catalogStoreId);
   if (publicOnly) {
     categoriesQuery = categoriesQuery.eq('is_public', true);
     productsQuery = productsQuery.eq('is_public', true).neq('stock_status', 'out_of_stock').or('stock_quantity.is.null,stock_quantity.gt.0');
