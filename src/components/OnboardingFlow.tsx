@@ -130,13 +130,13 @@ export function OnboardingFlow({ user, existingProfile, onComplete, onCancel }: 
   };
 
   return (
-    <div className="min-h-screen bg-[#FAF9F6] text-[#171716] py-8 px-4">
-      <div className="max-w-2xl mx-auto space-y-5">
+    <div className="onboarding-shell min-h-screen bg-[#FAF9F6] text-[#171716] py-8 px-4">
+      <div className="onboarding-container max-w-2xl mx-auto space-y-5">
         <div className="flex items-center justify-between">
           <button type="button" onClick={onCancel} className="min-h-[40px] px-3 py-2 inline-flex items-center gap-2 text-xs font-medium rounded-lg border border-black/10 bg-white"><ArrowLeft className="w-4 h-4" />Volver</button>
           <span className="text-xs text-[#5C5B57] truncate max-w-[220px]">{user.phone || user.email || ''}</span>
         </div>
-        <div className="bg-white border border-black/10 rounded-xl p-6 sm:p-8 shadow-sm space-y-6">
+        <div className="onboarding-card bg-white border border-black/10 rounded-xl p-6 sm:p-8 shadow-sm space-y-6">
           <div className="space-y-2">
             <div className="w-11 h-11 rounded-xl bg-[#1B5E3A]/10 flex items-center justify-center"><Store className="w-5 h-5 text-[#1B5E3A]" /></div>
             <h1 className="font-display text-2xl sm:text-3xl font-semibold tracking-tight">Crea tu tienda en WhatsShop</h1>
