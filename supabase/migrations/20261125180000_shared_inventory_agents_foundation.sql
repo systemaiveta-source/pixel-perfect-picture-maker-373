@@ -81,7 +81,7 @@ create or replace function public.sync_product_stock_status()
 returns trigger
 language plpgsql
 set search_path = public
-as $
+as $$
 begin
   if new.stock_quantity is not null then
     new.stock_status := case
@@ -91,7 +91,7 @@ begin
   end if;
   return new;
 end;
-$;
+$$;
 
 drop trigger if exists products_sync_stock_status on public.products;
 create trigger products_sync_stock_status
