@@ -28,7 +28,7 @@ export function OnboardingFlow({ user, existingProfile, onComplete, onCancel }: 
   const initialPhoneDigits = accountPhone.startsWith(initialCountryCode)
     ? accountPhone.slice(initialCountryCode.length).replace(/\D/g, '')
     : accountPhone.replace(/\D/g, '');
-  const isPhoneVerified = Boolean(user.phone) || Boolean(existingProfile?.whatsappVerified);
+  const isPhoneVerified = Boolean(user.phoneVerified) || Boolean(existingProfile?.whatsappVerified);
   const [countryCode, setCountryCode] = useState(initialCountryCode);
   const [phoneDigits, setPhoneDigits] = useState(initialPhoneDigits);
   const [ownerName, setOwnerName] = useState(existingProfile?.ownerName || user.displayName || '');
