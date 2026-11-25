@@ -80,10 +80,10 @@ export function LandingPage({
   };
 
   return (
-    <div className="min-h-screen bg-[#FAF9F6] text-[#171716]">
+    <div className="landing-page min-h-screen bg-[#FAF9F6] text-[#171716]">
       {/* Top Bar Contract: strictly 3 zones separated by gap-8 */}
-      <header className="border-b border-black/10 bg-white/85 backdrop-blur-sm sticky top-0 z-30">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-8">
+      <header className="landing-header border-b border-black/10 bg-white/85 backdrop-blur-sm sticky top-0 z-30">
+        <div className="landing-header-inner max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-8">
           <button
             type="button"
             onClick={() => onNavigate('/')}
@@ -94,7 +94,7 @@ export function LandingPage({
 
           <nav
             aria-label="Navegación principal"
-            className="hidden md:flex items-center gap-7 text-sm font-medium text-[#5C5B57]"
+            className="landing-nav hidden md:flex items-center gap-7 text-sm font-medium text-[#5C5B57]"
           >
             <a
               href="#como-funciona"
@@ -125,7 +125,7 @@ export function LandingPage({
             )}
           </nav>
 
-          <div className="flex items-center gap-2.5 shrink-0">
+          <div className="landing-header-actions flex items-center gap-2.5 shrink-0">
             {isAdmin && (
               <button
                 type="button"
@@ -184,9 +184,9 @@ export function LandingPage({
 
       <main>
         {/* Hero Split */}
-        <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-20">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
-            <div className="lg:col-span-6 space-y-6">
+        <section className="landing-hero max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-20">
+          <div className="landing-hero-grid grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+            <div className="landing-hero-copy lg:col-span-6 space-y-6">
               <p className="text-xs font-medium text-[#5C5B57]">
                 Plataforma multiusuario · Enlace único para cada negocio · Pedidos directos a tu WhatsApp
               </p>
@@ -253,7 +253,7 @@ export function LandingPage({
               </div>
             </div>
 
-            <div className="lg:col-span-6">
+            <div className="landing-hero-visual lg:col-span-6">
               <div className="overflow-hidden rounded-xl border border-black/10 bg-white shadow-sm">
                 <ResilientImage
                   src="/src/assets/images/hero_catalog_showcase_1795556693694.jpg"
@@ -528,7 +528,7 @@ export function LandingPage({
 
       </main>
 
-      <footer className="border-t border-black/10 bg-[#FAF9F6] py-8">
+      <footer className="landing-footer border-t border-black/10 bg-[#FAF9F6] py-8">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs text-[#5C5B57]">
           <span>WhatsShop · Tu tienda digital</span>
           <div className="flex items-center gap-4">
