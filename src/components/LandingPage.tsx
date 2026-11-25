@@ -84,13 +84,14 @@ export function LandingPage({
     <div className="landing-page min-h-screen bg-[#FAF9F6] text-[#171716]">
       {/* Top Bar Contract: strictly 3 zones separated by gap-8 */}
       <header className="landing-header border-b border-black/10 bg-white/85 backdrop-blur-sm sticky top-0 z-30">
-        <div className="landing-header-inner max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 min-h-28 sm:min-h-32 py-3 flex items-center justify-between gap-3 sm:gap-8">
+        <div className="landing-header-inner max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 min-h-0 md:min-h-32 py-3 md:py-4 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3 md:gap-8">
           <button
             type="button"
             onClick={() => onNavigate('/')}
-            className="font-display text-xl font-semibold tracking-tight text-[#171716] whitespace-nowrap shrink-0 cursor-pointer"
+            aria-label="WhatsShop, página de inicio"
+            className="font-display text-xl font-semibold tracking-tight text-[#171716] whitespace-nowrap shrink-0 cursor-pointer self-center md:self-auto"
           >
-            <img src="https://uozukxwezkqpfhjlzwjz.supabase.co/storage/v1/object/public/catalog-media/277e9c26-b33f-4344-a6ac-a28b56f6cc5f/image-1795628910524-qkh8gz.jpg" alt="WhatsShop" className="h-20 sm:h-24 w-auto max-w-[220px] sm:max-w-[300px] object-contain" />
+            <img src="https://uozukxwezkqpfhjlzwjz.supabase.co/storage/v1/object/public/catalog-media/277e9c26-b33f-4344-a6ac-a28b56f6cc5f/image-1795628910524-qkh8gz.jpg" alt="WhatsShop" decoding="async" fetchPriority="high" className="block h-24 sm:h-28 md:h-24 w-auto max-w-[min(88vw,360px)] object-contain" />
           </button>
 
           <nav
