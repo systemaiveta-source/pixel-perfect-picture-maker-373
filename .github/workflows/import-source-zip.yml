@@ -1,0 +1,40 @@
+name: Import source ZIP
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout working branch
+        uses: actions/checkout@v4
+        with:
+          ref: supabase-catalog-foundation
+          fetch-depth: 0
+      - name: Extract uploaded source
+        shell: bash
+        run: |
+          set -euo pipefail
+          ZIP="catalog-studio-source.zip"
+          test -f "$ZIP" || { echo "Missing $ZIP in repository root"; exit 1; }
+          rm -rf /tmp/catalog-source
+          mkdir -p /tmp/catalog-source
+          unzip -q "$ZIP" -d /tmp/catalog-source
+          ROOT="$(find /tmp/catalog-source -mindepth 1 -maxdepth 1 -type d | head -n 1)"
+          test -n "$ROOT" || { echo "ZIP does not contain the expected project folder"; exit 1; }
+          rsync -a --delete --exclude='.git' --exclude='.github' "$ROOT"/ ./
+          rm -f "$ZIP"
+      - name: Commit imported application
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "No source changes detected."
+            exit 0
+          fi
+          git commit -m "Import original Catalog Studio application source"
+          git push origin HEAD:supabase-catalog-foundation
