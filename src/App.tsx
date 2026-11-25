@@ -190,7 +190,7 @@ export default function App() {
   const panelMatch = path.match(/^\/panel(?:\/([a-z0-9\-]{3,60}))?$/i);
   const isPanelRoute = Boolean(panelMatch);
 
-  // Dedicated owner-only email access. Regular users continue using WhatsApp/phone.
+  // Dedicated owner-only email access.
   if (path === '/admin-acceso') {
     if (user && isAdmin) return <PlatformAdminPanel onNavigate={navigate} onSignOut={handleSignOut} />;
     // An anonymous/customer session must not block the owner from requesting
@@ -198,13 +198,17 @@ export default function App() {
     return <AdminEmailAccess onCancel={() => navigate('/')} />;
   }
 
-  // Phone-only authentication. Users enter as customers; creating a store is a separate step.
+  // Email + password authentication for all regular users.
+  if (path === '/restablecer') {
+    return <PhoneAuth mode="reset" onSuccess={() => navigate('/login')} onCancel={() => navigate('/login')} />;
+  }
+
   if (path === '/login') {
     if (user?.email) {
       return <LandingPage user={user} profile={profile} stores={stores} isAdmin={isAdmin}
         authLoading={authLoading} onSignIn={handleSignIn} onSignOut={handleSignOut} onNavigate={navigate} />;
     }
-    return <PhoneAuth onSuccess={() => navigate('/')} onCancel={() => navigate('/')} onDeviceLink={() => navigate('/acceso-dispositivo')} />;
+    return <PhoneAuth onSuccess={() => navigate('/')} onCancel={() => navigate('/')} />;
   }
 
   // Wait cleanly while initial auth resolves on protected routes
@@ -249,7 +253,7 @@ export default function App() {
 
   if (path === '/crear' || path === '/crear/nueva') {
     if (!user || !user.email) {
-      return <PhoneAuth onSuccess={() => navigate('/crear/nueva')} onCancel={() => navigate('/')} onDeviceLink={() => navigate('/acceso-dispositivo')} />;
+      return <PhoneAuth onSuccess={() => navigate('/crear/nueva')} onCancel={() => navigate('/')} />;
     }
     return (
       <OnboardingFlow
@@ -286,7 +290,6 @@ export default function App() {
         <PhoneAuth
           onSuccess={() => navigate('/panel')}
           onCancel={() => navigate('/')}
-          onDeviceLink={() => navigate('/acceso-dispositivo')}
         />
       );
     }
