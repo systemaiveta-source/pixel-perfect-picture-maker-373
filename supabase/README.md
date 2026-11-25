@@ -1,25 +1,48 @@
 # Supabase — Catálogo Studio WhatsApp
 
-Esta carpeta contiene la base de datos inicial para sustituir Firebase por Supabase.
+## Estado real al 25 de noviembre de 2026
 
-## Estado
+- Proyecto Supabase de destino: `uozukxwezkqpfhjlzwjz` (activo, PostgreSQL 17).
+- Migración `initial_catalog_schema` aplicada y registrada.
+- 13 tablas públicas verificadas con RLS activada.
+- No se han importado datos de Firebase.
+- La aplicación todavía NO está conectada a Supabase ni se ha publicado.
 
-- Migración SQL creada en `migrations/202611250001_initial_schema.sql`.
-- Incluye perfiles, roles de administración, tiendas, ajustes, categorías, productos, pedidos, artículos de pedido, seguimiento, consultas, solicitudes de pago y auditoría.
-- Row Level Security (RLS) separa los datos por propietario.
-- Los catálogos publicados pueden consultarse públicamente; los paneles, pedidos y datos de contacto quedan restringidos al propietario y administradores.
-- Las solicitudes de pago, incluidos los campos de banco y cuenta, solo pueden ser leídas por administradores.
-- El bucket `catalog-media` permite lectura pública de imágenes y escritura solo bajo la carpeta del UID autenticado.
+## Esquema creado
 
-## Aplicación pendiente
+Perfiles, roles, tiendas, ajustes de tienda, categorías, productos, pedidos, artículos de pedido, seguimiento, registros de actividad, configuración de plataforma, consultas y solicitudes de pago.
 
-Esta migración está guardada en GitHub, pero **todavía no se ha ejecutado en tu proyecto Supabase**. No se ha conectado ninguna cuenta ni se han migrado datos.
+Las tablas tienen RLS habilitada. Esto confirma que la protección está activada, pero no sustituye las pruebas de autorización con dos cuentas distintas. No considerar la aplicación lista para producción hasta completar esas pruebas.
 
-1. Conectar Supabase a ChatGPT para poder aplicar y verificar la migración directamente.
-2. Confirmar el proyecto Supabase de destino antes de ejecutar SQL.
-3. Registrar el primer administrador desde SQL Editor con el UUID de su usuario autenticado.
-4. Implementar el RPC/Edge Function de creación de pedidos públicos y la integración del frontend.
-5. Adaptar autenticación, consultas, carga de imágenes y seguimiento para usar Supabase.
-6. Probar aislamiento entre dos cuentas distintas y verificar que ningún usuario pueda leer pedidos o paneles ajenos.
+## Código fuente pendiente de integrar
 
-No pegues aquí claves secretas. La clave pública `anon` puede usarse en el frontend; la clave `service_role` nunca debe exponerse en el navegador ni en GitHub.
+El repositorio de esta rama todavía contiene una plantilla TanStack Start de Lovable, no la aplicación Catálogo Studio WhatsApp.
+
+El ZIP completo más reciente identificado es `catalogo-studio-whatsapp-corregido.zip`. Contiene la aplicación React 19 + Vite + Express, pero su capa de autenticación y datos sigue usando Firebase Authentication y Cloud Firestore. No debe copiarse encima de esta plantilla sin una migración controlada.
+
+La aplicación del ZIP incluye componentes de catálogo, panel de comercio, administración, tienda pública, editor, pedidos y publicación por WhatsApp. También contiene ajustes multiusuario que deben conservarse al migrar.
+
+## Próximas etapas obligatorias
+
+1. Integrar el código fuente completo del ZIP en esta rama, preservando la versión original como referencia.
+2. Adaptar autenticación Firebase a Supabase Auth.
+3. Reemplazar las operaciones Firestore por consultas Supabase y adaptar los nombres/campos al esquema existente.
+4. Migrar carga de imágenes a Storage y revisar las políticas del bucket.
+5. Revisar el servidor Express: actualmente valida Firebase ID Tokens; deberá validar sesiones/JWT de Supabase.
+6. Verificar que cada usuario solo pueda abrir y modificar su propia tienda y datos.
+7. Verificar que los datos bancarios y solicitudes de pago no sean visibles públicamente.
+8. Probar registro, inicio de sesión, creación de tienda, productos, pedidos, seguimiento y administración.
+9. Ejecutar lint, pruebas y build de producción.
+
+## Configuración
+
+URL del proyecto:
+`https://uozukxwezkqpfhjlzwjz.supabase.co`
+
+La clave publicable/anon puede estar en el frontend. Nunca colocar una clave `service_role` o secreto en el navegador, archivos públicos ni GitHub.
+
+Variables sugeridas para el frontend:
+- `VITE_SUPABASE_URL`
+- `VITE_SUPABASE_ANON_KEY`
+
+No se debe configurar ni publicar la aplicación hasta terminar la integración y las pruebas. Los cambios de trabajo permanecen en la rama `supabase-catalog-foundation`; no modificar `main` ni desplegar sin autorización.
