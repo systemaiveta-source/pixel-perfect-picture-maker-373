@@ -14,6 +14,7 @@ import {
   Package,
   Palette,
   Plus,
+  QrCode,
   ShoppingBag,
   Smartphone,
   Truck,
@@ -708,9 +709,9 @@ export function MerchantDashboard({
   };
 
   return (
-    <div className="min-h-screen bg-[#FAF9F6] text-[#171716]">
+    <div className="merchant-dashboard-shell min-h-screen bg-[#FAF9F6] text-[#171716]">
       {/* Top Bar Contract */}
-      <header className="border-b border-black/10 bg-white sticky top-0 z-30">
+      <header className="merchant-dashboard-header border-b border-black/10 bg-white relative z-30 sm:sticky sm:top-0">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3 min-w-0">
             <button
@@ -795,9 +796,11 @@ export function MerchantDashboard({
               type="button"
               onClick={onSignOut}
               aria-label="Cerrar sesión"
-              className="min-h-[38px] px-2.5 py-1.5 inline-flex items-center text-xs rounded-lg border border-black/10 hover:bg-neutral-50 cursor-pointer"
+              title="Cerrar sesión"
+              className="merchant-logout min-h-[40px] px-3 py-2 inline-flex items-center justify-center gap-1.5 text-xs font-medium rounded-lg border border-black/15 bg-white hover:bg-neutral-50 cursor-pointer"
             >
-              <LogOut className="w-4 h-4" />
+              <LogOut className="w-4 h-4 shrink-0" />
+              <span>Cerrar sesión</span>
             </button>
           </div>
         </div>
@@ -818,7 +821,7 @@ export function MerchantDashboard({
 
 
         {/* Mobile & Desktop Navigation Strip */}
-        <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="merchant-dashboard-nav flex flex-wrap items-center justify-between gap-3">
           <div className="inline-flex items-center p-1 bg-white border border-black/10 rounded-xl">
             <button
               type="button"
@@ -995,7 +998,8 @@ export function MerchantDashboard({
                     }}
                     className="min-h-[38px] px-3.5 py-2 inline-flex items-center gap-1.5 text-xs font-medium rounded-lg border border-black/15 hover:bg-neutral-50 cursor-pointer"
                   >
-                    <span>QR, Instagram, TikTok y CSV Meta</span>
+                    <QrCode className="w-4 h-4 shrink-0" />
+                    <span>Código QR y redes sociales</span>
                   </button>
                 </div>
               </section>
