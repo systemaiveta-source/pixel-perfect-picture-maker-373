@@ -120,6 +120,7 @@ export interface StoreRecord {
   published: boolean;
   status: StoreStatus;
   plan: UserPlanId;
+  isTrial?: boolean;
   productsCount: number;
   ordersCount: number;
   createdAt?: unknown;
