@@ -91,7 +91,7 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    const { data: listener } = supabase.auth.onAuthStateChange(async (_event, session) => {
+    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
       const authUser = session?.user;
       const nextUser: AppUser | null = authUser ? {
         uid: authUser.id,
@@ -104,7 +104,11 @@ export default function App() {
       } : null;
       setUser(nextUser);
       setAuthLoading(false);
-      await refreshAccount(nextUser);
+      // Do not await Supabase requests inside onAuthStateChange; that can hold
+      // the auth lock and prevent the role query from completing.
+      queueMicrotask(() => {
+        void refreshAccount(nextUser);
+      });
     });
     return () => listener.subscription.unsubscribe();
   }, [refreshAccount]);
