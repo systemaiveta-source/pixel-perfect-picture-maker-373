@@ -1552,6 +1552,17 @@ export function MerchantDashboard({
                               <span>Notificar al cliente por WhatsApp</span>
                             </a>
                           )}
+                          {agentWa && (
+                            <a
+                              href={agentWa}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1.5 font-medium text-[#1B5E3A] hover:underline"
+                            >
+                              <MessageCircle className="w-3.5 h-3.5" />
+                              <span>Abrir WhatsApp del agente</span>
+                            </a>
+                          )}
                         </div>
                       </div>
                     </article>
