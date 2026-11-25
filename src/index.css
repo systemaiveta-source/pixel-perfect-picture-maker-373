@@ -503,3 +503,286 @@
     touch-action: manipulation;
   }
 }
+
+
+/* Landing page: fluid header, navigation, hero and content on every viewport. */
+@layer components {
+  .landing-page {
+    width: 100%;
+    min-width: 0;
+    min-height: 100vh;
+    min-height: 100svh;
+    overflow-x: clip;
+  }
+
+  .landing-page main,
+  .landing-page section,
+  .landing-page article,
+  .landing-page footer {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .landing-header {
+    width: 100%;
+    padding-top: env(safe-area-inset-top, 0px);
+  }
+
+  .landing-header-inner {
+    width: 100%;
+    min-height: 4rem;
+    height: auto;
+    flex-wrap: wrap;
+    gap: .75rem 1.25rem;
+    padding-top: .65rem;
+    padding-bottom: .65rem;
+  }
+
+  .landing-header-inner > button:first-child {
+    min-width: 0;
+    flex: 0 1 auto;
+  }
+
+  .landing-nav {
+    min-width: 0;
+    flex-wrap: wrap;
+  }
+
+  .landing-header-actions {
+    min-width: 0;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+
+  .landing-header-actions > button {
+    min-width: 0;
+    white-space: normal;
+    text-align: center;
+    justify-content: center;
+    touch-action: manipulation;
+  }
+
+  .landing-hero-grid > *,
+  .landing-hero-copy,
+  .landing-hero-visual {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .landing-hero-visual img {
+    display: block;
+    width: 100%;
+    height: auto;
+    object-fit: cover;
+  }
+
+  .landing-page button,
+  .landing-page a {
+    touch-action: manipulation;
+  }
+
+  .landing-page h1,
+  .landing-page h2,
+  .landing-page h3,
+  .landing-page p {
+    overflow-wrap: anywhere;
+  }
+
+  .landing-page .font-mono-num {
+    overflow-wrap: anywhere;
+    word-break: break-word;
+  }
+
+  .landing-footer > div,
+  .landing-footer > div > div {
+    min-width: 0;
+    flex-wrap: wrap;
+  }
+}
+
+@media (max-width: 767px) {
+  .landing-header-inner {
+    align-items: center;
+    justify-content: space-between;
+    padding-left: max(1rem, env(safe-area-inset-left, 0px));
+    padding-right: max(1rem, env(safe-area-inset-right, 0px));
+    gap: .65rem;
+  }
+
+  .landing-header-inner > button:first-child img {
+    max-width: 128px;
+    height: 2.25rem;
+  }
+
+  /* Replace the desktop-only hidden menu with a compact, tappable mobile menu. */
+  .landing-nav {
+    display: grid !important;
+    order: 3;
+    flex: 1 0 100%;
+    width: 100%;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: .35rem;
+    padding-top: .45rem;
+    border-top: 1px solid rgba(23, 23, 22, .08);
+    font-size: .72rem;
+  }
+
+  .landing-nav > a,
+  .landing-nav > button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 0;
+    min-height: 40px;
+    padding: .4rem .3rem;
+    border-radius: .5rem;
+    background: #FAF9F6;
+    white-space: normal;
+    text-align: center;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+  }
+
+  .landing-header-actions {
+    flex: 1 1 auto;
+    justify-content: flex-end;
+    gap: .35rem;
+  }
+
+  .landing-header-actions > button {
+    min-height: 40px;
+    padding: .5rem .65rem;
+    font-size: .7rem;
+    line-height: 1.2;
+  }
+
+  .landing-hero {
+    padding-top: 2.25rem;
+    padding-bottom: 2.25rem;
+  }
+
+  .landing-hero-grid {
+    gap: 2rem;
+  }
+
+  .landing-hero-copy {
+    width: 100%;
+    gap: 1.1rem;
+  }
+
+  .landing-hero-copy h1 {
+    font-size: clamp(2rem, 8vw, 2.8rem);
+    line-height: 1.08;
+    letter-spacing: -.035em;
+  }
+
+  .landing-hero-copy > div.flex.flex-wrap {
+    align-items: stretch;
+  }
+
+  .landing-hero-copy > div.flex.flex-wrap > button,
+  .landing-hero-copy > div.flex.flex-wrap > a {
+    flex: 1 1 100%;
+    width: 100%;
+    justify-content: center;
+    text-align: center;
+  }
+
+  .landing-hero-visual > div > div:last-child {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: .5rem;
+  }
+
+  .landing-hero-visual > div > div:last-child > span {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .landing-page #como-funciona,
+  .landing-page #tiendas {
+    scroll-margin-top: 9rem;
+  }
+
+  .landing-page #como-funciona > div,
+  .landing-page #tiendas > div,
+  .landing-page section > div.max-w-7xl {
+    padding-left: max(1rem, env(safe-area-inset-left, 0px));
+    padding-right: max(1rem, env(safe-area-inset-right, 0px));
+  }
+
+  .landing-page article > div:last-child {
+    flex-wrap: wrap;
+  }
+
+  .landing-page article > div:last-child > button {
+    min-width: 0;
+    white-space: normal;
+  }
+
+  .landing-footer > div {
+    align-items: flex-start;
+    flex-direction: column;
+    padding-left: max(1rem, env(safe-area-inset-left, 0px));
+    padding-right: max(1rem, env(safe-area-inset-right, 0px));
+  }
+}
+
+@media (max-width: 380px) {
+  .landing-header-inner {
+    gap: .5rem;
+  }
+
+  .landing-header-inner > button:first-child img {
+    max-width: 108px;
+  }
+
+  .landing-header-actions > button {
+    padding-left: .45rem;
+    padding-right: .45rem;
+    font-size: .66rem;
+  }
+
+  .landing-nav {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .landing-hero-copy h1 {
+    font-size: 2rem;
+  }
+
+  .landing-page article {
+    padding: 1rem;
+  }
+
+  .landing-page article > div:last-child > button {
+    flex: 1 1 100%;
+    width: 100%;
+    justify-content: center;
+  }
+}
+
+@media (min-width: 768px) and (max-width: 1100px) {
+  .landing-header-inner {
+    gap: .75rem;
+  }
+
+  .landing-nav {
+    gap: .85rem;
+    font-size: .75rem;
+  }
+
+  .landing-header-actions > button {
+    padding-left: .65rem;
+    padding-right: .65rem;
+  }
+
+  .landing-hero {
+    padding-top: 3rem;
+    padding-bottom: 3rem;
+  }
+
+  .landing-hero-grid {
+    gap: 2rem;
+  }
+}
