@@ -174,7 +174,7 @@ export default function App() {
           stores={stores}
           isAdmin={isAdmin}
           authLoading={authLoading}
-          onSignIn={() => handleSignIn(false)}
+          onSignIn={() => handleSignIn()}
           onSignOut={handleSignOut}
           onNavigate={navigate}
         />
@@ -208,7 +208,7 @@ export default function App() {
           stores={stores}
           isAdmin={isAdmin}
           authLoading={authLoading}
-          onSignIn={() => handleSignIn(false)}
+          onSignIn={() => handleSignIn()}
           onSignOut={handleSignOut}
           onNavigate={navigate}
         />

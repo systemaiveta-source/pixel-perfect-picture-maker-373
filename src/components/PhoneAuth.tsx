@@ -79,8 +79,8 @@ export function PhoneAuth({ onSuccess, onCancel }: PhoneAuthProps) {
           <p className="text-sm text-[#5C5B57] leading-relaxed">{mode === 'signup' ? 'Regístrate con tu número. No necesitas correo ni contraseña.' : 'Escribe el número asociado a tu cuenta para recibir un nuevo código.'}</p>
         </div>
         <div className="grid grid-cols-2 rounded-lg bg-[#FAF9F6] p-1 gap-1">
-          <button type="button" onClick={() => changeMode('signup')} className={\`min-h-10 rounded-md text-xs font-medium \${mode === 'signup' ? 'bg-white shadow-sm text-[#1B5E3A]' : 'text-[#5C5B57]'}\`}>Crear cuenta</button>
-          <button type="button" onClick={() => changeMode('login')} className={\`min-h-10 rounded-md text-xs font-medium \${mode === 'login' ? 'bg-white shadow-sm text-[#1B5E3A]' : 'text-[#5C5B57]'}\`}>Iniciar sesión</button>
+          <button type="button" onClick={() => changeMode('signup')} className={`min-h-10 rounded-md text-xs font-medium ${mode === 'signup' ? 'bg-white shadow-sm text-[#1B5E3A]' : 'text-[#5C5B57]'}`}>Crear cuenta</button>
+          <button type="button" onClick={() => changeMode('login')} className={`min-h-10 rounded-md text-xs font-medium ${mode === 'login' ? 'bg-white shadow-sm text-[#1B5E3A]' : 'text-[#5C5B57]'}`}>Iniciar sesión</button>
         </div>
         {error && <div role="alert" className="p-3 rounded-lg bg-red-50 border border-red-200 text-xs text-red-800">{error}</div>}
         <div className="space-y-3">

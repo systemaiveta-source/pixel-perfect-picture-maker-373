@@ -23,7 +23,7 @@ async function findUserByPhone(admin: ReturnType<typeof createClient>, phone: st
   for (let page = 1; page <= 100; page += 1) {
     const { data, error } = await admin.auth.admin.listUsers({ page, perPage: 1000 });
     if (error) throw error;
-    const found = data.users.find((candidate: { phone?: string | null }) => candidate.phone === phone);
+    const found = data.users.find((candidate) => candidate.phone === phone);
     if (found) return found;
     if (data.users.length < 1000) return null;
   }
@@ -48,10 +48,10 @@ Deno.serve(async (req: Request) => {
   if (body.countryCode) {
     const cc = String(body.countryCode).replace(/\D/g, "");
     const local = phone.replace(/\D/g, "");
-    phone = cc && local ? \`+\${cc}\${local}\` : "";
+    phone = cc && local ? `+${cc}${local}` : "";
   } else {
     phone = phone.replace(/[\s()-]/g, "");
-    if (/^\d+$/.test(phone)) phone = \`+\${phone}\`;
+    if (/^\d+$/.test(phone)) phone = `+${phone}`;
   }
   if (!/^\+[1-9][0-9]{6,14}$/.test(phone)) return reply({ error: "Número internacional inválido." }, 400);
 
@@ -60,7 +60,7 @@ Deno.serve(async (req: Request) => {
     const n = new Uint32Array(1);
     crypto.getRandomValues(n);
     const otp = String(n[0] % 1_000_000).padStart(6, "0");
-    const codeHash = await hmac(serviceKey, \`\${phone}:\${purpose}:\${otp}\`);
+    const codeHash = await hmac(serviceKey, `${phone}:${purpose}:${otp}`);
     const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
     const ipHash = await hmac(serviceKey, ip);
     const { data, error } = await admin.rpc("issue_phone_verification_code", {
@@ -68,10 +68,10 @@ Deno.serve(async (req: Request) => {
     });
     if (error) { console.error("OTP issue error", error.message); return reply({ error: "No se pudo generar el código." }, 500); }
     if (data !== true) return reply({ error: "Límite alcanzado. Espera 60 segundos; máximo cinco solicitudes por hora." }, 429);
-    const message = \`Código único de WhatsShop: \${otp}. Vence en 5 minutos. No lo compartas.\`;
+    const message = `Código único de WhatsShop: ${otp}. Vence en 5 minutos. No lo compartas.`;
     return reply({
       requested: true, expiresInSeconds: 300, delivery: "manual_whatsapp",
-      whatsappUrl: \`https://wa.me/\${phone.slice(1)}?text=\${encodeURIComponent(message)}\`,
+      whatsappUrl: `https://wa.me/${phone.slice(1)}?text=${encodeURIComponent(message)}`,
       instructions: "Abre WhatsApp, envía el mensaje preparado a tu propio número y vuelve para introducir el código.",
     });
   }
@@ -79,14 +79,14 @@ Deno.serve(async (req: Request) => {
   if (action === "verify") {
     const otp = String(body.code || "").trim();
     if (!/^\d{6}$/.test(otp)) return reply({ error: "El código debe tener seis dígitos." }, 400);
-    const codeHash = await hmac(serviceKey, \`\${phone}:\${purpose}:\${otp}\`);
+    const codeHash = await hmac(serviceKey, `${phone}:${purpose}:${otp}`);
     const { data, error } = await admin.rpc("consume_phone_verification_code", {
       p_phone_e164: phone, p_purpose: purpose, p_code_hash: codeHash,
     });
     if (error) { console.error("OTP verify error", error.message); return reply({ error: "No se pudo verificar el código." }, 500); }
     if (data !== true) return reply({ error: "Código incorrecto, vencido o ya utilizado." }, 400);
 
-    const syntheticEmail = \`wa-\${phone.replace(/\D/g, "")}@whats-shop.invalid\`;
+    const syntheticEmail = `wa-${phone.replace(/\D/g, "")}@whats-shop.invalid`;
     const password = randomPassword();
     let authUser = await findUserByPhone(admin, phone);
     if (purpose === "signup" && authUser) return reply({ error: "Este número ya tiene una cuenta. Selecciona Iniciar sesión." }, 409);
