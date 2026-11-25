@@ -33,9 +33,9 @@ export function PhoneAuth({ onSuccess, onCancel, onDeviceLink }: PhoneAuthProps)
       const { data: sessionData } = await supabase.auth.getSession();
       const currentUser = sessionData.session?.user;
 
-      // Preserve the existing anonymous UID so the store, profile and history
-      // remain attached to the same account when an owner adds credentials.
-      if (currentUser?.is_anonymous) {
+      // When creating credentials from an anonymous store session, link them
+      // to the same UID so the store, profile and history are preserved.
+      if (currentUser?.is_anonymous && mode === 'signup') {
         const { error: linkError } = await supabase.auth.updateUser({
           email: normalizedEmail,
           password,
