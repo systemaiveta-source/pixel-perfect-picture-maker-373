@@ -1289,3 +1289,95 @@
     max-height: 4.35rem;
   }
 }
+
+
+/* WhatsShop appearance: optional, persistent dark mode. */
+html.dark {
+  color-scheme: dark;
+  --canvas: #101613;
+  --surface: #18211c;
+  --surface-muted: #222d26;
+  --ink: #F3F7F4;
+  --ink-muted: #B7C2BA;
+  --hairline: rgba(255, 255, 255, 0.13);
+  --accent-ink: #FFFFFF;
+}
+html.dark body,
+html.dark #root {
+  background-color: var(--canvas);
+  color: var(--ink);
+}
+html.dark .landing-page,
+html.dark .platform-admin-shell {
+  background-color: var(--canvas) !important;
+  color: var(--ink) !important;
+}
+html.dark [class*="bg-white"],
+html.dark [class*="bg-[#FAF9F6]"],
+html.dark [class*="bg-neutral-50"],
+html.dark [class*="bg-[#F2F0EB]"] {
+  background-color: var(--surface) !important;
+}
+html.dark [class*="bg-neutral-100"] {
+  background-color: var(--surface-muted) !important;
+}
+html.dark [class*="text-[#171716]"],
+html.dark [class*="text-neutral-900"],
+html.dark [class*="text-black"] {
+  color: var(--ink) !important;
+}
+html.dark [class*="text-[#5C5B57]"],
+html.dark [class*="text-neutral-600"],
+html.dark [class*="text-neutral-700"] {
+  color: var(--ink-muted) !important;
+}
+html.dark [class*="border-black/"],
+html.dark [class*="border-neutral-"] {
+  border-color: var(--hairline) !important;
+}
+html.dark input,
+html.dark textarea,
+html.dark select {
+  background-color: var(--surface) !important;
+  color: var(--ink) !important;
+  border-color: var(--hairline) !important;
+}
+html.dark input::placeholder,
+html.dark textarea::placeholder {
+  color: var(--ink-muted);
+}
+html.dark [class*="hover:bg-neutral-"]:hover,
+html.dark [class*="hover:bg-black/"]:hover {
+  background-color: var(--surface-muted) !important;
+}
+.whatsshop-theme-toggle {
+  position: fixed;
+  z-index: 100;
+  right: max(16px, env(safe-area-inset-right));
+  bottom: max(16px, env(safe-area-inset-bottom));
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 46px;
+  padding: 0 16px;
+  border: 1px solid rgba(23, 23, 22, 0.14);
+  border-radius: 999px;
+  background: #FFFFFF;
+  color: #171716;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.18);
+  font: 600 13px/1 var(--font-body);
+  cursor: pointer;
+  transition: background-color 180ms ease, color 180ms ease, border-color 180ms ease, transform 180ms ease;
+}
+.whatsshop-theme-toggle:hover { transform: translateY(-2px); }
+.whatsshop-theme-toggle:focus-visible { outline: 3px solid #20a86b; outline-offset: 3px; }
+html.dark .whatsshop-theme-toggle {
+  background: #202b24;
+  color: #F3F7F4;
+  border-color: rgba(255, 255, 255, 0.2);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.42);
+}
+@media (max-width: 420px) {
+  .whatsshop-theme-toggle { min-height: 44px; padding: 0 13px; font-size: 12px; }
+}
