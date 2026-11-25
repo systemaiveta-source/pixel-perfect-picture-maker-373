@@ -36,7 +36,7 @@ begin
   if p_currency not in ('NIO','USD') then
     raise exception 'Moneda no válida';
   end if;
-  if jsonb_typeof(p_items) <> 'array' or jsonb_array_length(p_items) = 0 or jsonb_array_length(p_items) > 50 then
+  if p_items is null or jsonb_typeof(p_items) <> 'array' or jsonb_array_length(p_items) = 0 or jsonb_array_length(p_items) > 50 then
     raise exception 'El pedido no contiene artículos válidos';
   end if;
 
@@ -52,6 +52,15 @@ begin
   v_catalog_store_id := coalesce(v_store.parent_store_id, v_store.id);
   v_agent_id := v_store.agent_id;
   if v_store.parent_store_id is not null then
+    if not exists (
+      select 1 from public.stores p
+      where p.id = v_catalog_store_id
+        and p.published = true
+        and p.status = 'active'
+        and (p.subscription_expires_at is null or p.subscription_expires_at > now())
+    ) then
+      raise exception 'La tienda principal no está disponible';
+    end if;
     if v_agent_id is null or not exists (
       select 1 from public.store_agents a
       where a.id = v_agent_id and a.agent_store_id = v_store.id
