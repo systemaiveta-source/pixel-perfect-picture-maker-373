@@ -44,6 +44,7 @@ export const PLAN_CATALOG: Record<
     name: string;
     priceUsd: number;
     maxImagesPerProduct: number;
+    maxAgents: number;
     description: string;
     features: string[];
   }
@@ -53,12 +54,14 @@ export const PLAN_CATALOG: Record<
     name: 'Plan Inicial',
     priceUsd: 1,
     maxImagesPerProduct: 2,
+    maxAgents: 0,
     description: 'Ideal para emprender con tu primer catálogo y recibir pedidos por WhatsApp.',
     features: [
       'Hasta 25 productos',
       'Hasta 2 fotos por producto',
       '20 MB en fotografías optimizadas',
       'Enlace único /tienda/tu-marca',
+      'Sin agentes adicionales',
     ],
   },
   pro: {
@@ -66,12 +69,14 @@ export const PLAN_CATALOG: Record<
     name: 'Plan Pro',
     priceUsd: 5,
     maxImagesPerProduct: 3,
+    maxAgents: 2,
     description: 'Para comercios en crecimiento con mayor inventario y múltiples catálogos.',
     features: [
       'Hasta 250 productos',
       'Hasta 3 fotos por producto',
       '250 MB de almacenamiento',
       'Analítica de productos consultados',
+      'Hasta 2 agentes con WhatsApp propio',
     ],
   },
   business: {
@@ -79,12 +84,30 @@ export const PLAN_CATALOG: Record<
     name: 'Plan Empresas',
     priceUsd: 10,
     maxImagesPerProduct: 5,
+    maxAgents: 5,
     description: 'Para distribuidoras y marcas con catálogos extensos y exportación Meta.',
     features: [
       'Hasta 2,000 productos',
       'Hasta 5 fotos por producto',
       '1 GB de almacenamiento',
       'Respaldos y exportación CSV Meta',
+      'Hasta 5 agentes con WhatsApp propio',
+    ],
+  },
+  enterprise: {
+    id: 'enterprise',
+    name: 'Plan Corporativo',
+    priceUsd: 20,
+    maxImagesPerProduct: 8,
+    maxAgents: 10,
+    description: 'Para operaciones con varios vendedores y un inventario centralizado.',
+    features: [
+      'Hasta 5,000 productos',
+      'Hasta 8 fotos por producto',
+      '2 GB de almacenamiento',
+      'Inventario compartido entre tiendas',
+      'Hasta 10 agentes con WhatsApp propio',
+      'Panel central de pedidos y existencias',
     ],
   },
 };
@@ -97,6 +120,8 @@ export const DEFAULT_PLATFORM_PLANS: PlatformSettingsRecord = {
   proMaxStorageMb: 250,
   businessMaxProducts: 2000,
   businessMaxStorageMb: 1024,
+  enterpriseMaxProducts: 5000,
+  enterpriseMaxStorageMb: 2048,
 };
 
 export function slugifyStoreName(name: string): string {
@@ -170,25 +195,35 @@ export function recordToCatalogProduct(rec: ProductRecord): CatalogProduct {
     stockStatus: rec.stockStatus,
     featured: rec.featured,
     consultationsCount: rec.consultationsCount || 0,
+    stockQuantity: rec.stockQuantity ?? null,
   };
 }
 
 export function getPlanLimits(
   plan: UserPlanId,
   settings: PlatformSettingsRecord = DEFAULT_PLATFORM_PLANS
-): { maxProducts: number; maxStorageMb: number; maxImagesPerProduct: number } {
+): { maxProducts: number; maxStorageMb: number; maxImagesPerProduct: number; maxAgents: number } {
   switch (plan) {
+    case 'enterprise':
+      return {
+        maxProducts: settings.enterpriseMaxProducts ?? 5000,
+        maxStorageMb: settings.enterpriseMaxStorageMb ?? 2048,
+        maxImagesPerProduct: PLAN_CATALOG.enterprise.maxImagesPerProduct,
+        maxAgents: PLAN_CATALOG.enterprise.maxAgents,
+      };
     case 'business':
       return {
         maxProducts: settings.businessMaxProducts,
         maxStorageMb: settings.businessMaxStorageMb,
         maxImagesPerProduct: PLAN_CATALOG.business.maxImagesPerProduct,
+        maxAgents: PLAN_CATALOG.business.maxAgents,
       };
     case 'pro':
       return {
         maxProducts: settings.proMaxProducts,
         maxStorageMb: settings.proMaxStorageMb,
         maxImagesPerProduct: PLAN_CATALOG.pro.maxImagesPerProduct,
+        maxAgents: PLAN_CATALOG.pro.maxAgents,
       };
     case 'free':
     default:
@@ -196,6 +231,7 @@ export function getPlanLimits(
         maxProducts: settings.freeMaxProducts,
         maxStorageMb: settings.freeMaxStorageMb,
         maxImagesPerProduct: PLAN_CATALOG.free.maxImagesPerProduct,
+        maxAgents: PLAN_CATALOG.free.maxAgents,
       };
   }
 }
