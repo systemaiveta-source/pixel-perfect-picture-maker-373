@@ -54,3 +54,27 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+
+/* Responsive foundation shared by every application route. */
+@layer base {
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body, #root {
+    width: 100%;
+    min-width: 320px;
+    min-height: 100%;
+    margin: 0;
+  }
+  body { overflow-x: hidden; overscroll-behavior-x: none; }
+  #root { overflow-x: clip; }
+  img, video, canvas, svg { max-width: 100%; }
+  input, select, textarea, button { max-width: 100%; font: inherit; }
+  input, select, textarea { min-width: 0; }
+  pre, code { overflow-wrap: anywhere; }
+  table { max-width: 100%; }
+}
+@media (max-width: 640px) {
+  html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+  body, #root { overflow-x: hidden; }
+  .min-w-max { max-width: 100%; }
+}
