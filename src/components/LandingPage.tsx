@@ -192,14 +192,14 @@ export function LandingPage({
 
       <main>
         {/* Hero Split */}
-        <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-20">
+        <section className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-8 sm:py-12 lg:py-20">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
             <div className="lg:col-span-6 space-y-6">
               <p className="text-xs font-medium text-[#5C5B57]">
                 Plataforma multiusuario · Enlace único para cada negocio · Pedidos directos a tu WhatsApp
               </p>
 
-              <h1 className="font-display text-4xl sm:text-5xl font-semibold tracking-tight leading-[1.08] text-balance">
+              <h1 className="font-display text-3xl xs:text-4xl sm:text-5xl font-semibold tracking-tight leading-[1.08] text-balance">
                 Crea tu catálogo digital y recibe pedidos directo en tu WhatsApp
               </h1>
 
