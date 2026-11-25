@@ -50,20 +50,27 @@ export function PwaInstallPrompt() {
   if (installed) return null;
 
   return (
-    <div className="fixed bottom-4 left-4 right-4 z-[100] mx-auto max-w-md rounded-2xl border border-slate-200 bg-white p-4 shadow-xl">
-      <div className="flex items-center gap-3">
-        <img src="/whatsapp-icon.svg" alt="" className="h-12 w-12 rounded-xl" />
+    <div className="fixed bottom-4 left-4 right-4 z-[100] mx-auto max-w-lg rounded-2xl border border-slate-200 bg-white p-4 shadow-xl dark:border-white/15 dark:bg-[#18221d]">
+      <div className="flex flex-wrap items-center gap-3 sm:flex-nowrap">
+        <img
+          src="/whatsshop-logo.svg"
+          alt="Logotipo oficial de WhatsShop"
+          width="164"
+          height="44"
+          decoding="async"
+          className="h-auto w-32 max-h-11 shrink-0 object-contain sm:w-36"
+        />
         <div className="min-w-0 flex-1">
-          <p className="font-semibold text-slate-900">Instala WhatsShop</p>
-          <p className="text-sm text-slate-600">Accede a tu tienda desde el inicio de tu teléfono.</p>
+          <p className="font-semibold text-slate-900 dark:text-[#F2F5F2]">Instala WhatsShop</p>
+          <p className="text-sm text-slate-600 dark:text-[#B7C2BA]">Accede a tu tienda desde la pantalla de inicio.</p>
         </div>
-        <button type="button" onClick={install} className="rounded-xl bg-[#20a86b] px-4 py-2 text-sm font-semibold text-white">
+        <button type="button" onClick={install} className="ml-auto min-h-11 shrink-0 rounded-xl bg-[#20a86b] px-4 py-2 text-sm font-semibold text-white">
           Instalar
         </button>
       </div>
       {showHelp && (
-        <p className="mt-3 text-xs leading-relaxed text-slate-600">
-          En Chrome, abre el menú ⋮ y selecciona “Instalar aplicación” o “Agregar a pantalla principal”, si aparece disponible.
+        <p className="mt-3 text-xs leading-relaxed text-slate-600 dark:text-[#B7C2BA]">
+          iPhone o iPad: en Safari, toca Compartir y elige “Añadir a pantalla de inicio”. Android: en Chrome, abre ⋮ y selecciona “Instalar aplicación” o “Agregar a pantalla principal”. En computadora, usa la opción Instalar del navegador compatible.
         </p>
       )}
     </div>
