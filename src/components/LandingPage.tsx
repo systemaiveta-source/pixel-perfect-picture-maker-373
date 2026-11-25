@@ -76,16 +76,7 @@ export function LandingPage({
       return;
     }
 
-    setSigningIn(true);
-    try {
-      await onSignIn();
-    } catch (err) {
-      setAuthError(
-        err instanceof Error ? err.message : 'No se pudo iniciar sesión. Intenta de nuevo.'
-      );
-    } finally {
-      setSigningIn(false);
-    }
+    onNavigate('/login');
   };
 
   return (
