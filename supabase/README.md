@@ -8,7 +8,8 @@
 - No se han importado datos de Firebase.
 - Se añadieron 12 índices para claves foráneas señaladas por el asesor de rendimiento.
 - Se optimizaron las expresiones RLS para evaluar `auth.uid()` una vez por sentencia; el aviso `auth_rls_initplan` dejó de aparecer en el asesor.
-- Siguen apareciendo avisos informativos de índices aún no utilizados (esperable antes de conectar la aplicación) y una advertencia de políticas SELECT permisivas duplicadas en `platform_settings`.
+- Se añadió y aplicó `platform_settings_policy_cleanup`: separa las políticas administrativas de INSERT/UPDATE/DELETE y conserva la lectura pública existente. La advertencia de políticas permisivas SELECT duplicadas desapareció.
+- Siguen apareciendo 21 avisos informativos de índices aún no utilizados (esperable antes de conectar la aplicación).
 - La aplicación todavía NO está conectada a Supabase ni se ha publicado.
 
 ## Esquema creado
