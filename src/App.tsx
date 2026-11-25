@@ -67,7 +67,7 @@ export default function App() {
           .from('user_roles')
           .select('role')
           .eq('user_id', currentUser.uid)
-          .eq('role', 'admin')
+          .in('role', ['admin', 'super_admin'])
           .maybeSingle();
         setIsAdmin(!roleError && Boolean(roleRow));
       }
