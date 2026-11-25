@@ -199,7 +199,7 @@ export function LandingPage({
                 Plataforma multiusuario · Enlace único para cada negocio · Pedidos directos a tu WhatsApp
               </p>
 
-              <h1 className="font-display text-3xl xs:text-4xl sm:text-5xl font-semibold tracking-tight leading-[1.08] text-balance">
+              <h1 className="font-display text-3xl sm:text-5xl font-semibold tracking-tight leading-[1.08] text-balance">
                 Crea tu catálogo digital y recibe pedidos directo en tu WhatsApp
               </h1>
 
