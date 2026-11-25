@@ -87,7 +87,7 @@ export default function App() {
       const nextUser: AppUser | null = authUser ? {
         uid: authUser.id,
         email: authUser.email?.endsWith('@whats-shop.invalid') ? null : authUser.email || null,
-        phone: authUser.phone || null,
+        phone: authUser.app_metadata?.phone_e164 || authUser.phone || null,
         displayName: authUser.user_metadata?.full_name || authUser.user_metadata?.name || null,
         emailVerified: Boolean(authUser.email_confirmed_at),
         photoURL: authUser.user_metadata?.avatar_url || null,

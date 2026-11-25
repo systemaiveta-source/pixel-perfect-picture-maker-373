@@ -109,8 +109,8 @@ Deno.serve(async (req: Request) => {
 
     if (!authUser) {
       const { data: created, error: createError } = await admin.auth.admin.createUser({
-        email: syntheticEmail, email_confirm: true, phone, phone_confirm: true, password,
-        user_metadata: { auth_method: "whatsapp_otp" },
+        email: syntheticEmail, email_confirm: true, password,
+        app_metadata: { auth_method: "whatsapp_otp", phone_e164: phone, phone_verified: true },
       });
       if (createError || !created.user) {
         console.error("Phone account creation failed", createError?.message || "unknown");
@@ -119,8 +119,8 @@ Deno.serve(async (req: Request) => {
       } else authUser = created.user;
     } else {
       const { error: updateError } = await admin.auth.admin.updateUserById(authUser.id, {
-        email: authUser.email || syntheticEmail, email_confirm: true, phone, phone_confirm: true, password,
-        user_metadata: { ...(authUser.user_metadata || {}), auth_method: "whatsapp_otp" },
+        email: authUser.email || syntheticEmail, email_confirm: true, password,
+        app_metadata: { ...(authUser.app_metadata || {}), auth_method: "whatsapp_otp", phone_e164: phone, phone_verified: true },
       });
       if (updateError) { console.error("Phone account update failed", updateError.message); return reply({ error: "No se pudo preparar la sesión. Intenta nuevamente." }, 500); }
     }
