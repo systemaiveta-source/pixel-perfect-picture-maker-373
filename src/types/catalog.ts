@@ -104,6 +104,7 @@ export interface UserProfile {
   plan: UserPlanId;
   status: AccountStatus;
   storageUsedBytes: number;
+  subscriptionExpiresAt?: string | null;
   createdAt?: unknown;
   updatedAt?: unknown;
 }
@@ -120,6 +121,7 @@ export interface StoreRecord {
   published: boolean;
   status: StoreStatus;
   plan: UserPlanId;
+  isTrial?: boolean;
   productsCount: number;
   ordersCount: number;
   createdAt?: unknown;
@@ -277,6 +279,7 @@ export interface PaymentRequestRecord {
   storeName: string;
   plan: UserPlanId;
   amountUsd: number;
+  durationMonths: number;
   bankName: string;
   bankAccount: string;
   referenceNumber: string;

@@ -334,7 +334,9 @@ export interface OnboardingPayload {
   tagline: string;
   currency: 'NIO' | 'USD';
   seedStarterProducts: boolean;
-  plan?: UserPlanId;
+  plan: UserPlanId;
+  durationMonths: number;
+  isTrial: boolean;
   receiptImageUrl?: string;
   referenceNumber?: string;
   logoUrl?: string;
@@ -344,11 +346,24 @@ export interface OnboardingPayload {
 export async function createAccountAndStore(payload: OnboardingPayload): Promise<StoreRecord> {
   const cleanSlug = slugifyStoreName(payload.slug);
   if (cleanSlug.length < 3) throw new Error('El enlace personalizado debe tener al menos 3 caracteres válidos.');
+  if (!payload.isTrial && (!payload.receiptImageUrl || payload.durationMonths < 1)) {
+    throw new Error('Selecciona un plan y adjunta el comprobante de transferencia.');
+  }
+  if (payload.isTrial && payload.durationMonths !== 0) {
+    throw new Error('La prueba gratuita debe tener duración de 8 días.');
+  }
+
   const existingProfile = await getProfile(payload.uid);
   const starterProducts = payload.seedStarterProducts ? DEFAULT_CATALOG_STATE.products.slice(0, 3) : [];
   const safeOwnerName = payload.ownerName.trim().length >= 2 ? payload.ownerName.trim().slice(0, 100) : 'Propietario';
   const safeStoreName = payload.storeName.trim().length >= 2 ? payload.storeName.trim().slice(0, 80) : 'Mi Catálogo';
-  const now = new Date().toISOString();
+  const now = new Date();
+  const nowIso = now.toISOString();
+  const isPublished = payload.isTrial;
+  const expiresAt = payload.isTrial
+    ? new Date(now.getTime() + 8 * 24 * 60 * 60 * 1000).toISOString()
+    : null;
+
   const profileRow = {
     uid: payload.uid,
     email: payload.email.slice(0, 200),
@@ -356,10 +371,11 @@ export async function createAccountAndStore(payload: OnboardingPayload): Promise
     country_code: payload.countryCode.trim().slice(0, 10),
     whatsapp_number: payload.whatsappNumber.trim().slice(0, 25),
     whatsapp_verified: Boolean(payload.whatsappVerified),
-    plan: existingProfile?.plan || 'free',
+    plan: payload.isTrial ? 'free' : (existingProfile?.plan || 'free'),
     status: existingProfile?.status || 'active',
     storage_used_bytes: existingProfile?.storageUsedBytes || 0,
-    updated_at: now,
+    subscription_expires_at: payload.isTrial ? expiresAt : (existingProfile?.subscriptionExpiresAt || null),
+    updated_at: nowIso,
   };
   const { error: profileError } = await supabase.from('profiles').upsert(profileRow, { onConflict: 'uid' });
   if (profileError) throw new Error(profileError.message);
@@ -373,26 +389,27 @@ export async function createAccountAndStore(payload: OnboardingPayload): Promise
     whatsappNumber: payload.whatsappNumber.trim().slice(0, 25),
     tagline: (payload.tagline.trim() || 'Explora nuestros productos y realiza tu pedido directo por WhatsApp.').slice(0, 240),
     logoUrl: (payload.logoUrl || '').trim().slice(0, 500),
-    published: true,
-    status: 'active',
-    plan: existingProfile?.plan || 'free',
+    published: isPublished,
+    status: isPublished ? 'active' : 'pending_approval',
+    plan: payload.plan,
     productsCount: starterProducts.length,
     ordersCount: 0,
-    createdAt: now,
-    updatedAt: now,
+    createdAt: nowIso,
+    updatedAt: nowIso,
   };
   const storeRow = {
     id: cleanSlug, owner_uid: payload.uid, store_name: safeStoreName, slug: cleanSlug,
     country_code: profileRow.country_code, whatsapp_number: profileRow.whatsapp_number,
-    tagline: store.tagline, logo_url: store.logoUrl, published: true, status: 'active',
-    plan: store.plan, products_count: starterProducts.length, orders_count: 0,
+    tagline: store.tagline, logo_url: store.logoUrl, published: isPublished,
+    status: store.status, plan: store.plan, products_count: starterProducts.length, orders_count: 0,
+    subscription_expires_at: expiresAt, is_trial: payload.isTrial,
   };
   const { error: storeError } = await supabase.from('stores').insert(storeRow);
   if (storeError) throw new Error(storeError.message);
 
   const cfg = DEFAULT_CATALOG_STATE.config;
   const settingsRow = {
-    store_id: cleanSlug, owner_uid: payload.uid, is_public: true,
+    store_id: cleanSlug, owner_uid: payload.uid, is_public: isPublished,
     story_title: safeStoreName.slice(0, 140),
     story_body: 'Atención personalizada y pedidos rápidos directamente desde nuestro catálogo.',
     location_line: 'Envíos rápidos · Atención directa por WhatsApp',
@@ -415,10 +432,10 @@ export async function createAccountAndStore(payload: OnboardingPayload): Promise
   const categoryNames = Array.from(new Set(starterProducts.length ? starterProducts.map(p => p.category) : ['Destacados', 'General']));
   const categoryRows = categoryNames.map((name, index) => ({
     id: makeId('cat'), store_id: cleanSlug, owner_uid: payload.uid,
-    is_public: true, name: name.slice(0, 60), sort_order: index + 1,
+    is_public: isPublished, name: name.slice(0, 60), sort_order: index + 1,
   }));
   const productRows = starterProducts.map((product, index) => ({
-    id: makeId('prod'), store_id: cleanSlug, owner_uid: payload.uid, is_public: true,
+    id: makeId('prod'), store_id: cleanSlug, owner_uid: payload.uid, is_public: isPublished,
     name: product.name.slice(0, 120), category: product.category.slice(0, 60),
     price: product.price, compare_at_price: product.compareAtPrice || null,
     description: product.description.slice(0, 1200), image_url: product.imageUrl.slice(0, 500),
@@ -439,7 +456,41 @@ export async function createAccountAndStore(payload: OnboardingPayload): Promise
       throw new Error(productsError.message);
     }
   }
-  await logSensitiveAction('CREATE_STORE', 'store', cleanSlug, `Catálogo creado: ${safeStoreName}`);
+
+  if (!payload.isTrial) {
+    const amountByTerm: Record<number, number> = { 1: 1, 3: 5, 6: 10, 12: 20 };
+    const amountUsd = amountByTerm[payload.durationMonths];
+    if (!amountUsd) {
+      await supabase.from('stores').delete().eq('id', cleanSlug);
+      throw new Error('La duración seleccionada no es válida.');
+    }
+    const { error: paymentError } = await supabase.from('payment_requests').insert({
+      uid: payload.uid,
+      owner_name: safeOwnerName,
+      owner_email: payload.email.slice(0, 200),
+      whatsapp_number: payload.whatsappNumber.trim().slice(0, 25),
+      store_id: cleanSlug,
+      store_name: safeStoreName,
+      plan: payload.plan,
+      amount_usd: amountUsd,
+      duration_months: payload.durationMonths,
+      bank_name: 'LAFISE',
+      bank_account: '133223229',
+      reference_number: (payload.referenceNumber || '').trim().slice(0, 120),
+      receipt_image_url: (payload.receiptImageUrl || '').trim().slice(0, 1000),
+      status: 'pending',
+    });
+    if (paymentError) {
+      await supabase.from('stores').delete().eq('id', cleanSlug);
+      throw new Error(paymentError.message);
+    }
+    await logSensitiveAction('SUBMIT_PAYMENT', 'payment_request', cleanSlug,
+      `Comprobante recibido para ${payload.durationMonths} meses por $${amountUsd} USD.`);
+  } else {
+    await logSensitiveAction('START_FREE_TRIAL', 'store', cleanSlug,
+      `Prueba gratuita de 8 días iniciada para ${safeStoreName}.`);
+  }
+
   return store;
 }
 
@@ -450,7 +501,7 @@ export async function getUserStores(uid: string): Promise<StoreRecord[]> {
 }
 
 export async function getPublicStoresDirectory(): Promise<StoreRecord[]> {
-  const { data, error } = await supabase.from('stores').select('*').eq('published', true).eq('status', 'active').order('created_at', { ascending: false }).limit(12);
+  const { data, error } = await supabase.from('stores').select('*').eq('published', true).eq('status', 'active').or(`subscription_expires_at.is.null,subscription_expires_at.gt.${new Date().toISOString()}`).order('created_at', { ascending: false }).limit(12);
   if (error) throw new Error(error.message);
   return (data || []).map((row) => fromSupabaseRow<StoreRecord>(row));
 }
@@ -465,6 +516,8 @@ export async function getStoreBundle(
   if (storeError || !storeRow) return null;
   const store = fromSupabaseRow<StoreRecord>(storeRow);
   if (publicOnly && (!store.published || store.status !== 'active')) return null;
+  const subscriptionExpiry = storeRow.subscription_expires_at as string | null | undefined;
+  if (publicOnly && subscriptionExpiry && new Date(subscriptionExpiry).getTime() <= Date.now()) return null;
   const { data: settingsRow, error: settingsError } = await supabase.from('store_settings').select('*').eq('store_id', cleanSlug).maybeSingle();
   if (settingsError || !settingsRow) return null;
   let categoriesQuery = supabase.from('categories').select('*').eq('store_id', cleanSlug);

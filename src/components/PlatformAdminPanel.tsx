@@ -360,7 +360,7 @@ export function PlatformAdminPanel({ onNavigate }: PlatformAdminPanelProps) {
     try {
       await adminApprovePaymentRequest(req);
       setFeedback(
-        `Comprobante de $${req.amountUsd} USD aprobado y catálogo /tienda/${req.storeId} activado.`
+        `Comprobante de ${req.amountUsd} USD por ${req.durationMonths} meses aprobado y catálogo /tienda/${req.storeId} activado.`
       );
       setPreviewReceiptReq(null);
       await loadOverview();
@@ -819,7 +819,7 @@ export function PlatformAdminPanel({ onNavigate }: PlatformAdminPanelProps) {
                   Solicitudes de pago históricas
                 </h2>
                 <p className="text-xs text-[#5C5B57]">
-                  Revisa el comprobante enviado en el registro y aprueba para activar el plan ($1, $5 o $10 USD) y publicar la tienda.
+                  Revisa el comprobante y aprueba para activar la suscripción seleccionada y publicar la tienda.
                 </p>
               </div>
               <span className="text-xs font-medium tabular-nums text-[#5C5B57]">
@@ -875,7 +875,7 @@ export function PlatformAdminPanel({ onNavigate }: PlatformAdminPanelProps) {
                             </span>
                             <span aria-hidden="true">·</span>
                             <span className="font-semibold tabular-nums text-[#1B5E3A]">
-                              ${req.amountUsd} USD ({planInfo.name})
+                              ${req.amountUsd} USD ({planInfo.name} · {req.durationMonths} {req.durationMonths === 1 ? 'mes' : 'meses'})
                             </span>
                           </div>
                           <p className="text-xs text-[#5C5B57]">
@@ -1468,7 +1468,7 @@ export function PlatformAdminPanel({ onNavigate }: PlatformAdminPanelProps) {
                   Comprobante · {previewReceiptReq.storeName}
                 </p>
                 <p className="text-[11px] text-[#5C5B57] tabular-nums">
-                  ${previewReceiptReq.amountUsd} USD · {previewReceiptReq.bankName} {previewReceiptReq.bankAccount}
+                  ${previewReceiptReq.amountUsd} USD · {previewReceiptReq.durationMonths} meses · {previewReceiptReq.bankName} {previewReceiptReq.bankAccount}
                   {previewReceiptReq.referenceNumber ? ` · Ref: ${previewReceiptReq.referenceNumber}` : ''}
                 </p>
               </div>
