@@ -44,6 +44,16 @@ import {
 import { auth, db } from './firebase';
 import { supabase } from './supabase';
 import { handleFirestoreError, OperationType } from './firestoreErrors';
+// Supabase rows use snake_case; the original UI models use camelCase.
+function fromSupabaseRow<T>(row: Record<string, unknown>): T {
+  const mapped: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(row)) {
+    const camel = key.replace(/_([a-z])/g, (_, letter: string) => letter.toUpperCase());
+    mapped[camel] = value;
+  }
+  return mapped as T;
+}
+
 
 export const PLAN_CATALOG: Record<
   UserPlanId,
@@ -331,25 +341,16 @@ export async function logSensitiveAction(
 // Profiles & Onboarding
 // ---------------------------------------------------------------------------
 export async function getProfile(uid: string): Promise<UserProfile | null> {
-  const path = `profiles/${uid}`;
-  try {
-    const snap = await getDoc(doc(db, 'profiles', uid));
-    return snap.exists() ? (snap.data() as UserProfile) : null;
-  } catch (error) {
-    handleFirestoreError(error, OperationType.GET, path);
-  }
+  const { data, error } = await supabase.from('profiles').select('*').eq('uid', uid).maybeSingle();
+  if (error) throw new Error(error.message);
+  return data ? fromSupabaseRow<UserProfile>(data) : null;
 }
 
 export async function checkSlugAvailable(slug: string): Promise<boolean> {
-  if (!/^[a-z0-9\-]{3,60}$/.test(slug)) return false;
-  const path = `stores/${slug}`;
-  try {
-    const snap = await getDoc(doc(db, 'stores', slug));
-    return !snap.exists();
-  } catch {
-    // Non-published existing stores reject public read -> slug is already taken
-    return false;
-  }
+  if (!/^[a-z0-9\\-]{3,60}$/.test(slug)) return false;
+  const { data, error } = await supabase.from('stores').select('id').eq('slug', slug).maybeSingle();
+  if (error) return false;
+  return !data;
 }
 
 export async function incrementProfileStorage(
@@ -563,95 +564,47 @@ export async function createAccountAndStore(
 // Store & Settings Queries & Mutations
 // ---------------------------------------------------------------------------
 export async function getUserStores(uid: string): Promise<StoreRecord[]> {
-  const path = 'stores';
-  try {
-    const q = query(collection(db, 'stores'), where('ownerUid', '==', uid));
-    const snap = await getDocs(q);
-    return snap.docs.map((d) => d.data() as StoreRecord);
-  } catch (error) {
-    handleFirestoreError(error, OperationType.LIST, path);
-  }
+  const { data, error } = await supabase.from('stores').select('*').eq('owner_uid', uid).order('created_at', { ascending: true });
+  if (error) throw new Error(error.message);
+  return (data || []).map((row) => fromSupabaseRow<StoreRecord>(row));
 }
 
 export async function getPublicStoresDirectory(): Promise<StoreRecord[]> {
-  const path = 'stores';
-  try {
-    const q = query(
-      collection(db, 'stores'),
-      where('published', '==', true),
-      where('status', '==', 'active'),
-      limit(12)
-    );
-    const snap = await getDocs(q);
-    return snap.docs.map((d) => d.data() as StoreRecord);
-  } catch (error) {
-    handleFirestoreError(error, OperationType.LIST, path);
-  }
+  const { data, error } = await supabase.from('stores').select('*').eq('published', true).eq('status', 'active').order('created_at', { ascending: false }).limit(12);
+  if (error) throw new Error(error.message);
+  return (data || []).map((row) => fromSupabaseRow<StoreRecord>(row));
 }
 
 export async function getStoreBundle(
   slug: string,
   publicOnly: boolean
-): Promise<{
-  store: StoreRecord;
-  settings: StoreSettingsRecord;
-  categories: CategoryRecord[];
-  products: ProductRecord[];
-} | null> {
+): Promise<{ store: StoreRecord; settings: StoreSettingsRecord; categories: CategoryRecord[]; products: ProductRecord[] } | null> {
   const cleanSlug = slug.trim().toLowerCase();
-  if (!/^[a-z0-9\-]{3,60}$/.test(cleanSlug)) return null;
-
-  try {
-    const storeSnap = await getDoc(doc(db, 'stores', cleanSlug));
-    if (!storeSnap.exists()) return null;
-    const store = storeSnap.data() as StoreRecord;
-
-    const settingsSnap = await getDoc(doc(db, 'store_settings', cleanSlug));
-    if (!settingsSnap.exists()) return null;
-    const settings = settingsSnap.data() as StoreSettingsRecord;
-
-    const catQuery = publicOnly
-      ? query(
-          collection(db, 'categories'),
-          where('storeId', '==', cleanSlug),
-          where('isPublic', '==', true)
-        )
-      : query(
-          collection(db, 'categories'),
-          where('storeId', '==', cleanSlug),
-          where('ownerUid', '==', store.ownerUid)
-        );
-    const catSnap = await getDocs(catQuery);
-    const categories = catSnap.docs
-      .map((d) => d.data() as CategoryRecord)
-      .sort((a, b) => a.sortOrder - b.sortOrder);
-
-    const prodQuery = publicOnly
-      ? query(
-          collection(db, 'products'),
-          where('storeId', '==', cleanSlug),
-          where('isPublic', '==', true)
-        )
-      : query(
-          collection(db, 'products'),
-          where('storeId', '==', cleanSlug),
-          where('ownerUid', '==', store.ownerUid)
-        );
-    const prodSnap = await getDocs(prodQuery);
-    const products = prodSnap.docs.map((d) => d.data() as ProductRecord);
-
-    return { store, settings, categories, products };
-  } catch (error) {
-    // Public read on unpublished/suspended store throws permission-denied
-    if (
-      publicOnly &&
-      error instanceof Error &&
-      error.message.toLowerCase().includes('permission')
-    ) {
-      return null;
-    }
-    handleFirestoreError(error, OperationType.GET, `stores/${cleanSlug}`);
+  if (!/^[a-z0-9\\-]{3,60}$/.test(cleanSlug)) return null;
+  const { data: storeRow, error: storeError } = await supabase.from('stores').select('*').eq('slug', cleanSlug).maybeSingle();
+  if (storeError || !storeRow) return null;
+  const store = fromSupabaseRow<StoreRecord>(storeRow);
+  if (publicOnly && (!store.published || store.status !== 'active')) return null;
+  const { data: settingsRow, error: settingsError } = await supabase.from('store_settings').select('*').eq('store_id', cleanSlug).maybeSingle();
+  if (settingsError || !settingsRow) return null;
+  let categoriesQuery = supabase.from('categories').select('*').eq('store_id', cleanSlug);
+  let productsQuery = supabase.from('products').select('*').eq('store_id', cleanSlug);
+  if (publicOnly) {
+    categoriesQuery = categoriesQuery.eq('is_public', true);
+    productsQuery = productsQuery.eq('is_public', true);
+  } else {
+    categoriesQuery = categoriesQuery.eq('owner_uid', store.ownerUid);
+    productsQuery = productsQuery.eq('owner_uid', store.ownerUid);
   }
+  const [{ data: categoryRows, error: categoryError }, { data: productRows, error: productError }] = await Promise.all([categoriesQuery.order('sort_order'), productsQuery.order('created_at', { ascending: false })]);
+  if (categoryError) throw new Error(categoryError.message);
+  if (productError) throw new Error(productError.message);
+  return {
+    store,
+    settings: fromSupabaseRow<StoreSettingsRecord>(settingsRow),
+    categories: (categoryRows || []).map((row) => fromSupabaseRow<CategoryRecord>(row)),
+    products: (productRows || []).map((row) => fromSupabaseRow<ProductRecord>(row)),
+  };
 }
 
 export async function saveStoreAndSettings(
