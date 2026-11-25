@@ -173,6 +173,7 @@ export function LandingPage({
                   className="min-h-[40px] px-3 py-2 inline-flex items-center gap-1.5 text-xs font-medium rounded-lg border border-black/10 hover:bg-black/5 transition-colors cursor-pointer"
                 >
                   <LogOut className="w-4 h-4" />
+                  <span>Salir</span>
                 </button>
               </>
             ) : (
