@@ -158,6 +158,16 @@ export function LandingPage({
                 </button>
                 <button
                   type="button"
+                  onClick={() => onNavigate('/acceso-dispositivo')}
+                  aria-label="Autorizar otro dispositivo"
+                  title="Autorizar otro dispositivo"
+                  className="min-h-[40px] px-3 py-2 inline-flex items-center gap-1.5 text-xs font-medium rounded-lg border border-[#1B5E3A]/25 text-[#1B5E3A] hover:bg-[#1B5E3A]/5 transition-colors cursor-pointer"
+                >
+                  <Smartphone className="w-4 h-4" />
+                  <span className="hidden sm:inline">Vincular dispositivo</span>
+                </button>
+                <button
+                  type="button"
                   onClick={onSignOut}
                   aria-label="Cerrar sesión"
                   className="min-h-[40px] px-3 py-2 inline-flex items-center gap-1.5 text-xs font-medium rounded-lg border border-black/10 hover:bg-black/5 transition-colors cursor-pointer"
