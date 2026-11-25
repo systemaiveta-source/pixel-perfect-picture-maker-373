@@ -4,7 +4,6 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { createServer as createViteServer } from 'vite';
-import firebaseConfig from './firebase-applet-config.json' with { type: 'json' };
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -49,100 +48,34 @@ function createRateLimiter(windowMs: number, maxRequests: number) {
 }
 
 // ---------------------------------------------------------------------------
-// Firebase ID Token Verification (RS256 against Google x509 public certs)
+// Supabase Auth JWT Verification
 // ---------------------------------------------------------------------------
-let cachedCerts: Record<string, string> = {};
-let certsExpiresAt = 0;
-
-async function getGooglePublicCerts(): Promise<Record<string, string>> {
-  const now = Date.now();
-  if (now < certsExpiresAt && Object.keys(cachedCerts).length > 0) {
-    return cachedCerts;
+async function verifySupabaseAccessToken(token: string): Promise<VerifiedAuthUser> {
+  const supabaseUrl = process.env.SUPABASE_URL?.trim();
+  const publishableKey = process.env.SUPABASE_ANON_KEY?.trim() || process.env.VITE_SUPABASE_ANON_KEY?.trim();
+  if (!supabaseUrl || !publishableKey) {
+    throw new Error('La autenticación de Supabase no está configurada en el servidor.');
   }
-  const resp = await fetch(
-    'https://www.googleapis.com/robot/v1/metadata/x509/securetoken@system.gserviceaccount.com'
-  );
-  if (!resp.ok) {
-    throw new Error('No se pudieron obtener los certificados de autenticación.');
-  }
-  const cacheControl = resp.headers.get('cache-control') || '';
-  const maxAgeMatch = cacheControl.match(/max-age=(\d+)/i);
-  const maxAgeSec = maxAgeMatch ? Number.parseInt(maxAgeMatch[1], 10) : 3600;
-  cachedCerts = (await resp.json()) as Record<string, string>;
-  certsExpiresAt = now + maxAgeSec * 1000;
-  return cachedCerts;
-}
-
-function decodeBase64Url(segment: string): Buffer {
-  const normalized = segment.replace(/-/g, '+').replace(/_/g, '/');
-  const pad = normalized.length % 4 === 0 ? '' : '='.repeat(4 - (normalized.length % 4));
-  return Buffer.from(normalized + pad, 'base64');
-}
-
-async function verifyFirebaseIdToken(token: string): Promise<VerifiedAuthUser> {
-  const parts = token.split('.');
-  if (parts.length !== 3) {
-    throw new Error('Token inválido.');
-  }
-  const [headerB64, payloadB64, signatureB64] = parts;
-  const header = JSON.parse(decodeBase64Url(headerB64).toString('utf-8')) as {
-    alg?: string;
-    kid?: string;
-  };
-  const payload = JSON.parse(decodeBase64Url(payloadB64).toString('utf-8')) as {
-    aud?: string;
-    iss?: string;
-    sub?: string;
-    exp?: number;
-    iat?: number;
+  const response = await fetch(`${supabaseUrl.replace(/\/$/, '')}/auth/v1/user`, {
+    headers: { apikey: publishableKey, Authorization: `Bearer ${token}` },
+  });
+  if (!response.ok) throw new Error('Token de Supabase inválido o vencido.');
+  const user = await response.json() as {
+    id?: string;
     email?: string;
-    email_verified?: boolean;
+    email_confirmed_at?: string | null;
+    phone?: string;
+    phone_confirmed_at?: string | null;
   };
-
-  if (header.alg !== 'RS256' || !header.kid) {
-    throw new Error('Algoritmo de token no válido.');
-  }
-
-  const certs = await getGooglePublicCerts();
-  const certPem = certs[header.kid];
-  if (!certPem) {
-    throw new Error('Certificado de firma no encontrado.');
-  }
-
-  const verifier = crypto.createVerify('RSA-SHA256');
-  verifier.update(`${headerB64}.${payloadB64}`);
-  verifier.end();
-  const isSignatureValid = verifier.verify(certPem, decodeBase64Url(signatureB64));
-  if (!isSignatureValid) {
-    throw new Error('Firma de token inválida.');
-  }
-
-  const nowSec = Math.floor(Date.now() / 1000);
-  const expectedIssuer = `https://securetoken.google.com/${firebaseConfig.projectId}`;
-  if (
-    payload.aud !== firebaseConfig.projectId ||
-    payload.iss !== expectedIssuer ||
-    !payload.sub ||
-    typeof payload.exp !== 'number' ||
-    payload.exp <= nowSec ||
-    typeof payload.iat !== 'number' ||
-    payload.iat > nowSec + 300
-  ) {
-    throw new Error('Claims de token expirados o inválidos.');
-  }
-
-  if (!payload.email || payload.email_verified !== true) {
-    throw new Error('El correo de la cuenta debe estar verificado.');
-  }
-
+  if (!user.id) throw new Error('Usuario de Supabase inválido.');
   return {
-    uid: payload.sub,
-    email: payload.email,
-    emailVerified: true,
+    uid: user.id,
+    email: user.email || '',
+    emailVerified: Boolean(user.email_confirmed_at || user.phone_confirmed_at),
   };
 }
 
-async function requireFirebaseAuth(
+async function requireSupabaseAuth(
   req: AuthedRequest,
   res: Response,
   next: NextFunction
@@ -154,7 +87,7 @@ async function requireFirebaseAuth(
   }
   const token = authHeader.slice('Bearer '.length).trim();
   try {
-    req.authUser = await verifyFirebaseIdToken(token);
+    req.authUser = await verifySupabaseAccessToken(token);
     next();
   } catch {
     res.status(401).json({ error: 'Sesión inválida o expirada.' });
@@ -244,7 +177,7 @@ async function startServer() {
   app.post(
     '/api/otp/request',
     otpRequestLimiter,
-    requireFirebaseAuth,
+    requireSupabaseAuth,
     async (req: AuthedRequest, res: Response) => {
       const uid = req.authUser!.uid;
       const countryCode = String(req.body?.countryCode || '').trim();
@@ -320,7 +253,7 @@ async function startServer() {
   app.post(
     '/api/otp/verify',
     otpVerifyLimiter,
-    requireFirebaseAuth,
+    requireSupabaseAuth,
     (req: AuthedRequest, res: Response) => {
       const uid = req.authUser!.uid;
       const countryCode = String(req.body?.countryCode || '').trim();
@@ -378,7 +311,7 @@ async function startServer() {
   app.post(
     '/api/media/upload',
     uploadLimiter,
-    requireFirebaseAuth,
+    requireSupabaseAuth,
     (req: AuthedRequest, res: Response) => {
       const uid = req.authUser!.uid;
       if (!/^[a-zA-Z0-9_\-]{1,128}$/.test(uid)) {

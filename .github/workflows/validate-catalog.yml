@@ -3,12 +3,11 @@ name: Validate WhatsShop migration
 on:
   push:
     branches:
-      - supabase-catalog-foundation
-      - supabase-full-migration
+      - supabase-auth-backend-cleanup
+      - main
   pull_request:
     branches:
-      - supabase-catalog-foundation
-      - supabase-full-migration
+      - main
   workflow_dispatch:
 
 permissions:

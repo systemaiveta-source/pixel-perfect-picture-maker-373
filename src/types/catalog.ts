@@ -92,7 +92,7 @@ export interface ThemePalette {
 }
 
 // ---------------------------------------------------------------------------
-// Multi-Tenant Firestore Records
+// Multi-Tenant Supabase Records
 // ---------------------------------------------------------------------------
 export interface UserProfile {
   uid: string;
