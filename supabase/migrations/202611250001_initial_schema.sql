@@ -31,7 +31,7 @@ create or replace function private.is_platform_admin()
 returns boolean
 language sql stable security definer
 set search_path = ''
-as $
+as $$
   select exists (
     select 1 from public.user_roles
     where user_id = auth.uid() and role = 'admin'
@@ -65,12 +65,12 @@ create or replace function private.owns_store(p_store_id text)
 returns boolean
 language sql stable security definer
 set search_path = ''
-as $
+as $$
   select exists (
     select 1 from public.stores
     where id = p_store_id and owner_uid = auth.uid()
   );
-$;
+$$;
 
 create or replace function private.store_is_public(p_store_id text)
 returns boolean
@@ -277,7 +277,7 @@ create or replace function public.protect_profile_and_store_fields()
 returns trigger
 language plpgsql security definer
 set search_path = ''
-as $
+as $$
 begin
   if auth.uid() is not null and not private.is_platform_admin() then
     if tg_table_name = 'profiles' then
@@ -458,7 +458,7 @@ returns table (
 )
 language sql stable security definer
 set search_path = ''
-as $
+as $$
   select t.store_name, t.status, t.shipping_note, t.items_summary,
          t.cover_image_url, t.total_amount, t.currency, t.items_count,
          t.created_at, t.updated_at
