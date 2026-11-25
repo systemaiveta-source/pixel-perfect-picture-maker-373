@@ -27,6 +27,8 @@ import {
   getPlatformSettings,
   getPlanLimits,
   getStoreBundle,
+  getStoreAgents,
+  createStoreAgent,
   getStoreOrdersAndAnalytics,
   getUserPaymentRequests,
   incrementProfileStorage,
@@ -53,6 +55,7 @@ import type {
   PlatformSettingsRecord,
   ProductRecord,
   StoreRecord,
+  StoreAgentRecord,
   StoreSettingsRecord,
   UserPlanId,
   UserProfile,
@@ -82,7 +85,7 @@ interface MerchantDashboardProps {
   onNavigate: (path: string) => void;
 }
 
-type DashboardSection = 'overview' | 'orders' | 'editor';
+type DashboardSection = 'overview' | 'orders' | 'agents' | 'editor';
 
 export function MerchantDashboard({
   profile,
@@ -108,6 +111,12 @@ export function MerchantDashboard({
   const [categories, setCategories] = useState<CategoryRecord[]>([]);
   const [productRecords, setProductRecords] = useState<ProductRecord[]>([]);
   const [orders, setOrders] = useState<OrderRecord[]>([]);
+  const [agents, setAgents] = useState<StoreAgentRecord[]>([]);
+  const [agentName, setAgentName] = useState('');
+  const [agentWhatsapp, setAgentWhatsapp] = useState('');
+  const [agentSlug, setAgentSlug] = useState('');
+  const [agentSaving, setAgentSaving] = useState(false);
+  const [agentMessage, setAgentMessage] = useState<string | null>(null);
   const [orderItems, setOrderItems] = useState<OrderItemRecord[]>([]);
   const [consultations, setConsultations] = useState<ConsultationRecord[]>([]);
   const [platformPlans, setPlatformPlans] = useState<PlatformSettingsRecord | null>(null);
@@ -148,9 +157,10 @@ export function MerchantDashboard({
       setLoading(true);
       setError(null);
       try {
-        const [bundle, analytics, plans, payments] = await Promise.all([
+        const [bundle, analytics, agentRows, plans, payments] = await Promise.all([
           getStoreBundle(slug, false),
           getStoreOrdersAndAnalytics(slug, profile.uid),
+          getStoreAgents(slug).catch(() => []),
           getPlatformSettings(),
           getUserPaymentRequests(profile.uid, slug).catch(() => []),
         ]);
@@ -165,6 +175,7 @@ export function MerchantDashboard({
         setConfig(storeToCatalogConfig(bundle.store, bundle.settings));
         setCategories(bundle.categories);
         setProductRecords(bundle.products);
+        setAgents(agentRows);
         setOrders(
           analytics.orders.sort((a, b) => String(b.id).localeCompare(String(a.id)))
         );
@@ -593,6 +604,29 @@ export function MerchantDashboard({
     setSaveStatus('saved');
   };
 
+  const handleCreateAgent = async () => {
+    if (!store) return;
+    setAgentMessage(null);
+    if (!agentName.trim() || !agentWhatsapp.trim() || !agentSlug.trim()) {
+      setAgentMessage('Completa el nombre, WhatsApp y enlace del agente.');
+      return;
+    }
+    setAgentSaving(true);
+    try {
+      await createStoreAgent(store.id, agentName, agentWhatsapp, agentSlug);
+      const refreshed = await getStoreAgents(store.id);
+      setAgents(refreshed);
+      setAgentName('');
+      setAgentWhatsapp('');
+      setAgentSlug('');
+      setAgentMessage('Agente creado. Su tienda ya utiliza el inventario central.');
+    } catch (err) {
+      setAgentMessage(err instanceof Error ? err.message : 'No se pudo crear el agente.');
+    } finally {
+      setAgentSaving(false);
+    }
+  };
+
   const handleOrderStatusChange = async (
     orderId: string,
     nextStatus: OrderStatus,
@@ -869,6 +903,16 @@ export function MerchantDashboard({
             </button>
             <button
               type="button"
+              onClick={() => setSection('agents')}
+              className={`min-h-[40px] px-4 py-2 inline-flex items-center gap-2 text-xs font-medium rounded-lg cursor-pointer ${
+                section === 'agents' ? 'bg-[#171716] text-white' : 'text-[#5C5B57] hover:text-[#171716]'
+              }`}
+            >
+              <Smartphone className="w-4 h-4" />
+              <span>Agentes ({agents.length}/{planLimits.maxAgents})</span>
+            </button>
+            <button
+              type="button"
               onClick={() => {
                 setEditorInitialTab('products');
                 setSection('editor');
@@ -889,6 +933,59 @@ export function MerchantDashboard({
             <span>Crear otro catálogo</span>
           </button>
         </div>
+
+        {section === 'agents' && (
+          <section className="rounded-2xl border border-black/10 bg-white p-5 sm:p-7 space-y-6">
+            <div>
+              <h2 className="text-xl font-semibold">Agentes de WhatsApp</h2>
+              <p className="mt-1 text-sm text-[#5C5B57]">
+                Cada agente tiene su propia tienda y número de contacto. Todos comparten el inventario de {store.storeName}; no se duplican productos.
+              </p>
+              <p className="mt-2 text-xs text-[#5C5B57]">
+                Tu plan {PLAN_CATALOG[store.plan].name}: hasta {planLimits.maxAgents} agentes.
+              </p>
+            </div>
+            {planLimits.maxAgents > 0 && agents.length < planLimits.maxAgents ? (
+              <div className="grid gap-3 sm:grid-cols-2">
+                <label className="text-xs font-medium">Nombre del agente
+                  <input value={agentName} onChange={e=>setAgentName(e.target.value)} className="mt-1 w-full min-h-11 rounded-lg border border-black/15 px-3 text-sm" placeholder="Ej. María López" />
+                </label>
+                <label className="text-xs font-medium">WhatsApp del agente
+                  <input value={agentWhatsapp} onChange={e=>setAgentWhatsapp(e.target.value)} inputMode="tel" className="mt-1 w-full min-h-11 rounded-lg border border-black/15 px-3 text-sm" placeholder="+50588887777" />
+                </label>
+                <label className="text-xs font-medium sm:col-span-2">Enlace de su tienda
+                  <input value={agentSlug} onChange={e=>setAgentSlug(e.target.value)} className="mt-1 w-full min-h-11 rounded-lg border border-black/15 px-3 text-sm" placeholder="tienda-maria" />
+                </label>
+                <button type="button" disabled={agentSaving} onClick={handleCreateAgent} className="min-h-11 rounded-lg bg-[#1B5E3A] px-4 text-sm font-semibold text-white disabled:opacity-50 sm:col-span-2">
+                  {agentSaving ? 'Creando agente...' : 'Crear tienda del agente'}
+                </button>
+              </div>
+            ) : (
+              <p className="rounded-lg bg-neutral-50 p-3 text-sm text-[#5C5B57]">
+                {planLimits.maxAgents === 0 ? 'Tu plan actual no incluye agentes. Cambia al plan Pro para agregar hasta 2.' : 'Alcanzaste el límite de agentes de tu plan.'}
+              </p>
+            )}
+            {agentMessage && <p role="status" className="text-sm text-[#1B5E3A]">{agentMessage}</p>}
+            <div className="space-y-2">
+              <h3 className="text-sm font-semibold">Tiendas vinculadas</h3>
+              {agents.length === 0 ? <p className="text-sm text-[#777]">Todavía no has creado agentes.</p> : agents.map(agent => (
+                <div key={agent.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-black/10 p-3">
+                  <div className="min-w-0">
+                    <p className="text-sm font-semibold">{agent.displayName}</p>
+                    <p className="text-xs text-[#5C5B57]">{agent.whatsappNumber} · {agent.active ? 'Activo' : 'Inactivo'}</p>
+                    <a className="text-xs text-[#1B5E3A] underline" href={`/tienda/${agent.agentStoreId}`} target="_blank" rel="noreferrer">Abrir tienda /tienda/{agent.agentStoreId}</a>
+                  </div>
+                  <a className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-black/15 px-3 text-xs" href={`https://wa.me/${agent.whatsappNumber.replace(/[^0-9]/g,'')}`} target="_blank" rel="noreferrer">
+                    <MessageCircle className="h-4 w-4" /> Contactar agente
+                  </a>
+                </div>
+              ))}
+            </div>
+            <p className="text-xs text-[#777]">
+              Los pedidos se registran en la tienda principal y quedan vinculados al agente de la tienda de origen. La notificación automática por WhatsApp requiere conectar WhatsApp Business API; este panel no simula envíos automáticos.
+            </p>
+          </section>
+        )}
 
         {/* SECTION: OVERVIEW */}
         {section === 'overview' && (
