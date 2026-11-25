@@ -28,6 +28,7 @@
   },
   "exclude": [
     "dist",
+    "supabase/functions",
     "src/routes",
     "src/router.tsx",
     "src/start.ts",
