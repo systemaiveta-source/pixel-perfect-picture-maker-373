@@ -387,182 +387,108 @@ export interface OnboardingPayload {
   heroImageUrl?: string;
 }
 
-export async function createAccountAndStore(
-  payload: OnboardingPayload
-): Promise<StoreRecord> {
+export async function createAccountAndStore(payload: OnboardingPayload): Promise<StoreRecord> {
   const cleanSlug = slugifyStoreName(payload.slug);
-  if (cleanSlug.length < 3) {
-    throw new Error('El enlace personalizado debe tener al menos 3 caracteres válidos.');
-  }
+  if (cleanSlug.length < 3) throw new Error('El enlace personalizado debe tener al menos 3 caracteres válidos.');
   const existingProfile = await getProfile(payload.uid);
+  const starterProducts = payload.seedStarterProducts ? DEFAULT_CATALOG_STATE.products.slice(0, 3) : [];
+  const safeOwnerName = payload.ownerName.trim().length >= 2 ? payload.ownerName.trim().slice(0, 100) : 'Propietario';
+  const safeStoreName = payload.storeName.trim().length >= 2 ? payload.storeName.trim().slice(0, 80) : 'Mi Catálogo';
+  const now = new Date().toISOString();
+  const profileRow = {
+    uid: payload.uid,
+    email: payload.email.slice(0, 200),
+    owner_name: safeOwnerName,
+    country_code: payload.countryCode.trim().slice(0, 10),
+    whatsapp_number: payload.whatsappNumber.trim().slice(0, 25),
+    whatsapp_verified: Boolean(payload.whatsappVerified),
+    plan: existingProfile?.plan || 'free',
+    status: existingProfile?.status || 'active',
+    storage_used_bytes: existingProfile?.storageUsedBytes || 0,
+    updated_at: now,
+  };
+  const { error: profileError } = await supabase.from('profiles').upsert(profileRow, { onConflict: 'uid' });
+  if (profileError) throw new Error(profileError.message);
 
-  const starterProducts = payload.seedStarterProducts
-    ? DEFAULT_CATALOG_STATE.products.slice(0, 3)
-    : [];
-
-  const safeOwnerName =
-    payload.ownerName.trim().length >= 2
-      ? payload.ownerName.trim().slice(0, 100)
-      : 'Propietario';
-  const safeStoreName =
-    payload.storeName.trim().length >= 2
-      ? payload.storeName.trim().slice(0, 80)
-      : 'Mi Catálogo';
-
-  const setupBatch = writeBatch(db);
-
-  if (!existingProfile) {
-    setupBatch.set(doc(db, 'profiles', payload.uid), {
-      uid: payload.uid,
-      email: payload.email.slice(0, 200),
-      ownerName: safeOwnerName,
-      countryCode: payload.countryCode.trim().slice(0, 10),
-      whatsappNumber: payload.whatsappNumber.trim().slice(0, 25),
-      whatsappVerified: Boolean(payload.whatsappVerified),
-      plan: 'free',
-      status: 'active',
-      storageUsedBytes: 0,
-      createdAt: serverTimestamp(),
-      updatedAt: serverTimestamp(),
-    });
-  } else {
-    setupBatch.update(doc(db, 'profiles', payload.uid), {
-      ownerName: safeOwnerName,
-      countryCode: payload.countryCode.trim().slice(0, 10),
-      whatsappNumber: payload.whatsappNumber.trim().slice(0, 25),
-      whatsappVerified: Boolean(payload.whatsappVerified),
-      updatedAt: serverTimestamp(),
-    });
-  }
-
-  const initialStoreData: StoreRecord = {
+  const store: StoreRecord = {
     id: cleanSlug,
     ownerUid: payload.uid,
     storeName: safeStoreName,
     slug: cleanSlug,
     countryCode: payload.countryCode.trim().slice(0, 10),
     whatsappNumber: payload.whatsappNumber.trim().slice(0, 25),
-    tagline: (
-      payload.tagline.trim() ||
-      'Explora nuestros productos y realiza tu pedido directo por WhatsApp.'
-    ).slice(0, 240),
+    tagline: (payload.tagline.trim() || 'Explora nuestros productos y realiza tu pedido directo por WhatsApp.').slice(0, 240),
     logoUrl: (payload.logoUrl || '').trim().slice(0, 500),
     published: true,
     status: 'active',
-    plan: 'free',
-    productsCount: 0,
+    plan: existingProfile?.plan || 'free',
+    productsCount: starterProducts.length,
     ordersCount: 0,
-    createdAt: serverTimestamp(),
-    updatedAt: serverTimestamp(),
+    createdAt: now,
+    updatedAt: now,
   };
+  const storeRow = {
+    id: cleanSlug, owner_uid: payload.uid, store_name: safeStoreName, slug: cleanSlug,
+    country_code: profileRow.country_code, whatsapp_number: profileRow.whatsapp_number,
+    tagline: store.tagline, logo_url: store.logoUrl, published: true, status: 'active',
+    plan: store.plan, products_count: starterProducts.length, orders_count: 0,
+  };
+  const { error: storeError } = await supabase.from('stores').insert(storeRow);
+  if (storeError) throw new Error(storeError.message);
 
-  setupBatch.set(doc(db, 'stores', cleanSlug), initialStoreData);
-
-  const defCfg = DEFAULT_CATALOG_STATE.config;
-  setupBatch.set(doc(db, 'store_settings', cleanSlug), {
-    storeId: cleanSlug,
-    ownerUid: payload.uid,
-    isPublic: true,
-    storyTitle: initialStoreData.storeName.slice(0, 140),
-    storyBody: 'Atención personalizada y pedidos rápidos directamente desde nuestro catálogo.',
-    locationLine: 'Envíos rápidos · Atención directa por WhatsApp',
-    hoursLine: defCfg.hoursLine,
-    currency: payload.currency,
-    showPrices: true,
-    showOutOfStock: true,
-    showSku: true,
-    deliveryNote: defCfg.deliveryNote,
-    orderGreeting: `Hola ${initialStoreData.storeName}, te comparto mi pedido:`.slice(0, 200),
-    heroImageUrl: (payload.heroImageUrl || '').trim().slice(0, 500) || defCfg.heroImageUrl,
-    heroCtaLabel: defCfg.heroCtaLabel,
-    themePreset: defCfg.themePreset,
-    customAccent: '',
-    fontPairing: defCfg.fontPairing,
-    heroLayout: defCfg.heroLayout,
-    gridColumns: defCfg.gridColumns,
-    imageRatio: defCfg.imageRatio,
-    cardRadius: defCfg.cardRadius,
-    announcementText: 'Catálogo oficial · Envíos rápidos y pedidos por WhatsApp',
-    showAnnouncement: true,
-    updatedAt: serverTimestamp(),
-  });
-
-  try {
-    await setupBatch.commit();
-
-    const seedBatch = writeBatch(db);
-    const uniqueCats = Array.from(
-      new Set(
-        starterProducts.length > 0
-          ? starterProducts.map((p) => p.category)
-          : ['Destacados', 'General']
-      )
-    );
-    uniqueCats.forEach((catName, idx) => {
-      const catId = makeId('cat');
-      seedBatch.set(doc(db, 'categories', catId), {
-        id: catId,
-        storeId: cleanSlug,
-        ownerUid: payload.uid,
-        isPublic: true,
-        name: catName.slice(0, 60),
-        sortOrder: idx + 1,
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-      });
-    });
-
-    starterProducts.forEach((prod, idx) => {
-      const prodId = makeId('prod');
-      seedBatch.set(doc(db, 'products', prodId), {
-        id: prodId,
-        storeId: cleanSlug,
-        ownerUid: payload.uid,
-        isPublic: true,
-        name: prod.name.slice(0, 120),
-        category: prod.category.slice(0, 60),
-        price: prod.price,
-        compareAtPrice: prod.compareAtPrice || 0,
-        description: prod.description.slice(0, 1200),
-        imageUrl: prod.imageUrl.slice(0, 500),
-        galleryUrls: [],
-        variants: prod.variants.slice(0, 15),
-        sku: `SKU-${String(idx + 1).padStart(3, '0')}`,
-        stockStatus: prod.stockStatus,
-        featured: prod.featured,
-        consultationsCount: 0,
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-      });
-    });
-
-    if (starterProducts.length > 0) {
-      seedBatch.update(doc(db, 'stores', cleanSlug), {
-        productsCount: starterProducts.length,
-        updatedAt: serverTimestamp(),
-      });
-    }
-
-    await seedBatch.commit();
-
-    await logSensitiveAction(
-      'CREATE_STORE_PENDING',
-      'store',
-      cleanSlug,
-      `Catálogo gratuito creado: ${initialStoreData.storeName}`
-    );
-    return {
-      ...initialStoreData,
-      productsCount: starterProducts.length,
-    };
-  } catch (error) {
-    handleFirestoreError(error, OperationType.WRITE, `stores/${cleanSlug}`);
+  const cfg = DEFAULT_CATALOG_STATE.config;
+  const settingsRow = {
+    store_id: cleanSlug, owner_uid: payload.uid, is_public: true,
+    story_title: safeStoreName.slice(0, 140),
+    story_body: 'Atención personalizada y pedidos rápidos directamente desde nuestro catálogo.',
+    location_line: 'Envíos rápidos · Atención directa por WhatsApp',
+    hours_line: cfg.hoursLine, currency: payload.currency, show_prices: true,
+    show_out_of_stock: true, show_sku: true, delivery_note: cfg.deliveryNote,
+    order_greeting: `Hola ${safeStoreName}, te comparto mi pedido:`.slice(0, 200),
+    hero_image_url: (payload.heroImageUrl || '').trim().slice(0, 500) || cfg.heroImageUrl,
+    hero_cta_label: cfg.heroCtaLabel, theme_preset: cfg.themePreset,
+    custom_accent: '', font_pairing: cfg.fontPairing, hero_layout: cfg.heroLayout,
+    grid_columns: cfg.gridColumns, image_ratio: cfg.imageRatio, card_radius: cfg.cardRadius,
+    announcement_text: 'Catálogo oficial · Envíos rápidos y pedidos por WhatsApp',
+    show_announcement: true,
+  };
+  const { error: settingsError } = await supabase.from('store_settings').insert(settingsRow);
+  if (settingsError) {
+    await supabase.from('stores').delete().eq('id', cleanSlug);
+    throw new Error(settingsError.message);
   }
+
+  const categoryNames = Array.from(new Set(starterProducts.length ? starterProducts.map(p => p.category) : ['Destacados', 'General']));
+  const categoryRows = categoryNames.map((name, index) => ({
+    id: makeId('cat'), store_id: cleanSlug, owner_uid: payload.uid,
+    is_public: true, name: name.slice(0, 60), sort_order: index + 1,
+  }));
+  const productRows = starterProducts.map((product, index) => ({
+    id: makeId('prod'), store_id: cleanSlug, owner_uid: payload.uid, is_public: true,
+    name: product.name.slice(0, 120), category: product.category.slice(0, 60),
+    price: product.price, compare_at_price: product.compareAtPrice || null,
+    description: product.description.slice(0, 1200), image_url: product.imageUrl.slice(0, 500),
+    gallery_urls: [], variants: product.variants.slice(0, 15),
+    sku: `SKU-${String(index + 1).padStart(3, '0')}`,
+    stock_status: product.stockStatus === 'available' ? 'in_stock' : product.stockStatus,
+    featured: Boolean(product.featured), consultations_count: 0,
+  }));
+  const { error: categoryError } = await supabase.from('categories').insert(categoryRows);
+  if (categoryError) {
+    await supabase.from('stores').delete().eq('id', cleanSlug);
+    throw new Error(categoryError.message);
+  }
+  if (productRows.length) {
+    const { error: productsError } = await supabase.from('products').insert(productRows);
+    if (productsError) {
+      await supabase.from('stores').delete().eq('id', cleanSlug);
+      throw new Error(productsError.message);
+    }
+  }
+  await logSensitiveAction('CREATE_STORE', 'store', cleanSlug, `Catálogo creado: ${safeStoreName}`);
+  return store;
 }
 
-// ---------------------------------------------------------------------------
-// Store & Settings Queries & Mutations
-// ---------------------------------------------------------------------------
 export async function getUserStores(uid: string): Promise<StoreRecord[]> {
   const { data, error } = await supabase.from('stores').select('*').eq('owner_uid', uid).order('created_at', { ascending: true });
   if (error) throw new Error(error.message);
