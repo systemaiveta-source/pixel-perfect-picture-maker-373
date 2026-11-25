@@ -92,7 +92,7 @@ export function PhoneAuth({ onSuccess, onCancel, mode = 'auth' }: PhoneAuthProps
       if (message.toLowerCase().includes('invalid login credentials')) {
         setError('Correo o contraseña incorrectos. Si esta cuenta se creó antes con código de correo, selecciona “Olvidé mi contraseña” para crear una contraseña.');
       } else if (message.toLowerCase().includes('email not confirmed')) {
-        setError('Primero confirma tu correo desde el enlace que recibiste.');
+        setError('El acceso directo aún está bloqueado por la configuración de Supabase. El administrador debe desactivar “Confirm email”.');
       } else if (message.toLowerCase().includes('email rate limit')) {
         setError('Supabase alcanzó el límite temporal de correos. No vuelvas a solicitarlo repetidamente; espera a que se restablezca el límite e inténtalo una vez.');
       } else {
