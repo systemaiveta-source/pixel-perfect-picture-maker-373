@@ -20,11 +20,18 @@ export function PhoneAuth({ onSuccess, onCancel, onDeviceLink }: PhoneAuthProps)
     }
     setBusy(true);
     try {
-      const { error: authError } = await supabase.auth.signInWithOtp({
-        email: normalizedEmail,
-        options: { shouldCreateUser: true },
-      });
-      if (authError) throw authError;
+      const { data: sessionData } = await supabase.auth.getSession();
+      const currentUser = sessionData.session?.user;
+      if (currentUser?.is_anonymous) {
+        const { error: authError } = await supabase.auth.updateUser({ email: normalizedEmail });
+        if (authError) throw authError;
+      } else {
+        const { error: authError } = await supabase.auth.signInWithOtp({
+          email: normalizedEmail,
+          options: { shouldCreateUser: true },
+        });
+        if (authError) throw authError;
+      }
       setEmail(normalizedEmail);
       setStep('code');
     } catch (err) {
@@ -43,10 +50,12 @@ export function PhoneAuth({ onSuccess, onCancel, onDeviceLink }: PhoneAuthProps)
     }
     setBusy(true);
     try {
+      const { data: sessionData } = await supabase.auth.getSession();
+      const isLinkingAnonymous = Boolean(sessionData.session?.user?.is_anonymous);
       const { error: verifyError } = await supabase.auth.verifyOtp({
         email: email.trim().toLowerCase(),
         token,
-        type: 'email',
+        type: isLinkingAnonymous ? 'email_change' : 'email',
       });
       if (verifyError) throw verifyError;
       onSuccess();
@@ -64,7 +73,7 @@ export function PhoneAuth({ onSuccess, onCancel, onDeviceLink }: PhoneAuthProps)
         <div className="space-y-2">
           <div className="w-12 h-12 rounded-xl bg-[#1B5E3A]/10 flex items-center justify-center"><Mail className="w-6 h-6 text-[#1B5E3A]" /></div>
           <h1 className="font-display text-2xl font-semibold tracking-tight">{step === 'email' ? 'Accede o crea tu cuenta' : 'Verifica tu correo'}</h1>
-          <p className="text-sm text-[#5C5B57] leading-relaxed">{step === 'email' ? 'Escribe tu correo. Te enviaremos un código de un solo uso para entrar o registrarte.' : `Enviamos un código de 6 dígitos a ${email}. Escríbelo para continuar.`}</p>
+          <p className="text-sm text-[#5C5B57] leading-relaxed">{step === 'email' ? 'Escribe tu correo. Te enviaremos un código para entrar, registrarte o vincularlo a tu cuenta actual.' : `Enviamos un código de 6 dígitos a ${email}. Escríbelo para continuar.`}</p>
         </div>
         {error && <div role="alert" className="p-3 rounded-lg bg-red-50 border border-red-200 text-xs text-red-800">{error}</div>}
         {step === 'email' ? (
@@ -83,7 +92,7 @@ export function PhoneAuth({ onSuccess, onCancel, onDeviceLink }: PhoneAuthProps)
           </div>
         )}
         <button type="button" onClick={onDeviceLink} className="w-full min-h-11 rounded-lg border border-[#1B5E3A]/30 text-[#1B5E3A] text-sm font-semibold">Ya tengo una sesión · Vincular dispositivo con QR</button>
-        <div className="pt-4 border-t border-black/10 flex items-start gap-2 text-[11px] leading-relaxed text-[#5C5B57]"><ShieldCheck className="w-4 h-4 text-[#1B5E3A] shrink-0" /><span>Tu correo será tu acceso seguro. El número de WhatsApp se solicita después como dato de contacto de tu tienda.</span></div>
+        <div className="pt-4 border-t border-black/10 flex items-start gap-2 text-[11px] leading-relaxed text-[#5C5B57]"><ShieldCheck className="w-4 h-4 text-[#1B5E3A] shrink-0" /><span>Tu correo será tu acceso seguro. Si ya tienes una tienda abierta en este dispositivo, vincularemos el correo a esa misma cuenta para conservarla. WhatsApp será solo el contacto de tu tienda.</span></div>
       </section>
     </main>
   );
