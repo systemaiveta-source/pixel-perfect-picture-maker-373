@@ -721,23 +721,10 @@ export async function getAllPaymentRequestsForAdmin():Promise<PaymentRequestReco
 }
 
 export async function adminApprovePaymentRequest(req:PaymentRequestRecord):Promise<void>{
-  const {data:request,error:requestError}=await supabase.from('payment_requests')
-    .update({status:'approved',admin_note:'Depósito verificado y catálogo activado'})
-    .eq('id',req.id).eq('status','pending').select('id').maybeSingle();
-  if(requestError)throw new Error(requestError.message);
-  if(!request)throw new Error('La solicitud ya fue procesada o no existe.');
-  const updates=await Promise.all([
-    supabase.from('stores').update({status:'active',published:true,plan:req.plan}).eq('id',req.storeId),
-    supabase.from('store_settings').update({is_public:true}).eq('store_id',req.storeId),
-    supabase.from('profiles').update({plan:req.plan}).eq('uid',req.uid),
-    supabase.from('categories').update({is_public:true}).eq('store_id',req.storeId),
-    supabase.from('products').update({is_public:true}).eq('store_id',req.storeId),
-  ]);
-  const failed=updates.find(result=>result.error);
-  if(failed?.error)throw new Error(`La solicitud se aprobó, pero falló la activación completa: ${failed.error.message}`);
-  await logSensitiveAction('APPROVE_PAYMENT','payment_request',req.id,
-    `Comprobante aprobado ($${req.amountUsd} USD · ${req.plan}) y tienda /tienda/${req.storeId} activada`);
+  const {error}=await supabase.rpc('admin_approve_payment_request',{p_request_id:req.id});
+  if(error)throw new Error(error.message);
 }
+
 
 export async function adminRejectPaymentRequest(req:PaymentRequestRecord,reason:string):Promise<void>{
   const cleanReason=reason.trim().slice(0,240)||'Comprobante no verificado. Sube una imagen legible del depósito.';
