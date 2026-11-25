@@ -455,7 +455,7 @@ export function PlatformAdminPanel({ onNavigate }: PlatformAdminPanelProps) {
         </div>
       </header>
 
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+      <main className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-5 sm:space-y-6">
         {feedback && (
           <div className="p-3.5 rounded-lg bg-white border border-black/15 text-xs flex items-center justify-between">
             <span>{feedback}</span>
@@ -507,7 +507,7 @@ export function PlatformAdminPanel({ onNavigate }: PlatformAdminPanelProps) {
         </div>
 
         {/* Navigation Tabs */}
-        <div className="inline-flex flex-wrap items-center p-1 bg-white border border-black/10 rounded-xl gap-1">
+        <div className="flex flex-wrap items-center p-1 bg-white border border-black/10 rounded-xl gap-1 w-full">
           {[
             {
               id: 'payments' as AdminTab,
@@ -527,7 +527,7 @@ export function PlatformAdminPanel({ onNavigate }: PlatformAdminPanelProps) {
               key={item.id}
               type="button"
               onClick={() => setTab(item.id)}
-              className={`min-h-[38px] px-4 py-1.5 text-xs font-medium rounded-lg cursor-pointer ${
+              className={`min-h-[38px] px-2.5 sm:px-4 py-1.5 text-[11px] sm:text-xs font-medium rounded-lg cursor-pointer ${
                 tab === item.id
                   ? 'bg-[#171716] text-white'
                   : 'text-[#5C5B57] hover:text-[#171716]'
