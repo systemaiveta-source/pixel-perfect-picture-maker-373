@@ -37,7 +37,7 @@ export function PhoneAuth({ onSuccess, onCancel, onDeviceLink }: PhoneAuthProps)
       const { error: emailError } = await supabase.auth.signInWithOtp({
         email: normalizedEmail,
         options: {
-          emailRedirectTo: `${window.location.origin}/admin`,
+          emailRedirectTo: window.location.origin,
           shouldCreateUser: false,
         },
       });
@@ -116,7 +116,7 @@ export function PhoneAuth({ onSuccess, onCancel, onDeviceLink }: PhoneAuthProps)
           </button>
           {emailSent && (
             <p role="status" className="text-xs text-[#1B5E3A]">
-              Si el correo está registrado, recibirás un enlace. Ábrelo desde este dispositivo para entrar al panel de superadministrador.
+              Si el correo está registrado, recibirás un enlace. Ábrelo desde este dispositivo y luego pulsa «Admin general».
             </p>
           )}
         </div>
