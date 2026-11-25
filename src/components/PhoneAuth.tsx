@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ArrowLeft, Loader2, MessageCircle, ShieldCheck } from 'lucide-react';
+import { ArrowLeft, Loader2, Mail, MessageCircle, ShieldCheck } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 
 interface PhoneAuthProps { onSuccess: () => void; onCancel: () => void; onDeviceLink: () => void; }
@@ -17,9 +17,38 @@ const COUNTRY_CODES = [
 export function PhoneAuth({ onSuccess, onCancel, onDeviceLink }: PhoneAuthProps) {
   const [countryCode, setCountryCode] = useState('+505');
   const [phone, setPhone] = useState('');
+  const [email, setEmail] = useState('');
+  const [emailSent, setEmailSent] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const fullPhone = countryCode + phone.replace(/\D/g, '');
+
+  const continueWithEmail = async () => {
+    setError(null);
+    setEmailSent(false);
+    const normalizedEmail = email.trim().toLowerCase();
+    if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(normalizedEmail)) {
+      setError('Ingresa un correo electrónico válido.');
+      return;
+    }
+
+    setBusy(true);
+    try {
+      const { error: emailError } = await supabase.auth.signInWithOtp({
+        email: normalizedEmail,
+        options: {
+          emailRedirectTo: `${window.location.origin}/admin`,
+          shouldCreateUser: false,
+        },
+      });
+      if (emailError) throw emailError;
+      setEmailSent(true);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'No se pudo enviar el enlace de acceso.');
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const continueWithPhone = async () => {
     setError(null);
@@ -59,6 +88,43 @@ export function PhoneAuth({ onSuccess, onCancel, onDeviceLink }: PhoneAuthProps)
           <p className="text-sm text-[#5C5B57] leading-relaxed">Solo necesitamos el número donde recibirás los pedidos de tu tienda. Por ahora no enviamos códigos ni mensajes de verificación.</p>
         </div>
         {error && <div role="alert" className="p-3 rounded-lg bg-red-50 border border-red-200 text-xs text-red-800">{error}</div>}
+        <div className="space-y-3 rounded-xl border border-[#1B5E3A]/20 bg-[#1B5E3A]/5 p-4">
+          <div className="flex items-center gap-2 text-sm font-semibold">
+            <Mail className="w-4 h-4 text-[#1B5E3A]" />
+            Acceso del propietario por correo
+          </div>
+          <p className="text-xs leading-relaxed text-[#5C5B57]">
+            Usa el correo confirmado del propietario. Te enviaremos un enlace de acceso de un solo uso.
+          </p>
+          <input
+            type="email"
+            autoComplete="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            disabled={busy}
+            placeholder="correo@ejemplo.com"
+            className="w-full min-h-11 px-3 rounded-lg border border-black/15 text-sm"
+          />
+          <button
+            type="button"
+            onClick={continueWithEmail}
+            disabled={busy || !email.trim()}
+            className="w-full min-h-11 rounded-lg bg-[#171716] text-white text-sm font-semibold inline-flex items-center justify-center gap-2 disabled:opacity-50"
+          >
+            {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Mail className="w-4 h-4" />}
+            Enviar enlace de acceso
+          </button>
+          {emailSent && (
+            <p role="status" className="text-xs text-[#1B5E3A]">
+              Si el correo está registrado, recibirás un enlace. Ábrelo desde este dispositivo para entrar al panel de superadministrador.
+            </p>
+          )}
+        </div>
+        <div className="flex items-center gap-3 text-[11px] text-[#777]">
+          <span className="h-px flex-1 bg-black/10" />
+          <span>OTRAS OPCIONES</span>
+          <span className="h-px flex-1 bg-black/10" />
+        </div>
         <div className="space-y-3">
           <label className="block text-xs font-medium text-[#5C5B57]">Número de WhatsApp</label>
           <div className="grid grid-cols-[minmax(130px,0.9fr)_1.1fr] gap-2">
