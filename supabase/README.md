@@ -6,6 +6,9 @@
 - Migración `initial_catalog_schema` aplicada y registrada.
 - 13 tablas públicas verificadas con RLS activada.
 - No se han importado datos de Firebase.
+- Se añadieron 12 índices para claves foráneas señaladas por el asesor de rendimiento.
+- Se optimizaron las expresiones RLS para evaluar `auth.uid()` una vez por sentencia; el aviso `auth_rls_initplan` dejó de aparecer en el asesor.
+- Siguen apareciendo avisos informativos de índices aún no utilizados (esperable antes de conectar la aplicación) y una advertencia de políticas SELECT permisivas duplicadas en `platform_settings`.
 - La aplicación todavía NO está conectada a Supabase ni se ha publicado.
 
 ## Esquema creado
@@ -16,7 +19,7 @@ Las tablas tienen RLS habilitada. Esto confirma que la protección está activad
 
 ## Código fuente pendiente de integrar
 
-El repositorio de esta rama todavía contiene una plantilla TanStack Start de Lovable, no la aplicación Catálogo Studio WhatsApp.
+El repositorio de esta rama todavía contiene una plantilla TanStack Start de Lovable, no la aplicación Catálogo Studio WhatsApp. El ZIP principal fue inspeccionado: incluye 63 archivos, una interfaz React/Vite, servidor Express y servicios Firebase. La carga directa de todo el ZIP aún no se ha realizado.
 
 El ZIP completo más reciente identificado es `catalogo-studio-whatsapp-corregido.zip`. Contiene la aplicación React 19 + Vite + Express, pero su capa de autenticación y datos sigue usando Firebase Authentication y Cloud Firestore. No debe copiarse encima de esta plantilla sin una migración controlada.
 
