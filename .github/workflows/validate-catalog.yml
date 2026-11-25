@@ -5,6 +5,7 @@ on:
     branches:
       - supabase-catalog-foundation
       - supabase-full-migration
+      - supabase-migration-original
   pull_request:
     branches:
       - supabase-catalog-foundation
