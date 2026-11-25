@@ -1,19 +1,3 @@
-import {
-  collection,
-  deleteDoc,
-  doc,
-  getDoc,
-  getDocs,
-  limit,
-  onSnapshot,
-  orderBy,
-  query,
-  serverTimestamp,
-  setDoc,
-  updateDoc,
-  where,
-  writeBatch,
-} from 'firebase/firestore';
 import { DEFAULT_CATALOG_STATE } from '../data/defaultCatalog';
 import type {
   AccountStatus,
@@ -41,9 +25,8 @@ import {
   sanitizePhoneDigits,
   type OrderCustomerDetails,
 } from '../utils/catalogHelpers';
-import { auth, db } from './firebase';
+import { auth } from './firebase';
 import { supabase } from './supabase';
-import { handleFirestoreError, OperationType } from './firestoreErrors';
 // Supabase rows use snake_case; the original UI models use camelCase.
 function fromSupabaseRow<T>(row: Record<string, unknown>): T {
   const mapped: Record<string, unknown> = {};
@@ -506,71 +489,38 @@ export async function getStoreBundle(
 }
 
 export async function saveStoreAndSettings(
-  store: StoreRecord,
-  config: CatalogConfig,
-  published: boolean,
-  categories: CategoryRecord[],
-  products: ProductRecord[]
+  store: StoreRecord, config: CatalogConfig, published: boolean,
+  categories: CategoryRecord[], products: ProductRecord[]
 ): Promise<void> {
-  const batch = writeBatch(db);
   const effectivePublished = store.status === 'active' ? published : false;
   const isPublic = effectivePublished && store.status === 'active';
-
-  batch.update(doc(db, 'stores', store.id), {
-    storeName: config.storeName.trim().slice(0, 80) || store.storeName,
-    whatsappNumber: config.whatsappNumber.trim().slice(0, 25) || store.whatsappNumber,
-    tagline: config.tagline.trim().slice(0, 240),
-    logoUrl: (config.logoUrl || '').slice(0, 500),
-    published: effectivePublished,
-    productsCount: products.length,
-    updatedAt: serverTimestamp(),
-  });
-
-  batch.update(doc(db, 'store_settings', store.id), {
-    isPublic,
-    storyTitle: config.storyTitle.trim().slice(0, 140),
-    storyBody: config.storyBody.trim().slice(0, 600),
-    locationLine: config.locationLine.trim().slice(0, 140),
-    hoursLine: config.hoursLine.trim().slice(0, 120),
-    currency: config.currency,
-    showPrices: config.showPrices,
-    showOutOfStock: config.showOutOfStock,
-    showSku: config.showSku,
-    deliveryNote: config.deliveryNote.trim().slice(0, 200),
-    orderGreeting: config.orderGreeting.trim().slice(0, 200),
-    heroImageUrl: config.heroImageUrl.slice(0, 500),
-    heroCtaLabel: config.heroCtaLabel.trim().slice(0, 50),
-    themePreset: config.themePreset,
-    customAccent: (config.customAccent || '').slice(0, 20),
-    fontPairing: config.fontPairing,
-    heroLayout: config.heroLayout,
-    gridColumns: config.gridColumns,
-    imageRatio: config.imageRatio,
-    cardRadius: config.cardRadius,
-    announcementText: config.announcementText.trim().slice(0, 160),
-    showAnnouncement: config.showAnnouncement,
-    updatedAt: serverTimestamp(),
-  });
-
+  const { error: storeError } = await supabase.from('stores').update({
+    store_name: config.storeName.trim().slice(0,80) || store.storeName,
+    whatsapp_number: config.whatsappNumber.trim().slice(0,25) || store.whatsappNumber,
+    tagline: config.tagline.trim().slice(0,240), logo_url: (config.logoUrl || '').slice(0,500),
+    published: effectivePublished, products_count: products.length,
+  }).eq('id',store.id).eq('owner_uid',store.ownerUid);
+  if (storeError) throw new Error(storeError.message);
+  const { error: settingsError } = await supabase.from('store_settings').update({
+    is_public:isPublic, story_title:config.storyTitle.trim().slice(0,140),
+    story_body:config.storyBody.trim().slice(0,600), location_line:config.locationLine.trim().slice(0,140),
+    hours_line:config.hoursLine.trim().slice(0,120), currency:config.currency,
+    show_prices:config.showPrices, show_out_of_stock:config.showOutOfStock, show_sku:config.showSku,
+    delivery_note:config.deliveryNote.trim().slice(0,200), order_greeting:config.orderGreeting.trim().slice(0,200),
+    hero_image_url:config.heroImageUrl.slice(0,500), hero_cta_label:config.heroCtaLabel.trim().slice(0,50),
+    theme_preset:config.themePreset, custom_accent:(config.customAccent || '').slice(0,20),
+    font_pairing:config.fontPairing, hero_layout:config.heroLayout, grid_columns:config.gridColumns,
+    image_ratio:config.imageRatio, card_radius:config.cardRadius,
+    announcement_text:config.announcementText.trim().slice(0,160), show_announcement:config.showAnnouncement,
+  }).eq('store_id',store.id).eq('owner_uid',store.ownerUid);
+  if (settingsError) throw new Error(settingsError.message);
   if (published !== store.published) {
-    for (const cat of categories) {
-      batch.update(doc(db, 'categories', cat.id), {
-        isPublic,
-        updatedAt: serverTimestamp(),
-      });
-    }
-    for (const prod of products) {
-      batch.update(doc(db, 'products', prod.id), {
-        isPublic,
-        updatedAt: serverTimestamp(),
-      });
-    }
-  }
-
-  try {
-    await batch.commit();
-  } catch (error) {
-    handleFirestoreError(error, OperationType.WRITE, `stores/${store.id}`);
+    const [cats,prods]=await Promise.all([
+      supabase.from('categories').update({is_public:isPublic}).eq('store_id',store.id).eq('owner_uid',store.ownerUid),
+      supabase.from('products').update({is_public:isPublic}).eq('store_id',store.id).eq('owner_uid',store.ownerUid),
+    ]);
+    if(cats.error)throw new Error(cats.error.message);
+    if(prods.error)throw new Error(prods.error.message);
   }
 }
 
@@ -707,100 +657,47 @@ export async function savePlatformSettings(settings: Omit<PlatformSettingsRecord
 }
 
 export async function getPlatformAdminOverview(): Promise<{
-  profiles: UserProfile[];
-  stores: StoreRecord[];
-  logs: ActivityLogRecord[];
-  plans: PlatformSettingsRecord;
+  profiles: UserProfile[]; stores: StoreRecord[]; logs: ActivityLogRecord[]; plans: PlatformSettingsRecord;
 }> {
-  try {
-    const [profilesSnap, storesSnap, logsSnap, plans] = await Promise.all([
-      getDocs(collection(db, 'profiles')),
-      getDocs(collection(db, 'stores')),
-      getDocs(
-        query(collection(db, 'activity_logs'), orderBy('createdAt', 'desc'), limit(60))
-      ),
-      getPlatformSettings(),
-    ]);
-
-    return {
-      profiles: profilesSnap.docs.map((d) => d.data() as UserProfile),
-      stores: storesSnap.docs.map((d) => d.data() as StoreRecord),
-      logs: logsSnap.docs.map((d) => d.data() as ActivityLogRecord),
-      plans,
-    };
-  } catch (error) {
-    handleFirestoreError(error, OperationType.LIST, 'platform_admin_overview');
-  }
+  const [profiles,stores,logs,plans]=await Promise.all([
+    supabase.from('profiles').select('*').order('created_at',{ascending:false}),
+    supabase.from('stores').select('*').order('created_at',{ascending:false}),
+    supabase.from('activity_logs').select('*').order('created_at',{ascending:false}).limit(60),
+    getPlatformSettings(),
+  ]);
+  for(const result of [profiles,stores,logs])if(result.error)throw new Error(result.error.message);
+  return {
+    profiles:(profiles.data||[]).map(row=>fromSupabaseRow<UserProfile>(row)),
+    stores:(stores.data||[]).map(row=>fromSupabaseRow<StoreRecord>(row)),
+    logs:(logs.data||[]).map(row=>fromSupabaseRow<ActivityLogRecord>(row)),
+    plans,
+  };
 }
 
-export async function adminToggleProfileStatus(
-  profile: UserProfile,
-  nextStatus: AccountStatus,
-  nextPlan: UserPlanId
-): Promise<void> {
-  const path = `profiles/${profile.uid}`;
-  try {
-    await updateDoc(doc(db, 'profiles', profile.uid), {
-      status: nextStatus,
-      plan: nextPlan,
-      updatedAt: serverTimestamp(),
-    });
-    await logSensitiveAction(
-      nextStatus === 'suspended' ? 'SUSPEND_USER' : 'UPDATE_USER',
-      'profile',
-      profile.uid,
-      `Usuario ${profile.email} actualizado a estado=${nextStatus}, plan=${nextPlan}`
-    );
-  } catch (error) {
-    handleFirestoreError(error, OperationType.UPDATE, path);
-  }
+export async function adminToggleProfileStatus(profile:UserProfile,nextStatus:AccountStatus,nextPlan:UserPlanId):Promise<void>{
+  const {data,error}=await supabase.from('profiles').update({status:nextStatus,plan:nextPlan}).eq('uid',profile.uid).select('uid').maybeSingle();
+  if(error)throw new Error(error.message);
+  if(!data)throw new Error('No se encontró el usuario o no tienes permisos para modificarlo.');
+  await logSensitiveAction(nextStatus==='suspended'?'SUSPEND_USER':'UPDATE_USER','profile',profile.uid,
+    `Usuario ${profile.email} actualizado a estado=${nextStatus}, plan=${nextPlan}`);
 }
 
-export async function adminToggleStoreStatus(
-  store: StoreRecord,
-  nextStatus: StoreStatus,
-  nextPlan: UserPlanId
-): Promise<void> {
-  const path = `stores/${store.id}`;
-  try {
-    await updateDoc(doc(db, 'stores', store.id), {
-      status: nextStatus,
-      plan: nextPlan,
-      updatedAt: serverTimestamp(),
-    });
-    await updateDoc(doc(db, 'store_settings', store.id), {
-      isPublic: store.published && nextStatus === 'active',
-      updatedAt: serverTimestamp(),
-    });
-    await logSensitiveAction(
-      nextStatus === 'suspended' ? 'SUSPEND_STORE' : 'UPDATE_STORE',
-      'store',
-      store.id,
-      `Tienda ${store.slug} actualizada a estado=${nextStatus}, plan=${nextPlan}`
-    );
-  } catch (error) {
-    handleFirestoreError(error, OperationType.UPDATE, path);
-  }
+export async function adminToggleStoreStatus(store:StoreRecord,nextStatus:StoreStatus,nextPlan:UserPlanId):Promise<void>{
+  const {data,error}=await supabase.from('stores').update({status:nextStatus,plan:nextPlan}).eq('id',store.id).select('id').maybeSingle();
+  if(error)throw new Error(error.message);
+  if(!data)throw new Error('No se encontró la tienda o no tienes permisos para modificarla.');
+  const {error:settingsError}=await supabase.from('store_settings').update({is_public:store.published&&nextStatus==='active'}).eq('store_id',store.id);
+  if(settingsError)throw new Error(settingsError.message);
+  await logSensitiveAction(nextStatus==='suspended'?'SUSPEND_STORE':'UPDATE_STORE','store',store.id,
+    `Tienda ${store.slug} actualizada a estado=${nextStatus}, plan=${nextPlan}`);
 }
 
-// ---------------------------------------------------------------------------
-// Payment Receipts & Store Activation Workflow
-// ---------------------------------------------------------------------------
-export async function getUserPaymentRequests(
-  uid: string,
-  storeId?: string
-): Promise<PaymentRequestRecord[]> {
-  try {
-    const snap = await getDocs(
-      query(collection(db, 'payment_requests'), where('uid', '==', uid))
-    );
-    const list = snap.docs
-      .map((d) => d.data() as PaymentRequestRecord)
-      .filter((req) => (storeId ? req.storeId === storeId : true));
-    return list.sort((a, b) => String(b.id).localeCompare(String(a.id)));
-  } catch (error) {
-    handleFirestoreError(error, OperationType.LIST, 'payment_requests');
-  }
+export async function getUserPaymentRequests(uid:string,storeId?:string):Promise<PaymentRequestRecord[]>{
+  let request=supabase.from('payment_requests').select('*').eq('uid',uid);
+  if(storeId)request=request.eq('store_id',storeId);
+  const {data,error}=await request.order('created_at',{ascending:false});
+  if(error)throw new Error(error.message);
+  return (data||[]).map(row=>fromSupabaseRow<PaymentRequestRecord>(row));
 }
 
 export async function submitResubmittedPaymentReceipt(
@@ -813,103 +710,41 @@ export async function submitResubmittedPaymentReceipt(
   throw new Error('Los pagos y comprobantes están desactivados. La creación de catálogos es gratuita.');
 }
 
-export async function getAllPaymentRequestsForAdmin(): Promise<PaymentRequestRecord[]> {
-  try {
-    const snap = await getDocs(collection(db, 'payment_requests'));
-    return snap.docs
-      .map((d) => d.data() as PaymentRequestRecord)
-      .sort((a, b) => {
-        if (a.status === 'pending' && b.status !== 'pending') return -1;
-        if (b.status === 'pending' && a.status !== 'pending') return 1;
-        return String(b.id).localeCompare(String(a.id));
-      });
-  } catch (error) {
-    handleFirestoreError(error, OperationType.LIST, 'payment_requests');
-  }
+export async function getAllPaymentRequestsForAdmin():Promise<PaymentRequestRecord[]>{
+  const {data,error}=await supabase.from('payment_requests').select('*').order('created_at',{ascending:false});
+  if(error)throw new Error(error.message);
+  return (data||[]).map(row=>fromSupabaseRow<PaymentRequestRecord>(row)).sort((a,b)=>{
+    if(a.status==='pending'&&b.status!=='pending')return -1;
+    if(b.status==='pending'&&a.status!=='pending')return 1;
+    return String(b.id).localeCompare(String(a.id));
+  });
 }
 
-export async function adminApprovePaymentRequest(
-  req: PaymentRequestRecord
-): Promise<void> {
-  const path = `payment_requests/${req.id}`;
-  try {
-    const [catSnap, prodSnap, profSnap, settingsSnap] = await Promise.all([
-      getDocs(query(collection(db, 'categories'), where('storeId', '==', req.storeId))),
-      getDocs(query(collection(db, 'products'), where('storeId', '==', req.storeId))),
-      getDoc(doc(db, 'profiles', req.uid)),
-      getDoc(doc(db, 'store_settings', req.storeId)),
-    ]);
-
-    const batch = writeBatch(db);
-    batch.update(doc(db, 'payment_requests', req.id), {
-      status: 'approved',
-      adminNote: 'Depósito verificado y catálogo activado',
-      updatedAt: serverTimestamp(),
-    });
-    batch.update(doc(db, 'stores', req.storeId), {
-      status: 'active',
-      published: true,
-      plan: req.plan,
-      updatedAt: serverTimestamp(),
-    });
-    if (settingsSnap.exists()) {
-      batch.update(doc(db, 'store_settings', req.storeId), {
-        isPublic: true,
-        updatedAt: serverTimestamp(),
-      });
-    }
-    if (profSnap.exists()) {
-      batch.update(doc(db, 'profiles', req.uid), {
-        plan: req.plan,
-        updatedAt: serverTimestamp(),
-      });
-    }
-    catSnap.docs.forEach((d) => {
-      batch.update(doc(db, 'categories', d.id), {
-        isPublic: true,
-        updatedAt: serverTimestamp(),
-      });
-    });
-    prodSnap.docs.forEach((d) => {
-      batch.update(doc(db, 'products', d.id), {
-        isPublic: true,
-        updatedAt: serverTimestamp(),
-      });
-    });
-
-    await batch.commit();
-    await logSensitiveAction(
-      'APPROVE_PAYMENT',
-      'payment_request',
-      req.id,
-      `Comprobante aprobado ($${req.amountUsd} USD · ${req.plan}) y tienda /tienda/${req.storeId} activada`
-    );
-  } catch (error) {
-    handleFirestoreError(error, OperationType.UPDATE, path);
-  }
+export async function adminApprovePaymentRequest(req:PaymentRequestRecord):Promise<void>{
+  const {data:request,error:requestError}=await supabase.from('payment_requests')
+    .update({status:'approved',admin_note:'Depósito verificado y catálogo activado'})
+    .eq('id',req.id).eq('status','pending').select('id').maybeSingle();
+  if(requestError)throw new Error(requestError.message);
+  if(!request)throw new Error('La solicitud ya fue procesada o no existe.');
+  const updates=await Promise.all([
+    supabase.from('stores').update({status:'active',published:true,plan:req.plan}).eq('id',req.storeId),
+    supabase.from('store_settings').update({is_public:true}).eq('store_id',req.storeId),
+    supabase.from('profiles').update({plan:req.plan}).eq('uid',req.uid),
+    supabase.from('categories').update({is_public:true}).eq('store_id',req.storeId),
+    supabase.from('products').update({is_public:true}).eq('store_id',req.storeId),
+  ]);
+  const failed=updates.find(result=>result.error);
+  if(failed?.error)throw new Error(`La solicitud se aprobó, pero falló la activación completa: ${failed.error.message}`);
+  await logSensitiveAction('APPROVE_PAYMENT','payment_request',req.id,
+    `Comprobante aprobado ($${req.amountUsd} USD · ${req.plan}) y tienda /tienda/${req.storeId} activada`);
 }
 
-export async function adminRejectPaymentRequest(
-  req: PaymentRequestRecord,
-  reason: string
-): Promise<void> {
-  const path = `payment_requests/${req.id}`;
-  const cleanReason =
-    reason.trim().slice(0, 240) ||
-    'Comprobante no verificado. Sube una imagen legible del depósito.';
-  try {
-    await updateDoc(doc(db, 'payment_requests', req.id), {
-      status: 'rejected',
-      adminNote: cleanReason,
-      updatedAt: serverTimestamp(),
-    });
-    await logSensitiveAction(
-      'REJECT_PAYMENT',
-      'payment_request',
-      req.id,
-      `Comprobante rechazado para /tienda/${req.storeId}: ${cleanReason}`
-    );
-  } catch (error) {
-    handleFirestoreError(error, OperationType.UPDATE, path);
-  }
+export async function adminRejectPaymentRequest(req:PaymentRequestRecord,reason:string):Promise<void>{
+  const cleanReason=reason.trim().slice(0,240)||'Comprobante no verificado. Sube una imagen legible del depósito.';
+  const {data,error}=await supabase.from('payment_requests').update({status:'rejected',admin_note:cleanReason})
+    .eq('id',req.id).eq('status','pending').select('id').maybeSingle();
+  if(error)throw new Error(error.message);
+  if(!data)throw new Error('La solicitud ya fue procesada o no existe.');
+  await logSensitiveAction('REJECT_PAYMENT','payment_request',req.id,
+    `Comprobante rechazado para /tienda/${req.storeId}: ${cleanReason}`);
 }
