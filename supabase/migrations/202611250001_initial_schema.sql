@@ -4,6 +4,8 @@
 
 create extension if not exists pgcrypto;
 
+create schema if not exists private;
+
 create table if not exists public.profiles (
   uid uuid primary key references auth.users(id) on delete cascade,
   email text not null,
@@ -25,16 +27,21 @@ create table if not exists public.user_roles (
   primary key (user_id, role)
 );
 
-create or replace function public.is_platform_admin()
+create or replace function private.is_platform_admin()
 returns boolean
 language sql stable security definer
-set search_path = public
-as $$
+set search_path = ''
+as $
   select exists (
     select 1 from public.user_roles
     where user_id = auth.uid() and role = 'admin'
   );
 $$;
+
+grant usage on schema private to anon, authenticated;
+grant execute on function private.is_platform_admin() to anon, authenticated;
+grant execute on function private.owns_store(text) to anon, authenticated;
+grant execute on function private.store_is_public(text) to anon, authenticated;
 
 create table if not exists public.stores (
   id text primary key check (id ~ '^[a-z0-9-]{3,60}$'),
@@ -55,10 +62,10 @@ create table if not exists public.stores (
   constraint stores_id_matches_slug check (id = slug)
 );
 
-create or replace function public.owns_store(p_store_id text)
+create or replace function private.owns_store(p_store_id text)
 returns boolean
 language sql stable security definer
-set search_path = public
+set search_path = ''
 as $
   select exists (
     select 1 from public.stores
@@ -66,10 +73,10 @@ as $
   );
 $;
 
-create or replace function public.store_is_public(p_store_id text)
+create or replace function private.store_is_public(p_store_id text)
 returns boolean
 language sql stable security definer
-set search_path = public
+set search_path = ''
 as $$
   select exists (
     select 1 from public.stores
@@ -254,7 +261,7 @@ create index if not exists payment_requests_uid_idx on public.payment_requests(u
 
 create or replace function public.set_updated_at()
 returns trigger language plpgsql
-set search_path = public
+set search_path = ''
 as $$
 begin
   new.updated_at = now();
@@ -265,10 +272,10 @@ $$;
 create or replace function public.protect_profile_and_store_fields()
 returns trigger
 language plpgsql security definer
-set search_path = public
+set search_path = ''
 as $$
 begin
-  if auth.uid() is not null and not public.is_platform_admin() then
+  if auth.uid() is not null and not private.is_platform_admin() then
     if tg_table_name = 'profiles' then
       if new.uid is distinct from old.uid
         or new.plan is distinct from old.plan
@@ -318,69 +325,69 @@ alter table public.consultations enable row level security;
 alter table public.payment_requests enable row level security;
 
 create policy profiles_read_self_or_admin on public.profiles for select to authenticated
-using (uid = auth.uid() or public.is_platform_admin());
+using (uid = auth.uid() or private.is_platform_admin());
 create policy profiles_insert_self_free on public.profiles for insert to authenticated
 with check (uid = auth.uid() and plan = 'free' and status = 'active');
 create policy profiles_update_self on public.profiles for update to authenticated
-using (uid = auth.uid() or public.is_platform_admin())
-with check (uid = auth.uid() or public.is_platform_admin());
+using (uid = auth.uid() or private.is_platform_admin())
+with check (uid = auth.uid() or private.is_platform_admin());
 
 create policy user_roles_read_self_or_admin on public.user_roles for select to authenticated
-using (user_id = auth.uid() or public.is_platform_admin());
+using (user_id = auth.uid() or private.is_platform_admin());
 -- No client INSERT/UPDATE/DELETE policy for user_roles. Grant admin role only in SQL Editor.
 
 create policy stores_read_public_or_owner on public.stores for select
-using ((status = 'active' and published = true) or owner_uid = auth.uid() or public.is_platform_admin());
+using ((status = 'active' and published = true) or owner_uid = auth.uid() or private.is_platform_admin());
 create policy stores_insert_own_free on public.stores for insert to authenticated
 with check (owner_uid = auth.uid() and plan = 'free' and status in ('active','pending_approval'));
 create policy stores_update_owner_or_admin on public.stores for update to authenticated
-using (owner_uid = auth.uid() or public.is_platform_admin())
-with check (owner_uid = auth.uid() or public.is_platform_admin());
+using (owner_uid = auth.uid() or private.is_platform_admin())
+with check (owner_uid = auth.uid() or private.is_platform_admin());
 create policy stores_delete_owner_or_admin on public.stores for delete to authenticated
-using (owner_uid = auth.uid() or public.is_platform_admin());
+using (owner_uid = auth.uid() or private.is_platform_admin());
 
 create policy store_settings_read_public_or_owner on public.store_settings for select
-using ((is_public and public.store_is_public(store_id)) or owner_uid = auth.uid() or public.is_platform_admin());
+using ((is_public and private.store_is_public(store_id)) or owner_uid = auth.uid() or private.is_platform_admin());
 create policy store_settings_insert_owner on public.store_settings for insert to authenticated
-with check (owner_uid = auth.uid() and public.owns_store(store_id));
+with check (owner_uid = auth.uid() and private.owns_store(store_id));
 create policy store_settings_update_owner on public.store_settings for update to authenticated
-using (owner_uid = auth.uid() and public.owns_store(store_id) or public.is_platform_admin())
-with check (owner_uid = auth.uid() and public.owns_store(store_id) or public.is_platform_admin());
+using (owner_uid = auth.uid() and private.owns_store(store_id) or private.is_platform_admin())
+with check (owner_uid = auth.uid() and private.owns_store(store_id) or private.is_platform_admin());
 create policy store_settings_delete_owner on public.store_settings for delete to authenticated
-using ((owner_uid = auth.uid() and public.owns_store(store_id)) or public.is_platform_admin());
+using ((owner_uid = auth.uid() and private.owns_store(store_id)) or private.is_platform_admin());
 
 create policy categories_read_public_or_owner on public.categories for select
-using ((is_public and public.store_is_public(store_id)) or owner_uid = auth.uid() or public.is_platform_admin());
+using ((is_public and private.store_is_public(store_id)) or owner_uid = auth.uid() or private.is_platform_admin());
 create policy categories_insert_owner on public.categories for insert to authenticated
-with check (owner_uid = auth.uid() and public.owns_store(store_id));
+with check (owner_uid = auth.uid() and private.owns_store(store_id));
 create policy categories_update_owner on public.categories for update to authenticated
-using ((owner_uid = auth.uid() and public.owns_store(store_id)) or public.is_platform_admin())
-with check ((owner_uid = auth.uid() and public.owns_store(store_id)) or public.is_platform_admin());
+using ((owner_uid = auth.uid() and private.owns_store(store_id)) or private.is_platform_admin())
+with check ((owner_uid = auth.uid() and private.owns_store(store_id)) or private.is_platform_admin());
 create policy categories_delete_owner on public.categories for delete to authenticated
-using ((owner_uid = auth.uid() and public.owns_store(store_id)) or public.is_platform_admin());
+using ((owner_uid = auth.uid() and private.owns_store(store_id)) or private.is_platform_admin());
 
 create policy products_read_public_or_owner on public.products for select
-using ((is_public and public.store_is_public(store_id)) or owner_uid = auth.uid() or public.is_platform_admin());
+using ((is_public and private.store_is_public(store_id)) or owner_uid = auth.uid() or private.is_platform_admin());
 create policy products_insert_owner on public.products for insert to authenticated
-with check (owner_uid = auth.uid() and public.owns_store(store_id));
+with check (owner_uid = auth.uid() and private.owns_store(store_id));
 create policy products_update_owner on public.products for update to authenticated
-using ((owner_uid = auth.uid() and public.owns_store(store_id)) or public.is_platform_admin())
-with check ((owner_uid = auth.uid() and public.owns_store(store_id)) or public.is_platform_admin());
+using ((owner_uid = auth.uid() and private.owns_store(store_id)) or private.is_platform_admin())
+with check ((owner_uid = auth.uid() and private.owns_store(store_id)) or private.is_platform_admin());
 create policy products_delete_owner on public.products for delete to authenticated
-using ((owner_uid = auth.uid() and public.owns_store(store_id)) or public.is_platform_admin());
+using ((owner_uid = auth.uid() and private.owns_store(store_id)) or private.is_platform_admin());
 
 create policy orders_read_owner_or_admin on public.orders for select to authenticated
-using (owner_uid = auth.uid() or public.is_platform_admin());
+using (owner_uid = auth.uid() or private.is_platform_admin());
 create policy orders_insert_owner on public.orders for insert to authenticated
-with check (owner_uid = auth.uid() and public.owns_store(store_id));
+with check (owner_uid = auth.uid() and private.owns_store(store_id));
 create policy orders_update_owner_nonterminal on public.orders for update to authenticated
-using ((owner_uid = auth.uid() and status not in ('completed','cancelled')) or public.is_platform_admin())
-with check (owner_uid = auth.uid() or public.is_platform_admin());
+using ((owner_uid = auth.uid() and status not in ('completed','cancelled')) or private.is_platform_admin())
+with check (owner_uid = auth.uid() or private.is_platform_admin());
 create policy orders_delete_admin_only on public.orders for delete to authenticated
-using (public.is_platform_admin());
+using (private.is_platform_admin());
 
 create policy order_items_read_owner_or_admin on public.order_items for select to authenticated
-using (owner_uid = auth.uid() or public.is_platform_admin());
+using (owner_uid = auth.uid() or private.is_platform_admin());
 create policy order_items_insert_owner on public.order_items for insert to authenticated
 with check (owner_uid = auth.uid() and exists (
   select 1 from public.orders o where o.id = order_id and o.owner_uid = auth.uid() and o.store_id = order_items.store_id
@@ -388,48 +395,48 @@ with check (owner_uid = auth.uid() and exists (
 create policy order_items_update_owner on public.order_items for update to authenticated
 using ((owner_uid = auth.uid() and exists (
   select 1 from public.orders o where o.id = order_id and o.owner_uid = auth.uid() and o.status not in ('completed','cancelled')
-)) or public.is_platform_admin())
-with check (owner_uid = auth.uid() or public.is_platform_admin());
+)) or private.is_platform_admin())
+with check (owner_uid = auth.uid() or private.is_platform_admin());
 create policy order_items_delete_owner on public.order_items for delete to authenticated
 using ((owner_uid = auth.uid() and exists (
   select 1 from public.orders o where o.id = order_id and o.owner_uid = auth.uid() and o.status not in ('completed','cancelled')
-)) or public.is_platform_admin());
+)) or private.is_platform_admin());
 
 create policy order_tracking_read_owner_or_admin on public.order_tracking for select to authenticated
-using (owner_uid = auth.uid() or public.is_platform_admin());
+using (owner_uid = auth.uid() or private.is_platform_admin());
 create policy order_tracking_insert_owner on public.order_tracking for insert to authenticated
-with check (owner_uid = auth.uid() and public.owns_store(store_id));
+with check (owner_uid = auth.uid() and private.owns_store(store_id));
 create policy order_tracking_update_owner on public.order_tracking for update to authenticated
-using ((owner_uid = auth.uid() and public.owns_store(store_id)) or public.is_platform_admin())
-with check (owner_uid = auth.uid() or public.is_platform_admin());
+using ((owner_uid = auth.uid() and private.owns_store(store_id)) or private.is_platform_admin())
+with check (owner_uid = auth.uid() or private.is_platform_admin());
 
 create policy activity_logs_read_admin on public.activity_logs for select to authenticated
-using (public.is_platform_admin());
+using (private.is_platform_admin());
 create policy activity_logs_insert_self on public.activity_logs for insert to authenticated
-with check (actor_uid = auth.uid() or public.is_platform_admin());
+with check (actor_uid = auth.uid() or private.is_platform_admin());
 -- Audit records cannot be updated or deleted by application clients.
 
 create policy platform_settings_read_all on public.platform_settings for select
 using (true);
 create policy platform_settings_write_admin on public.platform_settings for all to authenticated
-using (public.is_platform_admin())
-with check (public.is_platform_admin());
+using (private.is_platform_admin())
+with check (private.is_platform_admin());
 
 create policy consultations_insert_public_store on public.consultations for insert
-with check (public.store_is_public(store_id) and exists (
+with check (private.store_is_public(store_id) and exists (
   select 1 from public.stores s where s.id = store_id and s.owner_uid = owner_uid
 ));
 create policy consultations_read_owner_or_admin on public.consultations for select to authenticated
-using (owner_uid = auth.uid() or public.is_platform_admin());
+using (owner_uid = auth.uid() or private.is_platform_admin());
 
 -- Payment requests can contain bank account details and receipts. Only admins can read them.
 create policy payment_requests_read_admin_only on public.payment_requests for select to authenticated
-using (public.is_platform_admin());
+using (private.is_platform_admin());
 create policy payment_requests_insert_own on public.payment_requests for insert to authenticated
-with check (uid = auth.uid() and public.owns_store(store_id));
+with check (uid = auth.uid() and private.owns_store(store_id));
 create policy payment_requests_update_admin_only on public.payment_requests for update to authenticated
-using (public.is_platform_admin())
-with check (public.is_platform_admin());
+using (private.is_platform_admin())
+with check (private.is_platform_admin());
 
 -- Public tracking is served through a token-checked RPC, never direct table access.
 create or replace function public.get_public_order_tracking(p_tracking_code uuid)
@@ -446,8 +453,8 @@ returns table (
   updated_at timestamptz
 )
 language sql stable security definer
-set search_path = public
-as $$
+set search_path = ''
+as $
   select t.store_name, t.status, t.shipping_note, t.items_summary,
          t.cover_image_url, t.total_amount, t.currency, t.items_count,
          t.created_at, t.updated_at
@@ -457,6 +464,7 @@ as $$
   limit 1;
 $$;
 
+revoke all on function public.get_public_order_tracking(uuid) from public;
 grant execute on function public.get_public_order_tracking(uuid) to anon, authenticated;
 
 -- Storage bucket: public product/store images; uploads are isolated by user UID.
@@ -481,3 +489,11 @@ using (bucket_id = 'catalog-media' and (storage.foldername(name))[1] = auth.uid(
 -- de que ese usuario se haya registrado en Supabase Auth:
 -- insert into public.user_roles (user_id, role)
 -- values ('UUID-DEL-USUARIO', 'admin');
+
+
+-- Explicit Data API grants (RLS remains the row-level security boundary).
+grant select on public.stores, public.store_settings, public.categories, public.products, public.platform_settings to anon;
+grant insert on public.consultations to anon;
+grant select, insert, update, delete on public.profiles, public.stores, public.store_settings, public.categories, public.products, public.orders, public.order_items, public.order_tracking, public.activity_logs, public.platform_settings, public.consultations, public.payment_requests to authenticated;
+grant select on public.user_roles to authenticated;
+revoke all on public.order_tracking from anon;
