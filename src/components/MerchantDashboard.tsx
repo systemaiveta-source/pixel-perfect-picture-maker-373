@@ -710,7 +710,7 @@ export function MerchantDashboard({
     <div className="min-h-screen bg-[#FAF9F6] text-[#171716]">
       {/* Top Bar Contract */}
       <header className="border-b border-black/10 bg-white sticky top-0 z-30">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 min-h-16 py-2 sm:py-0 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 sm:gap-4">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
@@ -741,7 +741,25 @@ export function MerchantDashboard({
             </div>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex w-full sm:w-auto items-center justify-end gap-2 shrink-0 flex-wrap">
+            <button
+              type="button"
+              onClick={onCreateNewStore}
+              className="sm:hidden min-h-[40px] flex-1 px-3 py-2 inline-flex items-center justify-center gap-1.5 text-xs font-semibold rounded-lg bg-[#1B5E3A] text-white cursor-pointer"
+            >
+              <Plus className="w-4 h-4" />
+              <span>Crear tienda</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setEditorInitialTab('whatsapp');
+                setSection('editor');
+              }}
+              className="sm:hidden min-h-[40px] flex-1 px-3 py-2 inline-flex items-center justify-center gap-1.5 text-xs font-medium rounded-lg border border-black/15 bg-white cursor-pointer"
+            >
+              <span>QR</span>
+            </button>
             {stores.length > 1 && (
               <select
                 value={selectedSlug}
@@ -850,7 +868,7 @@ export function MerchantDashboard({
           <button
             type="button"
             onClick={onCreateNewStore}
-            className="min-h-[40px] px-4 py-2 inline-flex items-center gap-1.5 text-xs font-medium rounded-lg border border-black/15 bg-white hover:bg-neutral-50 cursor-pointer"
+            className="hidden sm:inline-flex min-h-[40px] px-4 py-2 items-center gap-1.5 text-xs font-medium rounded-lg border border-black/15 bg-white hover:bg-neutral-50 cursor-pointer"
           >
             <Plus className="w-4 h-4" />
             <span>Crear otro catálogo</span>
@@ -983,7 +1001,7 @@ export function MerchantDashboard({
                       setEditorInitialTab('whatsapp');
                       setSection('editor');
                     }}
-                    className="min-h-[38px] px-3.5 py-2 inline-flex items-center gap-1.5 text-xs font-medium rounded-lg border border-black/15 hover:bg-neutral-50 cursor-pointer"
+                    className="hidden sm:inline-flex min-h-[38px] px-3.5 py-2 items-center gap-1.5 text-xs font-medium rounded-lg border border-black/15 hover:bg-neutral-50 cursor-pointer"
                   >
                     <span>QR, Instagram, TikTok y CSV Meta</span>
                   </button>
