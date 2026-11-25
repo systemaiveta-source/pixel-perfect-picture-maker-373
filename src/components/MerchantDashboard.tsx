@@ -1376,7 +1376,7 @@ export function MerchantDashboard({
                         `Entrega: ${order.customerAddress || 'Por coordinar'}`,
                         `Notas: ${order.notes || 'Sin notas adicionales'}`,
                         `Seguimiento: ${trackingUrl}`,
-                      ].join('\\n')
+                      ].join('\n')
                     : '';
                   const agentWa = assignedAgent
                     ? `https://wa.me/${assignedAgent.whatsappNumber.replace(/[^0-9]/g, '')}?text=${encodeURIComponent(agentOrderMessage)}`
