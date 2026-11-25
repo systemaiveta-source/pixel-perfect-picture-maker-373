@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { CreateStoreEntry } from './components/CreateStoreEntry';
+import { PhoneAuth } from './components/PhoneAuth';
 import { LandingPage } from './components/LandingPage';
 import { MerchantDashboard } from './components/MerchantDashboard';
 import { OnboardingFlow } from './components/OnboardingFlow';
@@ -86,7 +86,9 @@ export default function App() {
       const authUser = session?.user;
       const nextUser: AppUser | null = authUser ? {
         uid: authUser.id,
-        email: authUser.email || null,
+        email: authUser.email?.endsWith('@whats-shop.invalid') ? null : authUser.email || null,
+        phone: authUser.app_metadata?.phone_e164 || authUser.user_metadata?.phone_e164 || authUser.phone || null,
+        phoneVerified: Boolean(authUser.app_metadata?.phone_verified) || Boolean(authUser.phone_confirmed_at),
         displayName: authUser.user_metadata?.full_name || authUser.user_metadata?.name || null,
         emailVerified: Boolean(authUser.email_confirmed_at),
         photoURL: authUser.user_metadata?.avatar_url || null,
@@ -98,13 +100,9 @@ export default function App() {
     return () => listener.subscription.unsubscribe();
   }, [refreshAccount]);
 
-  const handleSignIn = useCallback(
-    async (preferCreate = false) => {
-      const { error } = await supabase.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: window.location.origin } });
-      if (error) throw error;
-    },
-    [navigate, refreshAccount]
-  );
+  const handleSignIn = useCallback(async () => {
+    navigate('/login');
+  }, [navigate]);
 
   const handleSignOut = useCallback(async () => {
     await supabase.auth.signOut();
@@ -146,6 +144,15 @@ export default function App() {
   const panelMatch = path.match(/^\/panel(?:\/([a-z0-9\-]{3,60}))?$/i);
   const isPanelRoute = Boolean(panelMatch);
 
+  // Phone-only authentication. Users enter as customers; creating a store is a separate step.
+  if (path === '/login') {
+    if (user) {
+      return <LandingPage user={user} profile={profile} stores={stores} isAdmin={isAdmin}
+        authLoading={authLoading} onSignIn={handleSignIn} onSignOut={handleSignOut} onNavigate={navigate} />;
+    }
+    return <PhoneAuth onSuccess={() => navigate('/')} onCancel={() => navigate('/')} />;
+  }
+
   // Wait cleanly while initial auth resolves on protected routes
   if (
     (authLoading || accountLoading) &&
@@ -168,7 +175,7 @@ export default function App() {
           stores={stores}
           isAdmin={isAdmin}
           authLoading={authLoading}
-          onSignIn={() => handleSignIn(false)}
+          onSignIn={() => handleSignIn()}
           onSignOut={handleSignOut}
           onNavigate={navigate}
         />
@@ -180,13 +187,7 @@ export default function App() {
   // Route 3: Merchant Onboarding (/crear)
   if (path === '/crear') {
     if (!user) {
-      return (
-        <CreateStoreEntry
-          authLoading={authLoading}
-          onSignIn={() => handleSignIn(true)}
-          onNavigate={navigate}
-        />
-      );
+      return <PhoneAuth onSuccess={() => navigate('/crear')} onCancel={() => navigate('/')} />;
     }
     return (
       <OnboardingFlow
@@ -208,7 +209,7 @@ export default function App() {
           stores={stores}
           isAdmin={isAdmin}
           authLoading={authLoading}
-          onSignIn={() => handleSignIn(false)}
+          onSignIn={() => handleSignIn()}
           onSignOut={handleSignOut}
           onNavigate={navigate}
         />

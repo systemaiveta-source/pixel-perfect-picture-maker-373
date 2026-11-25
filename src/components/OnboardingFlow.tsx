@@ -23,8 +23,14 @@ interface OnboardingFlowProps {
 }
 
 export function OnboardingFlow({ user, existingProfile, onComplete, onCancel }: OnboardingFlowProps) {
-  const [countryCode, setCountryCode] = useState(existingProfile?.countryCode || '+505');
-  const [phoneDigits, setPhoneDigits] = useState(existingProfile?.whatsappNumber?.replace(/^\+\d+\s*/, '').replace(/\D/g, '') || '');
+  const accountPhone = user.phone || existingProfile?.whatsappNumber || '';
+  const initialCountryCode = COUNTRY_CODES.find((item) => accountPhone.startsWith(item.code))?.code || existingProfile?.countryCode || '+505';
+  const initialPhoneDigits = accountPhone.startsWith(initialCountryCode)
+    ? accountPhone.slice(initialCountryCode.length).replace(/\D/g, '')
+    : accountPhone.replace(/\D/g, '');
+  const isPhoneVerified = Boolean(user.phoneVerified) || Boolean(existingProfile?.whatsappVerified);
+  const [countryCode, setCountryCode] = useState(initialCountryCode);
+  const [phoneDigits, setPhoneDigits] = useState(initialPhoneDigits);
   const [ownerName, setOwnerName] = useState(existingProfile?.ownerName || user.displayName || '');
   const [storeName, setStoreName] = useState('');
   const [slug, setSlug] = useState('');
@@ -85,7 +91,7 @@ export function OnboardingFlow({ user, existingProfile, onComplete, onCancel }: 
         ownerName: ownerName.trim(),
         countryCode,
         whatsappNumber: `${countryCode}${phone}`,
-        whatsappVerified: false,
+        whatsappVerified: isPhoneVerified,
         storeName: storeName.trim(),
         slug: cleanSlug,
         tagline: tagline.trim(),
@@ -108,7 +114,7 @@ export function OnboardingFlow({ user, existingProfile, onComplete, onCancel }: 
       <div className="max-w-2xl mx-auto space-y-5">
         <div className="flex items-center justify-between">
           <button type="button" onClick={onCancel} className="min-h-[40px] px-3 py-2 inline-flex items-center gap-2 text-xs font-medium rounded-lg border border-black/10 bg-white"><ArrowLeft className="w-4 h-4" />Volver</button>
-          <span className="text-xs text-[#5C5B57] truncate max-w-[220px]">{user.email}</span>
+          <span className="text-xs text-[#5C5B57] truncate max-w-[220px]">{user.phone || user.email || ''}</span>
         </div>
         <div className="bg-white border border-black/10 rounded-xl p-6 sm:p-8 shadow-sm space-y-6">
           <div className="space-y-2">
@@ -121,10 +127,10 @@ export function OnboardingFlow({ user, existingProfile, onComplete, onCancel }: 
             <section className="p-4 rounded-xl bg-[#FAF9F6] border border-black/10 space-y-3">
               <h2 className="text-sm font-semibold flex items-center gap-2"><MessageCircle className="w-4 h-4 text-[#1B5E3A]" />Tu número de WhatsApp</h2>
               <div className="grid grid-cols-1 sm:grid-cols-[180px_1fr] gap-3">
-                <select value={countryCode} onChange={(e) => setCountryCode(e.target.value)} className="min-h-[44px] px-3 rounded-lg border border-black/15 bg-white text-sm">{COUNTRY_CODES.map((item) => <option key={item.code} value={item.code}>{item.label}</option>)}</select>
-                <input type="tel" required value={phoneDigits} onChange={(e) => setPhoneDigits(e.target.value.replace(/[^\d\s-]/g, ''))} placeholder="Número de WhatsApp" className="min-h-[44px] px-3.5 rounded-lg border border-black/15 bg-white text-sm" />
+                <select value={countryCode} disabled={isPhoneVerified} onChange={(e) => setCountryCode(e.target.value)} className="min-h-[44px] px-3 rounded-lg border border-black/15 bg-white text-sm">{COUNTRY_CODES.map((item) => <option key={item.code} value={item.code}>{item.label}</option>)}</select>
+                <input type="tel" required disabled={isPhoneVerified} value={phoneDigits} onChange={(e) => setPhoneDigits(e.target.value.replace(/[^\d\s-]/g, ''))} placeholder="Número de WhatsApp" className="min-h-[44px] px-3.5 rounded-lg border border-black/15 bg-white text-sm" />
               </div>
-              <p className="text-[11px] text-[#5C5B57]">Este número recibirá los pedidos de tu tienda. Puedes actualizarlo después.</p>
+              <p className="text-[11px] text-[#5C5B57]">{isPhoneVerified ? 'Número verificado con tu código de WhatsApp.' : 'Este número recibirá los pedidos de tu tienda.'}</p>
             </section>
             <section className="space-y-3">
               <h2 className="text-sm font-semibold">Datos del negocio</h2>

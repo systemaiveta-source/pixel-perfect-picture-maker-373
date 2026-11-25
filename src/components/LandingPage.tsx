@@ -173,7 +173,7 @@ export function LandingPage({
                 className="min-h-[40px] px-4 py-2 inline-flex items-center gap-2 text-xs font-medium rounded-lg bg-[#1B5E3A] text-white hover:opacity-90 transition-opacity whitespace-nowrap cursor-pointer disabled:opacity-50"
               >
                 <LogIn className="w-4 h-4" />
-                <span>{signingIn ? 'Conectando...' : 'Entrar / Crear catálogo'}</span>
+                <span>{signingIn ? 'Conectando...' : 'Entrar / Crear cuenta'}</span>
               </button>
             )}
           </div>
@@ -388,9 +388,9 @@ export function LandingPage({
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
               <div className="p-6 rounded-xl border border-black/10 bg-[#FAF9F6] space-y-3">
                 <ShieldCheck className="w-6 h-6 text-[#1B5E3A]" />
-                <h3 className="text-base font-semibold">1. Verifica tu WhatsApp</h3>
+                <h3 className="text-base font-semibold">1. Agrega tu WhatsApp</h3>
                 <p className="text-xs leading-relaxed text-[#5C5B57]">
-                  Inicia sesión con tu cuenta, ingresa tu número con código de país, valida tu código OTP de 6 dígitos y elige tu enlace único.
+                  Escribe tu número de WhatsApp para recibir directamente los pedidos. Por ahora no se envían códigos de verificación.
                 </p>
               </div>
 
