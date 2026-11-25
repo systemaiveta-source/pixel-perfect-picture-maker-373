@@ -626,101 +626,20 @@ export async function deleteCategoryRecord(categoryId: string): Promise<void> {
   if (error) throw new Error(error.message);
 }
 
-export async function submitPublicOrder(
-  store: StoreRecord,
-  currency: 'NIO' | 'USD',
-  cartItems: CartItem[],
-  products: CatalogProduct[],
-  customer: OrderCustomerDetails,
-  customOrderId?: string
-): Promise<string> {
-  const orderId = customOrderId ? sanitizeId(customOrderId) : makeId('ord');
-  const enriched = cartItems
-    .map((item) => {
-      const product = products.find((p) => p.id === item.productId);
-      if (!product) return null;
-      return {
-        ...item,
-        product,
-        subtotal: product.price * item.quantity,
-      };
-    })
-    .filter((x): x is NonNullable<typeof x> => x !== null);
-
-  if (enriched.length === 0) {
-    throw new Error('Tu bolsa no tiene artículos válidos.');
-  }
-
-  const totalAmount = enriched.reduce((sum, entry) => sum + entry.subtotal, 0);
-  const itemsCount = enriched.reduce((sum, entry) => sum + entry.quantity, 0);
-  const itemsSummary = enriched
-    .map(
-      (entry) =>
-        `${entry.quantity}x ${entry.product.name}${entry.variant ? ` (${entry.variant})` : ''}`
-    )
-    .join(', ')
-    .slice(0, 1000);
-  const coverImageUrl = (enriched[0]?.product.imageUrl || '').slice(0, 500);
-
-  const batch = writeBatch(db);
-  batch.set(doc(db, 'orders', orderId), {
-    id: orderId,
-    storeId: store.id,
-    ownerUid: store.ownerUid,
-    customerName: (customer.name.trim() || 'Cliente Web').slice(0, 100),
-    customerPhone: customer.phone.trim().slice(0, 30),
-    customerAddress: customer.address.trim().slice(0, 240),
-    paymentMethod: (customer.paymentMethod.trim() || 'Efectivo contra entrega').slice(0, 60),
-    notes: customer.notes.trim().slice(0, 400),
-    shippingNote: '',
-    totalAmount,
-    currency,
-    itemsCount: Math.min(100, Math.max(1, itemsCount)),
-    status: 'pending',
-    createdAt: serverTimestamp(),
-    updatedAt: serverTimestamp(),
-  });
-
-  enriched.forEach((entry, idx) => {
-    const itemId = makeId(`oi${idx}`);
-    batch.set(doc(db, 'order_items', itemId), {
-      id: itemId,
-      orderId,
-      storeId: store.id,
-      ownerUid: store.ownerUid,
-      productId: sanitizeId(entry.product.id),
-      productName: entry.product.name.slice(0, 120),
-      productImageUrl: (entry.product.imageUrl || '').slice(0, 500),
-      variant: (entry.variant || 'Estándar').slice(0, 60),
-      quantity: Math.min(999, Math.max(1, entry.quantity)),
-      unitPrice: Math.max(0, entry.product.price),
-      subtotal: Math.max(0, entry.subtotal),
-      createdAt: serverTimestamp(),
-    });
-  });
-
-  batch.set(doc(db, 'order_tracking', orderId), {
-    id: orderId,
-    storeId: store.id,
-    storeName: (store.storeName || 'Tienda').slice(0, 80),
-    ownerUid: store.ownerUid,
-    status: 'pending',
-    shippingNote: '',
-    itemsSummary,
-    coverImageUrl,
-    totalAmount,
-    currency,
-    itemsCount: Math.min(100, Math.max(1, itemsCount)),
-    createdAt: serverTimestamp(),
-    updatedAt: serverTimestamp(),
-  });
-
-  try {
-    await batch.commit();
-    return orderId;
-  } catch (error) {
-    handleFirestoreError(error, OperationType.WRITE, `orders/${orderId}`);
-  }
+export async function submitPublicOrder(store: StoreRecord, currency: 'NIO'|'USD', cartItems: CartItem[], products: CatalogProduct[], customer: OrderCustomerDetails, customOrderId?: string): Promise<string> {
+  const orderId=customOrderId?sanitizeId(customOrderId):makeId('ord');
+  const enriched=cartItems.map(item=>{const product=products.find(p=>p.id===item.productId);return product?{...item,product,subtotal:product.price*item.quantity}:null;}).filter((x):x is NonNullable<typeof x>=>x!==null);
+  if(!enriched.length)throw new Error('Tu bolsa no tiene artículos válidos.');
+  const totalAmount=enriched.reduce((s,e)=>s+e.subtotal,0),itemsCount=enriched.reduce((s,e)=>s+e.quantity,0);
+  const itemsSummary=enriched.map(e=>`${e.quantity}x ${e.product.name}${e.variant?` (${e.variant})`:''}`).join(', ').slice(0,1000);
+  const {error:oe}=await supabase.from('orders').insert({id:orderId,store_id:store.id,owner_uid:store.ownerUid,customer_name:(customer.name.trim()||'Cliente Web').slice(0,100),customer_phone:customer.phone.trim().slice(0,30),customer_address:customer.address.trim().slice(0,240),payment_method:(customer.paymentMethod.trim()||'Efectivo contra entrega').slice(0,60),notes:customer.notes.trim().slice(0,400),shipping_note:'',total_amount:totalAmount,currency,items_count:Math.min(100,Math.max(1,itemsCount)),status:'pending'});
+  if(oe)throw new Error(oe.message);
+  const rows=enriched.map((e,i)=>({id:makeId('oi'+i),order_id:orderId,store_id:store.id,owner_uid:store.ownerUid,product_id:sanitizeId(e.product.id),product_name:e.product.name.slice(0,120),product_image_url:(e.product.imageUrl||'').slice(0,500),variant:(e.variant||'Estándar').slice(0,60),quantity:Math.min(999,Math.max(1,e.quantity)),unit_price:Math.max(0,e.product.price),subtotal:Math.max(0,e.subtotal)}));
+  const {error:ie}=await supabase.from('order_items').insert(rows);
+  if(ie){await supabase.from('orders').delete().eq('id',orderId);throw new Error(ie.message);}
+  const {error:te}=await supabase.from('order_tracking').insert({order_id:orderId,store_id:store.id,store_name:(store.storeName||'Tienda').slice(0,80),owner_uid:store.ownerUid,status:'pending',shipping_note:'',items_summary:itemsSummary,cover_image_url:(enriched[0]?.product.imageUrl||'').slice(0,500),total_amount:totalAmount,currency,items_count:Math.min(100,Math.max(1,itemsCount))});
+  if(te){await supabase.from('order_items').delete().eq('order_id',orderId);await supabase.from('orders').delete().eq('id',orderId);throw new Error(te.message);}
+  return orderId;
 }
 
 export async function recordProductConsultation(store: StoreRecord, product: CatalogProduct, source: 'view' | 'whatsapp'): Promise<void> {
@@ -754,25 +673,11 @@ export async function updateOrderStatusRecord(orderId: string, status: OrderStat
   if (tracking.error) throw new Error(tracking.error.message);
 }
 
-export function subscribeOrderTracking(
-  orderId: string,
-  onData: (tracking: OrderTrackingRecord | null) => void,
-  onError?: (err: Error) => void
-): () => void {
-  const cleanId = sanitizeId(orderId.trim());
-  if (!cleanId) {
-    onData(null);
-    return () => {};
-  }
-  return onSnapshot(
-    doc(db, 'order_tracking', cleanId),
-    (snap) => {
-      onData(snap.exists() ? (snap.data() as OrderTrackingRecord) : null);
-    },
-    (err) => {
-      onError?.(err);
-    }
-  );
+export function subscribeOrderTracking(orderId:string,onData:(tracking:OrderTrackingRecord|null)=>void,onError?:(err:Error)=>void):()=>void {
+ const id=sanitizeId(orderId.trim());if(!id){onData(null);return ()=>{};}let active=true;
+ const load=async()=>{const {data,error}=await supabase.rpc('get_public_order_tracking',{p_order_id:id});if(!active)return;if(error){onError?.(new Error(error.message));return;}onData(data?fromSupabaseRow<OrderTrackingRecord>(data):null);};
+ void load();const channel=supabase.channel('order-tracking-'+id).on('postgres_changes',{event:'*',schema:'public',table:'order_tracking',filter:'order_id=eq.'+id},()=>void load()).subscribe();
+ return ()=>{active=false;void supabase.removeChannel(channel);};
 }
 
 export async function getAllPlatformOrdersForAdmin(): Promise<{orders:OrderRecord[];orderItems:OrderItemRecord[]}> {
