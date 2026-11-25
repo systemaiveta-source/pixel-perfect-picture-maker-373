@@ -627,7 +627,7 @@ export async function deleteCategoryRecord(categoryId: string): Promise<void> {
 }
 
 export async function submitPublicOrder(store: StoreRecord, currency: 'NIO'|'USD', cartItems: CartItem[], products: CatalogProduct[], customer: OrderCustomerDetails, customOrderId?: string): Promise<string> {
-  const orderId=customOrderId?sanitizeId(customOrderId):makeId('ord');
+  const orderId=customOrderId?sanitizeId(customOrderId):makeId('ord');const trackingCode=crypto.randomUUID();
   const enriched=cartItems.map(item=>{const product=products.find(p=>p.id===item.productId);return product?{...item,product,subtotal:product.price*item.quantity}:null;}).filter((x):x is NonNullable<typeof x>=>x!==null);
   if(!enriched.length)throw new Error('Tu bolsa no tiene artículos válidos.');
   const totalAmount=enriched.reduce((s,e)=>s+e.subtotal,0),itemsCount=enriched.reduce((s,e)=>s+e.quantity,0);
@@ -637,9 +637,9 @@ export async function submitPublicOrder(store: StoreRecord, currency: 'NIO'|'USD
   const rows=enriched.map((e,i)=>({id:makeId('oi'+i),order_id:orderId,store_id:store.id,owner_uid:store.ownerUid,product_id:sanitizeId(e.product.id),product_name:e.product.name.slice(0,120),product_image_url:(e.product.imageUrl||'').slice(0,500),variant:(e.variant||'Estándar').slice(0,60),quantity:Math.min(999,Math.max(1,e.quantity)),unit_price:Math.max(0,e.product.price),subtotal:Math.max(0,e.subtotal)}));
   const {error:ie}=await supabase.from('order_items').insert(rows);
   if(ie){await supabase.from('orders').delete().eq('id',orderId);throw new Error(ie.message);}
-  const {error:te}=await supabase.from('order_tracking').insert({order_id:orderId,store_id:store.id,store_name:(store.storeName||'Tienda').slice(0,80),owner_uid:store.ownerUid,status:'pending',shipping_note:'',items_summary:itemsSummary,cover_image_url:(enriched[0]?.product.imageUrl||'').slice(0,500),total_amount:totalAmount,currency,items_count:Math.min(100,Math.max(1,itemsCount))});
+  const {error:te}=await supabase.from('order_tracking').insert({tracking_code:trackingCode,order_id:orderId,store_id:store.id,store_name:(store.storeName||'Tienda').slice(0,80),owner_uid:store.ownerUid,status:'pending',shipping_note:'',items_summary:itemsSummary,cover_image_url:(enriched[0]?.product.imageUrl||'').slice(0,500),total_amount:totalAmount,currency,items_count:Math.min(100,Math.max(1,itemsCount))});
   if(te){await supabase.from('order_items').delete().eq('order_id',orderId);await supabase.from('orders').delete().eq('id',orderId);throw new Error(te.message);}
-  return orderId;
+  return trackingCode;
 }
 
 export async function recordProductConsultation(store: StoreRecord, product: CatalogProduct, source: 'view' | 'whatsapp'): Promise<void> {
@@ -674,9 +674,9 @@ export async function updateOrderStatusRecord(orderId: string, status: OrderStat
 }
 
 export function subscribeOrderTracking(orderId:string,onData:(tracking:OrderTrackingRecord|null)=>void,onError?:(err:Error)=>void):()=>void {
- const id=sanitizeId(orderId.trim());if(!id){onData(null);return ()=>{};}let active=true;
- const load=async()=>{const {data,error}=await supabase.rpc('get_public_order_tracking',{p_order_id:id});if(!active)return;if(error){onError?.(new Error(error.message));return;}onData(data?fromSupabaseRow<OrderTrackingRecord>(data):null);};
- void load();const channel=supabase.channel('order-tracking-'+id).on('postgres_changes',{event:'*',schema:'public',table:'order_tracking',filter:'order_id=eq.'+id},()=>void load()).subscribe();
+ const id=orderId.trim();if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)){onData(null);return ()=>{};}let active=true;
+ const load=async()=>{const {data,error}=await supabase.rpc('get_public_order_tracking',{p_tracking_code:id});if(!active)return;if(error){onError?.(new Error(error.message));return;}const row=Array.isArray(data)?data[0]:data;onData(row?{...fromSupabaseRow<OrderTrackingRecord>(row),id:String(row.id||'')}:null);};
+ void load();const channel=supabase.channel('order-tracking-'+id).on('postgres_changes',{event:'*',schema:'public',table:'order_tracking',filter:'tracking_code=eq.'+id},()=>void load()).subscribe();
  return ()=>{active=false;void supabase.removeChannel(channel);};
 }
 
