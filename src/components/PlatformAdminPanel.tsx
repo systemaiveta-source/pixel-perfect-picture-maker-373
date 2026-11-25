@@ -420,8 +420,8 @@ export function PlatformAdminPanel({ onNavigate }: PlatformAdminPanelProps) {
   return (
     <div className="min-h-screen bg-[#FAF9F6] text-[#171716]">
       <header className="border-b border-black/10 bg-white sticky top-0 z-30">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 min-h-16 py-2 flex flex-wrap items-center justify-between gap-2 sm:gap-4">
+          <div className="flex items-center gap-2 min-w-0 flex-1">
             <button
               type="button"
               onClick={() => onNavigate('/')}
@@ -430,19 +430,19 @@ export function PlatformAdminPanel({ onNavigate }: PlatformAdminPanelProps) {
               <ArrowLeft className="w-4 h-4" />
               <span>Inicio</span>
             </button>
-            <h1 className="text-sm sm:text-base font-semibold">
+            <h1 className="text-xs sm:text-base font-semibold leading-tight min-w-0">
               Panel General de la Plataforma
             </h1>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex flex-wrap items-center justify-end gap-1.5 sm:gap-2">
             <button
               type="button"
               onClick={() => setTab('share')}
               className="min-h-[38px] px-3.5 py-1.5 inline-flex items-center gap-1.5 text-xs font-medium rounded-lg bg-[#1B5E3A] text-white hover:opacity-90 cursor-pointer whitespace-nowrap"
             >
               <Share2 className="w-3.5 h-3.5" />
-              <span>Compartir sistema</span>
+              <span className="hidden sm:inline">Compartir sistema</span><span className="sm:hidden">Compartir</span>
             </button>
             <button
               type="button"
