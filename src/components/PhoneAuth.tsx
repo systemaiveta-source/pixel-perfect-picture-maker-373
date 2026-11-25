@@ -19,7 +19,7 @@ export function PhoneAuth({ onSuccess, onCancel, onDeviceLink }: PhoneAuthProps)
     const normalizedEmail = email.trim().toLowerCase();
     setError(null);
 
-    if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(normalizedEmail)) {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
       setError('Escribe un correo electrónico válido.');
       return;
     }
