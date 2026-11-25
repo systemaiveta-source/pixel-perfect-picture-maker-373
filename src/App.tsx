@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { PhoneAuth } from './components/PhoneAuth';
+import { AdminEmailAccess } from './components/AdminEmailAccess';
 import { DeviceLink } from './components/DeviceLink';
 import { LandingPage } from './components/LandingPage';
 import { MerchantDashboard } from './components/MerchantDashboard';
@@ -11,7 +12,7 @@ import { supabase } from './lib/supabase';
 import type { AppUser } from './types/auth';
 import type { StoreRecord, UserProfile } from './types/catalog';
 
-const ADMIN_EMAIL = 'nexoinfo.ai@gmail.com';
+const ADMIN_EMAIL = 'systemaiveta@gmail.com';
 
 function normalizePath(raw: string): string {
   const clean = raw.split('?')[0].replace(/\/+$/, '');
@@ -165,6 +166,15 @@ export default function App() {
 
   const panelMatch = path.match(/^\/panel(?:\/([a-z0-9\-]{3,60}))?$/i);
   const isPanelRoute = Boolean(panelMatch);
+
+  // Dedicated owner-only email access. Regular users continue using WhatsApp/phone.
+  if (path === '/admin-acceso') {
+    if (user && isAdmin) return <PlatformAdminPanel onNavigate={navigate} onSignOut={handleSignOut} />;
+    if (user && !isAdmin) {
+      return <div className="min-h-screen flex items-center justify-center bg-[#FAF9F6] p-6"><div className="w-full max-w-md rounded-2xl bg-white border border-black/10 p-6 text-center space-y-4"><h1 className="text-xl font-semibold">Esta cuenta no es administradora</h1><p className="text-sm text-[#5C5B57]">Cierra sesión e inicia con el correo autorizado del propietario.</p><button className="w-full min-h-11 rounded-lg bg-[#171716] text-white" onClick={handleSignOut}>Cerrar sesión</button></div></div>;
+    }
+    return <AdminEmailAccess onCancel={() => navigate('/')} />;
+  }
 
   // Phone-only authentication. Users enter as customers; creating a store is a separate step.
   if (path === '/login') {
