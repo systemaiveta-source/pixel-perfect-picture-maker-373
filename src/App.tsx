@@ -269,6 +269,19 @@ export default function App() {
       );
     }
 
+    // Anonymous sessions are device-bound. Require a verified email link before
+    // exposing the merchant dashboard so the owner can sign in again after logout
+    // or when changing devices, without losing the existing auth UID or store data.
+    if (!user.email || !user.emailVerified) {
+      return (
+        <PhoneAuth
+          onSuccess={() => navigate('/panel')}
+          onCancel={() => navigate('/')}
+          onDeviceLink={() => navigate('/acceso-dispositivo')}
+        />
+      );
+    }
+
     if (!profile || stores.length === 0) {
       return (
         <OnboardingFlow
