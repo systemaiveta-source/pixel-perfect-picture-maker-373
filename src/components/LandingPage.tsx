@@ -92,13 +92,13 @@ export function LandingPage({
     <div className="min-h-screen bg-[#FAF9F6] text-[#171716]">
       {/* Top Bar Contract: strictly 3 zones separated by gap-8 */}
       <header className="border-b border-black/10 bg-white/85 backdrop-blur-sm sticky top-0 z-30">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-8">
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 min-h-20 sm:min-h-24 py-2 flex items-center justify-between gap-3 sm:gap-8">
           <button
             type="button"
             onClick={() => onNavigate('/')}
-            className="font-display text-xl font-semibold tracking-tight text-[#171716] whitespace-nowrap shrink-0 cursor-pointer"
+            className="font-display text-xl font-semibold tracking-tight text-[#171716] whitespace-nowrap shrink-0 cursor-pointer flex items-center"
           >
-            <img src="/whatsshop-logo.svg" alt="WhatsShop" className="h-9 w-auto max-w-[150px]" />
+            <img src="/whatsshop-logo.svg" alt="WhatsShop" className="h-14 sm:h-16 w-auto max-w-[180px] sm:max-w-[220px] object-contain" />
           </button>
 
           <nav
