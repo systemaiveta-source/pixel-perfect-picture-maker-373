@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 220" role="img" aria-labelledby="title desc">
+<title id="title">WhatsShop</title><desc id="desc">Logotipo de WhatsShop, una tienda digital con conversación integrada.</desc>
+<g transform="translate(12 10)">
+<rect x="0" y="0" width="196" height="196" rx="46" fill="#102a43"/>
+<path d="M35 86 98 42l63 44v78a10 10 0 0 1-10 10H45a10 10 0 0 1-10-10Z" fill="#20c879"/>
+<path d="M69 174v-62h58v62" fill="#fff"/>
+<path d="M57 91h82" stroke="#102a43" stroke-width="9" stroke-linecap="round"/>
+<path d="M119 25c30 0 54 20 54 46 0 18-11 33-28 41l-2 23-23-16h-8" fill="#fff" stroke="#102a43" stroke-width="7" stroke-linejoin="round"/>
+<circle cx="126" cy="70" r="4" fill="#20c879"/><circle cx="143" cy="70" r="4" fill="#20c879"/><circle cx="160" cy="70" r="4" fill="#20c879"/>
+</g>
+<text x="238" y="143" font-family="Arial, Helvetica, sans-serif" font-size="100" font-weight="700" letter-spacing="-5" fill="#102a43">Whats<tspan fill="#20a86b">Shop</tspan></text>
+</svg>
