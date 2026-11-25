@@ -1363,8 +1363,23 @@ export function MerchantDashboard({
                       )}`
                     : null;
                   const assignedAgent = order.agentId ? agents.find((agent) => agent.id === order.agentId) : null;
+                  const agentOrderMessage = assignedAgent
+                    ? [
+                        `Hola ${assignedAgent.displayName}, recibiste un nuevo pedido de ${store.storeName}.`,
+                        `Pedido: #${order.id.slice(-6).toUpperCase()}`,
+                        `Cliente: ${order.customerName}`,
+                        `WhatsApp del cliente: ${order.customerPhone}`,
+                        `Productos:`,
+                        ...items.map((item) => `- ${item.quantity} x ${item.productName}${item.variant ? ` (${item.variant})` : ''} — ${formatPrice(item.subtotal, order.currency)}`),
+                        `Total: ${formatPrice(order.totalAmount, order.currency)}`,
+                        `Pago: ${order.paymentMethod}`,
+                        `Entrega: ${order.customerAddress || 'Por coordinar'}`,
+                        `Notas: ${order.notes || 'Sin notas adicionales'}`,
+                        `Seguimiento: ${trackingUrl}`,
+                      ].join('\\n')
+                    : '';
                   const agentWa = assignedAgent
-                    ? `https://wa.me/${assignedAgent.whatsappNumber.replace(/[^0-9]/g, '')}?text=${encodeURIComponent(`Hola ${assignedAgent.displayName}, recibiste el pedido #${order.id.slice(-6).toUpperCase()} de ${order.customerName}. Revisa el panel de WhatsShop para ver los detalles.`)}`
+                    ? `https://wa.me/${assignedAgent.whatsappNumber.replace(/[^0-9]/g, '')}?text=${encodeURIComponent(agentOrderMessage)}`
                     : null;
 
                   return (
@@ -1560,7 +1575,7 @@ export function MerchantDashboard({
                               className="inline-flex items-center gap-1.5 font-medium text-[#1B5E3A] hover:underline"
                             >
                               <MessageCircle className="w-3.5 h-3.5" />
-                              <span>Abrir WhatsApp del agente</span>
+                              <span>Preparar pedido en WhatsApp del agente</span>
                             </a>
                           )}
                         </div>
