@@ -25,7 +25,6 @@ import {
   sanitizePhoneDigits,
   type OrderCustomerDetails,
 } from '../utils/catalogHelpers';
-import { auth } from './firebase';
 import { supabase } from './supabase';
 // Supabase rows use snake_case; the original UI models use camelCase.
 function fromSupabaseRow<T>(row: Record<string, unknown>): T {
@@ -205,11 +204,11 @@ export function getPlanLimits(
 // Authenticated Server Calls (OTP & Validated Media Storage)
 // ---------------------------------------------------------------------------
 async function getAuthHeaders(): Promise<Record<string, string>> {
-  const user = auth.currentUser;
-  if (!user) {
+  const { data, error } = await supabase.auth.getSession();
+  if (error || !data.session?.access_token) {
     throw new Error('Debes iniciar sesión para realizar esta acción.');
   }
-  const token = await user.getIdToken();
+  const token = data.session.access_token;
   return {
     'Content-Type': 'application/json',
     Authorization: `Bearer ${token}`,
