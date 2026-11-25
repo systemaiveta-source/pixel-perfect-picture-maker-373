@@ -277,6 +277,7 @@ export interface PaymentRequestRecord {
   storeName: string;
   plan: UserPlanId;
   amountUsd: number;
+  durationMonths: number;
   bankName: string;
   bankAccount: string;
   referenceNumber: string;
