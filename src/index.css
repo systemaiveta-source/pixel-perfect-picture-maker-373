@@ -1381,3 +1381,105 @@ html.dark .whatsshop-theme-toggle {
 @media (max-width: 420px) {
   .whatsshop-theme-toggle { min-height: 44px; padding: 0 13px; font-size: 12px; }
 }
+
+
+/* WhatsShop shared dark theme: one palette for landing, auth, onboarding and dashboards. */
+html.dark {
+  color-scheme: dark;
+  --canvas: #101714;
+  --surface: #18221d;
+  --surface-muted: #202c25;
+  --ink: #f2f5f2;
+  --ink-muted: #b7c2ba;
+  --hairline: rgba(226, 239, 229, .16);
+  --accent: #45a875;
+  --accent-ink: #07130c;
+  background: var(--canvas);
+  color: var(--ink);
+}
+html.dark body,
+html.dark #root {
+  background-color: var(--canvas);
+  color: var(--ink);
+}
+html.dark input,
+html.dark select,
+html.dark textarea {
+  color: var(--ink);
+  background-color: #18221d;
+  border-color: rgba(226, 239, 229, .22);
+}
+html.dark input::placeholder,
+html.dark textarea::placeholder {
+  color: #9aa99f;
+  opacity: 1;
+}
+html.dark option { color: var(--ink); background: #18221d; }
+
+/* Correct fixed light palette utilities used across older screens. */
+html.dark [class*="text-[#171716]"],
+html.dark [class*="text-[#24231f]"],
+html.dark [class*="text-[#4F4E49]"],
+html.dark [class*="text-[#5C5B57]"],
+html.dark [class*="text-neutral-700"],
+html.dark [class*="text-neutral-800"],
+html.dark [class*="text-gray-700"],
+html.dark [class*="text-gray-800"] {
+  color: var(--ink-muted) !important;
+}
+html.dark h1, html.dark h2, html.dark h3,
+html.dark [class*="font-semibold"][class*="text-"] {
+  color: var(--ink) ;
+}
+html.dark [class*="bg-white"],
+html.dark [class*="bg-[#FFFFFF]"],
+html.dark [class*="bg-[#FAF9F6]"],
+html.dark [class*="bg-neutral-50"],
+html.dark [class*="bg-neutral-100"],
+html.dark [class*="bg-gray-50"],
+html.dark [class*="bg-gray-100"] {
+  background-color: var(--surface) !important;
+}
+html.dark [class*="bg-[#F2F0EB]"],
+html.dark [class*="bg-[#F8F7F3]"] {
+  background-color: var(--surface-muted) !important;
+}
+html.dark [class*="border-black/"],
+html.dark [class*="border-[#171716]/"],
+html.dark [class*="border-neutral-"] {
+  border-color: var(--hairline) !important;
+}
+html.dark [class*="hover:bg-neutral-"]:hover,
+html.dark [class*="hover:bg-black/"]:hover {
+  background-color: #26352c !important;
+}
+html.dark table,
+html.dark th,
+html.dark td,
+html.dark hr {
+  border-color: var(--hairline);
+}
+html.dark .landing-header {
+  background-color: rgba(16, 23, 20, .92) !important;
+  border-color: var(--hairline) !important;
+}
+html.dark .landing-nav,
+html.dark .landing-nav a,
+html.dark .landing-nav button {
+  color: var(--ink-muted) !important;
+}
+html.dark .landing-nav a:hover,
+html.dark .landing-nav button:hover {
+  color: var(--ink) !important;
+}
+html.dark .whatsshop-theme-toggle {
+  color: var(--ink);
+  background: #26352c;
+  border-color: var(--hairline);
+}
+html.dark .whatsshop-brand-logo {
+  mix-blend-mode: multiply;
+}
+.whatsshop-brand-logo {
+  mix-blend-mode: multiply;
+}
