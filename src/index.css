@@ -947,3 +947,167 @@
     display: inline !important;
   }
 }
+
+
+/* Account creation: fluid layout for compact phones, tablets and desktop. */
+@layer components {
+  .onboarding-shell {
+    width: 100%;
+    min-width: 0;
+    min-height: 100vh;
+    min-height: 100svh;
+    overflow-x: clip;
+    padding-top: max(1rem, env(safe-area-inset-top, 0px));
+    padding-bottom: max(1.5rem, env(safe-area-inset-bottom, 0px));
+  }
+
+  .onboarding-container,
+  .onboarding-card,
+  .onboarding-card form,
+  .onboarding-card section {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .onboarding-card {
+    overflow-wrap: anywhere;
+  }
+
+  .onboarding-card input:not([type="radio"]):not([type="checkbox"]):not([type="file"]),
+  .onboarding-card select,
+  .onboarding-card textarea {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .onboarding-card button {
+    min-width: 0;
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    touch-action: manipulation;
+  }
+
+  .onboarding-card label,
+  .onboarding-card label > span {
+    min-width: 0;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+
+  .onboarding-card .grid {
+    min-width: 0;
+  }
+}
+
+@media (max-width: 640px) {
+  .onboarding-shell {
+    padding-left: max(.65rem, env(safe-area-inset-left, 0px));
+    padding-right: max(.65rem, env(safe-area-inset-right, 0px));
+    padding-top: max(.65rem, env(safe-area-inset-top, 0px));
+  }
+
+  .onboarding-container {
+    display: flex;
+    flex-direction: column;
+    gap: .75rem;
+  }
+
+  .onboarding-container > .flex.items-center.justify-between {
+    align-items: center;
+    gap: .5rem;
+    min-width: 0;
+  }
+
+  .onboarding-container > .flex.items-center.justify-between > span {
+    max-width: 58%;
+    overflow-wrap: anywhere;
+    text-align: right;
+  }
+
+  .onboarding-card {
+    padding: 1rem;
+    border-radius: .85rem;
+    gap: 1.15rem;
+  }
+
+  .onboarding-card h1 {
+    font-size: clamp(1.45rem, 6vw, 1.8rem);
+    line-height: 1.15;
+    overflow-wrap: anywhere;
+  }
+
+  .onboarding-card section {
+    padding: .8rem;
+    border-radius: .75rem;
+  }
+
+  .onboarding-card section .grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .onboarding-card section label {
+    min-width: 0;
+  }
+
+  .onboarding-card section label.flex.items-start {
+    align-items: flex-start;
+  }
+
+  .onboarding-card section label.flex.items-start > span {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .onboarding-card section .flex.items-center.gap-2 {
+    flex-wrap: wrap;
+  }
+
+  .onboarding-card section .flex.items-center.gap-2 > input {
+    flex: 1 1 8rem;
+  }
+
+  .onboarding-card input,
+  .onboarding-card select,
+  .onboarding-card textarea {
+    font-size: 16px;
+  }
+
+  .onboarding-card button[type="submit"] {
+    min-height: 48px;
+    padding: .75rem .85rem;
+    line-height: 1.25;
+  }
+}
+
+@media (max-width: 380px) {
+  .onboarding-shell {
+    padding-left: .5rem;
+    padding-right: .5rem;
+  }
+
+  .onboarding-card {
+    padding: .8rem;
+  }
+
+  .onboarding-card section {
+    padding: .7rem;
+  }
+
+  .onboarding-card h1 {
+    font-size: 1.45rem;
+  }
+
+  .onboarding-container > .flex.items-center.justify-between > button {
+    flex: 0 0 auto;
+    padding-left: .55rem;
+    padding-right: .55rem;
+  }
+
+  .onboarding-container > .flex.items-center.justify-between > span {
+    max-width: 52%;
+    font-size: .65rem;
+  }
+}
