@@ -711,7 +711,7 @@ export function MerchantDashboard({
     <div className="min-h-screen bg-[#FAF9F6] text-[#171716]">
       {/* Top Bar Contract */}
       <header className="border-b border-black/10 bg-white sticky top-0 z-30">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 min-h-16 py-2 flex flex-wrap items-center justify-between gap-2 sm:gap-4">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
@@ -742,7 +742,7 @@ export function MerchantDashboard({
             </div>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex flex-wrap items-center justify-end gap-1.5 sm:gap-2 min-w-0">
             {stores.length > 1 && (
               <select
                 value={selectedSlug}
