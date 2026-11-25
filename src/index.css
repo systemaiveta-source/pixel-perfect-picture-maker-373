@@ -78,3 +78,164 @@
   body, #root { overflow-x: hidden; }
   .min-w-max { max-width: 100%; }
 }
+
+
+/* Platform owner dashboard: adaptive layout for phones, tablets, laptops and desktops. */
+@layer components {
+  .platform-admin-shell {
+    width: 100%;
+    min-width: 0;
+    min-height: 100vh;
+    min-height: 100svh;
+    overflow-x: clip;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  .platform-admin-shell > header > div {
+    height: auto;
+    min-height: 4rem;
+    flex-wrap: wrap;
+    padding-top: .65rem;
+    padding-bottom: .65rem;
+    row-gap: .65rem;
+  }
+
+  .platform-admin-shell > header > div > div:first-child {
+    flex: 1 1 15rem;
+    min-width: 0;
+  }
+
+  .platform-admin-shell > header > div > div:last-child {
+    flex: 1 1 auto;
+    min-width: 0;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+
+  .platform-admin-shell main {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .platform-admin-shell main > div:first-child {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  }
+
+  .platform-admin-shell main > div:nth-of-type(3) {
+    display: flex;
+    width: 100%;
+    max-width: 100%;
+    flex-wrap: wrap;
+  }
+
+  .platform-admin-shell main > div:nth-of-type(3) > button {
+    min-width: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .platform-admin-shell section,
+  .platform-admin-shell form {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .platform-admin-shell table {
+    width: 100%;
+    min-width: 42rem;
+  }
+
+  .platform-admin-shell input,
+  .platform-admin-shell select,
+  .platform-admin-shell textarea,
+  .platform-admin-shell button {
+    min-width: 0;
+    touch-action: manipulation;
+  }
+
+  .platform-admin-shell [role="dialog"],
+  .platform-admin-shell .fixed.inset-0 > div {
+    max-height: calc(100svh - 2rem);
+    overflow-y: auto;
+  }
+}
+
+@media (max-width: 640px) {
+  .platform-admin-shell > header > div {
+    align-items: stretch;
+    padding-left: max(1rem, env(safe-area-inset-left, 0px));
+    padding-right: max(1rem, env(safe-area-inset-right, 0px));
+  }
+
+  .platform-admin-shell > header > div > div:first-child,
+  .platform-admin-shell > header > div > div:last-child {
+    flex: 1 1 100%;
+    width: 100%;
+  }
+
+  .platform-admin-shell > header > div > div:last-child {
+    justify-content: flex-start;
+  }
+
+  .platform-admin-shell > header > div > div:last-child > button {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+
+  .platform-admin-shell main {
+    padding-left: max(.75rem, env(safe-area-inset-left, 0px));
+    padding-right: max(.75rem, env(safe-area-inset-right, 0px));
+    padding-top: 1rem;
+    padding-bottom: 1.5rem;
+  }
+
+  .platform-admin-shell main > div:nth-of-type(3) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .35rem;
+  }
+
+  .platform-admin-shell main > div:nth-of-type(3) > button {
+    width: 100%;
+    padding-left: .45rem;
+    padding-right: .45rem;
+    font-size: .68rem;
+    line-height: 1.25;
+  }
+
+  .platform-admin-shell section,
+  .platform-admin-shell form {
+    padding: 1rem;
+  }
+
+  .platform-admin-shell .overflow-x-auto {
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-inline: contain;
+  }
+}
+
+@media (max-width: 360px) {
+  .platform-admin-shell main > div:first-child {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .platform-admin-shell main > div:nth-of-type(3) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .platform-admin-shell > header > div > div:last-child > button {
+    flex-basis: 100%;
+  }
+}
+
+@media (min-width: 641px) and (max-width: 1024px) {
+  .platform-admin-shell main {
+    padding-left: 1.25rem;
+    padding-right: 1.25rem;
+  }
+
+  .platform-admin-shell section,
+  .platform-admin-shell form {
+    padding: 1.25rem;
+  }
+}
