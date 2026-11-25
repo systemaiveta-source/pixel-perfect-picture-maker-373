@@ -98,7 +98,7 @@ export function LandingPage({
             onClick={() => onNavigate('/')}
             className="font-display text-xl font-semibold tracking-tight text-[#171716] whitespace-nowrap shrink-0 cursor-pointer"
           >
-            WhatsShop
+            <img src="/whatsshop-logo.svg" alt="WhatsShop" className="h-9 w-auto max-w-[150px]" />
           </button>
 
           <nav
