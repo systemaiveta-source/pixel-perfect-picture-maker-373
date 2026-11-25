@@ -33,10 +33,13 @@ declare
   v_variant text;
   v_subtotal numeric;
 begin
-  if p_currency not in ('NIO','USD') then
+  if p_currency is null or p_currency not in ('NIO','USD') then
     raise exception 'Moneda no válida';
   end if;
-  if p_items is null or jsonb_typeof(p_items) <> 'array' or jsonb_array_length(p_items) = 0 or jsonb_array_length(p_items) > 50 then
+  if p_items is null or jsonb_typeof(p_items) <> 'array' then
+    raise exception 'El pedido no contiene artículos válidos';
+  end if;
+  if jsonb_array_length(p_items) = 0 or jsonb_array_length(p_items) > 50 then
     raise exception 'El pedido no contiene artículos válidos';
   end if;
 
