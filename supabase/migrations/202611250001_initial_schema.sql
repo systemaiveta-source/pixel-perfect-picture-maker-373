@@ -36,17 +36,6 @@ as $$
   );
 $$;
 
-create or replace function public.owns_store(p_store_id text)
-returns boolean
-language sql stable security definer
-set search_path = public
-as $$
-  select exists (
-    select 1 from public.stores
-    where id = p_store_id and owner_uid = auth.uid()
-  );
-$$;
-
 create table if not exists public.stores (
   id text primary key check (id ~ '^[a-z0-9-]{3,60}$'),
   owner_uid uuid not null references auth.users(id) on delete cascade,
@@ -65,6 +54,17 @@ create table if not exists public.stores (
   updated_at timestamptz not null default now(),
   constraint stores_id_matches_slug check (id = slug)
 );
+
+create or replace function public.owns_store(p_store_id text)
+returns boolean
+language sql stable security definer
+set search_path = public
+as $
+  select exists (
+    select 1 from public.stores
+    where id = p_store_id and owner_uid = auth.uid()
+  );
+$;
 
 create or replace function public.store_is_public(p_store_id text)
 returns boolean
