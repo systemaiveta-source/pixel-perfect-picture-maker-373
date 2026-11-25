@@ -40,6 +40,7 @@
     "src/lib/error-capture.ts",
     "src/lib/error-page.ts",
     "src/lib/lovable-error-reporting.ts",
-    "src/lib/utils.ts"
+    "src/lib/utils.ts",
+    "vitest.config.ts"
   ]
 }
