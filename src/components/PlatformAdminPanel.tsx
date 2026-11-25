@@ -10,6 +10,7 @@ import {
   ExternalLink,
   Eye,
   HardDrive,
+  LogOut,
   MessageCircle,
   Package,
   QrCode,
