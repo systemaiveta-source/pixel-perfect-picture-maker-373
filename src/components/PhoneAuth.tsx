@@ -52,49 +52,30 @@ export function PhoneAuth({ onSuccess, onCancel, mode = 'auth' }: PhoneAuthProps
       if (view === 'register') {
         const { data: sessionData } = await supabase.auth.getSession();
         const currentUser = sessionData.session?.user;
-        const emailRedirectTo = new URL('/', window.location.origin).toString();
+        // No email redirect or OTP flow: signup returns a session when Supabase
+        // has Confirm email disabled for this project.
 
         // Upgrade an existing anonymous store-owner session in place. This keeps
         // the same auth UID, stores, products, orders, and history.
         if (currentUser?.is_anonymous) {
-          const { error: updateError } = await supabase.auth.updateUser(
-            { email: normalizedEmail, password },
-            { emailRedirectTo }
-          );
+          const { error: updateError } = await supabase.auth.updateUser({
+            email: normalizedEmail,
+            password,
+          });
           if (updateError) throw updateError;
         } else {
           const { data, error: signupError } = await supabase.auth.signUp({
             email: normalizedEmail,
             password,
-            options: { emailRedirectTo },
+            options: { data: { full_name: normalizedEmail.split('@')[0] } },
           });
           if (signupError) throw signupError;
 
-          // Supabase deliberately returns a successful-looking response for an
-          // already-registered email. In that case it does not send another
-          // confirmation message from signUp; explicitly request a resend.
-          const isExistingAccount = Boolean(
-            data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0
-          );
-          if (isExistingAccount) {
-            const { error: resendError } = await supabase.auth.resend({
-              type: 'signup',
-              email: normalizedEmail,
-              options: { emailRedirectTo },
-            });
-            if (resendError) throw resendError;
-            setNotice(
-              `Si tu cuenta todavía está pendiente de verificación, solicitamos un nuevo correo para ${normalizedEmail}. Si ya confirmaste esa dirección, inicia sesión con tu contraseña.`
-            );
-            return;
-          }
-
-          if (data.session) {
-            onSuccess();
-            return;
+          if (!data.session) {
+            throw new Error('Supabase todavía exige confirmar el correo. Desactiva “Confirm email” en Auth para permitir el acceso directo.');
           }
         }
-        setNotice(`Te enviamos un enlace de verificación a ${normalizedEmail}. Confirma tu correo una sola vez y después podrás entrar con tu correo y contraseña.`);
+        onSuccess();
         return;
       }
 
@@ -169,10 +150,10 @@ export function PhoneAuth({ onSuccess, onCancel, mode = 'auth' }: PhoneAuthProps
             {isResetPassword
               ? 'Escribe tu nueva contraseña para recuperar el acceso.'
               : view === 'register'
-                ? 'Regístrate con tu correo y contraseña. Verificaremos el correo una sola vez.'
+                ? 'Regístrate con tu correo y contraseña. No necesitas códigos ni enlaces.'
                 : view === 'reset'
                   ? 'Te enviaremos un enlace para crear una contraseña nueva.'
-                  : 'Entra con el mismo correo y contraseña que verificaste al registrarte. No enviamos códigos en cada inicio de sesión.'}
+                  : 'Entra siempre con tu correo y contraseña. No enviamos códigos ni enlaces.'}
           </p>
         </div>
 
@@ -219,7 +200,7 @@ export function PhoneAuth({ onSuccess, onCancel, mode = 'auth' }: PhoneAuthProps
             )}
             <button type="button" onClick={submit} disabled={busy} className="w-full min-h-12 rounded-lg bg-[#1B5E3A] text-white text-sm font-semibold inline-flex items-center justify-center gap-2 disabled:opacity-50">
               {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : view === 'register' ? <UserPlus className="w-4 h-4" /> : <KeyRound className="w-4 h-4" />}
-              {view === 'register' ? 'Registrarme y verificar correo' : 'Entrar'}
+              {view === 'register' ? 'Crear cuenta' : 'Entrar'}
             </button>
             {view === 'login' && <button type="button" onClick={() => { setView('reset'); setError(null); setNotice(null); }} className="w-full min-h-10 text-xs text-[#1B5E3A] underline">Olvidé mi contraseña</button>}
             {view === 'reset' && <button type="button" onClick={() => { setView('login'); setError(null); setNotice(null); }} className="w-full min-h-10 text-xs text-[#1B5E3A] underline">Volver a iniciar sesión</button>}
@@ -228,7 +209,7 @@ export function PhoneAuth({ onSuccess, onCancel, mode = 'auth' }: PhoneAuthProps
 
         <div className="pt-4 border-t border-black/10 flex items-start gap-2 text-[11px] leading-relaxed text-[#5C5B57]">
           <ShieldCheck className="w-4 h-4 text-[#1B5E3A] shrink-0" />
-          <span>Tu correo identifica tu cuenta. La verificación se realiza al registrarte; los siguientes inicios de sesión usan solo correo y contraseña. Tus tiendas e historial permanecen ligados al mismo usuario.</span>
+          <span>Tu correo identifica tu cuenta. El acceso utiliza correo y contraseña. No se envían códigos de verificación. Tus tiendas e historial permanecen ligados al mismo usuario.</span>
         </div>
       </section>
     </main>
