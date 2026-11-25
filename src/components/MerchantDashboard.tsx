@@ -713,7 +713,7 @@ export function MerchantDashboard({
     <div className="merchant-dashboard-shell min-h-screen bg-[#FAF9F6] text-[#171716]">
       {/* Top Bar Contract */}
       <header className="merchant-dashboard-header border-b border-black/10 bg-white relative z-30 sm:sticky sm:top-0">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+        <div className="merchant-header-inner max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
@@ -744,7 +744,7 @@ export function MerchantDashboard({
             </div>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="merchant-header-actions flex items-center gap-2 shrink-0">
             {stores.length > 1 && (
               <select
                 value={selectedSlug}
@@ -972,7 +972,7 @@ export function MerchantDashboard({
                   </button>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2.5 pt-1">
+                <div className="merchant-share-actions flex flex-wrap items-center gap-2.5 pt-1">
                   <a
                     href={shareWhatsAppUrl}
                     target="_blank"
@@ -997,7 +997,7 @@ export function MerchantDashboard({
                       setEditorInitialTab('whatsapp');
                       setSection('editor');
                     }}
-                    className="min-h-[38px] px-3.5 py-2 inline-flex items-center gap-1.5 text-xs font-medium rounded-lg border border-black/15 hover:bg-neutral-50 cursor-pointer"
+                    className="merchant-qr-action min-h-[38px] px-3.5 py-2 inline-flex items-center gap-1.5 text-xs font-medium rounded-lg border border-black/15 hover:bg-neutral-50 cursor-pointer"
                   >
                     <QrCode className="w-4 h-4 shrink-0" />
                     <span>Código QR y redes sociales</span>
