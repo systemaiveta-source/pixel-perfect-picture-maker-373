@@ -22,7 +22,10 @@ export function AdminEmailAccess({ onCancel }: { onCancel: () => void }) {
         email: OWNER_EMAIL,
         options: {
           shouldCreateUser: false,
-          emailRedirectTo: window.location.origin + '/admin',
+          // Always send the magic link back to the public production app. Using
+          // window.location.origin can point at a preview/local host in some
+          // launch contexts, producing an unusable localhost callback.
+          emailRedirectTo: 'https://whatsahop.lovable.app/admin',
         },
       });
       if (authError) throw authError;
