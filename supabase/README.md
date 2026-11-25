@@ -13,6 +13,8 @@
 - El código fuente original ya fue importado desde `catalogo-studio-whatsapp-corregido.zip` mediante GitHub Actions (ejecución 45549927526, resultado `success`).
 - La aplicación todavía NO está conectada a Supabase ni se ha publicado.
 - Se corrigió la política `consultations_insert_public_store`: ahora exige que `owner_uid` coincida con el propietario real de la tienda publicada y activa.
+- La validación automática de Node.js completó correctamente `npm install`, `npm run lint` y `npm run build` en GitHub Actions (ejecución 45550728166, `success`).
+- Se corrigió la incompatibilidad entre Vite 8 y la versión declarada de esbuild; el typecheck excluye archivos sobrantes de la plantilla Lovable que no pertenecen a esta aplicación.
 
 ## Esquema creado
 
@@ -29,14 +31,15 @@ Se conservaron los componentes de catálogo, panel de comercio, administración,
 ## Próximas etapas obligatorias
 
 1. Integrar el código fuente completo del ZIP en esta rama, preservando la versión original como referencia.
-2. Adaptar autenticación Firebase a Supabase Auth.
-3. Reemplazar las operaciones Firestore por consultas Supabase y adaptar los nombres/campos al esquema existente.
-4. Migrar carga de imágenes a Storage y revisar las políticas del bucket.
-5. Revisar el servidor Express: actualmente valida Firebase ID Tokens; deberá validar sesiones/JWT de Supabase.
-6. Verificar que cada usuario solo pueda abrir y modificar su propia tienda y datos.
-7. Verificar que los datos bancarios y solicitudes de pago no sean visibles públicamente.
-8. Probar registro, inicio de sesión, creación de tienda, productos, pedidos, seguimiento y administración.
-9. Ejecutar lint, pruebas y build de producción.
+2. Configurar Supabase Auth (el inicio de sesión Google requiere habilitar Google como proveedor en Supabase y configurar sus credenciales OAuth; todavía no está configurado).
+3. Adaptar autenticación Firebase a Supabase Auth.
+4. Reemplazar las operaciones Firestore por consultas Supabase y adaptar los nombres/campos al esquema existente.
+5. Migrar carga de imágenes a Storage y revisar las políticas del bucket.
+6. Revisar el servidor Express: actualmente valida Firebase ID Tokens; deberá validar sesiones/JWT de Supabase.
+7. Verificar que cada usuario solo pueda abrir y modificar su propia tienda y datos.
+8. Verificar que los datos bancarios y solicitudes de pago no sean visibles públicamente.
+9. Probar registro, inicio de sesión, creación de tienda, productos, pedidos, seguimiento y administración.
+10. Ejecutar lint, pruebas y build de producción.
 
 ## Configuración
 
