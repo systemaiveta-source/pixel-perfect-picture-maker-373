@@ -117,10 +117,7 @@ export function PhoneAuth({ onSuccess, onCancel, mode = 'auth' }: PhoneAuthProps
     try {
       const { error: updateError } = await supabase.auth.updateUser({ password });
       if (updateError) throw updateError;
-      setNotice('Tu contraseña se actualizó. Ya puedes iniciar sesión con tu correo y contraseña.');
-      setPassword('');
-      setConfirmPassword('');
-      setView('login');
+      onSuccess();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'No se pudo actualizar la contraseña.');
     } finally {
