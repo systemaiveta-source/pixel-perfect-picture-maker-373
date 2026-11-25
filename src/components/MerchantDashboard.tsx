@@ -689,6 +689,7 @@ export function MerchantDashboard({
         onImportStoreJson={handleImportStoreJson}
         onOpenPublicStore={() => onNavigate(`/tienda/${store.slug}`)}
         onExitStudio={() => setSection('overview')}
+        onSignOut={onSignOut}
       />
     );
   }
