@@ -74,6 +74,30 @@ create policy store_agents_owner_delete on public.store_agents
   for delete to authenticated
   using (owner_uid = (select auth.uid()) or private.is_platform_admin());
 
+
+-- Mantiene el estado visible sincronizado con la cantidad registrada.
+-- NULL significa que el propietario aún no configuró control numérico.
+create or replace function public.sync_product_stock_status()
+returns trigger
+language plpgsql
+set search_path = public
+as $
+begin
+  if new.stock_quantity is not null then
+    new.stock_status := case
+      when new.stock_quantity = 0 then 'out_of_stock'
+      else 'in_stock'
+    end;
+  end if;
+  return new;
+end;
+$;
+
+drop trigger if exists products_sync_stock_status on public.products;
+create trigger products_sync_stock_status
+  before insert or update of stock_quantity on public.products
+  for each row execute function public.sync_product_stock_status();
+
 -- El catálogo público no revela productos marcados como agotados.
 -- Los propietarios y administradores conservan acceso a todo su inventario.
 drop policy if exists products_public_read on public.products;
