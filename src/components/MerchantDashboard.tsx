@@ -1362,6 +1362,10 @@ export function MerchantDashboard({
                         } Puedes ver el estado aquí: ${trackingUrl}`
                       )}`
                     : null;
+                  const assignedAgent = order.agentId ? agents.find((agent) => agent.id === order.agentId) : null;
+                  const agentWa = assignedAgent
+                    ? `https://wa.me/${assignedAgent.whatsappNumber.replace(/[^0-9]/g, '')}?text=${encodeURIComponent(`Hola ${assignedAgent.displayName}, recibiste el pedido #${order.id.slice(-6).toUpperCase()} de ${order.customerName}. Revisa el panel de WhatsShop para ver los detalles.`)}`
+                    : null;
 
                   return (
                     <article
@@ -1391,6 +1395,11 @@ export function MerchantDashboard({
                             {order.paymentMethod}
                             {order.customerAddress ? ` · Entrega: ${order.customerAddress}` : ''}
                           </p>
+                          {assignedAgent && (
+                            <p className="text-[11px] text-[#1B5E3A]">
+                              Asignado a: {assignedAgent.displayName} · {assignedAgent.whatsappNumber}
+                            </p>
+                          )}
                         </div>
 
                         <div className="flex flex-wrap items-center gap-2.5">
