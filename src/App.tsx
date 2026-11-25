@@ -177,7 +177,7 @@ export default function App() {
 
   // Phone-only authentication. Users enter as customers; creating a store is a separate step.
   if (path === '/login') {
-    if (user) {
+    if (user?.email) {
       return <LandingPage user={user} profile={profile} stores={stores} isAdmin={isAdmin}
         authLoading={authLoading} onSignIn={handleSignIn} onSignOut={handleSignOut} onNavigate={navigate} />;
     }
@@ -225,7 +225,7 @@ export default function App() {
   }
 
   if (path === '/crear' || path === '/crear/nueva') {
-    if (!user) {
+    if (!user || !user.email) {
       return <PhoneAuth onSuccess={() => navigate('/crear/nueva')} onCancel={() => navigate('/')} onDeviceLink={() => navigate('/acceso-dispositivo')} />;
     }
     return (
