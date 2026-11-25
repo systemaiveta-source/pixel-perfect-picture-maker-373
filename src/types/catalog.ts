@@ -104,6 +104,7 @@ export interface UserProfile {
   plan: UserPlanId;
   status: AccountStatus;
   storageUsedBytes: number;
+  subscriptionExpiresAt?: string | null;
   createdAt?: unknown;
   updatedAt?: unknown;
 }
