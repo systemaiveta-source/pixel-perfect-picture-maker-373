@@ -786,3 +786,164 @@
     gap: 2rem;
   }
 }
+
+
+/* Final mobile correction: never clip account logout or QR/social controls. */
+@media (max-width: 640px) {
+  .merchant-dashboard-header > .merchant-header-inner {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+    height: auto;
+    min-height: 0;
+    width: 100%;
+    gap: .65rem;
+    padding: .75rem max(.75rem, env(safe-area-inset-right, 0px)) .75rem max(.75rem, env(safe-area-inset-left, 0px));
+  }
+
+  .merchant-dashboard-header > .merchant-header-inner > div:first-child {
+    display: flex;
+    flex: 0 1 auto;
+    width: 100%;
+    max-width: 100%;
+    align-items: center;
+    min-width: 0;
+  }
+
+  .merchant-dashboard-header > .merchant-header-inner > .merchant-header-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: stretch;
+    justify-content: stretch;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    gap: .45rem;
+  }
+
+  .merchant-dashboard-header .merchant-header-actions > button,
+  .merchant-dashboard-header .merchant-header-actions > select {
+    display: inline-flex;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    padding: .55rem .45rem;
+    align-items: center;
+    justify-content: center;
+    white-space: normal;
+    text-align: center;
+    overflow-wrap: anywhere;
+    line-height: 1.2;
+    font-size: .72rem;
+  }
+
+  .merchant-dashboard-header .merchant-header-actions > select {
+    grid-column: 1 / -1;
+  }
+
+  .merchant-dashboard-header .merchant-header-actions > .merchant-logout {
+    display: inline-flex;
+    grid-column: 1 / -1;
+    width: 100%;
+    min-height: 46px;
+    visibility: visible;
+    opacity: 1;
+    color: #171716;
+    border-color: rgba(23, 23, 22, .18);
+    background: #fff;
+  }
+
+  .merchant-share-actions {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: stretch;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    gap: .5rem;
+  }
+
+  .merchant-share-actions > a,
+  .merchant-share-actions > button {
+    display: inline-flex;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    padding: .55rem .5rem;
+    align-items: center;
+    justify-content: center;
+    white-space: normal;
+    text-align: center;
+    overflow-wrap: anywhere;
+    line-height: 1.2;
+    font-size: .72rem;
+  }
+
+  .merchant-share-actions .merchant-qr-action {
+    grid-column: 1 / -1;
+    width: 100%;
+    min-height: 48px;
+    padding-left: .75rem;
+    padding-right: .75rem;
+    white-space: normal;
+  }
+
+  .merchant-share-actions .merchant-qr-action span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+}
+
+@media (max-width: 360px) {
+  .merchant-dashboard-header .merchant-header-actions {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .merchant-dashboard-header .merchant-header-actions > select,
+  .merchant-dashboard-header .merchant-header-actions > .merchant-logout {
+    grid-column: 1;
+  }
+
+  .merchant-share-actions {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .merchant-share-actions .merchant-qr-action {
+    grid-column: 1;
+  }
+}
+
+/* Studio top bar: show logout text even on narrow phones and prevent overflow. */
+@media (max-width: 640px) {
+  .studio-editor-toolbar {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    width: 100%;
+    min-width: 0;
+    gap: .5rem;
+  }
+
+  .studio-editor-toolbar > div:first-child {
+    flex: 1 1 100%;
+    width: 100%;
+  }
+
+  .studio-editor-toolbar > div:last-child {
+    flex: 1 1 100%;
+    width: 100%;
+    margin-left: 0;
+  }
+
+  .studio-editor-toolbar > div:last-child > button {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .studio-editor-toolbar > div:last-child > button > span {
+    display: inline !important;
+  }
+}
