@@ -82,8 +82,8 @@ export default function App() {
         getUserStores(currentUser.uid),
       ]);
       let prof = loadedProfile;
-      // Keep the verified login email on the permanent profile as a recovery identifier.
-      if (prof && currentUser.email && currentUser.emailVerified && prof.email !== currentUser.email) {
+      // Keep the account email on the permanent profile as its recovery identifier.
+      if (prof && currentUser.email && prof.email !== currentUser.email) {
         const { error: emailSyncError } = await supabase
           .from('profiles')
           .update({ email: currentUser.email, updated_at: new Date().toISOString() })
@@ -282,10 +282,8 @@ export default function App() {
       );
     }
 
-    // Anonymous sessions are device-bound. Require a verified email link before
-    // exposing the merchant dashboard so the owner can sign in again after logout
-    // or when changing devices, without losing the existing auth UID or store data.
-    if (!user.email || !user.emailVerified) {
+    // Require email/password credentials, but do not require a verification link.
+    if (!user.email) {
       return (
         <PhoneAuth
           onSuccess={() => navigate('/panel')}
