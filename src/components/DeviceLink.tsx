@@ -86,12 +86,10 @@ export function DeviceLink({ user, onBack }: Props) {
       {user ? <div className="space-y-4 text-center">
         {qr ? <img src={qr} alt="QR de autorización de un solo uso" className="w-72 max-w-full mx-auto rounded-xl border border-black/10 p-2" /> : <div className="min-h-48 rounded-xl border border-dashed border-black/20 flex items-center justify-center"><QrCode className="w-12 h-12 opacity-30" /></div>}
         <button type="button" onClick={generate} disabled={busy} className="w-full min-h-12 rounded-lg bg-[#1B5E3A] text-white text-sm font-semibold inline-flex items-center justify-center gap-2 disabled:opacity-50">{busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <QrCode className="w-4 h-4" />}{qr ? 'Generar otro QR' : 'Generar QR de acceso'}</button>
-        <p className="text-[11px] text-[#5C5B57]">El enlace de acceso es de un solo uso y está sujeto a la expiración de Supabase Auth.</p>
       </div> : <div className="space-y-4">
         <div className="overflow-hidden rounded-xl bg-black aspect-video"><video ref={video} muted playsInline className="w-full h-full object-cover" /></div>
         <button type="button" onClick={scanning ? stop : scan} className="w-full min-h-12 rounded-lg bg-[#1B5E3A] text-white text-sm font-semibold inline-flex items-center justify-center gap-2"><Camera className="w-4 h-4" />{scanning ? 'Detener cámara' : 'Escanear QR'}</button>
       </div>}
-      <div className="pt-3 border-t border-black/10 flex items-start gap-2 text-[11px] leading-relaxed text-[#5C5B57]"><ShieldCheck className="w-4 h-4 text-[#1B5E3A] shrink-0" /><span>La autorización requiere acceso al dispositivo que ya tiene la sesión abierta. No se usan SMS, WhatsApp API ni proveedores externos.</span></div>
     </section>
   </main>;
 }
