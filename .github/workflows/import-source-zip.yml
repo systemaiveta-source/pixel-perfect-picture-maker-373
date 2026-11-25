@@ -23,7 +23,7 @@ jobs:
           unzip -q "$ZIP" -d /tmp/catalog-source
           ROOT="$(find /tmp/catalog-source -mindepth 1 -maxdepth 1 -type d | head -n 1)"
           test -n "$ROOT" || { echo "ZIP does not contain the expected project folder"; exit 1; }
-          rsync -a --delete --exclude='.git' --exclude='.github' "$ROOT"/ ./
+          rsync -a --exclude='.git' --exclude='.github' "$ROOT"/ ./
           rm -f "$ZIP"
       - name: Commit imported application
         shell: bash
