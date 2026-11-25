@@ -273,7 +273,7 @@ begin
       if new.uid is distinct from old.uid
         or new.plan is distinct from old.plan
         or new.status is distinct from old.status
-        or new.storage_used_bytes < old.storage_used_bytes then
+        or new.storage_used_bytes is distinct from old.storage_used_bytes then
         raise exception 'No tienes permiso para modificar campos protegidos del perfil';
       end if;
     elsif tg_table_name = 'stores' then
@@ -383,7 +383,7 @@ create policy order_items_read_owner_or_admin on public.order_items for select t
 using (owner_uid = auth.uid() or public.is_platform_admin());
 create policy order_items_insert_owner on public.order_items for insert to authenticated
 with check (owner_uid = auth.uid() and exists (
-  select 1 from public.orders o where o.id = order_id and o.owner_uid = auth.uid() and o.store_id = store_id
+  select 1 from public.orders o where o.id = order_id and o.owner_uid = auth.uid() and o.store_id = order_items.store_id
 ));
 create policy order_items_update_owner on public.order_items for update to authenticated
 using ((owner_uid = auth.uid() and exists (
