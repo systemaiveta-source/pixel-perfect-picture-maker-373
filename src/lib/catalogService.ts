@@ -539,7 +539,7 @@ export async function createAccountAndStore(payload: OnboardingPayload): Promise
 }
 
 export async function getUserStores(uid: string): Promise<StoreRecord[]> {
-  const { data, error } = await supabase.from('stores').select('*').eq('owner_uid', uid).order('created_at', { ascending: true });
+  const { data, error } = await supabase.from('stores').select('*').eq('owner_uid', uid).is('parent_store_id', null).order('created_at', { ascending: true });
   if (error) throw new Error(error.message);
   return (data || []).map((row) => fromSupabaseRow<StoreRecord>(row));
 }
@@ -750,7 +750,7 @@ export async function submitPublicOrder(store: StoreRecord, currency: 'NIO'|'USD
 
 export async function recordProductConsultation(store: StoreRecord, product: CatalogProduct, source: 'view' | 'whatsapp'): Promise<void> {
   const { error } = await supabase.from('consultations').insert({
-    id: makeId('con'), store_id: store.id, owner_uid: store.ownerUid,
+    id: makeId('con'), store_id: store.parentStoreId || store.id, owner_uid: store.ownerUid,
     product_id: sanitizeId(product.id), product_name: product.name.slice(0,120), source,
   });
   if (error) console.warn('Consultation analytics unavailable:', error.message);
@@ -807,6 +807,8 @@ export async function savePlatformSettings(settings: Omit<PlatformSettingsRecord
     free_max_products: settings.freeMaxProducts, free_max_storage_mb: settings.freeMaxStorageMb,
     pro_max_products: settings.proMaxProducts, pro_max_storage_mb: settings.proMaxStorageMb,
     business_max_products: settings.businessMaxProducts, business_max_storage_mb: settings.businessMaxStorageMb,
+    enterprise_max_products: settings.enterpriseMaxProducts ?? 5000,
+    enterprise_max_storage_mb: settings.enterpriseMaxStorageMb ?? 2048,
   }});
   if (error) throw new Error(error.message);
   await logSensitiveAction('UPDATE_PLATFORM_PLANS','platform_settings','plans','Límites de planes actualizados');
