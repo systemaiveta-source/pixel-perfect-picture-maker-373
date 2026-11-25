@@ -14,7 +14,7 @@ export function PhoneAuth({ onSuccess, onCancel, onDeviceLink }: PhoneAuthProps)
   const sendCode = async () => {
     const normalizedEmail = email.trim().toLowerCase();
     setError(null);
-    if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(normalizedEmail)) {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
       setError('Escribe un correo electrónico válido.');
       return;
     }
@@ -35,7 +35,7 @@ export function PhoneAuth({ onSuccess, onCancel, onDeviceLink }: PhoneAuthProps)
   };
 
   const verifyCode = async () => {
-    const token = code.replace(/\\D/g, '');
+    const token = code.replace(/\D/g, '');
     setError(null);
     if (token.length !== 6) {
       setError('Ingresa el código de 6 dígitos que recibiste por correo.');
@@ -76,7 +76,7 @@ export function PhoneAuth({ onSuccess, onCancel, onDeviceLink }: PhoneAuthProps)
         ) : (
           <div className="space-y-3">
             <label htmlFor="auth-code" className="block text-xs font-medium text-[#5C5B57]">Código de 6 dígitos</label>
-            <input id="auth-code" type="text" inputMode="numeric" autoComplete="one-time-code" autoFocus maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/\\D/g, '').slice(0, 6))} disabled={busy} onKeyDown={(e) => { if (e.key === 'Enter') void verifyCode(); }} placeholder="000000" className="w-full min-h-14 px-3 rounded-lg border border-black/15 text-center text-2xl tracking-[0.35em] font-semibold tabular-nums" />
+            <input id="auth-code" type="text" inputMode="numeric" autoComplete="one-time-code" autoFocus maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))} disabled={busy} onKeyDown={(e) => { if (e.key === 'Enter') void verifyCode(); }} placeholder="000000" className="w-full min-h-14 px-3 rounded-lg border border-black/15 text-center text-2xl tracking-[0.35em] font-semibold tabular-nums" />
             <button type="button" onClick={verifyCode} disabled={busy || code.length !== 6} className="w-full min-h-12 rounded-lg bg-[#1B5E3A] text-white text-sm font-semibold inline-flex items-center justify-center gap-2 disabled:opacity-50">{busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <ShieldCheck className="w-4 h-4" />} Verificar y entrar</button>
             <button type="button" onClick={() => { setStep('email'); setCode(''); setError(null); }} disabled={busy} className="w-full min-h-10 text-xs text-[#1B5E3A] underline">Cambiar correo</button>
             <button type="button" onClick={sendCode} disabled={busy} className="w-full min-h-10 text-xs text-[#5C5B57]">Enviar otro código</button>
