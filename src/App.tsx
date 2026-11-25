@@ -203,7 +203,7 @@ export default function App() {
         />
       );
     }
-    return <PlatformAdminPanel onNavigate={navigate} />;
+    return <PlatformAdminPanel onNavigate={navigate} onSignOut={handleSignOut} />;
   }
 
   // Route 3: Merchant Onboarding (/crear)
