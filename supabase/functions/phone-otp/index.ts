@@ -30,6 +30,21 @@ async function findUserByPhone(admin: ReturnType<typeof createClient>, phone: st
   throw new Error("No se pudo localizar la cuenta telefónica.");
 }
 
+async function findUserForPhone(admin: ReturnType<typeof createClient>, phone: string) {
+  const byAuthPhone = await findUserByPhone(admin, phone);
+  if (byAuthPhone) return byAuthPhone;
+
+  const { data: profiles, error } = await admin.from("profiles")
+    .select("uid").eq("whatsapp_number", phone).limit(2);
+  if (error) throw error;
+  if (profiles && profiles.length > 1) throw new Error("El número está vinculado a más de una cuenta.");
+  if (!profiles?.length) return null;
+
+  const { data, error: userError } = await admin.auth.admin.getUserById(profiles[0].uid);
+  if (userError) throw userError;
+  return data.user;
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return reply({ error: "Método no permitido." }, 405);
@@ -88,7 +103,7 @@ Deno.serve(async (req: Request) => {
 
     const syntheticEmail = `wa-${phone.replace(/\D/g, "")}@whats-shop.invalid`;
     const password = randomPassword();
-    let authUser = await findUserByPhone(admin, phone);
+    let authUser = await findUserForPhone(admin, phone);
     if (purpose === "signup" && authUser) return reply({ error: "Este número ya tiene una cuenta. Selecciona Iniciar sesión." }, 409);
     if (purpose === "login" && !authUser) return reply({ error: "No encontramos una cuenta con ese número. Selecciona Crear cuenta." }, 404);
 
@@ -99,19 +114,28 @@ Deno.serve(async (req: Request) => {
       });
       if (createError || !created.user) {
         console.error("Phone account creation failed", createError?.message || "unknown");
-        authUser = await findUserByPhone(admin, phone);
+        authUser = await findUserForPhone(admin, phone);
         if (!authUser) return reply({ error: "No se pudo crear la cuenta. Intenta nuevamente." }, 500);
       } else authUser = created.user;
     } else {
       const { error: updateError } = await admin.auth.admin.updateUserById(authUser.id, {
-        email: syntheticEmail, email_confirm: true, phone_confirm: true, password,
+        email: authUser.email || syntheticEmail, email_confirm: true, phone, phone_confirm: true, password,
         user_metadata: { ...(authUser.user_metadata || {}), auth_method: "whatsapp_otp" },
       });
       if (updateError) { console.error("Phone account update failed", updateError.message); return reply({ error: "No se pudo preparar la sesión. Intenta nuevamente." }, 500); }
     }
 
+    const loginEmail = authUser.email || syntheticEmail;
+    const { error: profileUpdateError } = await admin.from("profiles")
+      .update({ whatsapp_verified: true, updated_at: new Date().toISOString() })
+      .eq("uid", authUser.id);
+    if (profileUpdateError) {
+      console.error("Verified profile update failed", profileUpdateError.message);
+      return reply({ error: "No se pudo actualizar la verificación de la cuenta." }, 500);
+    }
+
     const client = createClient(url, publicKey, { auth: { persistSession: false, autoRefreshToken: false } });
-    const { data: signedIn, error: signInError } = await client.auth.signInWithPassword({ email: syntheticEmail, password });
+    const { data: signedIn, error: signInError } = await client.auth.signInWithPassword({ email: loginEmail, password });
     if (signInError || !signedIn.session) {
       console.error("Phone session creation failed", signInError?.message || "missing session");
       return reply({ error: "El código se verificó, pero no se pudo iniciar la sesión. Solicita otro código." }, 500);
