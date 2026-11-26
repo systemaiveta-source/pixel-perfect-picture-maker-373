@@ -906,3 +906,146 @@ export async function adminRejectPaymentRequest(req:PaymentRequestRecord,reason:
   await logSensitiveAction('REJECT_PAYMENT','payment_request',req.id,
     `Comprobante rechazado para /tienda/${req.storeId}: ${cleanReason}`);
 }
+
+
+export interface OrderReviewProduct {
+  productId: string;
+  productName: string;
+  imageUrl: string;
+}
+
+export interface OrderReviewContext {
+  eligible: boolean;
+  message?: string;
+  storeId?: string;
+  storeName?: string;
+  products?: OrderReviewProduct[];
+  alreadyReviewed?: boolean;
+}
+
+export interface PublicRatingSummary {
+  average: number;
+  count: number;
+}
+
+export async function getOrderReviewContext(trackingCode: string): Promise<OrderReviewContext> {
+  const { data, error } = await supabase.rpc('get_order_review_context', {
+    p_tracking_code: trackingCode.trim(),
+  });
+  if (error) throw new Error(error.message);
+  return data as OrderReviewContext;
+}
+
+export async function submitOrderReviews(
+  trackingCode: string,
+  storeRating: number,
+  storeComment: string,
+  productRatings: Array<{ productId: string; rating: number; comment: string }>
+): Promise<void> {
+  const { error } = await supabase.rpc('submit_order_reviews', {
+    p_tracking_code: trackingCode.trim(),
+    p_store_rating: storeRating,
+    p_store_comment: storeComment.trim().slice(0, 1000),
+    p_product_ratings: productRatings.map((item) => ({
+      productId: item.productId,
+      rating: item.rating,
+      comment: item.comment.trim().slice(0, 1000),
+    })),
+  });
+  if (error) throw new Error(error.message);
+}
+
+export async function getPublicCatalogRatings(
+  storeId: string,
+  productIds: string[]
+): Promise<{ store: PublicRatingSummary; products: Record<string, PublicRatingSummary> }> {
+  const [storeResult, productResult] = await Promise.all([
+    supabase.from('store_reviews_public').select('rating').eq('store_id', storeId),
+    productIds.length
+      ? supabase.from('product_reviews_public').select('product_id,rating').in('product_id', productIds)
+      : Promise.resolve({ data: [], error: null }),
+  ]);
+  if (storeResult.error) throw new Error(storeResult.error.message);
+  if (productResult.error) throw new Error(productResult.error.message);
+
+  const summarize = (values: number[]): PublicRatingSummary => ({
+    average: values.length ? values.reduce((sum, value) => sum + value, 0) / values.length : 0,
+    count: values.length,
+  });
+
+  const grouped: Record<string, number[]> = {};
+  for (const row of productResult.data || []) {
+    const id = String(row.product_id || '');
+    if (!id) continue;
+    (grouped[id] ||= []).push(Number(row.rating));
+  }
+
+  const products: Record<string, PublicRatingSummary> = {};
+  for (const [id, values] of Object.entries(grouped)) products[id] = summarize(values);
+
+  return {
+    store: summarize((storeResult.data || []).map((row) => Number(row.rating))),
+    products,
+  };
+}
+
+
+export interface ManagedReview {
+  id: string;
+  rating: number;
+  comment: string;
+  createdAt: string;
+  productId?: string;
+  productName?: string;
+  response: string;
+}
+
+export async function getStoreReviewManagementData(
+  storeId: string,
+  products: CatalogProduct[]
+): Promise<{ productReviews: ManagedReview[]; storeReviews: ManagedReview[] }> {
+  const [productReviews, storeReviews, productResponses, storeResponses] = await Promise.all([
+    supabase.from('product_reviews_public').select('id,product_id,rating,comment,created_at').eq('store_id', storeId).order('created_at', { ascending: false }),
+    supabase.from('store_reviews_public').select('id,rating,comment,created_at').eq('store_id', storeId).order('created_at', { ascending: false }),
+    supabase.from('product_review_responses_public').select('review_id,response').eq('store_id', storeId),
+    supabase.from('store_review_responses_public').select('review_id,response').eq('store_id', storeId),
+  ]);
+  for (const result of [productReviews, storeReviews, productResponses, storeResponses]) {
+    if (result.error) throw new Error(result.error.message);
+  }
+  const productResponseMap = new Map((productResponses.data || []).map((row) => [String(row.review_id), String(row.response)]));
+  const storeResponseMap = new Map((storeResponses.data || []).map((row) => [String(row.review_id), String(row.response)]));
+  return {
+    productReviews: (productReviews.data || []).map((row) => ({
+      id: String(row.id),
+      productId: String(row.product_id),
+      productName: products.find((product) => product.id === String(row.product_id))?.name || 'Producto',
+      rating: Number(row.rating),
+      comment: String(row.comment || ''),
+      createdAt: String(row.created_at),
+      response: productResponseMap.get(String(row.id)) || '',
+    })),
+    storeReviews: (storeReviews.data || []).map((row) => ({
+      id: String(row.id),
+      rating: Number(row.rating),
+      comment: String(row.comment || ''),
+      createdAt: String(row.created_at),
+      response: storeResponseMap.get(String(row.id)) || '',
+    })),
+  };
+}
+
+export async function saveStoreReviewResponse(
+  kind: 'product' | 'store',
+  reviewId: string,
+  storeId: string,
+  response: string
+): Promise<void> {
+  const { error } = await supabase.rpc('save_review_response', {
+    p_review_type: kind,
+    p_review_id: reviewId,
+    p_store_id: storeId,
+    p_response: response.trim().slice(0, 1000),
+  });
+  if (error) throw new Error(error.message);
+}

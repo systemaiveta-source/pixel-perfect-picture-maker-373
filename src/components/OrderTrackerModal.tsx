@@ -18,6 +18,7 @@ import {
   sanitizePhoneDigits,
 } from '../utils/catalogHelpers';
 import { ResilientImage } from './ResilientImage';
+import { OrderReviewForm } from './OrderReviewForm';
 
 interface OrderTrackerModalProps {
   open: boolean;
@@ -346,6 +347,10 @@ export function OrderTrackerModal({
                     })}
                   </div>
                 </div>
+              )}
+
+              {tracking.status === 'completed' && (
+                <OrderReviewForm trackingCode={activeOrderId} config={config} />
               )}
 
               <a
