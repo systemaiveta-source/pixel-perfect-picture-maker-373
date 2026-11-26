@@ -501,7 +501,19 @@ async function startServer() {
         const fallbackImage = 'https://uozukxwezkqpfhjlzwjz.supabase.co/storage/v1/object/public/catalog-media/277e9c26-b33f-4344-a6ac-a28b56f6cc5f/image-1795628910524-qkh8gz.jpg';
         let imageUrl = String(previewProduct?.image_url || store.logo_url || '').trim();
         if (imageUrl.startsWith('/')) imageUrl = `https://${req.get('host')}${imageUrl}`;
-        if (!(imageUrl.startsWith('https://') || imageUrl.startsWith('http://'))) imageUrl = fallbackImage;
+        // Social platforms require an absolute, publicly reachable HTTPS image URL.
+        try {
+          const parsedImageUrl = new URL(imageUrl);
+          if (parsedImageUrl.protocol !== 'https:') imageUrl = fallbackImage;
+        } catch {
+          imageUrl = fallbackImage;
+        }
+        const imagePath = new URL(imageUrl).pathname.toLowerCase();
+        const imageMime = imagePath.endsWith('.png')
+          ? 'image/png'
+          : imagePath.endsWith('.webp')
+            ? 'image/webp'
+            : 'image/jpeg';
 
         const replaceMeta = (source: string, attribute: 'name' | 'property', key: string, value: string) => {
           let replaced = false;
@@ -523,6 +535,7 @@ async function startServer() {
         html = replaceMeta(html, 'property', 'og:description', description);
         html = replaceMeta(html, 'property', 'og:image', imageUrl);
         html = replaceMeta(html, 'property', 'og:image:secure_url', imageUrl);
+        html = replaceMeta(html, 'property', 'og:image:type', imageMime);
         const imageAlt = previewProduct?.name
           ? String(previewProduct.name).trim().slice(0, 160)
           : `Logotipo de ${storeName}`;
