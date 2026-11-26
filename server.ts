@@ -480,17 +480,23 @@ async function startServer() {
           }
         }
 
-        const title = product?.name
-          ? `${String(product.name).trim().slice(0, 100)} | ${storeName}`
+        const previewProduct = product as {
+          id?: string;
+          name?: string;
+          description?: string;
+          image_url?: string;
+        } | null;
+        const title = previewProduct?.name
+          ? `${String(previewProduct.name).trim().slice(0, 100)} | ${storeName}`
           : `${storeName} | WhatsShop`;
-        const description = product?.name
-          ? String(product.description || `Descubre ${product.name} en ${storeName}.`).trim().slice(0, 240)
+        const description = previewProduct?.name
+          ? String(previewProduct.description || `Descubre ${previewProduct.name} en ${storeName}.`).trim().slice(0, 240)
           : String(store.tagline || `Descubre el catálogo de ${storeName} y realiza tus pedidos directamente por WhatsApp.`).trim().slice(0, 240);
-        const pageUrl = product?.id
-          ? `${basePageUrl}?producto=${encodeURIComponent(String(product.id))}`
+        const pageUrl = previewProduct?.id
+          ? `${basePageUrl}?producto=${encodeURIComponent(String(previewProduct.id))}`
           : basePageUrl;
         const fallbackImage = 'https://uozukxwezkqpfhjlzwjz.supabase.co/storage/v1/object/public/catalog-media/277e9c26-b33f-4344-a6ac-a28b56f6cc5f/image-1795628910524-qkh8gz.jpg';
-        let imageUrl = String(product?.image_url || store.logo_url || '').trim();
+        let imageUrl = String(previewProduct?.image_url || store.logo_url || '').trim();
         if (imageUrl.startsWith('/')) imageUrl = `https://${req.get('host')}${imageUrl}`;
         if (!(imageUrl.startsWith('https://') || imageUrl.startsWith('http://'))) imageUrl = fallbackImage;
 
