@@ -1,5 +1,6 @@
 import {
   ArrowRight,
+  BadgeCheck,
   Check,
   ExternalLink,
   MessageCircle,
@@ -27,6 +28,7 @@ import { ResilientImage } from './ResilientImage';
 interface StorefrontViewProps {
   config: CatalogConfig;
   products: CatalogProduct[];
+  isVerified?: boolean;
   storeRating?: PublicRatingSummary;
   categoryNames?: string[];
   cartCount: number;
@@ -45,6 +47,7 @@ type SortOption = 'featured' | 'price-asc' | 'price-desc' | 'name-asc';
 export function StorefrontView({
   config,
   products,
+  isVerified = false,
   storeRating,
   categoryNames,
   cartCount,
@@ -197,6 +200,7 @@ export function StorefrontView({
               />
             )}
             <span>{config.storeName || 'Mi Catálogo'}</span>
+            {isVerified && <BadgeCheck className="w-4 h-4 text-sky-500 fill-sky-500/10 shrink-0" aria-label="Tienda verificada" title="Tienda verificada" />}
             {storeRating && storeRating.count > 0 && (
               <span className="inline-flex items-center gap-1 text-[10px] font-medium text-[var(--ink-muted)]">
                 <span className="text-amber-500">★</span>
