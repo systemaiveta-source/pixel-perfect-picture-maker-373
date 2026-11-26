@@ -1382,6 +1382,13 @@ html.dark .whatsshop-theme-toggle {
   .whatsshop-theme-toggle { min-height: 44px; padding: 0 13px; font-size: 12px; }
 }
 
+/* Keep the floating theme control clear of the larger app-install card on phones. */
+@media (max-width: 640px) {
+  .whatsshop-theme-toggle {
+    bottom: calc(max(16px, env(safe-area-inset-bottom)) + 112px);
+  }
+}
+
 
 /* WhatsShop shared dark theme: one palette for landing, auth, onboarding and dashboards. */
 html.dark {
