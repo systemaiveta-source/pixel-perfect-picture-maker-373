@@ -1653,30 +1653,37 @@ html.dark .landing-nav > button:hover {
 
 
 
-/* Laptop sizing and responsive Whashop install card. */
+
+/* Laptop header: give the complete Whashop logo its own stable column. */
 @media (min-width: 768px) {
   .landing-header-inner {
     display: grid !important;
-    grid-template-columns: minmax(13rem, 18rem) minmax(0, 1fr) auto !important;
+    grid-template-columns: minmax(15rem, 18rem) minmax(0, 1fr) auto !important;
     align-items: center !important;
     column-gap: clamp(1rem, 2vw, 2rem) !important;
-    row-gap: 0 !important;
+    row-gap: .75rem !important;
     min-height: 6.5rem !important;
   }
   .landing-header-inner > button:first-child {
+    grid-area: auto !important;
+    display: block !important;
     width: 100% !important;
     min-width: 0 !important;
+    max-width: none !important;
     justify-self: start !important;
     overflow: visible !important;
+    white-space: normal !important;
   }
   .landing-header-inner > button:first-child img.whatsshop-brand-logo {
     display: block !important;
-    width: clamp(13rem, 20vw, 18rem) !important;
-    max-width: 100% !important;
-    max-height: 6rem !important;
+    width: 100% !important;
+    min-width: 15rem !important;
+    max-width: 18rem !important;
+    max-height: none !important;
     height: auto !important;
     object-fit: contain !important;
     object-position: left center !important;
+    overflow: visible !important;
   }
   .landing-nav {
     min-width: 0 !important;
@@ -1685,28 +1692,54 @@ html.dark .landing-nav > button:hover {
     flex-wrap: nowrap !important;
   }
   .landing-header-actions {
-    min-width: 0 !important;
+    min-width: max-content !important;
     justify-self: end !important;
+    flex-wrap: nowrap !important;
     gap: .5rem !important;
   }
 }
 @media (min-width: 768px) and (max-width: 1100px) {
   .landing-header-inner {
-    grid-template-columns: minmax(11rem, 14rem) minmax(0, 1fr) auto !important;
-    column-gap: .75rem !important;
+    grid-template-columns: minmax(15rem, 18rem) minmax(0, 1fr) !important;
+    grid-template-areas:
+      "brand actions"
+      "nav nav" !important;
+    column-gap: 1rem !important;
+    row-gap: .65rem !important;
     padding-left: 1rem !important;
     padding-right: 1rem !important;
   }
-  .landing-header-inner > button:first-child img.whatsshop-brand-logo {
-    width: clamp(11rem, 18vw, 14rem) !important;
+  .landing-header-inner > button:first-child {
+    grid-area: brand !important;
   }
-  .landing-nav { gap: .7rem !important; font-size: .75rem !important; }
-  .landing-header-actions { gap: .35rem !important; }
-  .landing-header-actions > button { padding-left: .65rem !important; padding-right: .65rem !important; }
+  .landing-header-inner > button:first-child img.whatsshop-brand-logo {
+    width: 100% !important;
+    min-width: 15rem !important;
+    max-width: 18rem !important;
+  }
+  .landing-nav {
+    grid-area: nav !important;
+    justify-self: center !important;
+    width: 100% !important;
+    gap: clamp(1rem, 2.2vw, 1.6rem) !important;
+    font-size: .85rem !important;
+  }
+  .landing-header-actions {
+    grid-area: actions !important;
+    justify-self: end !important;
+    min-width: 0 !important;
+    gap: .4rem !important;
+  }
+  .landing-header-actions > button {
+    padding-left: .65rem !important;
+    padding-right: .65rem !important;
+  }
 }
 @media (min-width: 1101px) {
   .landing-header-inner > button:first-child img.whatsshop-brand-logo {
-    width: clamp(15rem, 19vw, 18rem) !important;
+    width: 18rem !important;
+    min-width: 18rem !important;
+    max-width: 18rem !important;
   }
 }
 /* Install card: balanced on laptop/tablet, stacked cleanly on narrow phones. */
