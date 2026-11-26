@@ -90,6 +90,13 @@ export function PublicStorePage({
   }, [slug]);
 
   useEffect(() => {
+    const productId = new URLSearchParams(window.location.search).get('producto')?.trim();
+    if (!productId || !bundle) return;
+    const sharedProduct = bundle.products.find((product) => product.id === productId);
+    if (sharedProduct) setSelectedProduct(sharedProduct);
+  }, [bundle, slug]);
+
+  useEffect(() => {
     try {
       localStorage.setItem(cartStorageKey, JSON.stringify(cartItems));
     } catch {
