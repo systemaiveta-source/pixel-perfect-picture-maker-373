@@ -18,12 +18,10 @@ function ReviewCard({
   review,
   kind,
   storeId,
-  ownerUid,
 }: {
   review: ManagedReview;
   kind: 'product' | 'store';
   storeId: string;
-  ownerUid: string;
 }) {
   const [response, setResponse] = useState(review.response);
   const [saving, setSaving] = useState(false);
@@ -39,7 +37,7 @@ function ReviewCard({
     setError('');
     setSaved(false);
     try {
-      await saveStoreReviewResponse(kind, review.id, storeId, ownerUid, response);
+      await saveStoreReviewResponse(kind, review.id, storeId, response);
       setSaved(true);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'No se pudo guardar la respuesta.');
@@ -161,13 +159,13 @@ export function StoreReviewsManager({
           {storeReviews.length > 0 && (
             <section className="space-y-3">
               <h3 className="text-xs font-semibold uppercase tracking-wide text-[var(--ink-muted)]">Experiencia con la tienda ({storeReviews.length})</h3>
-              {storeReviews.map((review) => <ReviewCard key={review.id} review={review} kind="store" storeId={storeId} ownerUid={ownerUid} />)}
+              {storeReviews.map((review) => <ReviewCard key={review.id} review={review} kind="store" storeId={storeId} />)}
             </section>
           )}
           {productReviews.length > 0 && (
             <section className="space-y-3">
               <h3 className="text-xs font-semibold uppercase tracking-wide text-[var(--ink-muted)]">Productos ({productReviews.length})</h3>
-              {productReviews.map((review) => <ReviewCard key={review.id} review={review} kind="product" storeId={storeId} ownerUid={ownerUid} />)}
+              {productReviews.map((review) => <ReviewCard key={review.id} review={review} kind="product" storeId={storeId} />)}
             </section>
           )}
         </div>
