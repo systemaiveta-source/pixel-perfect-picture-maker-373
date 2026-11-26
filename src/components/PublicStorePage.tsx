@@ -192,7 +192,8 @@ export function PublicStorePage({
     const fonts =
       FONT_PAIRINGS[config.fontPairing] || FONT_PAIRINGS['editorial-serif'];
     const root = document.documentElement;
-    root.classList.toggle('dark', palette.isDark);
+    // The store palette controls its brand colors, but the global user theme
+    // preference (managed by ThemeToggle) must remain authoritative.
     root.style.setProperty('--canvas', palette.canvas);
     root.style.setProperty('--surface', palette.surface);
     root.style.setProperty('--surface-muted', palette.surfaceMuted);
@@ -206,7 +207,6 @@ export function PublicStorePage({
 
     return () => {
       const def = THEME_PALETTES['ivory-botanical'];
-      root.classList.remove('dark');
       root.style.setProperty('--canvas', def.canvas);
       root.style.setProperty('--surface', def.surface);
       root.style.setProperty('--surface-muted', def.surfaceMuted);
