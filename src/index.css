@@ -1650,3 +1650,87 @@ html.dark .landing-nav > button:hover {
   background: #26352c !important;
   color: #f2f5f2 !important;
 }
+
+/* Final brand overflow fix: never crop the official WhatsShop wordmark. */
+.whatsshop-brand-logo {
+  display: block;
+  width: auto !important;
+  height: auto !important;
+  max-width: 100% !important;
+  max-height: none !important;
+  object-fit: contain !important;
+  object-position: center !important;
+  flex: 0 1 auto;
+}
+
+.landing-header-inner > button:first-child {
+  flex: 0 1 auto !important;
+  width: auto !important;
+  min-width: 0;
+  max-width: 100% !important;
+  overflow: visible !important;
+  white-space: normal;
+}
+
+.landing-header-inner > button:first-child img.whatsshop-brand-logo {
+  width: clamp(13rem, 28vw, 23rem) !important;
+  max-width: 100% !important;
+  height: auto !important;
+  max-height: none !important;
+  object-fit: contain !important;
+}
+
+@media (max-width: 767px) {
+  .landing-header-inner {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    align-items: center;
+    justify-content: flex-start;
+    gap: .65rem .75rem !important;
+  }
+
+  .landing-header-inner > button:first-child {
+    flex: 0 1 auto !important;
+    width: auto !important;
+    max-width: 100% !important;
+    overflow: visible !important;
+  }
+
+  .landing-header-inner > button:first-child img.whatsshop-brand-logo {
+    width: clamp(12rem, 48vw, 16rem) !important;
+    max-width: min(100%, 16rem) !important;
+    height: auto !important;
+    max-height: none !important;
+  }
+
+  .landing-header-actions {
+    flex: 1 1 100% !important;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    justify-content: flex-start !important;
+    flex-wrap: wrap;
+  }
+
+  .landing-header-actions > button {
+    flex: 0 1 auto;
+    min-width: 0;
+  }
+}
+
+@media (max-width: 380px) {
+  .landing-header-inner > button:first-child img.whatsshop-brand-logo {
+    width: min(13rem, 82vw) !important;
+    max-width: 82vw !important;
+  }
+}
+
+/* Keep wordmarks fully visible in merchant and platform administration headers too. */
+.merchant-dashboard-header img.whatsshop-brand-logo,
+.platform-admin-shell img.whatsshop-brand-logo,
+.install-app-card img.whatsshop-brand-logo,
+img.whatsshop-brand-logo {
+  max-width: 100% !important;
+  height: auto !important;
+  object-fit: contain !important;
+}
