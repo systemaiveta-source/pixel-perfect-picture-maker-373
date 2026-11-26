@@ -1,8 +1,8 @@
 {
   "id": "/",
-  "name": "WhasShop",
-  "short_name": "WhasShop",
-  "description": "Catálogos digitales, tiendas y pedidos con WhasShop.",
+  "name": "WhatsShop",
+  "short_name": "WhatsShop",
+  "description": "Catálogos digitales, tiendas y pedidos con WhatsShop.",
   "lang": "es",
   "start_url": "/",
   "scope": "/",
