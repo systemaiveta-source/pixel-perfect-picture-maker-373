@@ -585,7 +585,7 @@ export async function createAccountAndStore(payload: OnboardingPayload): Promise
       await supabase.from('stores').delete().eq('id', cleanSlug);
       throw new Error(verificationPaymentError.message);
     }
-    await logSensitiveAction('SUBMIT_VERIFICATION_PAYMENT', 'payment_request', cleanSlug,
+    await logSensitiveAction('SUBMIT_VERIFICATION_REQUEST', 'payment_request', cleanSlug,
       `Complemento de insignia azul solicitado por ${verificationAmount} USD durante ${payload.verificationMonths} mes(es).`);
   }
 
@@ -940,20 +940,21 @@ export interface StoreVerificationDocumentRecord {
 }
 
 export async function uploadStoreVerificationDocument(file: File): Promise<string> {
-  if (!['image/jpeg', 'image/png', 'image/webp', 'application/pdf'].includes(file.type)) {
-    throw new Error('Formato no válido. Usa JPG, PNG, WebP o PDF.');
-  }
+  if (file.size <= 0) throw new Error('El archivo está vacío. Selecciona otra imagen.');
   if (file.size > 8 * 1024 * 1024) throw new Error('Cada documento debe pesar 8 MB o menos.');
+  // Android/iOS pickers can return an empty or generic MIME type for valid images.
+  const extension = file.name.split('.').pop()?.toLowerCase() || '';
+  const mimeByExtension: Record<string, string> = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', pdf: 'application/pdf' };
+  const declaredMime = file.type.toLowerCase();
+  const normalizedMime = declaredMime === 'image/jpg' ? 'image/jpeg' : declaredMime;
+  const mime = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'].includes(normalizedMime) ? normalizedMime : mimeByExtension[extension];
+  if (!mime) throw new Error('No se reconoce el formato. Selecciona una imagen JPG, PNG o WebP, o un PDF.');
   const { data: authData, error: authError } = await supabase.auth.getUser();
-  if (authError || !authData.user) throw new Error('Debes iniciar sesión para adjuntar documentos.');
-  const extension = file.type === 'application/pdf' ? 'pdf' : file.type.split('/')[1];
-  const storagePath = `${authData.user.id}/${makeId('verification') }.${extension}`;
-  const { error } = await supabase.storage.from('store-verification-documents').upload(storagePath, file, {
-    contentType: file.type,
-    cacheControl: '0',
-    upsert: false,
-  });
-  if (error) throw new Error(error.message);
+  if (authError || !authData.user) throw new Error('Tu sesión expiró. Inicia sesión nuevamente para adjuntar documentos.');
+  const normalizedFile = file.type === mime ? file : new File([file], file.name, { type: mime, lastModified: file.lastModified });
+  const storagePath = `${authData.user.id}/${makeId('verification') }.${mime === 'application/pdf' ? 'pdf' : mime.split('/')[1]}`;
+  const { error } = await supabase.storage.from('store-verification-documents').upload(storagePath, normalizedFile, { contentType: mime, cacheControl: '0', upsert: false });
+  if (error) throw new Error(`No se pudo guardar el documento (${error.message}). Verifica tu conexión e inténtalo de nuevo.`);
   return storagePath;
 }
 
@@ -993,20 +994,18 @@ export async function setStoreVerificationDocumentStatus(
 export async function submitStoreVerificationRequest(
   profile: UserProfile,
   store: StoreRecord,
-  durationMonths: 1 | 12,
-  receiptImageUrl: string,
-  referenceNumber: string,
+  durationMonths: 12,
   documents: Array<{ documentType: 'identity' | 'business_registration'; storagePath: string }>
 ): Promise<PaymentRequestRecord> {
   if (store.ownerUid !== profile.uid) throw new Error('No tienes permiso para solicitar la verificación de esta tienda.');
-  if (!receiptImageUrl.trim()) throw new Error('Debes adjuntar el comprobante de transferencia.');
+  if (durationMonths !== 12) throw new Error('Esta solicitud corresponde a una vigencia anual.');
   if (!documents.some((doc) => doc.documentType === 'identity') || !documents.some((doc) => doc.documentType === 'business_registration')) {
     throw new Error('Adjunta el documento de identidad y el registro comercial para continuar.');
   }
   if (documents.some((doc) => !doc.storagePath.startsWith(`${profile.uid}/`))) {
     throw new Error('La ruta de uno de los documentos no pertenece a esta cuenta.');
   }
-  const amountUsd = durationMonths === 1 ? 8 : 84;
+  const amountUsd = 0;
   const { data: pending, error: pendingError } = await supabase
     .from('payment_requests')
     .select('id')
@@ -1041,10 +1040,10 @@ export async function submitStoreVerificationRequest(
       amount_usd: amountUsd,
       duration_months: durationMonths,
       request_type: 'verification',
-      bank_name: 'LAFISE',
-      bank_account: '133223229',
-      reference_number: referenceNumber.trim().slice(0, 120),
-      receipt_image_url: receiptImageUrl.trim().slice(0, 1000),
+      bank_name: '',
+      bank_account: '',
+      reference_number: '',
+      receipt_image_url: '',
       status: 'pending',
     })
     .select('*')
@@ -1054,7 +1053,7 @@ export async function submitStoreVerificationRequest(
     'SUBMIT_VERIFICATION_PAYMENT',
     'payment_request',
     String(data.id),
-    `Solicitud de insignia azul para /tienda/${store.slug}: ${amountUsd} USD por ${durationMonths} mes(es).`
+    `Solicitud de insignia azul para /tienda/${store.slug}: cortesía anual pendiente de aprobación documental.`
   );
   return fromSupabaseRow<PaymentRequestRecord>(data);
 }
