@@ -22,7 +22,7 @@ create policy store_verification_documents_owner_read on public.store_verificati
 using (owner_uid=(select auth.uid()) or (select private.is_platform_admin()));
 drop policy if exists store_verification_documents_owner_insert on public.store_verification_documents;
 create policy store_verification_documents_owner_insert on public.store_verification_documents for insert to authenticated
-with check (owner_uid=(select auth.uid()) and exists(select 1 from public.stores s where s.id=store_id and s.owner_uid=(select auth.uid())) and status='pending');
+with check (owner_uid=(select auth.uid()) and (storage.foldername(storage_path))[1]=(select auth.uid())::text and exists(select 1 from public.stores s where s.id=store_id and s.owner_uid=(select auth.uid())) and status='pending');
 drop policy if exists store_verification_documents_admin_update on public.store_verification_documents;
 create policy store_verification_documents_admin_update on public.store_verification_documents for update to authenticated
 using ((select private.is_platform_admin())) with check ((select private.is_platform_admin()));
