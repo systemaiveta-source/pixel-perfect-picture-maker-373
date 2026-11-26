@@ -174,6 +174,13 @@ export function PublicStorePage({
 
     return () => {
       document.title = 'WhatsShop — Tiendas y catálogos digitales por WhatsApp';
+      setMeta('name', 'description', 'WhatsShop permite crear tiendas y catálogos digitales, publicar productos y recibir pedidos directamente por WhatsApp.');
+      setMeta('property', 'og:title', 'WhatsShop — Tiendas y catálogos digitales por WhatsApp');
+      setMeta('property', 'og:description', 'Crea tu tienda digital, comparte tu catálogo y recibe pedidos directamente por WhatsApp.');
+      setMeta('property', 'og:image', 'https://uozukxwezkqpfhjlzwjz.supabase.co/storage/v1/object/public/catalog-media/277e9c26-b33f-4344-a6ac-a28b56f6cc5f/image-1795628910524-qkh8gz.jpg');
+      setMeta('name', 'twitter:title', 'WhatsShop — Tiendas y catálogos digitales por WhatsApp');
+      setMeta('name', 'twitter:description', 'Crea tu tienda digital, comparte tu catálogo y recibe pedidos directamente por WhatsApp.');
+      setMeta('name', 'twitter:image', 'https://uozukxwezkqpfhjlzwjz.supabase.co/storage/v1/object/public/catalog-media/277e9c26-b33f-4344-a6ac-a28b56f6cc5f/image-1795628910524-qkh8gz.jpg');
       canonical?.remove();
     };
   }, [bundle, config]);
