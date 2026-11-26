@@ -8,8 +8,8 @@
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait-primary",
-  "background_color": "#f8fafc",
-  "theme_color": "#102a43",
+  "background_color": "#101714",
+  "theme_color": "#1b8c4a",
   "icons": [
     {
       "src": "/whatsapp-icon.svg",
