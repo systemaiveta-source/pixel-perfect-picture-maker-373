@@ -924,8 +924,8 @@ export function MerchantDashboard({
 
         {verificationDialogOpen && createPortal(
           <div
-            className="fixed inset-0 flex items-center justify-center bg-black/70 p-3"
-            style={{ position: 'fixed', inset: 0, zIndex: 2147483647, isolation: 'isolate', pointerEvents: 'auto' }}
+            className="fixed inset-0 flex items-center justify-center bg-black/80 backdrop-blur-sm p-3"
+            style={{ position: 'fixed', inset: 0, zIndex: 2147483647, isolation: 'isolate', pointerEvents: 'auto', backgroundColor: 'rgba(0, 0, 0, 0.82)', backdropFilter: 'blur(4px)', WebkitBackdropFilter: 'blur(4px)' }}
             role="presentation"
             onMouseDown={(event) => {
               if (event.target === event.currentTarget) setVerificationDialogOpen(false);
@@ -935,7 +935,7 @@ export function MerchantDashboard({
               role="dialog"
               aria-modal="true"
               aria-labelledby="store-verification-title"
-              className="w-full max-w-sm max-h-[82dvh] overflow-y-auto overscroll-contain rounded-xl border border-border bg-card p-4 text-card-foreground shadow-2xl"
+              className="w-full max-w-sm max-h-[82dvh] overflow-y-auto overscroll-contain rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-4 text-slate-900 dark:text-slate-100 shadow-2xl"
               onMouseDown={(event) => event.stopPropagation()}
             >
               <div className="mb-3 flex items-center justify-between gap-2">
@@ -943,56 +943,56 @@ export function MerchantDashboard({
                   <ShieldCheck className="h-5 w-5 text-sky-600" />
                   <h2 id="store-verification-title" className="text-sm font-bold">Solicitar check azul</h2>
                 </div>
-                <button type="button" onClick={() => setVerificationDialogOpen(false)} aria-label="Cerrar formulario" className="h-8 w-8 rounded-lg text-muted-foreground hover:bg-muted">✕</button>
+                <button type="button" onClick={() => setVerificationDialogOpen(false)} aria-label="Cerrar formulario" className="h-8 w-8 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-muted">✕</button>
               </div>
-              <p className="mb-3 text-[11px] text-muted-foreground">Adjunta los documentos y el comprobante. El check se activa después de la aprobación del administrador.</p>
+              <p className="mb-3 text-[11px] text-slate-600 dark:text-slate-300">Adjunta los documentos y el comprobante. El check se activa después de la aprobación del administrador.</p>
               {store.isVerified && store.verificationExpiresAt && new Date(store.verificationExpiresAt).getTime() > Date.now() && (
                 <p className="mb-3 rounded-lg bg-sky-500/10 p-2 text-xs text-sky-700 dark:text-sky-300">Verificada hasta {new Date(store.verificationExpiresAt).toLocaleDateString()}.</p>
               )}
               {paymentRequests.some((request) => request.requestType === 'verification' && request.status === 'pending') ? (
-                <p className="rounded-lg bg-amber-500/10 p-3 text-xs text-foreground">Tu solicitud ya fue enviada y está pendiente de revisión.</p>
+                <p className="rounded-lg bg-amber-500/10 p-3 text-xs text-slate-900 dark:text-slate-100">Tu solicitud ya fue enviada y está pendiente de revisión.</p>
               ) : (
                 <div className="space-y-3">
                   <div className="grid grid-cols-2 gap-2">
-                    <button type="button" onClick={() => setVerificationMonths(1)} className={`rounded-lg border p-2 text-left ${verificationMonths === 1 ? 'border-sky-500 bg-sky-500/10' : 'border-border bg-background'}`}>
+                    <button type="button" onClick={() => setVerificationMonths(1)} className={`rounded-lg border p-2 text-left ${verificationMonths === 1 ? 'border-sky-500 bg-sky-500/10' : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800'}`}>
                       <span className="block text-xs font-semibold">Mensual</span><span className="text-sm font-bold">US$8</span>
                     </button>
-                    <button type="button" onClick={() => setVerificationMonths(12)} className={`rounded-lg border p-2 text-left ${verificationMonths === 12 ? 'border-sky-500 bg-sky-500/10' : 'border-border bg-background'}`}>
+                    <button type="button" onClick={() => setVerificationMonths(12)} className={`rounded-lg border p-2 text-left ${verificationMonths === 12 ? 'border-sky-500 bg-sky-500/10' : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800'}`}>
                       <span className="block text-xs font-semibold">Anual</span><span className="text-sm font-bold">US$84</span>
                     </button>
                   </div>
-                  <div className="rounded-lg border border-border bg-muted/40 p-3">
+                  <div className="rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 p-3">
                     <p className="text-xs font-semibold">Transferencia LAFISE</p>
-                    <p className="mt-1 text-xs text-muted-foreground">Cuenta: <strong className="font-mono text-foreground">133223229</strong></p>
-                    <p className="text-xs text-muted-foreground">Total: <strong className="text-foreground">US${verificationMonths === 1 ? '8' : '84'}</strong></p>
+                    <p className="mt-1 text-xs text-slate-600 dark:text-slate-300">Cuenta: <strong className="font-mono text-foreground">133223229</strong></p>
+                    <p className="text-xs text-slate-600 dark:text-slate-300">Total: <strong className="text-foreground">US${verificationMonths === 1 ? '8' : '84'}</strong></p>
                   </div>
                   <label className="block text-xs font-medium">Identificación del propietario
-                    <span className="mt-1 flex min-h-9 items-center gap-2 rounded-lg border border-dashed border-border bg-background px-2.5 py-2 text-[11px] cursor-pointer">
+                    <span className="mt-1 flex min-h-9 items-center gap-2 rounded-lg border border-dashed border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2.5 py-2 text-[11px] cursor-pointer">
                       <ImagePlus className="h-4 w-4 shrink-0 text-sky-600" />{uploadingVerificationDocument === 'identity' ? 'Subiendo…' : identityDocumentPath ? 'Identificación adjunta · cambiar' : 'Adjuntar identificación'}
                       <input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" onChange={(e) => handleUploadVerificationDocument(e, 'identity')} disabled={Boolean(uploadingVerificationDocument) || submittingResubmit} className="sr-only" />
                     </span>
                   </label>
                   <label className="block text-xs font-medium">Registro comercial / RUC
-                    <span className="mt-1 flex min-h-9 items-center gap-2 rounded-lg border border-dashed border-border bg-background px-2.5 py-2 text-[11px] cursor-pointer">
+                    <span className="mt-1 flex min-h-9 items-center gap-2 rounded-lg border border-dashed border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2.5 py-2 text-[11px] cursor-pointer">
                       <ImagePlus className="h-4 w-4 shrink-0 text-sky-600" />{uploadingVerificationDocument === 'business' ? 'Subiendo…' : businessDocumentPath ? 'Registro adjunto · cambiar' : 'Adjuntar registro comercial'}
                       <input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" onChange={(e) => handleUploadVerificationDocument(e, 'business')} disabled={Boolean(uploadingVerificationDocument) || submittingResubmit} className="sr-only" />
                     </span>
                   </label>
                   <label className="block text-xs font-medium">Comprobante de pago
-                    <span className="mt-1 flex min-h-9 items-center gap-2 rounded-lg border border-dashed border-border bg-background px-2.5 py-2 text-[11px] cursor-pointer">
+                    <span className="mt-1 flex min-h-9 items-center gap-2 rounded-lg border border-dashed border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2.5 py-2 text-[11px] cursor-pointer">
                       <ImagePlus className="h-4 w-4 shrink-0 text-sky-600" />{uploadingResubmit ? 'Subiendo…' : resubmitReceiptUrl ? 'Comprobante adjunto · cambiar' : 'Adjuntar comprobante'}
                       <input type="file" accept="image/jpeg,image/png,image/webp" onChange={handleUploadResubmitReceipt} disabled={uploadingResubmit || submittingResubmit} className="sr-only" />
                     </span>
                   </label>
-                  <input value={resubmitReference} onChange={(e) => setResubmitReference(e.target.value)} maxLength={120} placeholder="Referencia de pago (opcional)" className="w-full min-h-9 rounded-lg border border-border bg-background px-3 text-xs text-foreground placeholder:text-muted-foreground" />
+                  <input value={resubmitReference} onChange={(e) => setResubmitReference(e.target.value)} maxLength={120} placeholder="Referencia de pago (opcional)" className="w-full min-h-9 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 text-xs text-foreground placeholder:text-slate-600 dark:text-slate-300" />
                   <button type="button" onClick={handleSubmitResubmittedPayment} disabled={!identityDocumentPath || !businessDocumentPath || !resubmitReceiptUrl || uploadingResubmit || Boolean(uploadingVerificationDocument) || submittingResubmit} className="w-full min-h-10 rounded-lg bg-sky-600 px-4 text-sm font-semibold text-white disabled:opacity-50">
                     {submittingResubmit ? 'Enviando solicitud…' : 'Enviar solicitud'}
                   </button>
                 </div>
               )}
-              {resubmitMessage && <p className="mt-2 text-xs text-muted-foreground" role="status">{resubmitMessage}</p>}
+              {resubmitMessage && <p className="mt-2 text-xs text-slate-600 dark:text-slate-300" role="status">{resubmitMessage}</p>}
               {paymentRequests.filter((request) => request.requestType === 'verification').slice(0, 2).map((request) => (
-                <p key={request.id} className="mt-2 text-[10px] text-muted-foreground">Solicitud: {request.status === 'pending' ? 'pendiente' : request.status === 'approved' ? 'aprobada' : 'rechazada'}{request.adminNote ? ` · ${request.adminNote}` : ''}</p>
+                <p key={request.id} className="mt-2 text-[10px] text-slate-600 dark:text-slate-300">Solicitud: {request.status === 'pending' ? 'pendiente' : request.status === 'approved' ? 'aprobada' : 'rechazada'}{request.adminNote ? ` · ${request.adminNote}` : ''}</p>
               ))}
             </section>
           </div>,
