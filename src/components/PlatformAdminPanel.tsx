@@ -1098,7 +1098,7 @@ export function PlatformAdminPanel({ onNavigate, onSignOut }: PlatformAdminPanel
                           : 'Suspendido'}
                     </td>
                     <td className="py-3 pl-4 text-right space-x-2 whitespace-nowrap">
-                      {s.id === 'whatshop' && s.ownerUid === '277e9c26-b33f-4344-a6ac-a28b56f6cc5f' && s.whatsappNumber.replace(/\\D/g, '') === '50575388007' && (
+                      {s.id === 'whatshop' && s.ownerUid === '277e9c26-b33f-4344-a6ac-a28b56f6cc5f' && s.whatsappNumber.replace(/\D/g, '') === '50575388007' && (
                         <button
                           type="button"
                           onClick={() => onNavigate('/admin/tienda/whatshop')}
