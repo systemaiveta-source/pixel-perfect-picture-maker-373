@@ -1110,7 +1110,7 @@ export function PlatformAdminPanel({ onNavigate, onSignOut }: PlatformAdminPanel
                       )}
                       <button
                         type="button"
-                        onClick={() => onNavigate(`/tienda/${s.slug}`)
+                        onClick={() => onNavigate(`/tienda/${s.slug}`)}
                         className="min-h-[34px] px-2.5 py-1 inline-flex items-center gap-1 text-xs rounded-lg border border-black/15 hover:bg-neutral-50 cursor-pointer"
                       >
                         <ExternalLink className="w-3.5 h-3.5" />
