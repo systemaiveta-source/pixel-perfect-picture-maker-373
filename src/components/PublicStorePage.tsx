@@ -1,4 +1,4 @@
-import { ArrowLeft, LayoutDashboard, Store } from 'lucide-react';
+import { ArrowLeft, LayoutDashboard, MessageCircle, Store } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { FONT_PAIRINGS, THEME_PALETTES } from '../data/defaultCatalog';
 import {
@@ -22,6 +22,7 @@ import { CartDrawer } from './CartDrawer';
 import { OrderTrackerModal } from './OrderTrackerModal';
 import { ProductModal } from './ProductModal';
 import { StorefrontView } from './StorefrontView';
+import { StoreReviewsManager } from './StoreReviewsManager';
 
 interface PublicStorePageProps {
   slug: string;
@@ -47,6 +48,7 @@ export function PublicStorePage({
   const [cartOpen, setCartOpen] = useState(false);
   const [trackerOpen, setTrackerOpen] = useState(false);
   const [trackerOrderId, setTrackerOrderId] = useState('');
+  const [reviewsManagerOpen, setReviewsManagerOpen] = useState(false);
   const [recentOrderIds, setRecentOrderIds] = useState<string[]>([]);
   const [publicRatings, setPublicRatings] = useState<{ store: PublicRatingSummary; products: Record<string, PublicRatingSummary> }>({ store: { average: 0, count: 0 }, products: {} });
 
@@ -405,16 +407,35 @@ export function PublicStorePage({
               Vista de tu catálogo{' '}
               <span className="font-mono-num opacity-80">/tienda/{bundle.store.slug}</span>
             </span>
-            <button
-              type="button"
-              onClick={() => onNavigate(`/panel/${bundle.store.slug}`)}
-              className="min-h-[32px] px-3 py-1 inline-flex items-center gap-1.5 text-xs font-medium rounded-md bg-[#1B5E3A] text-white hover:opacity-90 cursor-pointer shrink-0"
-            >
-              <LayoutDashboard className="w-3.5 h-3.5" />
-              <span>Abrir mi panel admin</span>
-            </button>
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => setReviewsManagerOpen(true)}
+                className="min-h-[32px] px-3 py-1 inline-flex items-center gap-1.5 text-xs font-medium rounded-md border border-white/25 text-white hover:bg-white/10 cursor-pointer"
+              >
+                <MessageCircle className="w-3.5 h-3.5" />
+                <span>Reseñas</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => onNavigate(`/panel/${bundle.store.slug}`)}
+                className="min-h-[32px] px-3 py-1 inline-flex items-center gap-1.5 text-xs font-medium rounded-md bg-[#1B5E3A] text-white hover:opacity-90 cursor-pointer"
+              >
+                <LayoutDashboard className="w-3.5 h-3.5" />
+                <span>Abrir mi panel admin</span>
+              </button>
+            </div>
           </div>
         </div>
+      )}
+
+      {reviewsManagerOpen && isOwner && (
+        <StoreReviewsManager
+          storeId={bundle.store.id}
+          ownerUid={bundle.store.ownerUid}
+          products={bundle.products}
+          onClose={() => setReviewsManagerOpen(false)}
+        />
       )}
 
       <StorefrontView
