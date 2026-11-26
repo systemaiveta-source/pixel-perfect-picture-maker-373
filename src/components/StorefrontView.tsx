@@ -134,6 +134,27 @@ export function StorefrontView({
     }
   };
 
+  const handleShareProduct = async (product: CatalogProduct) => {
+    const shareUrl = new URL(publicUrl);
+    shareUrl.searchParams.set('producto', product.id);
+    const productUrl = shareUrl.toString();
+    const price = config.showPrices ? ` • ${formatPrice(product.price, config.currency)}` : '';
+    const description = product.description.trim().slice(0, 180);
+    const shareText = `${product.name}${price}\n${description}\nDescúbrelo en ${config.storeName} — WhatsShop`.trim();
+
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: product.name, text: shareText, url: productUrl });
+        return;
+      } catch (error) {
+        if (error instanceof Error && error.name === 'AbortError') return;
+      }
+    }
+
+    const whatsappUrl = `https://wa.me/?text=${encodeURIComponent(`${shareText}\n${productUrl}`)}`;
+    window.open(whatsappUrl, '_blank', 'noopener,noreferrer');
+  };
+
   const handleOpenProduct = (product: CatalogProduct) => {
     onProductConsulted?.(product, 'view');
     onSelectProduct(product);
@@ -560,7 +581,7 @@ export function StorefrontView({
                         </p>
                       </button>
 
-                      <div className="pt-3 border-t border-[var(--hairline)] flex items-center justify-between gap-3">
+                      <div className="pt-3 border-t border-[var(--hairline)] flex items-center justify-between gap-2">
                         {config.showPrices ? (
                           <div className="flex items-baseline gap-2 min-w-0">
                             <span className="text-[15px] font-semibold tabular-nums text-[var(--ink)]">
@@ -578,18 +599,30 @@ export function StorefrontView({
                           </span>
                         )}
 
-                        <button
-                          type="button"
-                          disabled={isOutOfStock}
-                          onClick={() => onQuickAdd(product)}
-                          className={`min-h-[40px] px-4 py-2 text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed ${radius} ${
-                            isOutOfStock
-                              ? 'bg-[var(--surface-muted)] text-[var(--ink-muted)]'
-                              : 'bg-[var(--surface-muted)] text-[var(--ink)] hover:bg-[var(--accent)] hover:text-[var(--accent-ink)]'
-                          }`}
-                        >
-                          {isOutOfStock ? 'Agotado' : 'Agregar'}
-                        </button>
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => void handleShareProduct(product)}
+                            aria-label={`Compartir ${product.name}`}
+                            title="Compartir producto"
+                            className={`min-h-[40px] min-w-[40px] inline-flex items-center justify-center gap-1.5 px-2.5 py-2 text-xs font-medium border border-[var(--hairline)] text-[var(--ink)] hover:bg-[var(--surface-muted)] cursor-pointer ${radius}`}
+                          >
+                            <Share2 className="w-4 h-4" />
+                            <span className="hidden sm:inline">Compartir</span>
+                          </button>
+                          <button
+                            type="button"
+                            disabled={isOutOfStock}
+                            onClick={() => onQuickAdd(product)}
+                            className={`min-h-[40px] px-3 py-2 text-xs font-medium transition-colors whitespace-nowrap cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed ${radius} ${
+                              isOutOfStock
+                                ? 'bg-[var(--surface-muted)] text-[var(--ink-muted)]'
+                                : 'bg-[var(--surface-muted)] text-[var(--ink)] hover:bg-[var(--accent)] hover:text-[var(--accent-ink)]'
+                            }`}
+                          >
+                            {isOutOfStock ? 'Agotado' : 'Agregar'}
+                          </button>
+                        </div>
                       </div>
                     </div>
                   </article>
