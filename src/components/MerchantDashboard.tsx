@@ -124,12 +124,8 @@ export function MerchantDashboard({
   const [consultations, setConsultations] = useState<ConsultationRecord[]>([]);
   const [platformPlans, setPlatformPlans] = useState<PlatformSettingsRecord | null>(null);
   const [paymentRequests, setPaymentRequests] = useState<PaymentRequestRecord[]>([]);
-  const [resubmitReference, setResubmitReference] = useState('');
-  const [resubmitReceiptUrl, setResubmitReceiptUrl] = useState('');
-  const [uploadingResubmit, setUploadingResubmit] = useState(false);
   const [submittingResubmit, setSubmittingResubmit] = useState(false);
   const [resubmitMessage, setResubmitMessage] = useState<string | null>(null);
-  const [verificationMonths, setVerificationMonths] = useState<1 | 12>(1);
   const [identityDocumentPath, setIdentityDocumentPath] = useState('');
   const [businessDocumentPath, setBusinessDocumentPath] = useState('');
   const [uploadingVerificationDocument, setUploadingVerificationDocument] = useState<'identity' | 'business' | null>(null);
@@ -335,30 +331,6 @@ export function MerchantDashboard({
     }
   };
 
-  const handleUploadResubmitReceipt = async (e: ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    e.target.value = '';
-    if (!file) return;
-    setResubmitMessage(null);
-    setUploadingResubmit(true);
-    try {
-      const compressed = await compressImageFile(file, 1200);
-      const uploaded = await uploadValidatedImage(
-        compressed,
-        profile.storageUsedBytes,
-        Math.max(20, planLimits.maxStorageMb)
-      );
-      setResubmitReceiptUrl(uploaded.url);
-      handleStorageAdded(uploaded.bytes);
-    } catch (err) {
-      setResubmitMessage(
-        err instanceof Error ? err.message : 'No se pudo subir el comprobante.'
-      );
-    } finally {
-      setUploadingResubmit(false);
-    }
-  };
-
   const handleUploadVerificationDocument = async (e: ChangeEvent<HTMLInputElement>, kind: 'identity' | 'business') => {
     const file = e.target.files?.[0];
     e.target.value = '';
@@ -369,6 +341,7 @@ export function MerchantDashboard({
       const path = await uploadStoreVerificationDocument(file);
       if (kind === 'identity') setIdentityDocumentPath(path);
       else setBusinessDocumentPath(path);
+      setResubmitMessage(kind === 'identity' ? 'Identificación cargada correctamente.' : 'Registro comercial cargado correctamente.');
     } catch (err) {
       setResubmitMessage(err instanceof Error ? err.message : 'No se pudo subir el documento.');
     } finally {
@@ -377,33 +350,20 @@ export function MerchantDashboard({
   };
 
   const handleSubmitResubmittedPayment = async () => {
-    if (!store || !resubmitReceiptUrl) return;
+    if (!store || !identityDocumentPath || !businessDocumentPath) return;
     setSubmittingResubmit(true);
     setResubmitMessage(null);
     try {
-      const created = await submitStoreVerificationRequest(
-        profile,
-        store,
-        verificationMonths,
-        resubmitReceiptUrl,
-        resubmitReference,
-        [
-          { documentType: 'identity', storagePath: identityDocumentPath },
-          { documentType: 'business_registration', storagePath: businessDocumentPath },
-        ]
-      );
+      const created = await submitStoreVerificationRequest(profile, store, 12, [
+        { documentType: 'identity', storagePath: identityDocumentPath },
+        { documentType: 'business_registration', storagePath: businessDocumentPath },
+      ]);
       setPaymentRequests((prev) => [created, ...prev]);
-      setResubmitReceiptUrl('');
-      setResubmitReference('');
       setIdentityDocumentPath('');
       setBusinessDocumentPath('');
-      setResubmitMessage(
-        'Comprobante enviado. El equipo de WhatsShop revisará la transferencia y activará la insignia azul cuando la apruebe.'
-      );
+      setResubmitMessage('Documentos enviados. El equipo de WhatsShop revisará la solicitud para la insignia azul.');
     } catch (err) {
-      setResubmitMessage(
-        err instanceof Error ? err.message : 'No se pudo enviar el comprobante.'
-      );
+      setResubmitMessage(err instanceof Error ? err.message : 'No se pudo enviar la solicitud de verificación.');
     } finally {
       setSubmittingResubmit(false);
     }
@@ -926,17 +886,9 @@ export function MerchantDashboard({
             </p>
           ) : (
             <>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <label className={`p-3 rounded-xl border cursor-pointer ${verificationMonths === 1 ? 'border-sky-500 bg-sky-50' : 'border-black/10'}`}>
-                  <input type="radio" name="verification-term" checked={verificationMonths === 1} onChange={() => setVerificationMonths(1)} className="mr-2 accent-sky-600" />
-                  <span className="text-sm font-semibold">US$8 · 1 mes</span>
-                  <span className="block pl-6 text-[11px] text-[#5C5B57]">Verificación mensual</span>
-                </label>
-                <label className={`p-3 rounded-xl border cursor-pointer ${verificationMonths === 12 ? 'border-sky-500 bg-sky-50' : 'border-black/10'}`}>
-                  <input type="radio" name="verification-term" checked={verificationMonths === 12} onChange={() => setVerificationMonths(12)} className="mr-2 accent-sky-600" />
-                  <span className="text-sm font-semibold">US$84 · 1 año</span>
-                  <span className="block pl-6 text-[11px] text-[#5C5B57]">Ahorra US$12 frente al pago mensual</span>
-                </label>
+              <div className="rounded-xl border border-sky-200 bg-sky-50/60 p-3">
+                <p className="text-sm font-semibold text-sky-900">Vigencia de la insignia: 1 año</p>
+                <p className="mt-1 text-xs text-sky-800">Adjunta los dos documentos para enviar la solicitud de revisión.</p>
               </div>
               <div className="rounded-xl border border-sky-200 bg-sky-50/60 p-4 space-y-3">
                 <p className="text-xs font-semibold text-sky-900">Documentación obligatoria para verificar la tienda</p>
@@ -956,23 +908,10 @@ export function MerchantDashboard({
                 </label>
                 <p className="text-[11px] text-sky-800">Los archivos se almacenan de forma privada y solo los revisa el equipo administrador.</p>
               </div>
-              <div className="rounded-xl bg-[#FAF9F6] border border-black/10 p-4 space-y-3">
-                <div>
-                  <p className="text-xs font-semibold">Transferencia bancaria LAFISE</p>
-                  <p className="mt-1 text-xs text-[#5C5B57]">Cuenta: <strong className="font-mono">133223229</strong></p>
-                  <p className="text-xs text-[#5C5B57]">Monto: <strong>US${verificationMonths === 1 ? '8' : '84'}</strong></p>
-                </div>
-                <label className="block text-xs font-medium">
-                  Comprobante de transferencia
-                  <span className="mt-1 min-h-11 p-3 rounded-lg border border-dashed border-black/20 bg-white flex items-center gap-2 cursor-pointer">
-                    <ImagePlus className="w-4 h-4 text-sky-600" />
-                    {uploadingResubmit ? 'Subiendo comprobante…' : resubmitReceiptUrl ? 'Comprobante cargado · cambiar' : 'Seleccionar imagen del comprobante'}
-                    <input type="file" accept="image/jpeg,image/png,image/webp" onChange={handleUploadResubmitReceipt} disabled={uploadingResubmit || submittingResubmit} className="sr-only" />
-                  </span>
-                </label>
-                <input value={resubmitReference} onChange={(e) => setResubmitReference(e.target.value)} maxLength={120} placeholder="Número de referencia (opcional)" className="w-full min-h-10 px-3 rounded-lg border border-black/15 bg-white text-sm" />
-                <button type="button" onClick={handleSubmitResubmittedPayment} disabled={!resubmitReceiptUrl || !identityDocumentPath || !businessDocumentPath || uploadingResubmit || Boolean(uploadingVerificationDocument) || submittingResubmit} className="w-full min-h-11 px-4 rounded-lg bg-sky-600 text-white text-sm font-semibold disabled:opacity-50">
-                  {submittingResubmit ? 'Enviando…' : 'Enviar comprobante para verificación'}
+              <div className="rounded-xl border border-sky-200 bg-white p-4 space-y-3">
+                <p className="text-xs text-[#5C5B57]">La solicitud se enviará sin comprobante de pago. La insignia se activará únicamente después de que el administrador apruebe ambos documentos.</p>
+                <button type="button" onClick={handleSubmitResubmittedPayment} disabled={!identityDocumentPath || !businessDocumentPath || Boolean(uploadingVerificationDocument) || submittingResubmit} className="w-full min-h-11 px-4 rounded-lg bg-sky-600 text-white text-sm font-semibold disabled:opacity-50">
+                  {submittingResubmit ? 'Enviando…' : 'Enviar documentos para verificación'}
                 </button>
               </div>
             </>
