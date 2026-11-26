@@ -492,8 +492,11 @@ async function startServer() {
         const title = previewProduct?.name
           ? `${String(previewProduct.name).trim().slice(0, 100)} | ${storeName}`
           : `${storeName} | WhatsShop`;
+        const productInvitation = previewProduct?.name
+          ? `¡Mira este artículo en la tienda de ${storeName}!${previewProduct.description ? ` ${String(previewProduct.description).trim()}` : ''}`
+          : '';
         const description = previewProduct?.name
-          ? String(previewProduct.description || `Descubre ${previewProduct.name} en ${storeName}.`).trim().slice(0, 240)
+          ? productInvitation.slice(0, 240)
           : String(store.tagline || `Descubre el catálogo de ${storeName} y realiza tus pedidos directamente por WhatsApp.`).trim().slice(0, 240);
         const pageUrl = previewProduct?.id
           ? `${basePageUrl}?producto=${encodeURIComponent(String(previewProduct.id))}`
@@ -531,6 +534,7 @@ async function startServer() {
           html = html.slice(0, titleStart) + `<title>${escapeHtml(title)}</title>` + html.slice(titleEnd + '</title>'.length);
         }
         html = replaceMeta(html, 'name', 'description', description);
+        html = replaceMeta(html, 'property', 'og:type', previewProduct?.id ? 'product' : 'website');
         html = replaceMeta(html, 'property', 'og:title', title);
         html = replaceMeta(html, 'property', 'og:description', description);
         html = replaceMeta(html, 'property', 'og:image', imageUrl);
