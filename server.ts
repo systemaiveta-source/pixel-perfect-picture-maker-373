@@ -145,7 +145,10 @@ function detectSafeImageFormat(
 
 async function startServer() {
   const app = express();
-  const PORT = 3000;
+  const PORT = Number.parseInt(process.env.PORT || '3000', 10);
+  if (!Number.isInteger(PORT) || PORT < 1 || PORT > 65535) {
+    throw new Error('La variable PORT debe contener un puerto TCP válido.');
+  }
 
   if (!fs.existsSync(UPLOADS_DIR)) {
     fs.mkdirSync(UPLOADS_DIR, { recursive: true });
@@ -520,12 +523,15 @@ async function startServer() {
         html = replaceMeta(html, 'property', 'og:description', description);
         html = replaceMeta(html, 'property', 'og:image', imageUrl);
         html = replaceMeta(html, 'property', 'og:image:secure_url', imageUrl);
-        html = replaceMeta(html, 'property', 'og:image:alt', `Logotipo de ${storeName}`);
+        const imageAlt = previewProduct?.name
+          ? String(previewProduct.name).trim().slice(0, 160)
+          : `Logotipo de ${storeName}`;
+        html = replaceMeta(html, 'property', 'og:image:alt', imageAlt);
         html = replaceMeta(html, 'property', 'og:url', pageUrl);
         html = replaceMeta(html, 'name', 'twitter:title', title);
         html = replaceMeta(html, 'name', 'twitter:description', description);
         html = replaceMeta(html, 'name', 'twitter:image', imageUrl);
-        html = replaceMeta(html, 'name', 'twitter:image:alt', `Logotipo de ${storeName}`);
+        html = replaceMeta(html, 'name', 'twitter:image:alt', imageAlt);
         html = html.replace('</head>', `  <link rel="canonical" href="${escapeHtml(pageUrl)}" />\n  </head>`);
 
         res.setHeader('Cache-Control', 'public, max-age=60, s-maxage=60');
