@@ -65,13 +65,13 @@ declare
   v_identity_status text;
   v_business_status text;
 begin
-  if new.is_verified and not coalesce(old.is_verified,false) then
+  if new.is_verified and (not coalesce(old.is_verified,false) or new.verification_expires_at is distinct from old.verification_expires_at) then
     select d.status into v_identity_status from public.store_verification_documents d
     where d.store_id=new.id and d.document_type='identity' order by d.created_at desc,d.id desc limit 1;
     select d.status into v_business_status from public.store_verification_documents d
     where d.store_id=new.id and d.document_type='business_registration' order by d.created_at desc,d.id desc limit 1;
     if v_identity_status is distinct from 'approved' or v_business_status is distinct from 'approved' then
-      raise exception 'La tienda requiere identificación y registro comercial aprobados antes de activar la insignia azul.';
+      raise exception 'La tienda requiere identificación y registro comercial aprobados antes de activar o renovar la insignia azul.';
     end if;
   end if;
   return new;
