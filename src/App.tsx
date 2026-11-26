@@ -62,9 +62,11 @@ export default function App() {
     // A failure in either customer-data query must never suppress a valid admin role.
     try {
       const { data: adminResult, error: adminError } = await supabase.rpc('is_platform_admin');
-      if (!adminError) {
-        setIsAdmin(Boolean(adminResult));
+      if (!adminError && adminResult === true) {
+        setIsAdmin(true);
       } else {
+        // The RPC may return false because of stale/mismatched role logic.
+        // Verify the authoritative user_roles row before denying platform access.
         const { data: roleRow, error: roleError } = await supabase
           .from('user_roles')
           .select('role')
