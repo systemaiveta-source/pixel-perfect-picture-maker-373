@@ -91,7 +91,7 @@ export function LandingPage({
             aria-label="Whashop, página de inicio"
             className="font-display text-xl font-semibold tracking-tight text-[#171716] whitespace-nowrap shrink-0 cursor-pointer self-center md:self-auto"
           >
-            <img src="/whatsshop-logo.svg" alt="Whatshop" decoding="async" fetchPriority="high" className="whatsshop-brand-logo block w-auto object-contain" />
+            <img src="/whatsshop-logo.svg" alt="WhasShop" decoding="async" fetchPriority="high" className="whatsshop-brand-logo block w-auto object-contain" />
           </button>
 
           <nav
