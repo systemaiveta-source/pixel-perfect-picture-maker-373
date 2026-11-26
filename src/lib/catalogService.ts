@@ -1042,12 +1042,11 @@ export async function saveStoreReviewResponse(
   ownerUid: string,
   response: string
 ): Promise<void> {
-  const table = kind === 'product' ? 'product_review_responses' : 'store_review_responses';
-  const { error } = await supabase.from(table).upsert({
-    review_id: reviewId,
-    store_id: storeId,
-    owner_uid: ownerUid,
-    response: response.trim().slice(0, 1000),
-  }, { onConflict: 'review_id' });
+  const { error } = await supabase.rpc('save_review_response', {
+    p_review_type: kind,
+    p_review_id: reviewId,
+    p_store_id: storeId,
+    p_response: response.trim().slice(0, 1000),
+  });
   if (error) throw new Error(error.message);
 }
