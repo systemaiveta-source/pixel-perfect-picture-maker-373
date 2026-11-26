@@ -5,7 +5,7 @@ import type { StoreRecord, UserProfile } from '../types/catalog';
 
 const ALLOWED_STORE_ID = 'whatshop';
 const ALLOWED_OWNER_UID = '277e9c26-b33f-4344-a6ac-a28b56f6cc5f';
-const ALLOWED_WHATSAPP_DIGITS = '50575388007';
+const ALLOWED_WHATSAPP_DIGITS = '5057538800';
 
 interface AdminStoreEditorProps {
   slug: string;
