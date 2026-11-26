@@ -424,7 +424,7 @@ async function startServer() {
           'sb_publishable_HMSqQOlYtofYn2LRufUrbw_iYlnrVMO';
 
         const query = new URLSearchParams({
-          select: 'store_name,slug,tagline,logo_url,published,status,subscription_expires_at',
+          select: 'id,store_name,slug,tagline,logo_url,published,status,subscription_expires_at',
           slug: `eq.${slug}`,
           published: 'eq.true',
           status: 'eq.active',
