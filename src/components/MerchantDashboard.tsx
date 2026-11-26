@@ -40,6 +40,7 @@ import {
   saveStoreAndSettings,
   storeToCatalogConfig,
   submitStoreVerificationRequest,
+  uploadStoreVerificationDocument,
   updateOrderStatusRecord,
   uploadValidatedImage,
   upsertProductRecord,
@@ -129,6 +130,9 @@ export function MerchantDashboard({
   const [submittingResubmit, setSubmittingResubmit] = useState(false);
   const [resubmitMessage, setResubmitMessage] = useState<string | null>(null);
   const [verificationMonths, setVerificationMonths] = useState<1 | 12>(1);
+  const [identityDocumentPath, setIdentityDocumentPath] = useState('');
+  const [businessDocumentPath, setBusinessDocumentPath] = useState('');
+  const [uploadingVerificationDocument, setUploadingVerificationDocument] = useState<'identity' | 'business' | null>(null);
   const [uploadingLogo, setUploadingLogo] = useState(false);
   const [uploadingHero, setUploadingHero] = useState(false);
 
@@ -355,6 +359,23 @@ export function MerchantDashboard({
     }
   };
 
+  const handleUploadVerificationDocument = async (e: ChangeEvent<HTMLInputElement>, kind: 'identity' | 'business') => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setResubmitMessage(null);
+    setUploadingVerificationDocument(kind);
+    try {
+      const path = await uploadStoreVerificationDocument(file);
+      if (kind === 'identity') setIdentityDocumentPath(path);
+      else setBusinessDocumentPath(path);
+    } catch (err) {
+      setResubmitMessage(err instanceof Error ? err.message : 'No se pudo subir el documento.');
+    } finally {
+      setUploadingVerificationDocument(null);
+    }
+  };
+
   const handleSubmitResubmittedPayment = async () => {
     if (!store || !resubmitReceiptUrl) return;
     setSubmittingResubmit(true);
@@ -365,11 +386,17 @@ export function MerchantDashboard({
         store,
         verificationMonths,
         resubmitReceiptUrl,
-        resubmitReference
+        resubmitReference,
+        [
+          { documentType: 'identity', storagePath: identityDocumentPath },
+          { documentType: 'business_registration', storagePath: businessDocumentPath },
+        ]
       );
       setPaymentRequests((prev) => [created, ...prev]);
       setResubmitReceiptUrl('');
       setResubmitReference('');
+      setIdentityDocumentPath('');
+      setBusinessDocumentPath('');
       setResubmitMessage(
         'Comprobante enviado. El equipo de WhatsShop revisará la transferencia y activará la insignia azul cuando la apruebe.'
       );
@@ -911,6 +938,24 @@ export function MerchantDashboard({
                   <span className="block pl-6 text-[11px] text-[#5C5B57]">Ahorra US$12 frente al pago mensual</span>
                 </label>
               </div>
+              <div className="rounded-xl border border-sky-200 bg-sky-50/60 p-4 space-y-3">
+                <p className="text-xs font-semibold text-sky-900">Documentación obligatoria para verificar la tienda</p>
+                <label className="block text-xs text-sky-900">
+                  Documento de identidad del propietario o representante
+                  <span className="mt-1 flex min-h-10 items-center gap-2 rounded-lg border border-dashed border-sky-300 bg-white p-3 cursor-pointer">
+                    <ImagePlus className="h-4 w-4" />{uploadingVerificationDocument === 'identity' ? 'Subiendo…' : identityDocumentPath ? 'Documento adjuntado · cambiar' : 'Adjuntar identificación (JPG, PNG, WebP o PDF)'}
+                    <input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" onChange={(e) => handleUploadVerificationDocument(e, 'identity')} disabled={Boolean(uploadingVerificationDocument) || submittingResubmit} className="sr-only" />
+                  </span>
+                </label>
+                <label className="block text-xs text-sky-900">
+                  Registro comercial, RUC o documento que acredite el negocio
+                  <span className="mt-1 flex min-h-10 items-center gap-2 rounded-lg border border-dashed border-sky-300 bg-white p-3 cursor-pointer">
+                    <ImagePlus className="h-4 w-4" />{uploadingVerificationDocument === 'business' ? 'Subiendo…' : businessDocumentPath ? 'Documento adjuntado · cambiar' : 'Adjuntar registro comercial (JPG, PNG, WebP o PDF)'}
+                    <input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" onChange={(e) => handleUploadVerificationDocument(e, 'business')} disabled={Boolean(uploadingVerificationDocument) || submittingResubmit} className="sr-only" />
+                  </span>
+                </label>
+                <p className="text-[11px] text-sky-800">Los archivos se almacenan de forma privada y solo los revisa el equipo administrador.</p>
+              </div>
               <div className="rounded-xl bg-[#FAF9F6] border border-black/10 p-4 space-y-3">
                 <div>
                   <p className="text-xs font-semibold">Transferencia bancaria LAFISE</p>
@@ -926,7 +971,7 @@ export function MerchantDashboard({
                   </span>
                 </label>
                 <input value={resubmitReference} onChange={(e) => setResubmitReference(e.target.value)} maxLength={120} placeholder="Número de referencia (opcional)" className="w-full min-h-10 px-3 rounded-lg border border-black/15 bg-white text-sm" />
-                <button type="button" onClick={handleSubmitResubmittedPayment} disabled={!resubmitReceiptUrl || uploadingResubmit || submittingResubmit} className="w-full min-h-11 px-4 rounded-lg bg-sky-600 text-white text-sm font-semibold disabled:opacity-50">
+                <button type="button" onClick={handleSubmitResubmittedPayment} disabled={!resubmitReceiptUrl || !identityDocumentPath || !businessDocumentPath || uploadingResubmit || Boolean(uploadingVerificationDocument) || submittingResubmit} className="w-full min-h-11 px-4 rounded-lg bg-sky-600 text-white text-sm font-semibold disabled:opacity-50">
                   {submittingResubmit ? 'Enviando…' : 'Enviar comprobante para verificación'}
                 </button>
               </div>
