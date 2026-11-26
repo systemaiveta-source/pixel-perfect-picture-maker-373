@@ -925,7 +925,7 @@ export function PlatformAdminPanel({ onNavigate, onSignOut }: PlatformAdminPanel
                             {req.ownerName} · {req.ownerEmail} · {req.whatsappNumber}
                           </p>
                           <p className="text-[11px] text-[#5C5B57] font-mono-num">
-                            {req.bankName} · Cuenta {req.bankAccount}
+                            {req.paymentMethodName || req.bankName} · {req.bankAccount}{req.paymentCheckoutUrl ? ` · Checkout: ${req.paymentCheckoutUrl}` : ''}
                             {req.referenceNumber ? ` · Ref: ${req.referenceNumber}` : ' · Sin referencia escrita'}
                           </p>
                           <p
