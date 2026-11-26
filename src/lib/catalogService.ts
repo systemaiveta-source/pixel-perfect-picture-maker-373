@@ -397,8 +397,9 @@ export async function createAccountAndStore(payload: OnboardingPayload): Promise
   }
   if (payload.verificationMonths && (
     !payload.receiptImageUrl
-    || !payload.verificationDocuments?.some((doc) => doc.documentType === 'identity')
-    || !payload.verificationDocuments?.some((doc) => doc.documentType === 'business_registration')
+    || !payload.verificationDocuments
+    || !payload.verificationDocuments.some((doc) => doc.documentType === 'identity')
+    || !payload.verificationDocuments.some((doc) => doc.documentType === 'business_registration')
     || payload.verificationDocuments.some((doc) => !doc.storagePath.startsWith(`${payload.uid}/`))
   )) {
     throw new Error('Para solicitar la insignia azul debes adjuntar el comprobante, tu documento de identidad y el registro comercial.');
