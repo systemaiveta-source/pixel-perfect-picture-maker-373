@@ -378,6 +378,8 @@ export interface OnboardingPayload {
   referenceNumber?: string;
   logoUrl?: string;
   heroImageUrl?: string;
+  verificationMonths?: 1 | 12;
+  verificationDocuments?: Array<{ documentType: 'identity' | 'business_registration'; storagePath: string }>;
 }
 
 export async function createAccountAndStore(payload: OnboardingPayload): Promise<StoreRecord> {
@@ -392,6 +394,13 @@ export async function createAccountAndStore(payload: OnboardingPayload): Promise
   }
   if (payload.isTrial && payload.durationMonths !== 0) {
     throw new Error('La prueba gratuita debe tener duración de 8 días.');
+  }
+  if (payload.verificationMonths && (
+    !payload.receiptImageUrl
+    || !payload.verificationDocuments?.some((doc) => doc.documentType === 'identity')
+    || !payload.verificationDocuments?.some((doc) => doc.documentType === 'business_registration')
+  )) {
+    throw new Error('Para solicitar la insignia azul debes adjuntar el comprobante, tu documento de identidad y el registro comercial.');
   }
 
   const existingProfile = await getProfile(payload.uid);
@@ -501,6 +510,22 @@ export async function createAccountAndStore(payload: OnboardingPayload): Promise
     }
   }
 
+  if (payload.verificationMonths && payload.verificationDocuments?.length) {
+    const { error: documentsError } = await supabase.from('store_verification_documents').insert(
+      payload.verificationDocuments.map((doc) => ({
+        store_id: cleanSlug,
+        owner_uid: payload.uid,
+        document_type: doc.documentType,
+        storage_path: doc.storagePath,
+        status: 'pending',
+      }))
+    );
+    if (documentsError) {
+      await supabase.from('stores').delete().eq('id', cleanSlug);
+      throw new Error(documentsError.message);
+    }
+  }
+
   if (!payload.isTrial) {
     const amountByTerm: Record<number, number> = { 1: 1, 3: 5, 6: 10, 12: 20 };
     const amountUsd = amountByTerm[payload.durationMonths];
@@ -533,6 +558,33 @@ export async function createAccountAndStore(payload: OnboardingPayload): Promise
   } else {
     await logSensitiveAction('START_FREE_TRIAL', 'store', cleanSlug,
       `Prueba gratuita de 8 días iniciada para ${safeStoreName}.`);
+  }
+
+  if (payload.verificationMonths) {
+    const verificationAmount = payload.verificationMonths === 1 ? 8 : 84;
+    const { error: verificationPaymentError } = await supabase.from('payment_requests').insert({
+      uid: payload.uid,
+      owner_name: safeOwnerName,
+      owner_email: payload.email.slice(0, 200),
+      whatsapp_number: payload.whatsappNumber.trim().slice(0, 25),
+      store_id: cleanSlug,
+      store_name: safeStoreName,
+      plan: 'free',
+      amount_usd: verificationAmount,
+      duration_months: payload.verificationMonths,
+      request_type: 'verification',
+      bank_name: 'LAFISE',
+      bank_account: '133223229',
+      reference_number: (payload.referenceNumber || '').trim().slice(0, 120),
+      receipt_image_url: (payload.receiptImageUrl || '').trim().slice(0, 1000),
+      status: 'pending',
+    });
+    if (verificationPaymentError) {
+      await supabase.from('stores').delete().eq('id', cleanSlug);
+      throw new Error(verificationPaymentError.message);
+    }
+    await logSensitiveAction('SUBMIT_VERIFICATION_PAYMENT', 'payment_request', cleanSlug,
+      `Complemento de insignia azul solicitado por ${verificationAmount} USD durante ${payload.verificationMonths} mes(es).`);
   }
 
   return store;
@@ -871,15 +923,92 @@ export async function getUserPaymentRequests(uid:string,storeId?:string):Promise
   return (data||[]).map(row=>fromSupabaseRow<PaymentRequestRecord>(row));
 }
 
+export type StoreVerificationDocumentType = 'identity' | 'business_registration' | 'additional';
+
+export interface StoreVerificationDocumentRecord {
+  id: string;
+  storeId: string;
+  ownerUid: string;
+  documentType: StoreVerificationDocumentType;
+  storagePath: string;
+  status: 'pending' | 'approved' | 'rejected';
+  adminNote: string;
+  signedUrl?: string;
+  createdAt?: unknown;
+}
+
+export async function uploadStoreVerificationDocument(file: File): Promise<string> {
+  if (!['image/jpeg', 'image/png', 'image/webp', 'application/pdf'].includes(file.type)) {
+    throw new Error('Formato no válido. Usa JPG, PNG, WebP o PDF.');
+  }
+  if (file.size > 8 * 1024 * 1024) throw new Error('Cada documento debe pesar 8 MB o menos.');
+  const { data: authData, error: authError } = await supabase.auth.getUser();
+  if (authError || !authData.user) throw new Error('Debes iniciar sesión para adjuntar documentos.');
+  const extension = file.type === 'application/pdf' ? 'pdf' : file.type.split('/')[1];
+  const storagePath = `${authData.user.id}/${makeId('verification') }.${extension}`;
+  const { error } = await supabase.storage.from('store-verification-documents').upload(storagePath, file, {
+    contentType: file.type,
+    cacheControl: '0',
+    upsert: false,
+  });
+  if (error) throw new Error(error.message);
+  return storagePath;
+}
+
+export async function getStoreVerificationDocumentsForAdmin(storeId: string): Promise<StoreVerificationDocumentRecord[]> {
+  const { data, error } = await supabase.from('store_verification_documents').select('*').eq('store_id', storeId).order('created_at', { ascending: true });
+  if (error) throw new Error(error.message);
+  return Promise.all((data || []).map(async (row) => {
+    const { data: signed, error: signedError } = await supabase.storage.from('store-verification-documents').createSignedUrl(row.storage_path, 300);
+    return {
+      id: row.id,
+      storeId: row.store_id,
+      ownerUid: row.owner_uid,
+      documentType: row.document_type,
+      storagePath: row.storage_path,
+      status: row.status,
+      adminNote: row.admin_note || '',
+      createdAt: row.created_at,
+      signedUrl: signedError ? undefined : signed?.signedUrl,
+    } as StoreVerificationDocumentRecord;
+  }));
+}
+
+export async function setStoreVerificationDocumentStatus(
+  documentId: string,
+  status: 'approved' | 'rejected',
+  adminNote = ''
+): Promise<void> {
+  const { data, error } = await supabase.from('store_verification_documents')
+    .update({ status, admin_note: adminNote.trim().slice(0, 240), updated_at: new Date().toISOString() })
+    .eq('id', documentId).select('id').maybeSingle();
+  if (error) throw new Error(error.message);
+  if (!data) throw new Error('No se pudo actualizar el documento. Verifica tus permisos.');
+}
+
 export async function submitStoreVerificationRequest(
   profile: UserProfile,
   store: StoreRecord,
   durationMonths: 1 | 12,
   receiptImageUrl: string,
-  referenceNumber: string
+  referenceNumber: string,
+  documents: Array<{ documentType: 'identity' | 'business_registration'; storagePath: string }>
 ): Promise<PaymentRequestRecord> {
   if (store.ownerUid !== profile.uid) throw new Error('No tienes permiso para solicitar la verificación de esta tienda.');
   if (!receiptImageUrl.trim()) throw new Error('Debes adjuntar el comprobante de transferencia.');
+  if (!documents.some((doc) => doc.documentType === 'identity') || !documents.some((doc) => doc.documentType === 'business_registration')) {
+    throw new Error('Adjunta el documento de identidad y el registro comercial para continuar.');
+  }
+  const { error: documentsError } = await supabase.from('store_verification_documents').insert(
+    documents.map((doc) => ({
+      store_id: store.id,
+      owner_uid: profile.uid,
+      document_type: doc.documentType,
+      storage_path: doc.storagePath,
+      status: 'pending',
+    }))
+  );
+  if (documentsError) throw new Error(documentsError.message);
   const amountUsd = durationMonths === 1 ? 8 : 84;
   const { data: pending, error: pendingError } = await supabase
     .from('payment_requests')
