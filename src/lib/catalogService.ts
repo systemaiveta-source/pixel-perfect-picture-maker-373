@@ -960,9 +960,9 @@ export async function getPublicCatalogRatings(
   productIds: string[]
 ): Promise<{ store: PublicRatingSummary; products: Record<string, PublicRatingSummary> }> {
   const [storeResult, productResult] = await Promise.all([
-    supabase.from('store_reviews').select('rating').eq('store_id', storeId),
+    supabase.from('store_reviews_public').select('rating').eq('store_id', storeId),
     productIds.length
-      ? supabase.from('product_reviews').select('product_id,rating').in('product_id', productIds)
+      ? supabase.from('product_reviews_public').select('product_id,rating').in('product_id', productIds)
       : Promise.resolve({ data: [], error: null }),
   ]);
   if (storeResult.error) throw new Error(storeResult.error.message);
