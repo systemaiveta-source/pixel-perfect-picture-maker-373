@@ -90,6 +90,13 @@ export function PublicStorePage({
   }, [slug]);
 
   useEffect(() => {
+    const productId = new URLSearchParams(window.location.search).get('producto')?.trim();
+    if (!productId || !bundle) return;
+    const sharedProduct = bundle.products.find((product) => product.id === productId);
+    if (sharedProduct) setSelectedProduct(sharedProduct);
+  }, [bundle, slug]);
+
+  useEffect(() => {
     try {
       localStorage.setItem(cartStorageKey, JSON.stringify(cartItems));
     } catch {
@@ -134,9 +141,15 @@ export function PublicStorePage({
   // the same per-store metadata rendered server-side for WhatsApp/social crawlers.
   useEffect(() => {
     if (!bundle || !config) return;
-    const title = `${config.storeName} | WhatsShop`;
-    const description = (config.tagline || `Descubre el catálogo de ${config.storeName} y realiza tus pedidos directamente por WhatsApp.`).slice(0, 240);
-    const image = toAbsoluteMediaUrl(config.logoUrl) ||
+    const sharedProductId = new URLSearchParams(window.location.search).get('producto')?.trim();
+    const sharedProduct = sharedProductId
+      ? bundle.products.find((product) => product.id === sharedProductId)
+      : undefined;
+    const title = sharedProduct
+      ? `${sharedProduct.name} | ${config.storeName}`
+      : `${config.storeName} | WhatsShop`;
+    const description = (sharedProduct?.description || config.tagline || `Descubre el catálogo de ${config.storeName} y realiza tus pedidos directamente por WhatsApp.`).slice(0, 240);
+    const image = toAbsoluteMediaUrl(sharedProduct?.imageUrl || config.logoUrl, config) ||
       'https://uozukxwezkqpfhjlzwjz.supabase.co/storage/v1/object/public/catalog-media/277e9c26-b33f-4344-a6ac-a28b56f6cc5f/image-1795628910524-qkh8gz.jpg';
     const pageUrl = window.location.href.split('#')[0];
     const setMeta = (attribute: 'name' | 'property', key: string, content: string) => {
@@ -154,10 +167,10 @@ export function PublicStorePage({
     setMeta('property', 'og:site_name', 'WhatsShop');
     setMeta('property', 'og:title', title);
     setMeta('property', 'og:description', description);
-    setMeta('property', 'og:type', 'website');
+    setMeta('property', 'og:type', sharedProduct ? 'product' : 'website');
     setMeta('property', 'og:url', pageUrl);
     setMeta('property', 'og:image', image);
-    setMeta('property', 'og:image:alt', `Logotipo de ${config.storeName}`);
+    setMeta('property', 'og:image:alt', sharedProduct ? sharedProduct.name : `Logotipo de ${config.storeName}`);
     setMeta('name', 'twitter:card', 'summary_large_image');
     setMeta('name', 'twitter:title', title);
     setMeta('name', 'twitter:description', description);
