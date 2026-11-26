@@ -1353,7 +1353,7 @@ html.dark [class*="hover:bg-black/"]:hover {
 .whatsshop-theme-toggle {
   position: fixed;
   z-index: 100;
-  right: max(16px, env(safe-area-inset-right));
+  left: max(16px, env(safe-area-inset-left));
   bottom: max(16px, env(safe-area-inset-bottom));
   display: inline-flex;
   align-items: center;
@@ -1382,10 +1382,21 @@ html.dark .whatsshop-theme-toggle {
   .whatsshop-theme-toggle { min-height: 44px; padding: 0 13px; font-size: 12px; }
 }
 
-/* Keep the floating theme control clear of the larger app-install card on phones. */
+/* Keep the floating theme control on the opposite side of the Powered by footer link. */
+.landing-footer > div > div:last-child,
+footer:not(.landing-footer) > div > div:last-child {
+  justify-content: flex-end;
+}
+
 @media (max-width: 640px) {
   .whatsshop-theme-toggle {
     bottom: calc(max(16px, env(safe-area-inset-bottom)) + 112px);
+  }
+
+  .landing-footer > div > div:last-child,
+  footer:not(.landing-footer) > div > div:last-child {
+    width: 100%;
+    justify-content: flex-end;
   }
 }
 
