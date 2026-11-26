@@ -959,7 +959,7 @@ export function MerchantDashboard({
                 <div className="rounded-lg bg-[#FAF9F6] p-3">
                   <p className="text-xs font-semibold">Método de pago: transferencia bancaria LAFISE</p>
                   <p className="mt-1 text-xs text-[#5C5B57]">Cuenta: <strong className="font-mono">133223229</strong></p>
-                  <p className="text-xs text-[#5C5B57]">Monto a transferir: <strong>US${verificationMonths === 1 ? '8' : '84'}</strong></p>
+                  <p className="text-xs text-[#5C5B57]">Monto a transferir: <strong>{`US${verificationMonths === 1 ? '8' : '84'}`}</strong></p>
                 </div>
                 <label className="block text-xs font-medium">
                   Comprobante de transferencia
