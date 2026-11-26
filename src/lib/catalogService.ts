@@ -1030,7 +1030,8 @@ export async function submitStoreVerificationRequest(
   durationMonths: 1 | 12,
   receiptImageUrl: string,
   referenceNumber: string,
-  documents: Array<{ documentType: 'identity' | 'business_registration'; storagePath: string }>
+  documents: Array<{ documentType: 'identity' | 'business_registration'; storagePath: string }>,
+  paymentMethod?: PaymentMethodConfig
 ): Promise<PaymentRequestRecord> {
   if (store.ownerUid !== profile.uid) throw new Error('No tienes permiso para solicitar la verificación de esta tienda.');
   if (!receiptImageUrl.trim()) throw new Error('Debes adjuntar el comprobante de transferencia.');
@@ -1075,8 +1076,11 @@ export async function submitStoreVerificationRequest(
       amount_usd: amountUsd,
       duration_months: durationMonths,
       request_type: 'verification',
-      bank_name: 'LAFISE',
-      bank_account: '133223229',
+      bank_name: (paymentMethod?.name || 'Método de pago').trim().slice(0, 120),
+      bank_account: (paymentMethod?.details || '').trim().slice(0, 240),
+      payment_method_id: (paymentMethod?.id || '').trim().slice(0, 100),
+      payment_method_name: (paymentMethod?.name || 'Método de pago').trim().slice(0, 120),
+      payment_checkout_url: (paymentMethod?.checkoutUrl || '').trim().slice(0, 500),
       reference_number: referenceNumber.trim().slice(0, 120),
       receipt_image_url: receiptImageUrl.trim().slice(0, 1000),
       status: 'pending',
