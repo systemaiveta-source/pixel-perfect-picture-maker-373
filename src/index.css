@@ -1831,3 +1831,18 @@ html.dark .landing-nav > button:hover {
     touch-action: pan-x pan-y;
   }
 }
+
+/* User-selected dark appearance must also override a storefront's inline palette. */
+html.dark {
+  --canvas: #101714 !important;
+  --surface: #18221d !important;
+  --surface-muted: #202c25 !important;
+  --ink: #f2f5f2 !important;
+  --ink-muted: #b7c2ba !important;
+  --hairline: rgba(226, 239, 229, .16) !important;
+}
+html.dark body,
+html.dark #root {
+  background-color: var(--canvas) !important;
+  color: var(--ink) !important;
+}
