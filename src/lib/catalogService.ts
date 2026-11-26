@@ -960,7 +960,7 @@ export async function uploadStoreVerificationDocument(file: File): Promise<strin
 export async function getStoreVerificationDocumentsForAdmin(storeId: string): Promise<StoreVerificationDocumentRecord[]> {
   const { data, error } = await supabase.from('store_verification_documents').select('*').eq('store_id', storeId).order('created_at', { ascending: true });
   if (error) throw new Error(error.message);
-  const latestByType = new Map<string, (typeof data)[number]>();
+  const latestByType = new Map<string, NonNullable<typeof data>[number]>();
   for (const row of data || []) latestByType.set(row.document_type, row);
   return Promise.all([...latestByType.values()].map(async (row) => {
     const { data: signed, error: signedError } = await supabase.storage.from('store-verification-documents').createSignedUrl(row.storage_path, 300);
