@@ -1,11 +1,10 @@
-const CACHE_NAME = 'whatsshop-shell-v2';
-const APP_SHELL = ['/manifest.webmanifest', '/whatsapp-icon.svg'];
+const CACHE_NAME = 'whatsshop-shell-v3';
+const APP_SHELL = ['/manifest.webmanifest', '/whatsapp-icon.svg', '/whatsshop-logo.svg'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(APP_SHELL)));
   self.skipWaiting();
 });
-
 self.addEventListener('activate', (event) => {
   event.waitUntil((async () => {
     const keys = await caches.keys();
@@ -13,7 +12,6 @@ self.addEventListener('activate', (event) => {
     await self.clients.claim();
   })());
 });
-
 // Never cache authenticated pages, API responses, or private store data.
 self.addEventListener('fetch', (event) => {
   const request = event.request;
@@ -27,15 +25,14 @@ self.addEventListener('fetch', (event) => {
     }).catch(() => caches.match(request)));
   }
 });
-
 self.addEventListener('push', (event) => {
   let payload = {};
   try { payload = event.data ? event.data.json() : {}; } catch { payload = { body: event.data?.text() || '' }; }
   const title = payload.title || 'WhatsShop';
   const options = {
     body: payload.body || 'Tienes una nueva actualización.',
-    icon: payload.icon || 'https://uozukxwezkqpfhjlzwjz.supabase.co/storage/v1/object/public/catalog-media/277e9c26-b33f-4344-a6ac-a28b56f6cc5f/image-1795628910524-qkh8gz.jpg',
-    badge: payload.badge || 'https://uozukxwezkqpfhjlzwjz.supabase.co/storage/v1/object/public/catalog-media/277e9c26-b33f-4344-a6ac-a28b56f6cc5f/image-1795628910524-qkh8gz.jpg',
+    icon: payload.icon || '/whatsapp-icon.svg',
+    badge: payload.badge || '/whatsapp-icon.svg',
     image: payload.image,
     tag: payload.tag || 'whatsshop-update',
     data: { url: payload.url || '/' },
@@ -43,7 +40,6 @@ self.addEventListener('push', (event) => {
   };
   event.waitUntil(self.registration.showNotification(title, options));
 });
-
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
   const target = new URL(event.notification.data?.url || '/', self.location.origin);
