@@ -50,14 +50,13 @@ export function OnboardingFlow({ user, existingProfile, onComplete, onCancel }: 
   const [paymentMethods, setPaymentMethods] = useState<PaymentMethodConfig[]>([]);
   const [subscriptionPlans, setSubscriptionPlans] = useState<SubscriptionPlanConfig[]>([]);
   const [selectedPaymentMethodId, setSelectedPaymentMethodId] = useState('');
-  const selectedPaymentMethod = paymentMethods.find((method) => method.id === selectedPaymentMethodId && method.enabled && method.subscriptions);
-  const configuredPlan = subscriptionPlans.find((plan) => plan.durationMonths === selectedOption.durationMonths && plan.enabled);
-  const displayedPrice = selectedOption.isTrial ? '$0' : `${(configuredPlan?.priceUsd ?? Number(selectedOption.price.replace(/[^0-9.]/g, ''))).toFixed(2)}`;
   const [addVerification, setAddVerification] = useState(false);
   const [verificationMonths, setVerificationMonths] = useState<1 | 12>(1);
   const [identityDocumentPath, setIdentityDocumentPath] = useState('');
   const [businessDocumentPath, setBusinessDocumentPath] = useState('');
   const selectedOption = SUBSCRIPTION_OPTIONS[selectedPlan];
+  const selectedPaymentMethod = paymentMethods.find((method) => method.id === selectedPaymentMethodId && method.enabled && (method.subscriptions || (selectedOption.isTrial && addVerification && method.verification)));
+  const configuredPlan = subscriptionPlans.find((plan) => plan.durationMonths === selectedOption.durationMonths && plan.enabled);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -130,7 +129,7 @@ export function OnboardingFlow({ user, existingProfile, onComplete, onCancel }: 
     const cleanSlug = slugifyStoreName(slug);
     if (cleanSlug.length < 3 || slugStatus === 'taken' || slugStatus === 'checking') { setError('Elige una dirección web disponible de al menos 3 caracteres.'); return; }
     if ((!selectedOption.isTrial || addVerification) && !receiptImageUrl) { setError('Adjunta una imagen del comprobante de transferencia para continuar.'); return; }
-    if (!selectedOption.isTrial && !selectedPaymentMethod) { setError('No hay un método de pago disponible para esta suscripción. Contacta al administrador.'); return; }
+    if ((!selectedOption.isTrial || addVerification) && !selectedPaymentMethod) { setError('No hay un método de pago disponible para este pago. Contacta al administrador.'); return; }
     if (addVerification && (!identityDocumentPath || !businessDocumentPath)) { setError('Para verificar la tienda debes adjuntar el documento de identidad y el registro comercial.'); return; }
 
     setSubmitting(true);
@@ -196,11 +195,11 @@ export function OnboardingFlow({ user, existingProfile, onComplete, onCancel }: 
             <section className="p-4 rounded-xl bg-[#FAF9F6] border border-black/10 space-y-3">
               <h2 className="text-sm font-semibold">Selecciona tu plan</h2>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                {(Object.entries(SUBSCRIPTION_OPTIONS) as [SubscriptionChoice, typeof SUBSCRIPTION_OPTIONS[SubscriptionChoice]][]).map(([key, option]) => (
+                {(Object.entries(SUBSCRIPTION_OPTIONS) as [SubscriptionChoice, typeof SUBSCRIPTION_OPTIONS[SubscriptionChoice]][]).filter(([key, option]) => key === 'trial' || subscriptionPlans.some((plan) => plan.durationMonths === option.durationMonths && plan.enabled)).map(([key, option]) => (
                   <label key={key} className={`p-3 rounded-lg border bg-white flex items-start gap-3 cursor-pointer ${selectedPlan === key ? 'border-[#1B5E3A] ring-1 ring-[#1B5E3A]' : 'border-black/15'}`}>
                     <input type="radio" name="subscriptionPlan" value={key} checked={selectedPlan === key} onChange={() => setSelectedPlan(key)} className="mt-1 accent-[#1B5E3A]" />
                     <span className="min-w-0">
-                      <span className="block text-sm font-semibold">{PLAN_CATALOG[option.plan].name} · {option.label} · {(subscriptionPlans.find((plan) => plan.durationMonths === option.durationMonths && plan.enabled)?.label || option.label)} · {(option.isTrial ? '$0' : '</span>
+                      <span className="block text-sm font-semibold">{PLAN_CATALOG[option.plan].name} · {(subscriptionPlans.find((plan) => plan.durationMonths === option.durationMonths && plan.enabled)?.label || option.label)} · {option.isTrial ? '$0' : `$${(subscriptionPlans.find((plan) => plan.durationMonths === option.durationMonths && plan.enabled)?.priceUsd ?? Number(option.price.replace(/[^0-9.]/g, ''))).toFixed(2)}`}</span>
                       <span className="block text-[11px] text-[#5C5B57]">{option.description}</span>
                       <ul className="mt-2 space-y-1 text-[11px] text-[#4F4E49]">
                         {PLAN_CATALOG[option.plan].features.map((feature) => (
@@ -258,7 +257,7 @@ export function OnboardingFlow({ user, existingProfile, onComplete, onCancel }: 
                   <div className="space-y-2">
                     <p className="text-xs font-semibold">Método de pago</p>
                     <select value={selectedPaymentMethodId} onChange={(e) => setSelectedPaymentMethodId(e.target.value)} className="w-full min-h-[42px] rounded-lg border border-black/15 bg-white px-3 text-sm">
-                      {paymentMethods.filter((method) => method.enabled && method.subscriptions).map((method) => <option key={method.id} value={method.id}>{method.name}</option>)}
+                      {paymentMethods.filter((method) => method.enabled && (method.subscriptions || (selectedOption.isTrial && addVerification && method.verification))).map((method) => <option key={method.id} value={method.id}>{method.name}</option>)}
                     </select>
                     {selectedPaymentMethod ? <>
                       <p className="text-xs text-[#5C5B57]">{selectedPaymentMethod.details}</p>
