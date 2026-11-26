@@ -3,6 +3,7 @@ name: WhatsShop build validation
 on:
   push:
     branches:
+      - main
       - whatsshop-transparent-logo-dark-mode-20261125
   pull_request:
     branches:
