@@ -1,6 +1,7 @@
 import { MessageCircle, Minus, Plus, ShoppingBag, X } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import type { CatalogConfig, CatalogProduct } from '../types/catalog';
+import type { PublicRatingSummary } from '../lib/catalogService';
 import {
   buildSingleProductWhatsAppUrl,
   formatPrice,
@@ -11,6 +12,7 @@ import { ResilientImage } from './ResilientImage';
 
 interface ProductModalProps {
   product: CatalogProduct | null;
+  ratingSummary?: PublicRatingSummary;
   config: CatalogConfig;
   onClose: () => void;
   onAddToCart: (product: CatalogProduct, variant: string, quantity: number) => void;
@@ -19,6 +21,7 @@ interface ProductModalProps {
 
 export function ProductModal({
   product,
+  ratingSummary,
   config,
   onClose,
   onAddToCart,
@@ -145,6 +148,14 @@ export function ProductModal({
               >
                 {product.name}
               </h2>
+
+              {ratingSummary && ratingSummary.count > 0 && (
+                <div className="inline-flex items-center gap-1.5 text-xs text-[var(--ink-muted)]">
+                  <span className="text-amber-500">★</span>
+                  <strong className="text-[var(--ink)]">{ratingSummary.average.toFixed(1)}</strong>
+                  <span>({ratingSummary.count} reseñas verificadas)</span>
+                </div>
+              )}
 
               {config.showPrices && (
                 <div className="flex items-baseline gap-3">
