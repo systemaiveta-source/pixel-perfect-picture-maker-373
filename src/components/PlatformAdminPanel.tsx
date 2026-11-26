@@ -424,8 +424,8 @@ export function PlatformAdminPanel({ onNavigate, onSignOut }: PlatformAdminPanel
   return (
     <div className="platform-admin-shell min-h-screen bg-[#FAF9F6] text-[#171716]">
       <header className="border-b border-black/10 bg-white relative z-30 sm:sticky sm:top-0">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 min-h-16 py-3 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex min-w-0 flex-1 items-center gap-3">
             <button
               type="button"
               onClick={() => onNavigate('/')}
@@ -434,12 +434,12 @@ export function PlatformAdminPanel({ onNavigate, onSignOut }: PlatformAdminPanel
               <ArrowLeft className="w-4 h-4" />
               <span>Inicio</span>
             </button>
-            <h1 className="text-sm sm:text-base font-semibold">
+            <h1 className="min-w-0 text-sm sm:text-base font-semibold">
               Panel General de la Plataforma
             </h1>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex shrink-0 items-center gap-2">
             <button
               type="button"
               onClick={onSignOut}
@@ -447,14 +447,6 @@ export function PlatformAdminPanel({ onNavigate, onSignOut }: PlatformAdminPanel
             >
               <LogOut className="w-4 h-4" />
               <span>Salir</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setTab('share')}
-              className="min-h-[38px] px-3.5 py-1.5 inline-flex items-center gap-1.5 text-xs font-medium rounded-lg bg-[#1B5E3A] text-white hover:opacity-90 cursor-pointer whitespace-nowrap"
-            >
-              <Share2 className="w-3.5 h-3.5" />
-              <span>Compartir sistema</span>
             </button>
             <button
               type="button"
@@ -519,7 +511,7 @@ export function PlatformAdminPanel({ onNavigate, onSignOut }: PlatformAdminPanel
         </div>
 
         {/* Navigation Tabs */}
-        <div className="platform-admin-tabs inline-flex flex-wrap items-center p-1 bg-white border border-black/10 rounded-xl gap-1">
+        <div className="platform-admin-tabs flex w-full flex-wrap items-center p-1 bg-white border border-black/10 rounded-xl gap-1">
           {[
             {
               id: 'payments' as AdminTab,
@@ -539,7 +531,7 @@ export function PlatformAdminPanel({ onNavigate, onSignOut }: PlatformAdminPanel
               key={item.id}
               type="button"
               onClick={() => setTab(item.id)}
-              className={`min-h-[38px] px-4 py-1.5 text-xs font-medium rounded-lg cursor-pointer ${
+              className={`min-h-[40px] flex-1 sm:flex-none px-3 sm:px-4 py-1.5 text-xs font-medium rounded-lg cursor-pointer ${
                 tab === item.id
                   ? 'bg-[#171716] text-white'
                   : 'text-[#5C5B57] hover:text-[#171716]'
