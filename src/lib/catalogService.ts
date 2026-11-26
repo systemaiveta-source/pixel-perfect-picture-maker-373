@@ -906,3 +906,85 @@ export async function adminRejectPaymentRequest(req:PaymentRequestRecord,reason:
   await logSensitiveAction('REJECT_PAYMENT','payment_request',req.id,
     `Comprobante rechazado para /tienda/${req.storeId}: ${cleanReason}`);
 }
+
+
+export interface OrderReviewProduct {
+  productId: string;
+  productName: string;
+  imageUrl: string;
+}
+
+export interface OrderReviewContext {
+  eligible: boolean;
+  message?: string;
+  storeId?: string;
+  storeName?: string;
+  products?: OrderReviewProduct[];
+  alreadyReviewed?: boolean;
+}
+
+export interface PublicRatingSummary {
+  average: number;
+  count: number;
+}
+
+export async function getOrderReviewContext(trackingCode: string): Promise<OrderReviewContext> {
+  const { data, error } = await supabase.rpc('get_order_review_context', {
+    p_tracking_code: trackingCode.trim(),
+  });
+  if (error) throw new Error(error.message);
+  return data as OrderReviewContext;
+}
+
+export async function submitOrderReviews(
+  trackingCode: string,
+  storeRating: number,
+  storeComment: string,
+  productRatings: Array<{ productId: string; rating: number; comment: string }>
+): Promise<void> {
+  const { error } = await supabase.rpc('submit_order_reviews', {
+    p_tracking_code: trackingCode.trim(),
+    p_store_rating: storeRating,
+    p_store_comment: storeComment.trim().slice(0, 1000),
+    p_product_ratings: productRatings.map((item) => ({
+      productId: item.productId,
+      rating: item.rating,
+      comment: item.comment.trim().slice(0, 1000),
+    })),
+  });
+  if (error) throw new Error(error.message);
+}
+
+export async function getPublicCatalogRatings(
+  storeId: string,
+  productIds: string[]
+): Promise<{ store: PublicRatingSummary; products: Record<string, PublicRatingSummary> }> {
+  const [storeResult, productResult] = await Promise.all([
+    supabase.from('store_reviews').select('rating').eq('store_id', storeId),
+    productIds.length
+      ? supabase.from('product_reviews').select('product_id,rating').in('product_id', productIds)
+      : Promise.resolve({ data: [], error: null }),
+  ]);
+  if (storeResult.error) throw new Error(storeResult.error.message);
+  if (productResult.error) throw new Error(productResult.error.message);
+
+  const summarize = (values: number[]): PublicRatingSummary => ({
+    average: values.length ? values.reduce((sum, value) => sum + value, 0) / values.length : 0,
+    count: values.length,
+  });
+
+  const grouped: Record<string, number[]> = {};
+  for (const row of productResult.data || []) {
+    const id = String(row.product_id || '');
+    if (!id) continue;
+    (grouped[id] ||= []).push(Number(row.rating));
+  }
+
+  const products: Record<string, PublicRatingSummary> = {};
+  for (const [id, values] of Object.entries(grouped)) products[id] = summarize(values);
+
+  return {
+    store: summarize((storeResult.data || []).map((row) => Number(row.rating))),
+    products,
+  };
+}
