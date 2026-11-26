@@ -47,7 +47,6 @@ import type {
   OrderRecord,
   OrderStatus,
   PaymentRequestRecord,
-  StoreVerificationDocumentRecord,
   PlatformSettingsRecord,
   StoreRecord,
   UserPlanId,
@@ -60,6 +59,7 @@ import {
   getOrderStatusLabel,
   getShareableOrigin,
 } from '../utils/catalogHelpers';
+import type { StoreVerificationDocumentRecord } from '../lib/catalogService';
 import { ResilientImage } from './ResilientImage';
 
 interface PlatformAdminPanelProps {
