@@ -75,7 +75,7 @@ type AdminTab = 'payments' | 'share' | 'users' | 'stores' | 'orders' | 'plans' |
 const ADMIN_SHARE_BASE_KEY = 'catalogo_admin_share_base_url';
 
 export function PlatformAdminPanel({ onNavigate, onSignOut }: PlatformAdminPanelProps) {
-  const [tab, setTab] = useState<AdminTab>('payments');
+  const [tab, setTab] = useState<AdminTab>('methods');
   const initialTabSelectedRef = useRef(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -226,8 +226,7 @@ export function PlatformAdminPanel({ onNavigate, onSignOut }: PlatformAdminPanel
       setPaymentRequests(payments);
       if (!initialTabSelectedRef.current) {
         initialTabSelectedRef.current = true;
-        const hasPending = payments.some((p) => p.status === 'pending');
-        setTab(hasPending ? 'payments' : 'users');
+        setTab('methods');
       }
     } catch (err) {
       setError(
@@ -552,6 +551,7 @@ export function PlatformAdminPanel({ onNavigate, onSignOut }: PlatformAdminPanel
         {/* Navigation Tabs */}
         <div className="platform-admin-tabs flex w-full flex-wrap items-center p-1 bg-white border border-black/10 rounded-xl gap-1">
           {[
+            { id: 'methods' as AdminTab, label: 'Métodos de pago' },
             {
               id: 'payments' as AdminTab,
               label:
@@ -564,7 +564,6 @@ export function PlatformAdminPanel({ onNavigate, onSignOut }: PlatformAdminPanel
             { id: 'stores' as AdminTab, label: `Catálogos (${stores.length})` },
             { id: 'orders' as AdminTab, label: `Pedidos (${orders.length})` },
             { id: 'plans' as AdminTab, label: 'Planes y límites' },
-            { id: 'methods' as AdminTab, label: 'Métodos de pago' },
             { id: 'logs' as AdminTab, label: 'Registro de actividad' },
           ].map((item) => (
             <button
@@ -1528,7 +1527,7 @@ export function PlatformAdminPanel({ onNavigate, onSignOut }: PlatformAdminPanel
           <form onSubmit={handleSavePlans} className="p-5 sm:p-6 rounded-xl bg-white border border-black/10 space-y-5 max-w-3xl">
             <section className="space-y-4 border-t border-black/10 pt-5">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                <div><h2 className="text-sm font-semibold">Métodos y pasarelas de pago</h2><p className="text-xs text-[#5C5B57]">Configura transferencias, billeteras o enlaces de checkout para las suscripciones.</p></div>
+                <div><h2 className="text-sm font-semibold">Métodos y pasarelas de pago</h2><p className="text-xs text-[#5C5B57]">Agrega, edita y activa los métodos que se mostrarán al pagar suscripciones y solicitar la insignia azul. Marca en cada método si aplica a suscripciones, insignia azul o ambas.</p></div>
                 <button type="button" onClick={() => setPaymentMethods((items) => [...items, { id: `payment-${Date.now()}`, name: 'Nuevo método', type: 'bank_transfer', details: '', instructions: '', checkoutUrl: '', enabled: true, subscriptions: true, verification: false }])} className="min-h-[36px] rounded-lg bg-[#171716] px-3 py-2 text-xs font-medium text-white">+ Agregar método</button>
               </div>
               {paymentMethods.map((method) => (
