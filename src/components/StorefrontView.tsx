@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import type { CatalogConfig, CatalogProduct } from '../types/catalog';
+import type { PublicRatingSummary } from '../lib/catalogService';
 import {
   buildWhatsAppCatalogUrl,
   buildWhatsAppShareCatalogUrl,
@@ -26,6 +27,7 @@ import { ResilientImage } from './ResilientImage';
 interface StorefrontViewProps {
   config: CatalogConfig;
   products: CatalogProduct[];
+  storeRating?: PublicRatingSummary;
   categoryNames?: string[];
   cartCount: number;
   isPreview?: boolean;
@@ -43,6 +45,7 @@ type SortOption = 'featured' | 'price-asc' | 'price-desc' | 'name-asc';
 export function StorefrontView({
   config,
   products,
+  storeRating,
   categoryNames,
   cartCount,
   isPreview = false,
@@ -194,6 +197,12 @@ export function StorefrontView({
               />
             )}
             <span>{config.storeName || 'Mi Catálogo'}</span>
+            {storeRating && storeRating.count > 0 && (
+              <span className="inline-flex items-center gap-1 text-[10px] font-medium text-[var(--ink-muted)]">
+                <span className="text-amber-500">★</span>
+                {storeRating.average.toFixed(1)} ({storeRating.count})
+              </span>
+            )}
           </a>
 
           <nav
