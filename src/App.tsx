@@ -244,7 +244,7 @@ export default function App() {
   }
 
   // Restricted support editor: the original owner session is never impersonated.
-  const adminStoreMatch = path.match(/^\\/admin\\/tienda\\/([a-z0-9\\-]{3,60})$/i);
+  const adminStoreMatch = path.match(/^\/admin\/tienda\\/([a-z0-9-]{3,60})$/i);
   if (adminStoreMatch) {
     if (!user || !isAdmin) {
       return <LandingPage user={user} profile={profile} stores={stores} isAdmin={isAdmin}
