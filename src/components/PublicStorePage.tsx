@@ -2,11 +2,13 @@ import { ArrowLeft, LayoutDashboard, Store } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { FONT_PAIRINGS, THEME_PALETTES } from '../data/defaultCatalog';
 import {
+  getPublicCatalogRatings,
   getStoreBundle,
   recordProductConsultation,
   recordToCatalogProduct,
   storeToCatalogConfig,
   submitPublicOrder,
+  type PublicRatingSummary,
 } from '../lib/catalogService';
 import type {
   CartItem,
@@ -46,6 +48,7 @@ export function PublicStorePage({
   const [trackerOpen, setTrackerOpen] = useState(false);
   const [trackerOrderId, setTrackerOrderId] = useState('');
   const [recentOrderIds, setRecentOrderIds] = useState<string[]>([]);
+  const [publicRatings, setPublicRatings] = useState<{ store: PublicRatingSummary; products: Record<string, PublicRatingSummary> }>({ store: { average: 0, count: 0 }, products: {} });
 
   const cartStorageKey = `wa_cart_${slug}`;
   const ordersStorageKey = `wa_recent_orders_${slug}`;
@@ -136,6 +139,24 @@ export function PublicStorePage({
     if (!bundle) return null;
     return storeToCatalogConfig(bundle.store, bundle.settings);
   }, [bundle]);
+
+  useEffect(() => {
+    if (!bundle) {
+      setPublicRatings({ store: { average: 0, count: 0 }, products: {} });
+      return;
+    }
+    let active = true;
+    getPublicCatalogRatings(bundle.store.id, bundle.products.map((product) => product.id))
+      .then((ratings) => {
+        if (active) setPublicRatings(ratings);
+      })
+      .catch((error) => console.warn('Public ratings unavailable:', error));
+    return () => {
+      active = false;
+    };
+  }, [bundle]);
+
+
 
   // Keep the visible browser tab and client-side share integrations aligned with
   // the same per-store metadata rendered server-side for WhatsApp/social crawlers.
@@ -399,6 +420,7 @@ export function PublicStorePage({
       <StorefrontView
         config={config}
         products={bundle.products}
+        storeRating={publicRatings.store}
         categoryNames={bundle.categories.map((c) => c.name)}
         cartCount={totalCartCount}
         isOwner={isOwner}
@@ -412,6 +434,7 @@ export function PublicStorePage({
 
       <ProductModal
         product={selectedProduct}
+        ratingSummary={selectedProduct ? publicRatings.products[selectedProduct.id] : undefined}
         config={config}
         onClose={() => setSelectedProduct(null)}
         onAddToCart={handleAddToCart}
