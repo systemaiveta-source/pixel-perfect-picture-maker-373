@@ -871,6 +871,57 @@ export async function getUserPaymentRequests(uid:string,storeId?:string):Promise
   return (data||[]).map(row=>fromSupabaseRow<PaymentRequestRecord>(row));
 }
 
+export async function submitStoreVerificationRequest(
+  profile: UserProfile,
+  store: StoreRecord,
+  durationMonths: 1 | 12,
+  receiptImageUrl: string,
+  referenceNumber: string
+): Promise<PaymentRequestRecord> {
+  if (store.ownerUid !== profile.uid) throw new Error('No tienes permiso para solicitar la verificación de esta tienda.');
+  if (!receiptImageUrl.trim()) throw new Error('Debes adjuntar el comprobante de transferencia.');
+  const amountUsd = durationMonths === 1 ? 8 : 84;
+  const { data: pending, error: pendingError } = await supabase
+    .from('payment_requests')
+    .select('id')
+    .eq('store_id', store.id)
+    .eq('request_type', 'verification')
+    .eq('status', 'pending')
+    .limit(1);
+  if (pendingError) throw new Error(pendingError.message);
+  if (pending?.length) throw new Error('Ya existe una solicitud de verificación pendiente para esta tienda.');
+
+  const { data, error } = await supabase
+    .from('payment_requests')
+    .insert({
+      uid: profile.uid,
+      owner_name: profile.ownerName,
+      owner_email: profile.email,
+      whatsapp_number: store.whatsappNumber,
+      store_id: store.id,
+      store_name: store.storeName,
+      plan: 'free',
+      amount_usd: amountUsd,
+      duration_months: durationMonths,
+      request_type: 'verification',
+      bank_name: 'LAFISE',
+      bank_account: '133223229',
+      reference_number: referenceNumber.trim().slice(0, 120),
+      receipt_image_url: receiptImageUrl.trim().slice(0, 1000),
+      status: 'pending',
+    })
+    .select('*')
+    .single();
+  if (error) throw new Error(error.message);
+  await logSensitiveAction(
+    'SUBMIT_VERIFICATION_PAYMENT',
+    'payment_request',
+    String(data.id),
+    `Solicitud de insignia azul para /tienda/${store.slug}: ${amountUsd} USD por ${durationMonths} mes(es).`
+  );
+  return fromSupabaseRow<PaymentRequestRecord>(data);
+}
+
 export async function submitResubmittedPaymentReceipt(
   _profile: UserProfile,
   _store: StoreRecord,
