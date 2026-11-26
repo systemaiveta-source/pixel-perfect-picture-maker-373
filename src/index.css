@@ -1481,3 +1481,85 @@ html.dark .whatsshop-theme-toggle {
   mix-blend-mode: normal;
   background-color: transparent;
 }
+
+
+/* Dark mode stability: keep the whole application surface readable on every route. */
+html, body, #root { min-height: 100%; }
+html.dark, html.dark body, html.dark #root {
+  background: #101714 !important;
+  color: #f2f5f2;
+}
+html.dark .landing-page,
+html.dark .platform-admin-shell,
+html.dark .onboarding-shell,
+html.dark .merchant-dashboard,
+html.dark main,
+html.dark section {
+  color: var(--ink, #f2f5f2);
+}
+html.dark [class*="bg-white"],
+html.dark [class*="bg-[#FAF9F6]"],
+html.dark [class*="bg-[#F8F7F3]"],
+html.dark [class*="bg-neutral-50"],
+html.dark [class*="bg-gray-50"] {
+  background-color: #18221d !important;
+}
+html.dark [class*="text-[#171716]"],
+html.dark [class*="text-[#24231f]"],
+html.dark [class*="text-[#4F4E49]"],
+html.dark [class*="text-[#5C5B57]"],
+html.dark [class*="text-neutral-600"],
+html.dark [class*="text-neutral-700"],
+html.dark [class*="text-neutral-800"],
+html.dark [class*="text-gray-700"],
+html.dark [class*="text-gray-800"] {
+  color: #d3ddd6 !important;
+}
+html.dark [class*="border-black/"],
+html.dark [class*="border-neutral-"],
+html.dark [class*="border-[#171716]/"] {
+  border-color: rgba(226, 239, 229, .16) !important;
+}
+html.dark .landing-header {
+  background-color: rgba(16, 23, 20, .96) !important;
+  border-color: rgba(226, 239, 229, .16) !important;
+}
+html.dark .whatsshop-theme-toggle {
+  background: #26352c;
+  color: #f2f5f2;
+  border-color: rgba(226, 239, 229, .22);
+}
+html.dark .whatsshop-brand-logo {
+  background: transparent !important;
+  mix-blend-mode: normal !important;
+}
+.whatsshop-brand-logo {
+  display: block;
+  object-fit: contain;
+  object-position: left center;
+  background: transparent !important;
+  mix-blend-mode: normal !important;
+}
+@media (min-width: 768px) {
+  .landing-header-inner > button:first-child img.whatsshop-brand-logo {
+    width: min(24rem, 36vw);
+    height: auto;
+    max-width: min(24rem, 36vw);
+    max-height: 7rem;
+  }
+}
+@media (max-width: 767px) {
+  .landing-header-inner > button:first-child img.whatsshop-brand-logo {
+    width: clamp(10rem, 48vw, 14rem);
+    height: auto;
+    max-width: 48vw;
+    max-height: 5rem;
+  }
+}
+@media (max-width: 380px) {
+  .landing-header-inner > button:first-child img.whatsshop-brand-logo {
+    width: clamp(9rem, 48vw, 10.5rem);
+    max-width: 48vw;
+    max-height: 4.5rem;
+  }
+}
