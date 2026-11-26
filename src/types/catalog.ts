@@ -324,6 +324,9 @@ export interface PaymentRequestRecord {
   amountUsd: number;
   durationMonths: number;
   requestType?: 'subscription' | 'verification';
+  paymentMethodId?: string;
+  paymentMethodName?: string;
+  paymentCheckoutUrl?: string;
   bankName: string;
   bankAccount: string;
   referenceNumber: string;
