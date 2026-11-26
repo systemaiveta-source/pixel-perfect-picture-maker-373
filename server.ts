@@ -502,8 +502,19 @@ async function startServer() {
           ? `${basePageUrl}?producto=${encodeURIComponent(String(previewProduct.id))}`
           : basePageUrl;
         const fallbackImage = 'https://uozukxwezkqpfhjlzwjz.supabase.co/storage/v1/object/public/catalog-media/277e9c26-b33f-4344-a6ac-a28b56f6cc5f/image-1795628910524-qkh8gz.jpg';
-        let imageUrl = String(previewProduct?.image_url || store.logo_url || '').trim();
-        if (imageUrl.startsWith('/')) imageUrl = `https://${req.get('host')}${imageUrl}`;
+        // A product preview must never fall back to the store logo. Product images
+        // stored as /src/assets/... are source files, not Vite public URLs; expose
+        // them through the repository's immutable raw asset URL for social crawlers.
+        let imageUrl = String(
+          previewProduct
+            ? (previewProduct.image_url || fallbackImage)
+            : (store.logo_url || fallbackImage)
+        ).trim();
+        if (imageUrl.startsWith('/src/assets/')) {
+          imageUrl = `https://raw.githubusercontent.com/systemaiveta-source/pixel-perfect-picture-maker-373/main${imageUrl}`;
+        } else if (imageUrl.startsWith('/')) {
+          imageUrl = `https://${req.get('host')}${imageUrl}`;
+        }
         // Social platforms require an absolute, publicly reachable HTTPS image URL.
         try {
           const parsedImageUrl = new URL(imageUrl);
