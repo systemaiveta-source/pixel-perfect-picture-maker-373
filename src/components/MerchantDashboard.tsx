@@ -135,6 +135,9 @@ export function MerchantDashboard({
   const [identityDocumentPath, setIdentityDocumentPath] = useState('');
   const [businessDocumentPath, setBusinessDocumentPath] = useState('');
   const [uploadingVerificationDocument, setUploadingVerificationDocument] = useState<'identity' | 'business' | null>(null);
+  const identityFileInputRef = useRef<HTMLInputElement>(null);
+  const businessFileInputRef = useRef<HTMLInputElement>(null);
+  const receiptFileInputRef = useRef<HTMLInputElement>(null);
   const [uploadingLogo, setUploadingLogo] = useState(false);
   const [uploadingHero, setUploadingHero] = useState(false);
 
@@ -968,24 +971,27 @@ export function MerchantDashboard({
                     <p className="mt-1 text-xs text-slate-600 dark:text-slate-300">Cuenta: <strong className="font-mono text-foreground">133223229</strong></p>
                     <p className="text-xs text-slate-600 dark:text-slate-300">Total: <strong className="text-foreground">US${verificationMonths === 1 ? '8' : '84'}</strong></p>
                   </div>
-                  <label className="block text-xs font-medium">Identificación del propietario
-                    <span className="mt-1 flex min-h-9 items-center gap-2 rounded-lg border border-dashed border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2.5 py-2 text-[11px] cursor-pointer">
+                  <div className="space-y-1">
+                    <p className="text-xs font-medium">Identificación del propietario</p>
+                    <button type="button" onClick={() => identityFileInputRef.current?.click()} disabled={Boolean(uploadingVerificationDocument) || submittingResubmit} className="flex w-full min-h-11 items-center gap-2 rounded-lg border border-dashed border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-left text-[11px] disabled:opacity-60">
                       <ImagePlus className="h-4 w-4 shrink-0 text-sky-600" />{uploadingVerificationDocument === 'identity' ? 'Subiendo…' : identityDocumentPath ? 'Identificación adjunta · cambiar' : 'Adjuntar identificación'}
-                      <input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" onClick={(e) => e.stopPropagation()} onChange={(e) => { e.stopPropagation(); void handleUploadVerificationDocument(e, 'identity'); }} disabled={Boolean(uploadingVerificationDocument) || submittingResubmit} className="sr-only" />
-                    </span>
-                  </label>
-                  <label className="block text-xs font-medium">Registro comercial / RUC
-                    <span className="mt-1 flex min-h-9 items-center gap-2 rounded-lg border border-dashed border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2.5 py-2 text-[11px] cursor-pointer">
+                    </button>
+                    <input ref={identityFileInputRef} type="file" accept="image/jpeg,image/png,image/webp,application/pdf" onChange={(e) => void handleUploadVerificationDocument(e, 'identity')} disabled={Boolean(uploadingVerificationDocument) || submittingResubmit} className="hidden" />
+                  </div>
+                  <div className="space-y-1">
+                    <p className="text-xs font-medium">Registro comercial / RUC</p>
+                    <button type="button" onClick={() => businessFileInputRef.current?.click()} disabled={Boolean(uploadingVerificationDocument) || submittingResubmit} className="flex w-full min-h-11 items-center gap-2 rounded-lg border border-dashed border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-left text-[11px] disabled:opacity-60">
                       <ImagePlus className="h-4 w-4 shrink-0 text-sky-600" />{uploadingVerificationDocument === 'business' ? 'Subiendo…' : businessDocumentPath ? 'Registro adjunto · cambiar' : 'Adjuntar registro comercial'}
-                      <input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" onClick={(e) => e.stopPropagation()} onChange={(e) => { e.stopPropagation(); void handleUploadVerificationDocument(e, 'business'); }} disabled={Boolean(uploadingVerificationDocument) || submittingResubmit} className="sr-only" />
-                    </span>
-                  </label>
-                  <label className="block text-xs font-medium">Comprobante de pago
-                    <span className="mt-1 flex min-h-9 items-center gap-2 rounded-lg border border-dashed border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2.5 py-2 text-[11px] cursor-pointer">
+                    </button>
+                    <input ref={businessFileInputRef} type="file" accept="image/jpeg,image/png,image/webp,application/pdf" onChange={(e) => void handleUploadVerificationDocument(e, 'business')} disabled={Boolean(uploadingVerificationDocument) || submittingResubmit} className="hidden" />
+                  </div>
+                  <div className="space-y-1">
+                    <p className="text-xs font-medium">Comprobante de pago</p>
+                    <button type="button" onClick={() => receiptFileInputRef.current?.click()} disabled={uploadingResubmit || submittingResubmit} className="flex w-full min-h-11 items-center gap-2 rounded-lg border border-dashed border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-left text-[11px] disabled:opacity-60">
                       <ImagePlus className="h-4 w-4 shrink-0 text-sky-600" />{uploadingResubmit ? 'Subiendo…' : resubmitReceiptUrl ? 'Comprobante adjunto · cambiar' : 'Adjuntar comprobante'}
-                      <input type="file" accept="image/jpeg,image/png,image/webp" onClick={(e) => e.stopPropagation()} onChange={(e) => { e.stopPropagation(); void handleUploadResubmitReceipt(e); }} disabled={uploadingResubmit || submittingResubmit} className="sr-only" />
-                    </span>
-                  </label>
+                    </button>
+                    <input ref={receiptFileInputRef} type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => void handleUploadResubmitReceipt(e)} disabled={uploadingResubmit || submittingResubmit} className="hidden" />
+                  </div>
                   <input value={resubmitReference} onChange={(e) => setResubmitReference(e.target.value)} maxLength={120} placeholder="Referencia de pago (opcional)" className="w-full min-h-9 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 text-xs text-foreground placeholder:text-slate-600 dark:text-slate-300" />
                   <button type="button" onClick={handleSubmitResubmittedPayment} disabled={!identityDocumentPath || !businessDocumentPath || !resubmitReceiptUrl || uploadingResubmit || Boolean(uploadingVerificationDocument) || submittingResubmit} className="w-full min-h-10 rounded-lg bg-sky-600 px-4 text-sm font-semibold text-white disabled:opacity-50">
                     {submittingResubmit ? 'Enviando solicitud…' : 'Enviar solicitud'}
