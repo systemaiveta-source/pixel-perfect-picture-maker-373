@@ -432,7 +432,6 @@ export function PublicStorePage({
       {reviewsManagerOpen && isOwner && (
         <StoreReviewsManager
           storeId={bundle.store.id}
-          ownerUid={bundle.store.ownerUid}
           products={bundle.products}
           onClose={() => setReviewsManagerOpen(false)}
         />
