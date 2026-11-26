@@ -567,7 +567,7 @@ export function LandingPage({
 
       <footer className="landing-footer border-t border-black/10 bg-[#FAF9F6] py-8">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs text-[#5C5B57]">
-          <span>Whashop · Tu tienda digital</span>
+          <span>WhatsShop · Tu tienda digital</span>
           <div className="flex flex-wrap items-center gap-4">
             {user && (
               <button
