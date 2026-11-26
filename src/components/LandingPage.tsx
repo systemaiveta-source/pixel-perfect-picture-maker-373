@@ -88,10 +88,10 @@ export function LandingPage({
           <button
             type="button"
             onClick={() => onNavigate('/')}
-            aria-label="WhatsShop, página de inicio"
+            aria-label="Whashop, página de inicio"
             className="font-display text-xl font-semibold tracking-tight text-[#171716] whitespace-nowrap shrink-0 cursor-pointer self-center md:self-auto"
           >
-            <img src="/whatsshop-logo.svg" alt="WhatsShop" decoding="async" fetchPriority="high" className="whatsshop-brand-logo block w-auto object-contain" />
+            <img src="/whatsshop-logo.svg" alt="Whashop" decoding="async" fetchPriority="high" className="whatsshop-brand-logo block w-auto object-contain" />
           </button>
 
           <nav
@@ -260,7 +260,7 @@ export function LandingPage({
                 <ResilientImage
                   src="/src/assets/images/hero_catalog_showcase_1795556693694.jpg"
                   alt="Vista de catálogo digital para WhatsApp"
-                  fallbackTitle="WhatsShop"
+                  fallbackTitle="Whashop"
                   className="w-full aspect-[16/10] object-cover"
                 />
                 <div className="p-4 border-t border-black/10 flex items-center justify-between gap-4 text-xs">
@@ -567,7 +567,7 @@ export function LandingPage({
 
       <footer className="landing-footer border-t border-black/10 bg-[#FAF9F6] py-8">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs text-[#5C5B57]">
-          <span>WhatsShop · Tu tienda digital</span>
+          <span>Whashop · Tu tienda digital</span>
           <div className="flex items-center gap-4">
             {user && (
               <button
