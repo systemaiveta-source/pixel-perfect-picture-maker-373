@@ -21,6 +21,7 @@ import {
   Truck,
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react';
+import { createPortal } from 'react-dom';
 import { DEFAULT_CATALOG_STATE } from '../data/defaultCatalog';
 import {
   deleteCategoryRecord,
@@ -921,8 +922,8 @@ export function MerchantDashboard({
           )}
         </section>
 
-        {verificationDialogOpen && (
-          <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/55 p-3 sm:p-6" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setVerificationDialogOpen(false); }}>
+        {verificationDialogOpen && createPortal(
+          (<div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/55 p-3 sm:p-6" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setVerificationDialogOpen(false); }}>
             <section role="dialog" aria-modal="true" aria-labelledby="store-verification-title" className="max-h-[90dvh] w-full max-w-xl overflow-y-auto rounded-2xl border border-border bg-card p-4 text-card-foreground shadow-2xl sm:p-6">
               <div className="mb-4 flex items-start justify-between gap-3">
                 <div className="flex items-start gap-3">
@@ -981,6 +982,9 @@ export function MerchantDashboard({
               ))}
             </section>
           </div>
+        
+          ),
+          document.body
         )}
 
         {/* Mobile & Desktop Navigation Strip */}
