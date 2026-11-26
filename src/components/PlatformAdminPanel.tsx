@@ -70,7 +70,7 @@ interface PlatformAdminPanelProps {
   onSignOut: () => Promise<void>;
 }
 
-type AdminTab = 'payments' | 'share' | 'users' | 'stores' | 'orders' | 'plans' | 'logs';
+type AdminTab = 'payments' | 'share' | 'users' | 'stores' | 'orders' | 'plans' | 'methods' | 'logs';
 
 const ADMIN_SHARE_BASE_KEY = 'catalogo_admin_share_base_url';
 
@@ -564,6 +564,7 @@ export function PlatformAdminPanel({ onNavigate, onSignOut }: PlatformAdminPanel
             { id: 'stores' as AdminTab, label: `Catálogos (${stores.length})` },
             { id: 'orders' as AdminTab, label: `Pedidos (${orders.length})` },
             { id: 'plans' as AdminTab, label: 'Planes y límites' },
+            { id: 'methods' as AdminTab, label: 'Métodos de pago' },
             { id: 'logs' as AdminTab, label: 'Registro de actividad' },
           ].map((item) => (
             <button
@@ -1512,6 +1513,19 @@ export function PlatformAdminPanel({ onNavigate, onSignOut }: PlatformAdminPanel
               </div>
             </section>
 
+            <button
+              type="submit"
+              disabled={savingPlans}
+              className="min-h-[42px] px-5 py-2 text-xs font-medium rounded-lg bg-[#1B5E3A] text-white hover:opacity-90 disabled:opacity-50 cursor-pointer"
+            >
+              {savingPlans ? 'Guardando...' : 'Guardar configuración de planes'}
+            </button>
+          </form>
+        )}
+
+        {/* PAYMENT METHODS TAB */}
+        {tab === 'methods' && (
+          <form onSubmit={handleSavePlans} className="p-5 sm:p-6 rounded-xl bg-white border border-black/10 space-y-5 max-w-3xl">
             <section className="space-y-4 border-t border-black/10 pt-5">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <div><h2 className="text-sm font-semibold">Métodos y pasarelas de pago</h2><p className="text-xs text-[#5C5B57]">Configura transferencias, billeteras o enlaces de checkout para las suscripciones.</p></div>
@@ -1535,12 +1549,8 @@ export function PlatformAdminPanel({ onNavigate, onSignOut }: PlatformAdminPanel
               ))}
               <p className="text-[11px] text-amber-800">Seguridad: esta configuración solo guarda datos públicos. No pegues claves secretas ni tokens de pasarelas aquí. Para cobros automáticos y confirmación directa se requiere conectar cada proveedor mediante funciones seguras del servidor.</p>
             </section>
-            <button
-              type="submit"
-              disabled={savingPlans}
-              className="min-h-[42px] px-5 py-2 text-xs font-medium rounded-lg bg-[#1B5E3A] text-white hover:opacity-90 disabled:opacity-50 cursor-pointer"
-            >
-              {savingPlans ? 'Guardando...' : 'Guardar configuración de planes'}
+            <button type="submit" disabled={savingPlans} className="min-h-[42px] px-5 py-2 text-xs font-medium rounded-lg bg-[#1B5E3A] text-white hover:opacity-90 disabled:opacity-50 cursor-pointer">
+              {savingPlans ? 'Guardando...' : 'Guardar métodos de pago'}
             </button>
           </form>
         )}
