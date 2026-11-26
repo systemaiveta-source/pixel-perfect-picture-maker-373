@@ -13,6 +13,8 @@ import type {
   OrderTrackingRecord,
   PaymentRequestRecord,
   PlatformSettingsRecord,
+  PaymentMethodConfig,
+  SubscriptionPlanConfig,
   ProductRecord,
   StoreRecord,
   StoreAgentRecord,
@@ -123,6 +125,15 @@ export const DEFAULT_PLATFORM_PLANS: PlatformSettingsRecord = {
   businessMaxStorageMb: 1024,
   enterpriseMaxProducts: 5000,
   enterpriseMaxStorageMb: 2048,
+  subscriptionPlans: [
+    { id: 'monthly', label: 'Mensual', durationMonths: 1, priceUsd: 1, plan: 'free', enabled: true },
+    { id: 'quarterly', label: 'Trimestral', durationMonths: 3, priceUsd: 5, plan: 'pro', enabled: true },
+    { id: 'semiannual', label: 'Semestral', durationMonths: 6, priceUsd: 10, plan: 'business', enabled: true },
+    { id: 'annual', label: 'Anual', durationMonths: 12, priceUsd: 20, plan: 'enterprise', enabled: true },
+  ],
+  paymentMethods: [
+    { id: 'lafise-transfer', name: 'Transferencia LAFISE', type: 'bank_transfer', details: 'Cuenta 133223229', instructions: 'Realiza la transferencia y adjunta el comprobante.', checkoutUrl: '', enabled: true, subscriptions: true, verification: true },
+  ],
 };
 
 export function slugifyStoreName(name: string): string {
@@ -380,6 +391,10 @@ export interface OnboardingPayload {
   heroImageUrl?: string;
   verificationMonths?: 1 | 12;
   verificationDocuments?: Array<{ documentType: 'identity' | 'business_registration'; storagePath: string }>;
+  paymentMethodId?: string;
+  paymentMethodName?: string;
+  paymentMethodDetails?: string;
+  paymentCheckoutUrl?: string;
 }
 
 export async function createAccountAndStore(payload: OnboardingPayload): Promise<StoreRecord> {
@@ -530,8 +545,10 @@ export async function createAccountAndStore(payload: OnboardingPayload): Promise
 
   if (!payload.isTrial) {
     const amountByTerm: Record<number, number> = { 1: 1, 3: 5, 6: 10, 12: 20 };
-    const amountUsd = amountByTerm[payload.durationMonths];
-    if (!amountUsd) {
+    const paymentConfig = await getSubscriptionConfiguration();
+    const selectedSubscription = paymentConfig.subscriptionPlans.find((item) => item.durationMonths === payload.durationMonths && item.enabled);
+    const amountUsd = selectedSubscription?.priceUsd ?? amountByTerm[payload.durationMonths];
+    if (!amountUsd || !Number.isFinite(amountUsd) || amountUsd <= 0) {
       await supabase.from('stores').delete().eq('id', cleanSlug);
       throw new Error('La duración seleccionada no es válida.');
     }
@@ -545,8 +562,11 @@ export async function createAccountAndStore(payload: OnboardingPayload): Promise
       plan: payload.plan,
       amount_usd: amountUsd,
       duration_months: payload.durationMonths,
-      bank_name: 'LAFISE',
-      bank_account: '133223229',
+      bank_name: (payload.paymentMethodName || 'Método de pago').trim().slice(0, 120),
+      bank_account: (payload.paymentMethodDetails || '').trim().slice(0, 240),
+      payment_method_id: (payload.paymentMethodId || '').trim().slice(0, 100),
+      payment_method_name: (payload.paymentMethodName || 'Método de pago').trim().slice(0, 120),
+      payment_checkout_url: (payload.paymentCheckoutUrl || '').trim().slice(0, 500),
       reference_number: (payload.referenceNumber || '').trim().slice(0, 120),
       receipt_image_url: (payload.receiptImageUrl || '').trim().slice(0, 1000),
       status: 'pending',
@@ -575,8 +595,11 @@ export async function createAccountAndStore(payload: OnboardingPayload): Promise
       amount_usd: verificationAmount,
       duration_months: payload.verificationMonths,
       request_type: 'verification',
-      bank_name: 'LAFISE',
-      bank_account: '133223229',
+      bank_name: (payload.paymentMethodName || 'Método de pago').trim().slice(0, 120),
+      bank_account: (payload.paymentMethodDetails || '').trim().slice(0, 240),
+      payment_method_id: (payload.paymentMethodId || '').trim().slice(0, 100),
+      payment_method_name: (payload.paymentMethodName || 'Método de pago').trim().slice(0, 120),
+      payment_checkout_url: (payload.paymentCheckoutUrl || '').trim().slice(0, 500),
       reference_number: (payload.referenceNumber || '').trim().slice(0, 120),
       receipt_image_url: (payload.receiptImageUrl || '').trim().slice(0, 1000),
       status: 'pending',
@@ -876,9 +899,19 @@ export async function savePlatformSettings(settings: Omit<PlatformSettingsRecord
     business_max_products: settings.businessMaxProducts, business_max_storage_mb: settings.businessMaxStorageMb,
     enterprise_max_products: settings.enterpriseMaxProducts ?? 5000,
     enterprise_max_storage_mb: settings.enterpriseMaxStorageMb ?? 2048,
+    subscription_plans: settings.subscriptionPlans ?? DEFAULT_PLATFORM_PLANS.subscriptionPlans,
+    payment_methods: settings.paymentMethods ?? DEFAULT_PLATFORM_PLANS.paymentMethods,
   }});
   if (error) throw new Error(error.message);
   await logSensitiveAction('UPDATE_PLATFORM_PLANS','platform_settings','plans','Límites de planes actualizados');
+}
+
+export async function getSubscriptionConfiguration(): Promise<{ subscriptionPlans: SubscriptionPlanConfig[]; paymentMethods: PaymentMethodConfig[] }> {
+  const settings = await getPlatformSettings();
+  return {
+    subscriptionPlans: settings.subscriptionPlans || DEFAULT_PLATFORM_PLANS.subscriptionPlans || [],
+    paymentMethods: settings.paymentMethods || DEFAULT_PLATFORM_PLANS.paymentMethods || [],
+  };
 }
 
 export async function getPlatformAdminOverview(): Promise<{
