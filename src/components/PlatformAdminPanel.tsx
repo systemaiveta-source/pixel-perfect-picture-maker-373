@@ -548,6 +548,22 @@ export function PlatformAdminPanel({ onNavigate, onSignOut }: PlatformAdminPanel
           </div>
         </div>
 
+        {/* Always-visible payment settings shortcut */}
+        <section className="rounded-xl border-2 border-emerald-700/30 bg-white p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-start gap-3 min-w-0">
+            <div className="h-10 w-10 shrink-0 rounded-lg bg-emerald-50 text-emerald-800 flex items-center justify-center">
+              <CreditCard className="h-5 w-5" />
+            </div>
+            <div className="min-w-0">
+              <h2 className="text-sm font-semibold">Configuración de métodos de pago</h2>
+              <p className="text-xs text-[#5C5B57] mt-1">Agrega, edita y activa los métodos que aparecerán al comprar suscripciones y el check azul.</p>
+            </div>
+          </div>
+          <button type="button" onClick={() => setTab('methods')} className="min-h-[42px] w-full sm:w-auto shrink-0 rounded-lg bg-[#1B5E3A] px-4 py-2 text-xs font-semibold text-white hover:opacity-90">
+            Abrir métodos de pago
+          </button>
+        </section>
+
         {/* Navigation Tabs */}
         <div className="platform-admin-tabs flex w-full flex-wrap items-center p-1 bg-white border border-black/10 rounded-xl gap-1">
           {[
