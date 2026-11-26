@@ -404,6 +404,103 @@ async function startServer() {
 
   if (process.env.NODE_ENV === 'production') {
     const distPath = path.resolve(__dirname, 'dist');
+
+    // Social crawlers do not execute the React application. Render store-specific
+    // Open Graph/Twitter metadata into the initial HTML so every store link previews
+    // with that store's own name, tagline and logo.
+    app.get('/tienda/:slug', async (req: Request, res: Response, next: NextFunction) => {
+      const slug = String(req.params.slug || '').trim().toLowerCase();
+      if (!/^[a-z0-9-]{3,60}$/.test(slug)) return next();
+
+      try {
+        const supabaseUrl = (
+          process.env.SUPABASE_URL ||
+          process.env.VITE_SUPABASE_URL ||
+          'https://uozukxwezkqpfhjlzwjz.supabase.co'
+        ).replace(/\/+$/, '');
+        const publishableKey =
+          process.env.SUPABASE_ANON_KEY ||
+          process.env.VITE_SUPABASE_ANON_KEY ||
+          'sb_publishable_HMSqQOlYtofYn2LRufUrbw_iYlnrVMO';
+
+        const query = new URLSearchParams({
+          select: 'store_name,slug,tagline,logo_url,published,status,subscription_expires_at',
+          slug: `eq.${slug}`,
+          published: 'eq.true',
+          status: 'eq.active',
+          limit: '1',
+        });
+        const storeResponse = await fetch(`${supabaseUrl}/rest/v1/stores?${query.toString()}`, {
+          headers: { apikey: publishableKey, Authorization: `Bearer ${publishableKey}` },
+          signal: AbortSignal.timeout(4500),
+        });
+        if (!storeResponse.ok) return next();
+
+        const rows = await storeResponse.json() as Array<{
+          store_name?: string;
+          slug?: string;
+          tagline?: string;
+          logo_url?: string;
+          published?: boolean;
+          status?: string;
+          subscription_expires_at?: string | null;
+        }>;
+        const store = rows[0];
+        if (!store || !store.published || store.status !== 'active') return next();
+        if (store.subscription_expires_at && new Date(store.subscription_expires_at).getTime() <= Date.now()) {
+          return next();
+        }
+
+        const htmlPath = path.join(distPath, 'index.html');
+        if (!fs.existsSync(htmlPath)) return next();
+        let html = fs.readFileSync(htmlPath, 'utf8');
+        const escapeHtml = (value: string) =>
+          value.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        const storeName = String(store.store_name || 'Tienda WhatsShop').trim().slice(0, 80);
+        const title = `${storeName} | WhatsShop`;
+        const description = String(store.tagline || `Descubre el catálogo de ${storeName} y realiza tus pedidos directamente por WhatsApp.`).trim().slice(0, 240);
+        const pageUrl = `https://${req.get('host')}/tienda/${encodeURIComponent(slug)}`;
+        const fallbackImage = 'https://uozukxwezkqpfhjlzwjz.supabase.co/storage/v1/object/public/catalog-media/277e9c26-b33f-4344-a6ac-a28b56f6cc5f/image-1795628910524-qkh8gz.jpg';
+        let imageUrl = String(store.logo_url || '').trim();
+        if (imageUrl.startsWith('/')) imageUrl = `https://${req.get('host')}${imageUrl}`;
+        if (!(imageUrl.startsWith('https://') || imageUrl.startsWith('http://'))) imageUrl = fallbackImage;
+
+        const replaceMeta = (source: string, attribute: 'name' | 'property', key: string, value: string) => {
+          let replaced = false;
+          const updated = source.replace(/<meta\s+(name|property)=["']([^"']+)["'][^>]*>/gi, (tag, foundAttribute: string, foundKey: string) => {
+            if (foundAttribute.toLowerCase() !== attribute || foundKey.toLowerCase() !== key.toLowerCase()) return tag;
+            replaced = true;
+            return `<meta ${attribute}="${key}" content="${escapeHtml(value)}" />`;
+          });
+          return replaced ? updated : updated.replace('</head>', `  <meta ${attribute}="${key}" content="${escapeHtml(value)}" />\n  </head>`);
+        };
+
+        const titleStart = html.indexOf('<title>');
+        const titleEnd = html.indexOf('</title>', titleStart);
+        if (titleStart >= 0 && titleEnd >= 0) {
+          html = html.slice(0, titleStart) + `<title>${escapeHtml(title)}</title>` + html.slice(titleEnd + '</title>'.length);
+        }
+        html = replaceMeta(html, 'name', 'description', description);
+        html = replaceMeta(html, 'property', 'og:title', title);
+        html = replaceMeta(html, 'property', 'og:description', description);
+        html = replaceMeta(html, 'property', 'og:image', imageUrl);
+        html = replaceMeta(html, 'property', 'og:image:secure_url', imageUrl);
+        html = replaceMeta(html, 'property', 'og:image:alt', `Logotipo de ${storeName}`);
+        html = replaceMeta(html, 'property', 'og:url', pageUrl);
+        html = replaceMeta(html, 'name', 'twitter:title', title);
+        html = replaceMeta(html, 'name', 'twitter:description', description);
+        html = replaceMeta(html, 'name', 'twitter:image', imageUrl);
+        html = replaceMeta(html, 'name', 'twitter:image:alt', `Logotipo de ${storeName}`);
+        html = html.replace('</head>', `  <link rel="canonical" href="${escapeHtml(pageUrl)}" />\n  </head>`);
+
+        res.setHeader('Cache-Control', 'public, max-age=60, s-maxage=60');
+        res.type('html').send(html);
+      } catch (error) {
+        console.warn('Store social preview could not be rendered:', error);
+        next();
+      }
+    });
+
     app.use(express.static(distPath));
     app.get('*', (_req, res) => {
       res.sendFile(path.join(distPath, 'index.html'));

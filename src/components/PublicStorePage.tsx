@@ -15,7 +15,7 @@ import type {
   StoreRecord,
   StoreSettingsRecord,
 } from '../types/catalog';
-import type { OrderCustomerDetails } from '../utils/catalogHelpers';
+import { toAbsoluteMediaUrl, type OrderCustomerDetails } from '../utils/catalogHelpers';
 import { CartDrawer } from './CartDrawer';
 import { OrderTrackerModal } from './OrderTrackerModal';
 import { ProductModal } from './ProductModal';
@@ -129,6 +129,61 @@ export function PublicStorePage({
     if (!bundle) return null;
     return storeToCatalogConfig(bundle.store, bundle.settings);
   }, [bundle]);
+
+  // Keep the visible browser tab and client-side share integrations aligned with
+  // the same per-store metadata rendered server-side for WhatsApp/social crawlers.
+  useEffect(() => {
+    if (!bundle || !config) return;
+    const title = `${config.storeName} | WhatsShop`;
+    const description = (config.tagline || `Descubre el catálogo de ${config.storeName} y realiza tus pedidos directamente por WhatsApp.`).slice(0, 240);
+    const image = toAbsoluteMediaUrl(config.logoUrl) ||
+      'https://uozukxwezkqpfhjlzwjz.supabase.co/storage/v1/object/public/catalog-media/277e9c26-b33f-4344-a6ac-a28b56f6cc5f/image-1795628910524-qkh8gz.jpg';
+    const pageUrl = window.location.href.split('#')[0];
+    const setMeta = (attribute: 'name' | 'property', key: string, content: string) => {
+      let element = document.head.querySelector<HTMLMetaElement>(`meta[${attribute}="${key}"]`);
+      if (!element) {
+        element = document.createElement('meta');
+        element.setAttribute(attribute, key);
+        document.head.appendChild(element);
+      }
+      element.content = content;
+    };
+
+    document.title = title;
+    setMeta('name', 'description', description);
+    setMeta('property', 'og:site_name', 'WhatsShop');
+    setMeta('property', 'og:title', title);
+    setMeta('property', 'og:description', description);
+    setMeta('property', 'og:type', 'website');
+    setMeta('property', 'og:url', pageUrl);
+    setMeta('property', 'og:image', image);
+    setMeta('property', 'og:image:alt', `Logotipo de ${config.storeName}`);
+    setMeta('name', 'twitter:card', 'summary_large_image');
+    setMeta('name', 'twitter:title', title);
+    setMeta('name', 'twitter:description', description);
+    setMeta('name', 'twitter:image', image);
+    setMeta('name', 'twitter:image:alt', `Logotipo de ${config.storeName}`);
+
+    let canonical = document.head.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+    if (!canonical) {
+      canonical = document.createElement('link');
+      canonical.rel = 'canonical';
+      document.head.appendChild(canonical);
+    }
+    canonical.href = pageUrl;
+
+    return () => {
+      document.title = 'WhatsShop — Tiendas y catálogos digitales por WhatsApp';
+      setMeta('name', 'description', 'WhatsShop permite crear tiendas y catálogos digitales, publicar productos y recibir pedidos directamente por WhatsApp.');
+      setMeta('property', 'og:title', 'WhatsShop — Tiendas y catálogos digitales por WhatsApp');
+      setMeta('property', 'og:description', 'Crea tu tienda digital, comparte tu catálogo y recibe pedidos directamente por WhatsApp.');
+      setMeta('property', 'og:image', 'https://uozukxwezkqpfhjlzwjz.supabase.co/storage/v1/object/public/catalog-media/277e9c26-b33f-4344-a6ac-a28b56f6cc5f/image-1795628910524-qkh8gz.jpg');
+      setMeta('name', 'twitter:title', 'WhatsShop — Tiendas y catálogos digitales por WhatsApp');
+      setMeta('name', 'twitter:description', 'Crea tu tienda digital, comparte tu catálogo y recibe pedidos directamente por WhatsApp.');
+      setMeta('name', 'twitter:image', 'https://uozukxwezkqpfhjlzwjz.supabase.co/storage/v1/object/public/catalog-media/277e9c26-b33f-4344-a6ac-a28b56f6cc5f/image-1795628910524-qkh8gz.jpg');
+      canonical?.remove();
+    };
+  }, [bundle, config]);
 
   useEffect(() => {
     if (!config) return;
