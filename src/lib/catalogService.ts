@@ -903,7 +903,7 @@ export async function savePlatformSettings(settings: Omit<PlatformSettingsRecord
     payment_methods: settings.paymentMethods ?? DEFAULT_PLATFORM_PLANS.paymentMethods,
   }});
   if (error) throw new Error(error.message);
-  await logSensitiveAction('UPDATE_PLATFORM_PLANS','platform_settings','plans','Límites de planes actualizados');
+  await logSensitiveAction('UPDATE_PLATFORM_PLANS_AND_PAYMENTS','platform_settings','plans','Límites, precios, duraciones y métodos de pago actualizados');
 }
 
 export async function getSubscriptionConfiguration(): Promise<{ subscriptionPlans: SubscriptionPlanConfig[]; paymentMethods: PaymentMethodConfig[] }> {
