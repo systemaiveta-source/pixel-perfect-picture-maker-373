@@ -28,6 +28,8 @@ import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } fro
 import {
   adminApprovePaymentRequest,
   adminRejectPaymentRequest,
+  getStoreVerificationDocumentsForAdmin,
+  setStoreVerificationDocumentStatus,
   adminToggleProfileStatus,
   adminToggleStoreStatus,
   DEFAULT_PLATFORM_PLANS,
@@ -45,6 +47,7 @@ import type {
   OrderRecord,
   OrderStatus,
   PaymentRequestRecord,
+  StoreVerificationDocumentRecord,
   PlatformSettingsRecord,
   StoreRecord,
   UserPlanId,
@@ -81,6 +84,8 @@ export function PlatformAdminPanel({ onNavigate, onSignOut }: PlatformAdminPanel
   const [rejectReasons, setRejectReasons] = useState<Record<string, string>>({});
   const [processingPaymentId, setProcessingPaymentId] = useState<string | null>(null);
   const [previewReceiptReq, setPreviewReceiptReq] = useState<PaymentRequestRecord | null>(null);
+  const [verificationDocuments, setVerificationDocuments] = useState<StoreVerificationDocumentRecord[]>([]);
+  const [loadingVerificationDocuments, setLoadingVerificationDocuments] = useState(false);
   const [orders, setOrders] = useState<OrderRecord[]>([]);
   const [orderItems, setOrderItems] = useState<OrderItemRecord[]>([]);
   const [shippingNotes, setShippingNotes] = useState<Record<string, string>>({});
@@ -231,6 +236,18 @@ export function PlatformAdminPanel({ onNavigate, onSignOut }: PlatformAdminPanel
     loadOverview();
   }, [loadOverview]);
 
+  useEffect(() => {
+    let cancelled = false;
+    setVerificationDocuments([]);
+    if (previewReceiptReq?.requestType !== 'verification') return;
+    setLoadingVerificationDocuments(true);
+    getStoreVerificationDocumentsForAdmin(previewReceiptReq.storeId)
+      .then((documents) => { if (!cancelled) setVerificationDocuments(documents); })
+      .catch((err) => { if (!cancelled) setFeedback(err instanceof Error ? err.message : 'No se pudieron cargar los documentos.'); })
+      .finally(() => { if (!cancelled) setLoadingVerificationDocuments(false); });
+    return () => { cancelled = true; };
+  }, [previewReceiptReq]);
+
   const metrics = useMemo(() => {
     const activeStores = stores.filter((s) => s.published && s.status === 'active').length;
     const pendingPayments = paymentRequests.filter((p) => p.status === 'pending').length;
@@ -374,6 +391,18 @@ export function PlatformAdminPanel({ onNavigate, onSignOut }: PlatformAdminPanel
       );
     } finally {
       setProcessingPaymentId(null);
+    }
+  };
+
+  const handleVerificationDocumentStatus = async (documentId: string, status: 'approved' | 'rejected') => {
+    try {
+      await setStoreVerificationDocumentStatus(documentId, status, status === 'rejected' ? 'Documento rechazado por el administrador. Solicita un archivo legible y vigente.' : '');
+      if (previewReceiptReq) {
+        const documents = await getStoreVerificationDocumentsForAdmin(previewReceiptReq.storeId);
+        setVerificationDocuments(documents);
+      }
+    } catch (err) {
+      setFeedback(err instanceof Error ? err.message : 'No se pudo actualizar el documento.');
     }
   };
 
@@ -1518,6 +1547,29 @@ export function PlatformAdminPanel({ onNavigate, onSignOut }: PlatformAdminPanel
                 <X className="w-4 h-4" />
               </button>
             </div>
+            {previewReceiptReq.requestType === 'verification' && (
+              <section className="p-4 border-b border-black/10 space-y-3">
+                <div>
+                  <p className="text-sm font-semibold">Documentos para verificar la tienda</p>
+                  <p className="text-[11px] text-[#5C5B57]">Debes aprobar la identificación y el registro comercial antes de activar la insignia.</p>
+                </div>
+                {loadingVerificationDocuments ? <p className="text-xs">Cargando documentos…</p> : verificationDocuments.length === 0 ? <p className="text-xs text-red-700">No hay documentos adjuntos. No apruebes esta solicitud.</p> : verificationDocuments.map((doc) => (
+                  <div key={doc.id} className="rounded-lg border border-black/10 bg-[#FAF9F6] p-3 space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-xs font-semibold">{doc.documentType === 'identity' ? 'Identificación del propietario' : doc.documentType === 'business_registration' ? 'Registro comercial / RUC' : 'Documento adicional'}</p>
+                      <span className="text-[10px] uppercase">{doc.status === 'approved' ? 'Aprobado' : doc.status === 'rejected' ? 'Rechazado' : 'Pendiente'}</span>
+                    </div>
+                    {doc.signedUrl ? <a href={doc.signedUrl} target="_blank" rel="noreferrer" className="text-xs text-sky-700 underline inline-flex items-center gap-1"><ExternalLink className="h-3 w-3" />Abrir documento privado</a> : <p className="text-[11px] text-red-700">No se pudo generar el enlace privado.</p>}
+                    {doc.status === 'pending' && (
+                      <div className="flex gap-2">
+                        <button type="button" onClick={() => handleVerificationDocumentStatus(doc.id, 'rejected')} className="rounded-lg border border-red-200 px-3 py-1.5 text-[11px] text-red-700">Rechazar documento</button>
+                        <button type="button" onClick={() => handleVerificationDocumentStatus(doc.id, 'approved')} className="rounded-lg bg-sky-600 px-3 py-1.5 text-[11px] text-white">Aprobar documento</button>
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </section>
+            )}
             <div className="p-4 bg-[#FAF9F6] flex items-center justify-center max-h-[65vh] overflow-auto">
               <ResilientImage
                 src={previewReceiptReq.receiptImageUrl}
