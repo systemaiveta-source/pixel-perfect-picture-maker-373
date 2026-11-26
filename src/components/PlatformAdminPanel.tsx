@@ -39,6 +39,7 @@ import {
   logSensitiveAction,
   PLAN_CATALOG,
   savePlatformSettings,
+  getSubscriptionConfiguration,
   updateOrderStatusRecord,
 } from '../lib/catalogService';
 import type {
@@ -48,6 +49,8 @@ import type {
   OrderStatus,
   PaymentRequestRecord,
   PlatformSettingsRecord,
+  PaymentMethodConfig,
+  SubscriptionPlanConfig,
   StoreRecord,
   UserPlanId,
   UserProfile,
@@ -93,6 +96,8 @@ export function PlatformAdminPanel({ onNavigate, onSignOut }: PlatformAdminPanel
   const [logs, setLogs] = useState<ActivityLogRecord[]>([]);
   const [plans, setPlans] = useState<PlatformSettingsRecord>(DEFAULT_PLATFORM_PLANS);
   const [savingPlans, setSavingPlans] = useState(false);
+  const [subscriptionPlans, setSubscriptionPlans] = useState<SubscriptionPlanConfig[]>(DEFAULT_PLATFORM_PLANS.subscriptionPlans || []);
+  const [paymentMethods, setPaymentMethods] = useState<PaymentMethodConfig[]>(DEFAULT_PLATFORM_PLANS.paymentMethods || []);
 
   const [shareBaseUrl, setShareBaseUrl] = useState<string>(() => {
     try {
@@ -213,6 +218,9 @@ export function PlatformAdminPanel({ onNavigate, onSignOut }: PlatformAdminPanel
       setStores(data.stores);
       setLogs(data.logs);
       setPlans(data.plans);
+      const paymentConfig = await getSubscriptionConfiguration();
+      setSubscriptionPlans(paymentConfig.subscriptionPlans);
+      setPaymentMethods(paymentConfig.paymentMethods);
       setOrders(ordersData.orders);
       setOrderItems(ordersData.orderItems);
       setPaymentRequests(payments);
@@ -324,8 +332,10 @@ export function PlatformAdminPanel({ onNavigate, onSignOut }: PlatformAdminPanel
         businessMaxStorageMb: plans.businessMaxStorageMb,
         enterpriseMaxProducts: plans.enterpriseMaxProducts ?? 5000,
         enterpriseMaxStorageMb: plans.enterpriseMaxStorageMb ?? 2048,
+        subscriptionPlans,
+        paymentMethods,
       });
-      setFeedback('Límites de planes actualizados.');
+      setFeedback('Planes, precios y métodos de pago actualizados.');
       const refreshed = await getPlatformAdminOverview();
       setLogs(refreshed.logs);
     } catch (err) {
@@ -1479,6 +1489,52 @@ export function PlatformAdminPanel({ onNavigate, onSignOut }: PlatformAdminPanel
               </div>
             </div>
 
+            
+            <section className="space-y-4 border-t border-black/10 pt-5">
+              <div>
+                <h2 className="text-sm font-semibold">Precios y duración de suscripciones</h2>
+                <p className="text-xs text-[#5C5B57]">Edita las tarifas que se muestran al crear una tienda. Los cambios no modifican ni cobran retroactivamente a las suscripciones ya pagadas.</p>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {subscriptionPlans.map((plan) => (
+                  <div key={plan.id} className="rounded-lg border border-black/10 bg-[#FAF9F6] p-3 space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <input value={plan.label} onChange={(e) => setSubscriptionPlans((items) => items.map((item) => item.id === plan.id ? { ...item, label: e.target.value } : item))} className="min-w-0 flex-1 rounded border border-black/15 bg-white px-2 py-2 text-xs font-semibold" aria-label="Nombre del periodo" />
+                      <label className="flex items-center gap-1 text-[11px]"><input type="checkbox" checked={plan.enabled} onChange={(e) => setSubscriptionPlans((items) => items.map((item) => item.id === plan.id ? { ...item, enabled: e.target.checked } : item))} />Activo</label>
+                    </div>
+                    <div className="grid grid-cols-2 gap-2">
+                      <label className="text-[11px] text-[#5C5B57]">Duración (meses)<input type="number" min={1} max={36} value={plan.durationMonths} onChange={(e) => setSubscriptionPlans((items) => items.map((item) => item.id === plan.id ? { ...item, durationMonths: Math.max(1, Number(e.target.value) || 1) } : item))} className="mt-1 w-full rounded border border-black/15 bg-white px-2 py-2 text-xs" /></label>
+                      <label className="text-[11px] text-[#5C5B57]">Precio (USD)<input type="number" min={0.01} step="0.01" value={plan.priceUsd} onChange={(e) => setSubscriptionPlans((items) => items.map((item) => item.id === plan.id ? { ...item, priceUsd: Math.max(0.01, Number(e.target.value) || 0.01) } : item))} className="mt-1 w-full rounded border border-black/15 bg-white px-2 py-2 text-xs" /></label>
+                    </div>
+                    <p className="text-[10px] text-[#5C5B57]">Plan asociado: {plan.plan}</p>
+                  </div>
+                ))}
+              </div>
+            </section>
+
+            <section className="space-y-4 border-t border-black/10 pt-5">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div><h2 className="text-sm font-semibold">Métodos y pasarelas de pago</h2><p className="text-xs text-[#5C5B57]">Configura transferencias, billeteras o enlaces de checkout para las suscripciones.</p></div>
+                <button type="button" onClick={() => setPaymentMethods((items) => [...items, { id: `payment-${Date.now()}`, name: 'Nuevo método', type: 'bank_transfer', details: '', instructions: '', checkoutUrl: '', enabled: true, subscriptions: true, verification: false }])} className="min-h-[36px] rounded-lg bg-[#171716] px-3 py-2 text-xs font-medium text-white">+ Agregar método</button>
+              </div>
+              {paymentMethods.map((method) => (
+                <article key={method.id} className="rounded-xl border border-black/10 bg-[#FAF9F6] p-4 space-y-3">
+                  <div className="flex flex-col sm:flex-row sm:items-center gap-2">
+                    <input value={method.name} onChange={(e) => setPaymentMethods((items) => items.map((item) => item.id === method.id ? { ...item, name: e.target.value } : item))} className="min-w-0 flex-1 rounded border border-black/15 bg-white px-3 py-2 text-sm font-semibold" aria-label="Nombre del método" />
+                    <label className="flex items-center gap-2 text-xs"><input type="checkbox" checked={method.enabled} onChange={(e) => setPaymentMethods((items) => items.map((item) => item.id === method.id ? { ...item, enabled: e.target.checked } : item))} />Disponible</label>
+                    <button type="button" onClick={() => setPaymentMethods((items) => items.filter((item) => item.id !== method.id))} className="min-h-[34px] rounded-lg border border-red-200 px-3 py-1.5 text-xs text-red-700">Eliminar</button>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <label className="text-[11px] text-[#5C5B57]">Tipo<select value={method.type} onChange={(e) => setPaymentMethods((items) => items.map((item) => item.id === method.id ? { ...item, type: e.target.value as PaymentMethodConfig['type'] } : item))} className="mt-1 w-full rounded border border-black/15 bg-white px-2 py-2 text-xs"><option value="bank_transfer">Transferencia bancaria</option><option value="digital_wallet">Billetera digital</option><option value="payment_link">Enlace de pago / checkout</option></select></label>
+                    <label className="text-[11px] text-[#5C5B57]">Cuenta, usuario o referencia pública<input value={method.details} onChange={(e) => setPaymentMethods((items) => items.map((item) => item.id === method.id ? { ...item, details: e.target.value } : item))} className="mt-1 w-full rounded border border-black/15 bg-white px-2 py-2 text-xs" /></label>
+                    <label className="text-[11px] text-[#5C5B57] sm:col-span-2">Instrucciones para el cliente<textarea rows={2} value={method.instructions} onChange={(e) => setPaymentMethods((items) => items.map((item) => item.id === method.id ? { ...item, instructions: e.target.value } : item))} className="mt-1 w-full rounded border border-black/15 bg-white px-3 py-2 text-xs" /></label>
+                    <label className="text-[11px] text-[#5C5B57] sm:col-span-2">URL pública de checkout (opcional)<input type="url" value={method.checkoutUrl} onChange={(e) => setPaymentMethods((items) => items.map((item) => item.id === method.id ? { ...item, checkoutUrl: e.target.value } : item))} placeholder="https://" className="mt-1 w-full rounded border border-black/15 bg-white px-3 py-2 text-xs" /></label>
+                  </div>
+                  <div className="flex flex-wrap gap-4 text-xs"><label className="flex items-center gap-2"><input type="checkbox" checked={method.subscriptions} onChange={(e) => setPaymentMethods((items) => items.map((item) => item.id === method.id ? { ...item, subscriptions: e.target.checked } : item))} />Suscripciones</label><label className="flex items-center gap-2"><input type="checkbox" checked={method.verification} onChange={(e) => setPaymentMethods((items) => items.map((item) => item.id === method.id ? { ...item, verification: e.target.checked } : item))} />Insignia azul</label></div>
+                </article>
+              ))}
+              <p className="text-[11px] text-amber-800">Seguridad: esta configuración solo guarda datos públicos. No pegues claves secretas ni tokens de pasarelas aquí. Para cobros automáticos y confirmación directa se requiere conectar cada proveedor mediante funciones seguras del servidor.</p>
+            </section>
             <button
               type="submit"
               disabled={savingPlans}
