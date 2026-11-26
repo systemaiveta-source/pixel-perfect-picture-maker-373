@@ -58,7 +58,6 @@ import type {
   StoreRecord,
   StoreAgentRecord,
   StoreSettingsRecord,
-  UserPlanId,
   UserProfile,
 } from '../types/catalog';
 import {
