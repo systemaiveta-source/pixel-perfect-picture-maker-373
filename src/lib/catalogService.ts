@@ -399,6 +399,7 @@ export async function createAccountAndStore(payload: OnboardingPayload): Promise
     !payload.receiptImageUrl
     || !payload.verificationDocuments?.some((doc) => doc.documentType === 'identity')
     || !payload.verificationDocuments?.some((doc) => doc.documentType === 'business_registration')
+    || payload.verificationDocuments.some((doc) => !doc.storagePath.startsWith(`${payload.uid}/`))
   )) {
     throw new Error('Para solicitar la insignia azul debes adjuntar el comprobante, tu documento de identidad y el registro comercial.');
   }
@@ -999,16 +1000,9 @@ export async function submitStoreVerificationRequest(
   if (!documents.some((doc) => doc.documentType === 'identity') || !documents.some((doc) => doc.documentType === 'business_registration')) {
     throw new Error('Adjunta el documento de identidad y el registro comercial para continuar.');
   }
-  const { error: documentsError } = await supabase.from('store_verification_documents').insert(
-    documents.map((doc) => ({
-      store_id: store.id,
-      owner_uid: profile.uid,
-      document_type: doc.documentType,
-      storage_path: doc.storagePath,
-      status: 'pending',
-    }))
-  );
-  if (documentsError) throw new Error(documentsError.message);
+  if (documents.some((doc) => !doc.storagePath.startsWith(`${profile.uid}/`))) {
+    throw new Error('La ruta de uno de los documentos no pertenece a esta cuenta.');
+  }
   const amountUsd = durationMonths === 1 ? 8 : 84;
   const { data: pending, error: pendingError } = await supabase
     .from('payment_requests')
@@ -1019,6 +1013,17 @@ export async function submitStoreVerificationRequest(
     .limit(1);
   if (pendingError) throw new Error(pendingError.message);
   if (pending?.length) throw new Error('Ya existe una solicitud de verificación pendiente para esta tienda.');
+
+  const { error: documentsError } = await supabase.from('store_verification_documents').insert(
+    documents.map((doc) => ({
+      store_id: store.id,
+      owner_uid: profile.uid,
+      document_type: doc.documentType,
+      storage_path: doc.storagePath,
+      status: 'pending',
+    }))
+  );
+  if (documentsError) throw new Error(documentsError.message);
 
   const { data, error } = await supabase
     .from('payment_requests')
