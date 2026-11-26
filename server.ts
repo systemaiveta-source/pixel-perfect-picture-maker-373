@@ -437,6 +437,7 @@ async function startServer() {
         if (!storeResponse.ok) return next();
 
         const rows = await storeResponse.json() as Array<{
+          id?: string;
           store_name?: string;
           slug?: string;
           tagline?: string;
@@ -457,11 +458,39 @@ async function startServer() {
         const escapeHtml = (value: string) =>
           value.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
         const storeName = String(store.store_name || 'Tienda WhatsShop').trim().slice(0, 80);
-        const title = `${storeName} | WhatsShop`;
-        const description = String(store.tagline || `Descubre el catálogo de ${storeName} y realiza tus pedidos directamente por WhatsApp.`).trim().slice(0, 240);
-        const pageUrl = `https://${req.get('host')}/tienda/${encodeURIComponent(slug)}`;
+        const basePageUrl = `https://${req.get('host')}/tienda/${encodeURIComponent(slug)}`;
+        const productId = String(req.query.producto || '').trim();
+        let product: { id?: string; store_id?: string; is_public?: boolean; name?: string; description?: string; price?: number | string; image_url?: string } | null = null;
+
+        if (productId && productId.length <= 128) {
+          const productQuery = new URLSearchParams({
+            select: 'id,store_id,is_public,name,description,price,image_url',
+            id: `eq.${productId}`,
+            store_id: `eq.${String((store as { id?: string }).id || '')}`,
+            is_public: 'eq.true',
+            limit: '1',
+          });
+          const productResponse = await fetch(`${supabaseUrl}/rest/v1/products?${productQuery.toString()}`, {
+            headers: { apikey: publishableKey, Authorization: `Bearer ${publishableKey}` },
+            signal: AbortSignal.timeout(3500),
+          });
+          if (productResponse.ok) {
+            const productRows = await productResponse.json() as Array<typeof product>;
+            product = productRows[0] || null;
+          }
+        }
+
+        const title = product?.name
+          ? `${String(product.name).trim().slice(0, 100)} | ${storeName}`
+          : `${storeName} | WhatsShop`;
+        const description = product?.name
+          ? String(product.description || `Descubre ${product.name} en ${storeName}.`).trim().slice(0, 240)
+          : String(store.tagline || `Descubre el catálogo de ${storeName} y realiza tus pedidos directamente por WhatsApp.`).trim().slice(0, 240);
+        const pageUrl = product?.id
+          ? `${basePageUrl}?producto=${encodeURIComponent(String(product.id))}`
+          : basePageUrl;
         const fallbackImage = 'https://uozukxwezkqpfhjlzwjz.supabase.co/storage/v1/object/public/catalog-media/277e9c26-b33f-4344-a6ac-a28b56f6cc5f/image-1795628910524-qkh8gz.jpg';
-        let imageUrl = String(store.logo_url || '').trim();
+        let imageUrl = String(product?.image_url || store.logo_url || '').trim();
         if (imageUrl.startsWith('/')) imageUrl = `https://${req.get('host')}${imageUrl}`;
         if (!(imageUrl.startsWith('https://') || imageUrl.startsWith('http://'))) imageUrl = fallbackImage;
 
