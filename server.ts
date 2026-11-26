@@ -466,12 +466,13 @@ async function startServer() {
         if (!/^https?:\\/\\//i.test(imageUrl)) imageUrl = fallbackImage;
 
         const replaceMeta = (source: string, attribute: 'name' | 'property', key: string, value: string) => {
-          const escapedKey = key.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\  if (process.env.NODE_ENV === 'production') {
-    const distPath = path.resolve(__dirname, 'dist');
-    app.use(express.static(distPath));');
-          const pattern = new RegExp(`<meta\\s+${attribute}=["']${escapedKey}["'][^>]*>`, 'i');
-          const tag = `<meta ${attribute}="${attribute === 'name' ? key : key}" content="${escapeHtml(value)}" />`;
-          return pattern.test(source) ? source.replace(pattern, tag) : source.replace('</head>', `  ${tag}\\n  </head>`);
+          let replaced = false;
+          const updated = source.replace(/<meta\\s+(name|property)=["']([^"']+)["'][^>]*>/gi, (tag, foundAttribute: string, foundKey: string) => {
+            if (foundAttribute.toLowerCase() !== attribute || foundKey.toLowerCase() !== key.toLowerCase()) return tag;
+            replaced = true;
+            return `<meta ${attribute}="${key}" content="${escapeHtml(value)}" />`;
+          });
+          return replaced ? updated : updated.replace('</head>', `  <meta ${attribute}="${key}" content="${escapeHtml(value)}" />\\n  </head>`);
         };
 
         html = html.replace(/<title>[^<]*<\\/title>/i, `<title>${escapeHtml(title)}</title>`);
