@@ -39,7 +39,6 @@ import {
   saveCategoryRecord,
   saveStoreAndSettings,
   storeToCatalogConfig,
-  submitResubmittedPaymentReceipt,
   submitStoreVerificationRequest,
   updateOrderStatusRecord,
   uploadValidatedImage,
@@ -125,7 +124,6 @@ export function MerchantDashboard({
   const [consultations, setConsultations] = useState<ConsultationRecord[]>([]);
   const [platformPlans, setPlatformPlans] = useState<PlatformSettingsRecord | null>(null);
   const [paymentRequests, setPaymentRequests] = useState<PaymentRequestRecord[]>([]);
-  const [resubmitPlan, setResubmitPlan] = useState<UserPlanId>('free');
   const [resubmitReference, setResubmitReference] = useState('');
   const [resubmitReceiptUrl, setResubmitReceiptUrl] = useState('');
   const [uploadingResubmit, setUploadingResubmit] = useState(false);
@@ -188,7 +186,6 @@ export function MerchantDashboard({
         setConsultations(analytics.consultations);
         setPlatformPlans(plans);
         setPaymentRequests(payments);
-        setResubmitPlan(payments[0]?.plan || bundle.store.plan);
       } catch (err) {
         setError(
           err instanceof Error ? err.message : 'Error al cargar el panel de tienda.'
