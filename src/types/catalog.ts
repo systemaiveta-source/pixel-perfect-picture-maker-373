@@ -122,6 +122,8 @@ export interface StoreRecord {
   published: boolean;
   status: StoreStatus;
   plan: UserPlanId;
+  isVerified?: boolean;
+  verificationExpiresAt?: string | null;
   isTrial?: boolean;
   parentStoreId?: string | null;
   agentId?: string | null;
@@ -298,6 +300,7 @@ export interface PaymentRequestRecord {
   plan: UserPlanId;
   amountUsd: number;
   durationMonths: number;
+  requestType?: 'subscription' | 'verification';
   bankName: string;
   bankAccount: string;
   referenceNumber: string;

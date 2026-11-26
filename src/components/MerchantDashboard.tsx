@@ -16,6 +16,7 @@ import {
   Plus,
   QrCode,
   ShoppingBag,
+  ShieldCheck,
   Smartphone,
   Truck,
 } from 'lucide-react';
@@ -38,7 +39,7 @@ import {
   saveCategoryRecord,
   saveStoreAndSettings,
   storeToCatalogConfig,
-  submitResubmittedPaymentReceipt,
+  submitStoreVerificationRequest,
   updateOrderStatusRecord,
   uploadValidatedImage,
   upsertProductRecord,
@@ -57,7 +58,6 @@ import type {
   StoreRecord,
   StoreAgentRecord,
   StoreSettingsRecord,
-  UserPlanId,
   UserProfile,
 } from '../types/catalog';
 import {
@@ -123,12 +123,12 @@ export function MerchantDashboard({
   const [consultations, setConsultations] = useState<ConsultationRecord[]>([]);
   const [platformPlans, setPlatformPlans] = useState<PlatformSettingsRecord | null>(null);
   const [paymentRequests, setPaymentRequests] = useState<PaymentRequestRecord[]>([]);
-  const [resubmitPlan, setResubmitPlan] = useState<UserPlanId>('free');
   const [resubmitReference, setResubmitReference] = useState('');
   const [resubmitReceiptUrl, setResubmitReceiptUrl] = useState('');
   const [uploadingResubmit, setUploadingResubmit] = useState(false);
   const [submittingResubmit, setSubmittingResubmit] = useState(false);
   const [resubmitMessage, setResubmitMessage] = useState<string | null>(null);
+  const [verificationMonths, setVerificationMonths] = useState<1 | 12>(1);
   const [uploadingLogo, setUploadingLogo] = useState(false);
   const [uploadingHero, setUploadingHero] = useState(false);
 
@@ -185,7 +185,6 @@ export function MerchantDashboard({
         setConsultations(analytics.consultations);
         setPlatformPlans(plans);
         setPaymentRequests(payments);
-        setResubmitPlan(payments[0]?.plan || bundle.store.plan);
       } catch (err) {
         setError(
           err instanceof Error ? err.message : 'Error al cargar el panel de tienda.'
@@ -346,6 +345,7 @@ export function MerchantDashboard({
         Math.max(20, planLimits.maxStorageMb)
       );
       setResubmitReceiptUrl(uploaded.url);
+      handleStorageAdded(uploaded.bytes);
     } catch (err) {
       setResubmitMessage(
         err instanceof Error ? err.message : 'No se pudo subir el comprobante.'
@@ -360,10 +360,10 @@ export function MerchantDashboard({
     setSubmittingResubmit(true);
     setResubmitMessage(null);
     try {
-      const created = await submitResubmittedPaymentReceipt(
+      const created = await submitStoreVerificationRequest(
         profile,
         store,
-        resubmitPlan,
+        verificationMonths,
         resubmitReceiptUrl,
         resubmitReference
       );
@@ -371,7 +371,7 @@ export function MerchantDashboard({
       setResubmitReceiptUrl('');
       setResubmitReference('');
       setResubmitMessage(
-        'Nuevo comprobante enviado. El administrador general lo revisará para activar tu catálogo.'
+        'Comprobante enviado. El equipo de WhatsShop revisará la transferencia y activará la insignia azul cuando la apruebe.'
       );
     } catch (err) {
       setResubmitMessage(
@@ -875,6 +875,70 @@ export function MerchantDashboard({
           </div>
         )}
 
+
+        <section className="rounded-2xl border border-sky-200 bg-white p-5 sm:p-6 space-y-4">
+          <div className="flex items-start gap-3">
+            <div className="w-10 h-10 rounded-full bg-sky-50 text-sky-600 flex items-center justify-center shrink-0">
+              <ShieldCheck className="w-5 h-5" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <h2 className="text-base font-semibold">Insignia azul de tienda verificada</h2>
+              <p className="mt-1 text-xs text-[#5C5B57]">
+                Acredita la identidad comercial de tu tienda. La insignia se mostrará públicamente solo mientras esté vigente.
+              </p>
+              {store.isVerified && store.verificationExpiresAt && new Date(store.verificationExpiresAt).getTime() > Date.now() && (
+                <p className="mt-2 text-xs font-semibold text-sky-700">
+                  Tu tienda está verificada hasta {new Date(store.verificationExpiresAt).toLocaleDateString()}.
+                </p>
+              )}
+            </div>
+          </div>
+          {paymentRequests.some((request) => request.requestType === 'verification' && request.status === 'pending') ? (
+            <p className="rounded-lg bg-amber-50 border border-amber-200 p-3 text-xs text-amber-900">
+              Tu solicitud de verificación está pendiente de revisión. No necesitas enviar otro comprobante.
+            </p>
+          ) : (
+            <>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <label className={`p-3 rounded-xl border cursor-pointer ${verificationMonths === 1 ? 'border-sky-500 bg-sky-50' : 'border-black/10'}`}>
+                  <input type="radio" name="verification-term" checked={verificationMonths === 1} onChange={() => setVerificationMonths(1)} className="mr-2 accent-sky-600" />
+                  <span className="text-sm font-semibold">US$8 · 1 mes</span>
+                  <span className="block pl-6 text-[11px] text-[#5C5B57]">Verificación mensual</span>
+                </label>
+                <label className={`p-3 rounded-xl border cursor-pointer ${verificationMonths === 12 ? 'border-sky-500 bg-sky-50' : 'border-black/10'}`}>
+                  <input type="radio" name="verification-term" checked={verificationMonths === 12} onChange={() => setVerificationMonths(12)} className="mr-2 accent-sky-600" />
+                  <span className="text-sm font-semibold">US$84 · 1 año</span>
+                  <span className="block pl-6 text-[11px] text-[#5C5B57]">Ahorra US$12 frente al pago mensual</span>
+                </label>
+              </div>
+              <div className="rounded-xl bg-[#FAF9F6] border border-black/10 p-4 space-y-3">
+                <div>
+                  <p className="text-xs font-semibold">Transferencia bancaria LAFISE</p>
+                  <p className="mt-1 text-xs text-[#5C5B57]">Cuenta: <strong className="font-mono">133223229</strong></p>
+                  <p className="text-xs text-[#5C5B57]">Monto: <strong>US${verificationMonths === 1 ? '8' : '84'}</strong></p>
+                </div>
+                <label className="block text-xs font-medium">
+                  Comprobante de transferencia
+                  <span className="mt-1 min-h-11 p-3 rounded-lg border border-dashed border-black/20 bg-white flex items-center gap-2 cursor-pointer">
+                    <ImagePlus className="w-4 h-4 text-sky-600" />
+                    {uploadingResubmit ? 'Subiendo comprobante…' : resubmitReceiptUrl ? 'Comprobante cargado · cambiar' : 'Seleccionar imagen del comprobante'}
+                    <input type="file" accept="image/jpeg,image/png,image/webp" onChange={handleUploadResubmitReceipt} disabled={uploadingResubmit || submittingResubmit} className="sr-only" />
+                  </span>
+                </label>
+                <input value={resubmitReference} onChange={(e) => setResubmitReference(e.target.value)} maxLength={120} placeholder="Número de referencia (opcional)" className="w-full min-h-10 px-3 rounded-lg border border-black/15 bg-white text-sm" />
+                <button type="button" onClick={handleSubmitResubmittedPayment} disabled={!resubmitReceiptUrl || uploadingResubmit || submittingResubmit} className="w-full min-h-11 px-4 rounded-lg bg-sky-600 text-white text-sm font-semibold disabled:opacity-50">
+                  {submittingResubmit ? 'Enviando…' : 'Enviar comprobante para verificación'}
+                </button>
+              </div>
+            </>
+          )}
+          {resubmitMessage && <p className="text-xs text-[#5C5B57]" role="status">{resubmitMessage}</p>}
+          {paymentRequests.filter((request) => request.requestType === 'verification').slice(0, 3).map((request) => (
+            <p key={request.id} className="text-[11px] text-[#5C5B57]">
+              Solicitud del {request.createdAt ? new Date(String(request.createdAt)).toLocaleDateString() : '—'}: {request.status === 'pending' ? 'pendiente' : request.status === 'approved' ? 'aprobada' : 'rechazada'}{request.adminNote ? ` · ${request.adminNote}` : ''}
+            </p>
+          ))}
+        </section>
 
         {/* Mobile & Desktop Navigation Strip */}
         <div className="merchant-dashboard-nav flex flex-wrap items-center justify-between gap-3">
