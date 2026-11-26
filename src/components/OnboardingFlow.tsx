@@ -55,7 +55,7 @@ export function OnboardingFlow({ user, existingProfile, onComplete, onCancel }: 
   const [identityDocumentPath, setIdentityDocumentPath] = useState('');
   const [businessDocumentPath, setBusinessDocumentPath] = useState('');
   const selectedOption = SUBSCRIPTION_OPTIONS[selectedPlan];
-  const selectedPaymentMethod = paymentMethods.find((method) => method.id === selectedPaymentMethodId && method.enabled && (method.subscriptions || (selectedOption.isTrial && addVerification && method.verification)));
+  const selectedPaymentMethod = paymentMethods.find((method) => method.id === selectedPaymentMethodId && method.enabled && (selectedOption.isTrial ? (addVerification && method.verification) : (method.subscriptions && (!addVerification || method.verification))));
   const configuredPlan = subscriptionPlans.find((plan) => plan.durationMonths === selectedOption.durationMonths && plan.enabled);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
