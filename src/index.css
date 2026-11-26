@@ -1370,6 +1370,13 @@ html.dark [class*="hover:bg-black/"]:hover {
   cursor: pointer;
   transition: background-color 180ms ease, color 180ms ease, border-color 180ms ease, transform 180ms ease;
 }
+@media (min-width: 768px) {
+  .whatsshop-theme-toggle {
+    left: auto;
+    right: max(16px, env(safe-area-inset-right));
+  }
+}
+
 .whatsshop-theme-toggle:hover { transform: translateY(-2px); }
 .whatsshop-theme-toggle:focus-visible { outline: 3px solid #20a86b; outline-offset: 3px; }
 html.dark .whatsshop-theme-toggle {
