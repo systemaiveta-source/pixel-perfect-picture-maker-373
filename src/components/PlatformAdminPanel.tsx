@@ -823,7 +823,7 @@ export function PlatformAdminPanel({ onNavigate, onSignOut }: PlatformAdminPanel
                   Solicitudes de pago históricas
                 </h2>
                 <p className="text-xs text-[#5C5B57]">
-                  Revisa el comprobante y aprueba para activar la suscripción seleccionada y publicar la tienda.
+                  Revisa los comprobantes LAFISE. Al aprobar una suscripción se activa el plan; al aprobar una verificación se activa únicamente la insignia azul.
                 </p>
               </div>
               <span className="text-xs font-medium tabular-nums text-[#5C5B57]">
