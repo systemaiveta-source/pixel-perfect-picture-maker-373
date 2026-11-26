@@ -82,6 +82,7 @@ interface MerchantDashboardProps {
   onCreateNewStore: () => void;
   onSelectStoreSlug?: (slug: string) => void;
   onSignOut: () => Promise<void>;
+  signOutLabel?: string;
   onNavigate: (path: string) => void;
 }
 
@@ -97,6 +98,7 @@ export function MerchantDashboard({
   onCreateNewStore,
   onSelectStoreSlug,
   onSignOut,
+  signOutLabel,
   onNavigate,
 }: MerchantDashboardProps) {
   const [selectedSlug, setSelectedSlug] = useState<string>(
@@ -854,7 +856,7 @@ export function MerchantDashboard({
               className="merchant-logout min-h-[40px] px-3 py-2 inline-flex items-center justify-center gap-1.5 text-xs font-medium rounded-lg border border-black/15 bg-white hover:bg-neutral-50 cursor-pointer"
             >
               <LogOut className="w-4 h-4 shrink-0" />
-              <span>Cerrar sesión</span>
+              <span>{signOutLabel || 'Cerrar sesión'}</span>
             </button>
           </div>
         </div>
