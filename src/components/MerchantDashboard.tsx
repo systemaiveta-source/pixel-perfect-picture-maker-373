@@ -923,67 +923,79 @@ export function MerchantDashboard({
         </section>
 
         {verificationDialogOpen && createPortal(
-          (<div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/55 p-3 sm:p-6" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setVerificationDialogOpen(false); }}>
-            <section role="dialog" aria-modal="true" aria-labelledby="store-verification-title" className="max-h-[90dvh] w-full max-w-xl overflow-y-auto rounded-2xl border border-border bg-card p-4 text-card-foreground shadow-2xl sm:p-6">
-              <div className="mb-4 flex items-start justify-between gap-3">
-                <div className="flex items-start gap-3">
-                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-sky-500/10 text-sky-600"><ShieldCheck className="h-5 w-5" /></div>
-                  <div><h2 id="store-verification-title" className="text-base font-semibold">Insignia azul de tienda verificada</h2><p className="mt-1 text-xs text-muted-foreground">Función opcional. La insignia se mostrará públicamente después de aprobar los documentos y confirmar el pago.</p></div>
+          <div
+            className="fixed inset-0 flex items-center justify-center bg-black/70 p-3"
+            style={{ position: 'fixed', inset: 0, zIndex: 2147483647, isolation: 'isolate', pointerEvents: 'auto' }}
+            role="presentation"
+            onMouseDown={(event) => {
+              if (event.target === event.currentTarget) setVerificationDialogOpen(false);
+            }}
+          >
+            <section
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="store-verification-title"
+              className="w-full max-w-sm max-h-[82dvh] overflow-y-auto overscroll-contain rounded-xl border border-border bg-card p-4 text-card-foreground shadow-2xl"
+              onMouseDown={(event) => event.stopPropagation()}
+            >
+              <div className="mb-3 flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <ShieldCheck className="h-5 w-5 text-sky-600" />
+                  <h2 id="store-verification-title" className="text-sm font-bold">Solicitar check azul</h2>
                 </div>
-                <button type="button" onClick={() => setVerificationDialogOpen(false)} aria-label="Cerrar" className="rounded-lg px-2 py-1 text-muted-foreground hover:bg-muted">✕</button>
+                <button type="button" onClick={() => setVerificationDialogOpen(false)} aria-label="Cerrar formulario" className="h-8 w-8 rounded-lg text-muted-foreground hover:bg-muted">✕</button>
               </div>
+              <p className="mb-3 text-[11px] text-muted-foreground">Adjunta los documentos y el comprobante. El check se activa después de la aprobación del administrador.</p>
               {store.isVerified && store.verificationExpiresAt && new Date(store.verificationExpiresAt).getTime() > Date.now() && (
-                <p className="mb-4 rounded-lg bg-sky-500/10 p-3 text-xs text-sky-700 dark:text-sky-300">Tu tienda está verificada hasta {new Date(store.verificationExpiresAt).toLocaleDateString()}.</p>
+                <p className="mb-3 rounded-lg bg-sky-500/10 p-2 text-xs text-sky-700 dark:text-sky-300">Verificada hasta {new Date(store.verificationExpiresAt).toLocaleDateString()}.</p>
               )}
               {paymentRequests.some((request) => request.requestType === 'verification' && request.status === 'pending') ? (
-                <p className="rounded-lg bg-amber-500/10 p-3 text-xs text-foreground">Tu solicitud está pendiente de revisión. No necesitas enviar otro comprobante.</p>
+                <p className="rounded-lg bg-amber-500/10 p-3 text-xs text-foreground">Tu solicitud ya fue enviada y está pendiente de revisión.</p>
               ) : (
-                <div className="space-y-4">
-                  <div className="rounded-xl border border-border bg-muted/40 p-3">
-                    <p className="text-sm font-semibold">Documentación obligatoria</p>
-                    <p className="mt-1 text-xs text-muted-foreground">Adjunta identificación del propietario o representante y el registro comercial, RUC o documento que acredite el negocio.</p>
-                    <div className="mt-3 space-y-3">
-                      <label className="block text-xs font-medium">Documento de identidad
-                        <span className="mt-1 flex min-h-10 items-center gap-2 rounded-lg border border-dashed border-border bg-background p-3 cursor-pointer">
-                          <ImagePlus className="h-4 w-4 text-sky-600" />{uploadingVerificationDocument === 'identity' ? 'Subiendo…' : identityDocumentPath ? 'Documento adjuntado · cambiar' : 'Adjuntar identificación (JPG, PNG, WebP o PDF)'}
-                          <input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" onChange={(e) => handleUploadVerificationDocument(e, 'identity')} disabled={Boolean(uploadingVerificationDocument) || submittingResubmit} className="sr-only" />
-                        </span>
-                      </label>
-                      <label className="block text-xs font-medium">Registro comercial
-                        <span className="mt-1 flex min-h-10 items-center gap-2 rounded-lg border border-dashed border-border bg-background p-3 cursor-pointer">
-                          <ImagePlus className="h-4 w-4 text-sky-600" />{uploadingVerificationDocument === 'business' ? 'Subiendo…' : businessDocumentPath ? 'Documento adjuntado · cambiar' : 'Adjuntar registro comercial (JPG, PNG, WebP o PDF)'}
-                          <input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" onChange={(e) => handleUploadVerificationDocument(e, 'business')} disabled={Boolean(uploadingVerificationDocument) || submittingResubmit} className="sr-only" />
-                        </span>
-                      </label>
-                    </div>
-                    <p className="mt-2 text-[11px] text-muted-foreground">Los archivos se almacenan de forma privada y solo los revisa el equipo administrador.</p>
+                <div className="space-y-3">
+                  <div className="grid grid-cols-2 gap-2">
+                    <button type="button" onClick={() => setVerificationMonths(1)} className={`rounded-lg border p-2 text-left ${verificationMonths === 1 ? 'border-sky-500 bg-sky-500/10' : 'border-border bg-background'}`}>
+                      <span className="block text-xs font-semibold">Mensual</span><span className="text-sm font-bold">US$8</span>
+                    </button>
+                    <button type="button" onClick={() => setVerificationMonths(12)} className={`rounded-lg border p-2 text-left ${verificationMonths === 12 ? 'border-sky-500 bg-sky-500/10' : 'border-border bg-background'}`}>
+                      <span className="block text-xs font-semibold">Anual</span><span className="text-sm font-bold">US$84</span>
+                    </button>
                   </div>
-                  <div className="space-y-3">
-                    <p className="text-xs font-semibold">Vigencia de la insignia azul</p>
-                    <div className="grid grid-cols-2 gap-2">
-                      <button type="button" onClick={() => setVerificationMonths(1)} className={`rounded-lg border p-3 text-left text-foreground ${verificationMonths === 1 ? 'border-sky-500 bg-sky-500/10' : 'border-border bg-background'}`}><span className="block text-sm font-semibold">1 mes</span><span className="text-xs text-muted-foreground">US$8</span></button>
-                      <button type="button" onClick={() => setVerificationMonths(12)} className={`rounded-lg border p-3 text-left text-foreground ${verificationMonths === 12 ? 'border-sky-500 bg-sky-500/10' : 'border-border bg-background'}`}><span className="block text-sm font-semibold">1 año</span><span className="text-xs text-muted-foreground">US$84</span></button>
-                    </div>
-                    <div className="rounded-lg border border-border bg-muted/40 p-3"><p className="text-xs font-semibold">Transferencia bancaria LAFISE</p><p className="mt-1 text-xs text-muted-foreground">Cuenta: <strong className="font-mono text-foreground">133223229</strong></p><p className="text-xs text-muted-foreground">Monto: <strong className="text-foreground">US${verificationMonths === 1 ? '8' : '84'}</strong></p></div>
-                    <label className="block text-xs font-medium">Comprobante de transferencia
-                      <span className="mt-1 flex min-h-11 items-center gap-2 rounded-lg border border-dashed border-border bg-background p-3 cursor-pointer"><ImagePlus className="h-4 w-4 text-sky-600" />{uploadingResubmit ? 'Subiendo comprobante…' : resubmitReceiptUrl ? 'Comprobante cargado · cambiar' : 'Seleccionar imagen del comprobante'}<input type="file" accept="image/jpeg,image/png,image/webp" onChange={handleUploadResubmitReceipt} disabled={uploadingResubmit || submittingResubmit} className="sr-only" /></span>
-                    </label>
-                    <input value={resubmitReference} onChange={(e) => setResubmitReference(e.target.value)} maxLength={120} placeholder="Número de referencia (opcional)" className="w-full min-h-10 rounded-lg border border-border bg-background px-3 text-sm text-foreground placeholder:text-muted-foreground" />
+                  <div className="rounded-lg border border-border bg-muted/40 p-3">
+                    <p className="text-xs font-semibold">Transferencia LAFISE</p>
+                    <p className="mt-1 text-xs text-muted-foreground">Cuenta: <strong className="font-mono text-foreground">133223229</strong></p>
+                    <p className="text-xs text-muted-foreground">Total: <strong className="text-foreground">US${verificationMonths === 1 ? '8' : '84'}</strong></p>
                   </div>
-                  <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-                    <button type="button" onClick={() => setVerificationDialogOpen(false)} className="min-h-10 rounded-lg border border-border px-4 text-sm hover:bg-muted">Cancelar</button>
-                    <button type="button" onClick={handleSubmitResubmittedPayment} disabled={!identityDocumentPath || !businessDocumentPath || !resubmitReceiptUrl || uploadingResubmit || Boolean(uploadingVerificationDocument) || submittingResubmit} className="min-h-10 rounded-lg bg-sky-600 px-4 text-sm font-semibold text-white disabled:opacity-50">{submittingResubmit ? 'Enviando…' : 'Enviar solicitud'}</button>
-                  </div>
+                  <label className="block text-xs font-medium">Identificación del propietario
+                    <span className="mt-1 flex min-h-9 items-center gap-2 rounded-lg border border-dashed border-border bg-background px-2.5 py-2 text-[11px] cursor-pointer">
+                      <ImagePlus className="h-4 w-4 shrink-0 text-sky-600" />{uploadingVerificationDocument === 'identity' ? 'Subiendo…' : identityDocumentPath ? 'Identificación adjunta · cambiar' : 'Adjuntar identificación'}
+                      <input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" onChange={(e) => handleUploadVerificationDocument(e, 'identity')} disabled={Boolean(uploadingVerificationDocument) || submittingResubmit} className="sr-only" />
+                    </span>
+                  </label>
+                  <label className="block text-xs font-medium">Registro comercial / RUC
+                    <span className="mt-1 flex min-h-9 items-center gap-2 rounded-lg border border-dashed border-border bg-background px-2.5 py-2 text-[11px] cursor-pointer">
+                      <ImagePlus className="h-4 w-4 shrink-0 text-sky-600" />{uploadingVerificationDocument === 'business' ? 'Subiendo…' : businessDocumentPath ? 'Registro adjunto · cambiar' : 'Adjuntar registro comercial'}
+                      <input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" onChange={(e) => handleUploadVerificationDocument(e, 'business')} disabled={Boolean(uploadingVerificationDocument) || submittingResubmit} className="sr-only" />
+                    </span>
+                  </label>
+                  <label className="block text-xs font-medium">Comprobante de pago
+                    <span className="mt-1 flex min-h-9 items-center gap-2 rounded-lg border border-dashed border-border bg-background px-2.5 py-2 text-[11px] cursor-pointer">
+                      <ImagePlus className="h-4 w-4 shrink-0 text-sky-600" />{uploadingResubmit ? 'Subiendo…' : resubmitReceiptUrl ? 'Comprobante adjunto · cambiar' : 'Adjuntar comprobante'}
+                      <input type="file" accept="image/jpeg,image/png,image/webp" onChange={handleUploadResubmitReceipt} disabled={uploadingResubmit || submittingResubmit} className="sr-only" />
+                    </span>
+                  </label>
+                  <input value={resubmitReference} onChange={(e) => setResubmitReference(e.target.value)} maxLength={120} placeholder="Referencia de pago (opcional)" className="w-full min-h-9 rounded-lg border border-border bg-background px-3 text-xs text-foreground placeholder:text-muted-foreground" />
+                  <button type="button" onClick={handleSubmitResubmittedPayment} disabled={!identityDocumentPath || !businessDocumentPath || !resubmitReceiptUrl || uploadingResubmit || Boolean(uploadingVerificationDocument) || submittingResubmit} className="w-full min-h-10 rounded-lg bg-sky-600 px-4 text-sm font-semibold text-white disabled:opacity-50">
+                    {submittingResubmit ? 'Enviando solicitud…' : 'Enviar solicitud'}
+                  </button>
                 </div>
               )}
-              {resubmitMessage && <p className="mt-3 text-xs text-muted-foreground" role="status">{resubmitMessage}</p>}
-              {paymentRequests.filter((request) => request.requestType === 'verification').slice(0, 3).map((request) => (
-                <p key={request.id} className="mt-2 text-[11px] text-muted-foreground">Solicitud del {request.createdAt ? new Date(String(request.createdAt)).toLocaleDateString() : '—'}: {request.status === 'pending' ? 'pendiente' : request.status === 'approved' ? 'aprobada' : 'rechazada'}{request.adminNote ? ` · ${request.adminNote}` : ''}</p>
+              {resubmitMessage && <p className="mt-2 text-xs text-muted-foreground" role="status">{resubmitMessage}</p>}
+              {paymentRequests.filter((request) => request.requestType === 'verification').slice(0, 2).map((request) => (
+                <p key={request.id} className="mt-2 text-[10px] text-muted-foreground">Solicitud: {request.status === 'pending' ? 'pendiente' : request.status === 'approved' ? 'aprobada' : 'rechazada'}{request.adminNote ? ` · ${request.adminNote}` : ''}</p>
               ))}
             </section>
-          </div>
-        
-          ),
+          </div>,
           document.body
         )}
 
