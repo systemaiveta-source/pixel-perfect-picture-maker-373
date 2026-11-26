@@ -1749,3 +1749,39 @@ html.dark .landing-nav > button:hover {
 @media (max-width: 480px) {
   .pwa-install-card img { max-width: 8.5rem !important; }
 }
+
+
+/* Cross-browser Whashop wordmark: preserve the final "p" on every viewport. */
+.whatsshop-brand-logo {
+  display: block !important;
+  flex: 0 0 auto !important;
+  width: clamp(9.5rem, 25vw, 19.5rem) !important;
+  height: auto !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  object-fit: contain !important;
+  object-position: left center !important;
+  overflow: visible !important;
+}
+.landing-header-inner > button:first-child {
+  min-width: 0 !important;
+  overflow: visible !important;
+}
+.landing-header-inner > button:first-child img.whatsshop-brand-logo {
+  flex-shrink: 0 !important;
+  max-width: 100% !important;
+}
+@media (max-width: 767px) {
+  .landing-header-inner > button:first-child img.whatsshop-brand-logo {
+    width: min(52vw, 13rem) !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+  }
+}
+@media (min-width: 768px) and (max-width: 1100px) {
+  .landing-header-inner > button:first-child img.whatsshop-brand-logo {
+    width: min(28vw, 18rem) !important;
+    min-width: 15rem !important;
+    max-width: 100% !important;
+  }
+}
