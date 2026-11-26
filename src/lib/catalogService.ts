@@ -994,18 +994,20 @@ export async function setStoreVerificationDocumentStatus(
 export async function submitStoreVerificationRequest(
   profile: UserProfile,
   store: StoreRecord,
-  durationMonths: 12,
+  durationMonths: 1 | 12,
+  receiptImageUrl: string,
+  referenceNumber: string,
   documents: Array<{ documentType: 'identity' | 'business_registration'; storagePath: string }>
 ): Promise<PaymentRequestRecord> {
   if (store.ownerUid !== profile.uid) throw new Error('No tienes permiso para solicitar la verificación de esta tienda.');
-  if (durationMonths !== 12) throw new Error('Esta solicitud corresponde a una vigencia anual.');
+  if (!receiptImageUrl.trim()) throw new Error('Debes adjuntar el comprobante de transferencia.');
   if (!documents.some((doc) => doc.documentType === 'identity') || !documents.some((doc) => doc.documentType === 'business_registration')) {
     throw new Error('Adjunta el documento de identidad y el registro comercial para continuar.');
   }
   if (documents.some((doc) => !doc.storagePath.startsWith(`${profile.uid}/`))) {
     throw new Error('La ruta de uno de los documentos no pertenece a esta cuenta.');
   }
-  const amountUsd = 0;
+  const amountUsd = durationMonths === 1 ? 8 : 84;
   const { data: pending, error: pendingError } = await supabase
     .from('payment_requests')
     .select('id')
@@ -1040,10 +1042,10 @@ export async function submitStoreVerificationRequest(
       amount_usd: amountUsd,
       duration_months: durationMonths,
       request_type: 'verification',
-      bank_name: '',
-      bank_account: '',
-      reference_number: '',
-      receipt_image_url: '',
+      bank_name: 'LAFISE',
+      bank_account: '133223229',
+      reference_number: referenceNumber.trim().slice(0, 120),
+      receipt_image_url: receiptImageUrl.trim().slice(0, 1000),
       status: 'pending',
     })
     .select('*')
@@ -1053,7 +1055,7 @@ export async function submitStoreVerificationRequest(
     'SUBMIT_VERIFICATION_PAYMENT',
     'payment_request',
     String(data.id),
-    `Solicitud de insignia azul para /tienda/${store.slug}: cortesía anual pendiente de aprobación documental.`
+    `Solicitud de insignia azul para /tienda/${store.slug}: ${amountUsd} USD por ${durationMonths} mes(es).`
   );
   return fromSupabaseRow<PaymentRequestRecord>(data);
 }
