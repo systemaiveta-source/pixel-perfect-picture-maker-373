@@ -417,7 +417,7 @@ async function startServer() {
           process.env.SUPABASE_URL ||
           process.env.VITE_SUPABASE_URL ||
           'https://uozukxwezkqpfhjlzwjz.supabase.co'
-        ).replace(/\\/$/, '');
+        ).replace(/\/+$/, '');
         const publishableKey =
           process.env.SUPABASE_ANON_KEY ||
           process.env.VITE_SUPABASE_ANON_KEY ||
@@ -463,7 +463,7 @@ async function startServer() {
         const fallbackImage = 'https://uozukxwezkqpfhjlzwjz.supabase.co/storage/v1/object/public/catalog-media/277e9c26-b33f-4344-a6ac-a28b56f6cc5f/image-1795628910524-qkh8gz.jpg';
         let imageUrl = String(store.logo_url || '').trim();
         if (imageUrl.startsWith('/')) imageUrl = `https://${req.get('host')}${imageUrl}`;
-        if (!/^https?:\\/\\//i.test(imageUrl)) imageUrl = fallbackImage;
+        if (!(imageUrl.startsWith('https://') || imageUrl.startsWith('http://'))) imageUrl = fallbackImage;
 
         const replaceMeta = (source: string, attribute: 'name' | 'property', key: string, value: string) => {
           let replaced = false;
@@ -475,7 +475,11 @@ async function startServer() {
           return replaced ? updated : updated.replace('</head>', `  <meta ${attribute}="${key}" content="${escapeHtml(value)}" />\n  </head>`);
         };
 
-        html = html.replace(/<title>[^<]*<\\/title>/i, `<title>${escapeHtml(title)}</title>`);
+        const titleStart = html.indexOf('<title>');
+        const titleEnd = html.indexOf('</title>', titleStart);
+        if (titleStart >= 0 && titleEnd >= 0) {
+          html = html.slice(0, titleStart) + `<title>${escapeHtml(title)}</title>` + html.slice(titleEnd + '</title>'.length);
+        }
         html = replaceMeta(html, 'name', 'description', description);
         html = replaceMeta(html, 'property', 'og:title', title);
         html = replaceMeta(html, 'property', 'og:description', description);
