@@ -124,6 +124,7 @@ export function MerchantDashboard({
   const [orderItems, setOrderItems] = useState<OrderItemRecord[]>([]);
   const [consultations, setConsultations] = useState<ConsultationRecord[]>([]);
   const [platformPlans, setPlatformPlans] = useState<PlatformSettingsRecord | null>(null);
+  const [verificationPaymentMethodId, setVerificationPaymentMethodId] = useState('');
   const [paymentRequests, setPaymentRequests] = useState<PaymentRequestRecord[]>([]);
   const [submittingResubmit, setSubmittingResubmit] = useState(false);
   const [resubmitMessage, setResubmitMessage] = useState<string | null>(null);
@@ -193,6 +194,8 @@ export function MerchantDashboard({
         setOrderItems(analytics.orderItems);
         setConsultations(analytics.consultations);
         setPlatformPlans(plans);
+        const availableVerificationMethods = (plans.paymentMethods || []).filter((method) => method.enabled && method.verification);
+        setVerificationPaymentMethodId((current) => availableVerificationMethods.some((method) => method.id === current) ? current : (availableVerificationMethods[0]?.id || ''));
         setPaymentRequests(payments);
       } catch (err) {
         setError(
@@ -395,7 +398,8 @@ export function MerchantDashboard({
         [
           { documentType: 'identity', storagePath: identityDocumentPath },
           { documentType: 'business_registration', storagePath: businessDocumentPath },
-        ]
+        ],
+        (platformPlans?.paymentMethods || []).find((method) => method.id === verificationPaymentMethodId && method.enabled && method.verification)
       );
       setPaymentRequests((prev) => [created, ...prev]);
       setIdentityDocumentPath('');
@@ -961,9 +965,16 @@ export function MerchantDashboard({
                       <span className="block text-xs font-semibold">Anual</span><span className="text-sm font-bold">US$84</span>
                     </button>
                   </div>
-                  <div className="rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 p-3">
-                    <p className="text-xs font-semibold">Transferencia LAFISE</p>
-                    <p className="mt-1 text-xs text-slate-600 dark:text-slate-300">Cuenta: <strong className="font-mono text-foreground">133223229</strong></p>
+                  <div className="rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 p-3 space-y-2">
+                    <label className="block text-xs font-semibold">Método de pago
+                      <select value={verificationPaymentMethodId} onChange={(e) => setVerificationPaymentMethodId(e.target.value)} className="mt-1 min-h-10 w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 text-xs">
+                        {(platformPlans?.paymentMethods || []).filter((method) => method.enabled && method.verification).map((method) => <option key={method.id} value={method.id}>{method.name}</option>)}
+                      </select>
+                    </label>
+                    {(() => {
+                      const method = (platformPlans?.paymentMethods || []).find((item) => item.id === verificationPaymentMethodId && item.enabled && item.verification);
+                      return method ? <div className="space-y-1"><p className="text-xs text-slate-600 dark:text-slate-300">{method.details}</p>{method.instructions && <p className="text-xs text-slate-600 dark:text-slate-300">{method.instructions}</p>}{method.checkoutUrl && <a href={method.checkoutUrl} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-8 items-center rounded-lg bg-sky-600 px-3 py-1.5 text-xs font-semibold text-white">Abrir pasarela de pago</a>}</div> : <p className="text-xs text-red-700">El administrador aún no ha configurado métodos para la insignia azul.</p>;
+                    })()}
                     <p className="text-xs text-slate-600 dark:text-slate-300">Total: <strong className="text-foreground">US${verificationMonths === 1 ? '8' : '84'}</strong></p>
                   </div>
                   <div className="space-y-1">
