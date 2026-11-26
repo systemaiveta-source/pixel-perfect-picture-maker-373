@@ -276,6 +276,27 @@ export interface ActivityLogRecord {
   createdAt?: unknown;
 }
 
+export interface SubscriptionPlanConfig {
+  id: string;
+  label: string;
+  durationMonths: number;
+  priceUsd: number;
+  plan: UserPlanId;
+  enabled: boolean;
+}
+
+export interface PaymentMethodConfig {
+  id: string;
+  name: string;
+  type: 'bank_transfer' | 'digital_wallet' | 'payment_link';
+  details: string;
+  instructions: string;
+  checkoutUrl: string;
+  enabled: boolean;
+  subscriptions: boolean;
+  verification: boolean;
+}
+
 export interface PlatformSettingsRecord {
   id: string;
   freeMaxProducts: number;
@@ -286,6 +307,8 @@ export interface PlatformSettingsRecord {
   businessMaxStorageMb: number;
   enterpriseMaxProducts?: number;
   enterpriseMaxStorageMb?: number;
+  subscriptionPlans?: SubscriptionPlanConfig[];
+  paymentMethods?: PaymentMethodConfig[];
   updatedAt?: unknown;
 }
 
