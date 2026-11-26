@@ -1098,9 +1098,19 @@ export function PlatformAdminPanel({ onNavigate, onSignOut }: PlatformAdminPanel
                           : 'Suspendido'}
                     </td>
                     <td className="py-3 pl-4 text-right space-x-2 whitespace-nowrap">
+                      {s.id === 'whatshop' && s.ownerUid === '277e9c26-b33f-4344-a6ac-a28b56f6cc5f' && s.whatsappNumber.replace(/\\D/g, '') === '50575388007' && (
+                        <button
+                          type="button"
+                          onClick={() => onNavigate('/admin/tienda/whatshop')}
+                          className="min-h-[34px] px-2.5 py-1 inline-flex items-center gap-1 text-xs rounded-lg border border-[#1B5E3A]/30 text-[#1B5E3A] hover:bg-[#1B5E3A]/5 cursor-pointer"
+                        >
+                          <Store className="w-3.5 h-3.5" />
+                          <span>Editar como dueño</span>
+                        </button>
+                      )}
                       <button
                         type="button"
-                        onClick={() => onNavigate(`/tienda/${s.slug}`)}
+                        onClick={() => onNavigate(`/tienda/${s.slug}`)
                         className="min-h-[34px] px-2.5 py-1 inline-flex items-center gap-1 text-xs rounded-lg border border-black/15 hover:bg-neutral-50 cursor-pointer"
                       >
                         <ExternalLink className="w-3.5 h-3.5" />
