@@ -95,7 +95,7 @@ create policy product_review_responses_owner_update on public.product_review_res
   with check (
     owner_uid = (select auth.uid())
     and exists (select 1 from public.stores s where s.id = store_id and s.owner_uid = (select auth.uid()))
-    and exists (select 1 from public.product_reviews r where r.id = review_id and r.store_id = store_review_responses.store_id)
+    and exists (select 1 from public.product_reviews r where r.id = review_id and r.store_id = product_review_responses.store_id)
   );
 
 drop policy if exists store_review_responses_owner_insert on public.store_review_responses;
@@ -103,7 +103,7 @@ create policy store_review_responses_owner_insert on public.store_review_respons
   for insert to authenticated with check (
     owner_uid = (select auth.uid())
     and exists (select 1 from public.stores s where s.id = store_id and s.owner_uid = (select auth.uid()))
-    and exists (select 1 from public.store_reviews r where r.id = review_id and r.store_id = store_id)
+    and exists (select 1 from public.store_reviews r where r.id = review_id and r.store_id = store_review_responses.store_id)
   );
 
 drop policy if exists store_review_responses_owner_update on public.store_review_responses;
