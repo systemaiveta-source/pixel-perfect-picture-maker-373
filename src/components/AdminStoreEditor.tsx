@@ -1,0 +1,108 @@
+import { useEffect, useState } from 'react';
+import { MerchantDashboard } from './MerchantDashboard';
+import { getProfile, getStoreBundle, logSensitiveAction } from '../lib/catalogService';
+import type { StoreRecord, UserProfile } from '../types/catalog';
+
+const ALLOWED_STORE_ID = 'whatshop';
+const ALLOWED_OWNER_UID = '277e9c26-b33f-4344-a6ac-a28b56f6cc5f';
+const ALLOWED_WHATSAPP_DIGITS = '50575388007';
+
+interface AdminStoreEditorProps {
+  slug: string;
+  onNavigate: (path: string) => void;
+}
+
+export function AdminStoreEditor({ slug, onNavigate }: AdminStoreEditorProps) {
+  const [profile, setProfile] = useState<UserProfile | null>(null);
+  const [store, setStore] = useState<StoreRecord | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    let auditedStoreId: string | null = null;
+
+    const load = async () => {
+      setLoading(true);
+      setError(null);
+      try {
+        if (slug !== ALLOWED_STORE_ID) throw new Error('Esta tienda no está habilitada para el modo de soporte.');
+        const bundle = await getStoreBundle(slug, false);
+        if (!bundle ||
+            bundle.store.id !== ALLOWED_STORE_ID ||
+            bundle.store.ownerUid !== ALLOWED_OWNER_UID ||
+            bundle.store.whatsappNumber.replace(/\\D/g, '') !== ALLOWED_WHATSAPP_DIGITS) {
+          throw new Error('No se pudo verificar la tienda y su propietario. No se habilitó la edición.');
+        }
+        const ownerProfile = await getProfile(ALLOWED_OWNER_UID);
+        if (!ownerProfile || ownerProfile.uid !== ALLOWED_OWNER_UID) {
+          throw new Error('No se pudo verificar el perfil propietario de esta tienda.');
+        }
+        if (!active) return;
+        auditedStoreId = bundle.store.id;
+        setProfile(ownerProfile);
+        setStore(bundle.store);
+        void logSensitiveAction(
+          'ADMIN_SUPPORT_ENTER',
+          'store',
+          bundle.store.id,
+          'Super Admin abrió el panel de edición limitado a la tienda Whatshop.'
+        );
+      } catch (cause) {
+        if (active) setError(cause instanceof Error ? cause.message : 'No se pudo abrir el modo de soporte.');
+      } finally {
+        if (active) setLoading(false);
+      }
+    };
+
+    void load();
+    return () => {
+      active = false;
+      if (auditedStoreId) {
+        void logSensitiveAction(
+          'ADMIN_SUPPORT_EXIT',
+          'store',
+          auditedStoreId,
+          'Super Admin salió del panel de edición de Whatshop.'
+        );
+      }
+    };
+  }, [slug]);
+
+  if (loading) {
+    return <div className="min-h-screen flex items-center justify-center bg-[#FAF9F6] text-sm text-[#5C5B57]">Verificando acceso de soporte...</div>;
+  }
+
+  if (error || !profile || !store) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-[#FAF9F6] p-6">
+        <div className="max-w-md w-full rounded-xl border border-black/10 bg-white p-6 text-center space-y-3">
+          <h1 className="text-lg font-semibold">Acceso de soporte restringido</h1>
+          <p className="text-sm text-[#5C5B57]">{error || 'No se pudo cargar la tienda.'}</p>
+          <button type="button" onClick={() => onNavigate('/admin')} className="min-h-[40px] rounded-lg bg-[#171716] px-4 text-sm text-white">Volver a Super Admin</button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-[#FAF9F6]">
+      <div className="border-b border-amber-300 bg-amber-50 px-4 py-2 text-center text-xs text-amber-950">
+        Modo de soporte activo · Tienda Whatshop · Tu sesión de Super Admin permanece activa.
+        <button type="button" onClick={() => onNavigate('/admin')} className="ml-3 font-semibold underline">Volver a Super Admin</button>
+      </div>
+      <MerchantDashboard
+        profile={profile}
+        stores={[store]}
+        initialSlug={store.slug}
+        isAdmin={true}
+        onRefreshStores={async () => {}}
+        onUpdateProfileLocal={(patch) => setProfile((current) => current ? { ...current, ...patch } : current)}
+        onCreateNewStore={() => onNavigate('/admin')}
+        onSignOut={async () => onNavigate('/admin')}
+        signOutLabel="Salir del modo de soporte"
+        onNavigate={onNavigate}
+      />
+    </div>
+  );
+}
