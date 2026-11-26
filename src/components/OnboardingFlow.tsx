@@ -1,7 +1,7 @@
-import { ArrowLeft, ArrowRight, ImagePlus, Loader2, MessageCircle, Store } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ImagePlus, Loader2, MessageCircle, ShieldCheck, Store } from 'lucide-react';
 import type { AppUser } from '../types/auth';
 import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react';
-import { checkSlugAvailable, createAccountAndStore, slugifyStoreName, uploadValidatedImage, PLAN_CATALOG } from '../lib/catalogService';
+import { checkSlugAvailable, createAccountAndStore, slugifyStoreName, uploadValidatedImage, uploadStoreVerificationDocument, PLAN_CATALOG } from '../lib/catalogService';
 import { SUBSCRIPTION_OPTIONS, type SubscriptionChoice } from '../lib/subscriptionPlans';
 import type { StoreRecord, UserProfile } from '../types/catalog';
 import { compressImageFile } from '../utils/catalogHelpers';
@@ -43,10 +43,14 @@ export function OnboardingFlow({ user, existingProfile, onComplete, onCancel }: 
   const [logoUrl, setLogoUrl] = useState('');
   const [heroImageUrl, setHeroImageUrl] = useState('');
   const [seedStarterProducts, setSeedStarterProducts] = useState(false);
-  const [uploading, setUploading] = useState<'logo' | 'hero' | 'receipt' | null>(null);
+  const [uploading, setUploading] = useState<'logo' | 'hero' | 'receipt' | 'identity' | 'business' | null>(null);
   const [selectedPlan, setSelectedPlan] = useState<SubscriptionChoice>('trial');
   const [receiptImageUrl, setReceiptImageUrl] = useState('');
   const [referenceNumber, setReferenceNumber] = useState('');
+  const [addVerification, setAddVerification] = useState(false);
+  const [verificationMonths, setVerificationMonths] = useState<1 | 12>(1);
+  const [identityDocumentPath, setIdentityDocumentPath] = useState('');
+  const [businessDocumentPath, setBusinessDocumentPath] = useState('');
   const selectedOption = SUBSCRIPTION_OPTIONS[selectedPlan];
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -82,6 +86,23 @@ export function OnboardingFlow({ user, existingProfile, onComplete, onCancel }: 
     } finally { setUploading(null); }
   };
 
+  const handleVerificationDocument = async (event: ChangeEvent<HTMLInputElement>, kind: 'identity' | 'business') => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+    setError(null);
+    setUploading(kind);
+    try {
+      const path = await uploadStoreVerificationDocument(file);
+      if (kind === 'identity') setIdentityDocumentPath(path);
+      else setBusinessDocumentPath(path);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'No se pudo subir el documento.');
+    } finally {
+      setUploading(null);
+    }
+  };
+
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
     setError(null);
@@ -90,7 +111,8 @@ export function OnboardingFlow({ user, existingProfile, onComplete, onCancel }: 
     if (ownerName.trim().length < 2 || storeName.trim().length < 2) { setError('Completa el nombre del propietario y el nombre de la tienda.'); return; }
     const cleanSlug = slugifyStoreName(slug);
     if (cleanSlug.length < 3 || slugStatus === 'taken' || slugStatus === 'checking') { setError('Elige una dirección web disponible de al menos 3 caracteres.'); return; }
-    if (!selectedOption.isTrial && !receiptImageUrl) { setError('Adjunta una imagen del comprobante de transferencia para continuar.'); return; }
+    if ((!selectedOption.isTrial || addVerification) && !receiptImageUrl) { setError('Adjunta una imagen del comprobante de transferencia para continuar.'); return; }
+    if (addVerification && (!identityDocumentPath || !businessDocumentPath)) { setError('Para verificar la tienda debes adjuntar el documento de identidad y el registro comercial.'); return; }
 
     setSubmitting(true);
     try {
@@ -113,6 +135,11 @@ export function OnboardingFlow({ user, existingProfile, onComplete, onCancel }: 
         referenceNumber,
         logoUrl,
         heroImageUrl,
+        verificationMonths: addVerification ? verificationMonths : undefined,
+        verificationDocuments: addVerification ? [
+          { documentType: 'identity' as const, storagePath: identityDocumentPath },
+          { documentType: 'business_registration' as const, storagePath: businessDocumentPath },
+        ] : undefined,
       });
       await onComplete(store);
     } catch (err) {
@@ -164,13 +191,52 @@ export function OnboardingFlow({ user, existingProfile, onComplete, onCancel }: 
                   </label>
                 ))}
               </div>
-              {!selectedOption.isTrial && (
+              <div className="rounded-xl border border-sky-200 bg-sky-50/60 p-4 space-y-3">
+                <label className="flex items-start gap-3 cursor-pointer">
+                  <input type="checkbox" checked={addVerification} onChange={(e) => setAddVerification(e.target.checked)} className="mt-1 accent-sky-600" />
+                  <span>
+                    <span className="flex items-center gap-2 text-sm font-semibold text-sky-900"><ShieldCheck className="w-4 h-4" />Agregar insignia azul de tienda verificada</span>
+                    <span className="block mt-1 text-xs text-sky-800">Complemento opcional para tu membresía. También podrás solicitarlo después.</span>
+                  </span>
+                </label>
+                {addVerification && (
+                  <div className="space-y-3 border-t border-sky-200 pt-3">
+                    <div className="grid grid-cols-2 gap-2">
+                      <label className="rounded-lg border bg-white p-3 text-xs cursor-pointer">
+                        <input type="radio" name="onboarding-verification-term" checked={verificationMonths === 1} onChange={() => setVerificationMonths(1)} className="mr-2 accent-sky-600" />
+                        <strong>$8 · mensual</strong>
+                      </label>
+                      <label className="rounded-lg border bg-white p-3 text-xs cursor-pointer">
+                        <input type="radio" name="onboarding-verification-term" checked={verificationMonths === 12} onChange={() => setVerificationMonths(12)} className="mr-2 accent-sky-600" />
+                        <strong>$84 · anual</strong>
+                      </label>
+                    </div>
+                    <p className="text-xs font-semibold text-sky-900">Documentación obligatoria</p>
+                    <label className="block text-xs text-sky-900">
+                      Documento de identidad del propietario o representante
+                      <span className="mt-1 flex min-h-10 items-center gap-2 rounded-lg border border-dashed border-sky-300 bg-white p-3 cursor-pointer">
+                        <ImagePlus className="h-4 w-4" />{uploading === 'identity' ? 'Subiendo…' : identityDocumentPath ? 'Documento adjuntado · cambiar' : 'Adjuntar identificación (JPG, PNG, WebP o PDF)'}
+                        <input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" onChange={(e) => handleVerificationDocument(e, 'identity')} disabled={Boolean(uploading)} className="sr-only" />
+                      </span>
+                    </label>
+                    <label className="block text-xs text-sky-900">
+                      Registro comercial, RUC o documento que acredite el negocio
+                      <span className="mt-1 flex min-h-10 items-center gap-2 rounded-lg border border-dashed border-sky-300 bg-white p-3 cursor-pointer">
+                        <ImagePlus className="h-4 w-4" />{uploading === 'business' ? 'Subiendo…' : businessDocumentPath ? 'Documento adjuntado · cambiar' : 'Adjuntar registro comercial (JPG, PNG, WebP o PDF)'}
+                        <input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" onChange={(e) => handleVerificationDocument(e, 'business')} disabled={Boolean(uploading)} className="sr-only" />
+                      </span>
+                    </label>
+                    <p className="text-[11px] text-sky-800">Los documentos se guardan de forma privada y solo los revisa el equipo administrador.</p>
+                  </div>
+                )}
+              </div>
+              {(!selectedOption.isTrial || addVerification) && (
                 <div className="space-y-3 rounded-lg bg-white border border-black/10 p-3">
                   <div>
                     <p className="text-xs font-semibold">Transferencia bancaria</p>
                     <p className="text-xs text-[#5C5B57] mt-1">Banco: <strong>LAFISE</strong></p>
                     <p className="text-xs text-[#5C5B57]">Cuenta: <strong className="font-mono">133223229</strong></p>
-                    <p className="text-xs text-[#5C5B57]">Monto a transferir: <strong>{selectedOption.price} USD</strong></p>
+                    <p className="text-xs text-[#5C5B57]">Monto a transferir: <strong>${(Number(selectedOption.price.replace(/[^0-9.]/g, '')) + (addVerification ? (verificationMonths === 1 ? 8 : 84) : 0)).toFixed(2)} USD</strong></p>
                   </div>
                   <label className="block text-xs font-medium text-[#5C5B57]">
                     Comprobante de transferencia (obligatorio)
@@ -184,7 +250,8 @@ export function OnboardingFlow({ user, existingProfile, onComplete, onCancel }: 
                   <p className="text-[11px] text-[#5C5B57]">Tu tienda permanecerá privada hasta que el administrador confirme el depósito.</p>
                 </div>
               )}
-              {selectedOption.isTrial && <p className="text-xs text-[#1B5E3A]">La prueba activa tu tienda durante 8 días, sin transferencia ni comprobante.</p>}
+              {selectedOption.isTrial && !addVerification && <p className="text-xs text-[#1B5E3A]">La prueba activa tu tienda durante 8 días, sin transferencia ni comprobante.</p>}
+              {selectedOption.isTrial && addVerification && <p className="text-xs text-[#5C5B57]">La prueba gratuita sigue siendo de 8 días. El pago corresponde únicamente a la verificación.</p>}
             </section>
             <section className="space-y-3">
               <h2 className="text-sm font-semibold">Datos del negocio</h2>
