@@ -6,6 +6,7 @@ import { LandingPage } from './components/LandingPage';
 import { MerchantDashboard } from './components/MerchantDashboard';
 import { OnboardingFlow } from './components/OnboardingFlow';
 import { PlatformAdminPanel } from './components/PlatformAdminPanel';
+import { AdminStoreEditor } from './components/AdminStoreEditor';
 import { PublicStorePage } from './components/PublicStorePage';
 import { getProfile, getUserStores } from './lib/catalogService';
 import { supabase } from './lib/supabase';
@@ -214,7 +215,7 @@ export default function App() {
   // Wait cleanly while initial auth resolves on protected routes
   if (
     (authLoading || accountLoading) &&
-    (isPanelRoute || (path === '/crear' || path === '/crear/nueva') || path === '/admin')
+    (isPanelRoute || (path === '/crear' || path === '/crear/nueva') || path === '/admin' || path.startsWith('/admin/tienda/'))
   ) {
     return (
       <div className="min-h-screen bg-[#FAF9F6] flex items-center justify-center p-6">
@@ -240,6 +241,16 @@ export default function App() {
       );
     }
     return <PlatformAdminPanel onNavigate={navigate} onSignOut={handleSignOut} />;
+  }
+
+  // Restricted support editor: the original owner session is never impersonated.
+  const adminStoreMatch = path.match(/^\\/admin\\/tienda\\/([a-z0-9\\-]{3,60})$/i);
+  if (adminStoreMatch) {
+    if (!user || !isAdmin) {
+      return <LandingPage user={user} profile={profile} stores={stores} isAdmin={isAdmin}
+        authLoading={authLoading} onSignIn={handleSignIn} onSignOut={handleSignOut} onNavigate={navigate} />;
+    }
+    return <AdminStoreEditor slug={adminStoreMatch[1].toLowerCase()} onNavigate={navigate} />;
   }
 
   // Route 3: Merchant Onboarding (/crear)
