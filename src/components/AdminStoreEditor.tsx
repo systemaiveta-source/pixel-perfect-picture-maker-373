@@ -31,7 +31,7 @@ export function AdminStoreEditor({ slug, onNavigate }: AdminStoreEditorProps) {
         if (!bundle ||
             bundle.store.id !== ALLOWED_STORE_ID ||
             bundle.store.ownerUid !== ALLOWED_OWNER_UID ||
-            bundle.store.whatsappNumber.replace(/\\D/g, '') !== ALLOWED_WHATSAPP_DIGITS) {
+            bundle.store.whatsappNumber.replace(/\D/g, '') !== ALLOWED_WHATSAPP_DIGITS) {
           throw new Error('No se pudo verificar la tienda y su propietario. No se habilitó la edición.');
         }
         const ownerProfile = await getProfile(ALLOWED_OWNER_UID);
