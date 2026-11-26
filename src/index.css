@@ -1564,3 +1564,89 @@ html.dark .whatsshop-brand-logo {
   }
 }
 
+
+
+/* Mobile dark-mode navigation and brand spacing correction (2026-11). */
+@media (max-width: 767px) {
+  .landing-header-inner {
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: .3rem;
+    row-gap: .45rem;
+  }
+
+  .landing-header-inner > button:first-child {
+    width: 100%;
+    max-width: 100%;
+    overflow: hidden;
+  }
+
+  .landing-header-inner > button:first-child img.whatsshop-brand-logo {
+    width: clamp(7.75rem, 31vw, 11.5rem);
+    max-width: 100%;
+    max-height: 3.8rem;
+    height: auto;
+    object-fit: contain;
+    object-position: left center;
+  }
+
+  .landing-header-actions {
+    min-width: 0;
+    max-width: 100%;
+    gap: .2rem;
+  }
+
+  .landing-header-actions > button {
+    min-width: 2.15rem;
+    min-height: 2.35rem;
+    padding: .35rem .4rem;
+    font-size: .66rem;
+    gap: .2rem;
+  }
+
+  .landing-header-actions > button:first-child span {
+    display: inline-block;
+    max-width: clamp(2.5rem, 15vw, 4.5rem);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .landing-nav {
+    gap: .3rem;
+    padding-top: .4rem;
+  }
+
+  .landing-nav > a,
+  .landing-nav > button {
+    background: var(--surface, #fff);
+    color: var(--ink-muted, #5C5B57);
+    border: 1px solid var(--hairline, rgba(23,23,22,.08));
+  }
+}
+
+@media (max-width: 380px) {
+  .landing-header-inner > button:first-child img.whatsshop-brand-logo {
+    width: clamp(7rem, 30vw, 8.5rem);
+    max-height: 3.4rem;
+  }
+
+  .landing-header-actions > button {
+    min-width: 1.95rem;
+    padding-left: .28rem;
+    padding-right: .28rem;
+  }
+}
+
+/* Explicitly theme the mobile navigation tiles; they have inline CSS backgrounds. */
+html.dark .landing-nav > a,
+html.dark .landing-nav > button {
+  background: #18221d !important;
+  color: #d3ddd6 !important;
+  border-color: rgba(226, 239, 229, .16) !important;
+}
+
+html.dark .landing-nav > a:hover,
+html.dark .landing-nav > button:hover {
+  background: #26352c !important;
+  color: #f2f5f2 !important;
+}
