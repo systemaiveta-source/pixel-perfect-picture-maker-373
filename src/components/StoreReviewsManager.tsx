@@ -9,7 +9,6 @@ import type { CatalogProduct } from '../types/catalog';
 
 interface StoreReviewsManagerProps {
   storeId: string;
-  ownerUid: string;
   products: CatalogProduct[];
   onClose: () => void;
 }
@@ -95,7 +94,6 @@ function ReviewCard({
 
 export function StoreReviewsManager({
   storeId,
-  ownerUid,
   products,
   onClose,
 }: StoreReviewsManagerProps) {
