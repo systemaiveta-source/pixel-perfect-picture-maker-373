@@ -1820,3 +1820,14 @@ html.dark .landing-nav > button:hover {
     max-width: 100% !important;
   }
 }
+
+
+/* Disable page zoom consistently across all WhatsShop routes and embedded views.
+   Keep horizontal/vertical panning enabled so normal scrolling still works. */
+@layer base {
+  html,
+  body,
+  #root {
+    touch-action: pan-x pan-y;
+  }
+}
