@@ -167,7 +167,7 @@ export function StorefrontView({
   };
 
   return (
-    <div className="min-h-screen bg-[var(--canvas)] text-[var(--ink)] transition-colors duration-200">
+    <div className="storefront-page w-full min-w-0 min-h-screen overflow-x-clip bg-[var(--canvas)] text-[var(--ink)] transition-colors duration-200">
       {config.showAnnouncement && config.announcementText.trim() && !bannerDismissed && (
         <div className="bg-[var(--accent)] text-[var(--accent-ink)] px-4 py-2 text-xs font-medium">
           <div className="max-w-7xl mx-auto flex items-center justify-between gap-4">
