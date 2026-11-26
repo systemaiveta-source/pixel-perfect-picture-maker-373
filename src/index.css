@@ -1846,3 +1846,218 @@ html.dark #root {
   background-color: var(--canvas) !important;
   color: var(--ink) !important;
 }
+
+
+/* Public storefront: fluid layout for compact phones, tablets and desktop browsers. */
+.storefront-page {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: clip;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+.storefront-page *,
+.storefront-page *::before,
+.storefront-page *::after {
+  min-width: 0;
+}
+.storefront-page header > div {
+  width: 100%;
+  height: auto;
+  min-height: 4rem;
+  flex-wrap: wrap;
+  gap: .75rem 1rem;
+  padding-top: .65rem;
+  padding-bottom: .65rem;
+}
+.storefront-page header > div > a {
+  flex: 1 1 12rem;
+  min-width: 0;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.storefront-page header nav {
+  min-width: 0;
+  flex-wrap: wrap;
+  gap: .5rem 1rem;
+}
+.storefront-page header > div > div {
+  min-width: 0;
+  flex-wrap: wrap;
+}
+.storefront-page main,
+.storefront-page section,
+.storefront-page article,
+.storefront-page footer {
+  min-width: 0;
+  max-width: 100%;
+}
+.storefront-page img {
+  max-width: 100%;
+}
+.storefront-page input,
+.storefront-page select,
+.storefront-page button,
+.storefront-page a {
+  touch-action: manipulation;
+}
+.storefront-page h1,
+.storefront-page h2,
+.storefront-page h3,
+.storefront-page p,
+.storefront-page span {
+  overflow-wrap: anywhere;
+}
+.storefront-page #categorias > div > div:first-child {
+  max-width: 100%;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-inline: contain;
+}
+.storefront-page #categorias .relative {
+  width: 100%;
+  min-width: 0;
+}
+.storefront-page #categorias input,
+.storefront-page #categorias select {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+.storefront-page #catalogo article > div:last-child > div:last-child {
+  flex-wrap: wrap;
+}
+.storefront-page #catalogo article > div:last-child > div:last-child > button {
+  white-space: normal;
+}
+.storefront-page #whatsapp a {
+  max-width: 100%;
+  white-space: normal;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.storefront-page footer > div {
+  min-width: 0;
+  flex-wrap: wrap;
+}
+@media (max-width: 767px) {
+  .storefront-page header > div {
+    align-items: center;
+    justify-content: space-between;
+    padding-left: max(.75rem, env(safe-area-inset-left, 0px));
+    padding-right: max(.75rem, env(safe-area-inset-right, 0px));
+    gap: .5rem;
+  }
+  .storefront-page header > div > a {
+    flex: 1 1 100%;
+    font-size: clamp(.95rem, 4vw, 1.2rem);
+    line-height: 1.25;
+  }
+  .storefront-page header nav {
+    display: flex !important;
+    order: 3;
+    flex: 1 0 100%;
+    width: 100%;
+    justify-content: flex-start;
+    gap: .35rem;
+    padding-top: .4rem;
+    border-top: 1px solid var(--hairline);
+    font-size: .75rem;
+  }
+  .storefront-page header nav > a,
+  .storefront-page header nav > button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 40px;
+    padding: .45rem .6rem;
+    border: 1px solid var(--hairline);
+    border-radius: .5rem;
+    white-space: normal;
+    text-align: center;
+  }
+  .storefront-page header > div > div {
+    flex: 1 1 100%;
+    width: 100%;
+    justify-content: flex-end;
+    gap: .4rem;
+  }
+  .storefront-page header > div > div > button {
+    min-height: 44px;
+    padding-left: .75rem;
+    padding-right: .75rem;
+  }
+  .storefront-page #categorias {
+    padding-left: max(.75rem, env(safe-area-inset-left, 0px));
+    padding-right: max(.75rem, env(safe-area-inset-right, 0px));
+  }
+  .storefront-page #categorias > div > div:last-child {
+    width: 100%;
+    min-width: 0;
+  }
+  .storefront-page #categorias > div > div:last-child > select {
+    width: 100%;
+  }
+  .storefront-page #catalogo article > div:last-child {
+    padding: .9rem;
+  }
+  .storefront-page #catalogo article > div:last-child > div:last-child {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .storefront-page #catalogo article > div:last-child > div:last-child > button {
+    width: 100%;
+    min-height: 44px;
+  }
+  .storefront-page #whatsapp > div {
+    padding-left: max(.9rem, env(safe-area-inset-left, 0px));
+    padding-right: max(.9rem, env(safe-area-inset-right, 0px));
+  }
+  .storefront-page footer > div {
+    padding-left: max(.9rem, env(safe-area-inset-left, 0px));
+    padding-right: max(.9rem, env(safe-area-inset-right, 0px));
+  }
+}
+@media (max-width: 380px) {
+  .storefront-page header > div > a {
+    font-size: .95rem;
+  }
+  .storefront-page header > div > a > span {
+    max-width: 100%;
+  }
+  .storefront-page header > div > div {
+    gap: .3rem;
+  }
+  .storefront-page header > div > div > button {
+    flex: 1 1 auto;
+    justify-content: center;
+    padding-left: .5rem;
+    padding-right: .5rem;
+    font-size: .7rem;
+  }
+  .storefront-page #catalogo > div:first-child {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: .35rem;
+  }
+}
+@media (min-width: 768px) and (max-width: 1100px) {
+  .storefront-page header > div {
+    gap: .75rem 1rem;
+  }
+  .storefront-page header nav {
+    gap: .5rem .8rem;
+  }
+  .storefront-page header > div > a {
+    flex-basis: 14rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .storefront-page *,
+  .storefront-page *::before,
+  .storefront-page *::after {
+    scroll-behavior: auto;
+    transition-duration: .01ms !important;
+    animation-duration: .01ms !important;
+  }
+}
