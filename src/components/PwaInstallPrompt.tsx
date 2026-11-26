@@ -53,7 +53,7 @@ export function PwaInstallPrompt() {
     <div className="fixed bottom-4 left-4 right-4 z-[100] mx-auto max-w-lg rounded-2xl border border-slate-200 bg-white p-4 shadow-xl dark:border-white/15 dark:bg-[#18221d]">
       <div className="flex flex-wrap items-center gap-3 sm:flex-nowrap">
         <img
-          src="/whatsshop-logo.svg"
+          src="https://uozukxwezkqpfhjlzwjz.supabase.co/storage/v1/object/public/catalog-media/277e9c26-b33f-4344-a6ac-a28b56f6cc5f/image-1795628910524-qkh8gz.jpg"
           alt="Logotipo oficial de WhatsShop"
           width="164"
           height="44"
