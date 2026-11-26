@@ -58,12 +58,12 @@ export function PwaInstallPrompt() {
       <div className="rounded-2xl border border-slate-200 bg-white p-3 shadow-xl dark:border-white/15 dark:bg-[#18221d] sm:p-4">
         <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-3 sm:flex sm:flex-nowrap">
           <img
-            src="https://uozukxwezkqpfhjlzwjz.supabase.co/storage/v1/object/public/catalog-media/277e9c26-b33f-4344-a6ac-a28b56f6cc5f/image-1795628910524-qkh8gz.jpg"
+            src="/whatsshop-logo.svg"
             alt="Logotipo oficial de WhatsShop"
-            width="164"
-            height="44"
+            width="328"
+            height="160"
             decoding="async"
-            className="h-auto max-h-10 w-28 shrink-0 object-contain sm:w-32"
+            className="h-auto max-h-16 w-36 shrink-0 object-contain sm:w-40"
           />
           <div className="min-w-0 flex-1">
             <p className="text-sm font-semibold text-slate-900 dark:text-[#F2F5F2] sm:text-base">Instala WhatsShop</p>
