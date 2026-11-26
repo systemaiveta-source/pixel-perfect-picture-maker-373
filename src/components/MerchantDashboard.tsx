@@ -927,6 +927,11 @@ export function MerchantDashboard({
             className="fixed inset-0 flex items-center justify-center bg-black/80 backdrop-blur-sm p-3"
             style={{ position: 'fixed', inset: 0, zIndex: 2147483647, isolation: 'isolate', pointerEvents: 'auto', backgroundColor: 'rgba(0, 0, 0, 0.82)', backdropFilter: 'blur(4px)', WebkitBackdropFilter: 'blur(4px)' }}
             role="presentation"
+            onPointerDownCapture={(event) => event.stopPropagation()}
+            onTouchStartCapture={(event) => event.stopPropagation()}
+            onClickCapture={(event) => event.stopPropagation()}
+            onChangeCapture={(event) => event.stopPropagation()}
+            onSubmitCapture={(event) => { event.preventDefault(); event.stopPropagation(); }}
           >
             <section
               role="dialog"
