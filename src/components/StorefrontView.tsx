@@ -693,24 +693,33 @@ export function StorefrontView({
             <span aria-hidden="true">·</span>
             <span>{config.locationLine}</span>
           </div>
-          {isOwner && !isPreview && onOpenStudio && (
-            <div className="flex items-center gap-4">
-              <button
-                type="button"
-                onClick={() => onOpenStudio('whatsapp')}
-                className="font-medium text-[var(--ink)] hover:underline cursor-pointer"
-              >
-                Publicar en WhatsApp
-              </button>
-              <button
-                type="button"
-                onClick={() => onOpenStudio('design')}
-                className="font-medium text-[var(--ink)] hover:underline cursor-pointer"
-              >
-                Personalizar catálogo
-              </button>
-            </div>
-          )}
+          <div className="flex flex-wrap items-center gap-4">
+            {isOwner && !isPreview && onOpenStudio && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => onOpenStudio('whatsapp')}
+                  className="font-medium text-[var(--ink)] hover:underline cursor-pointer"
+                >
+                  Publicar en WhatsApp
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onOpenStudio('design')}
+                  className="font-medium text-[var(--ink)] hover:underline cursor-pointer"
+                >
+                  Personalizar catálogo
+                </button>
+              </>
+            )}
+            <a
+              href="/"
+              aria-label="Conocer WhatsShop"
+              className="font-medium text-[var(--ink-muted)] hover:text-[var(--ink)] hover:underline"
+            >
+              Powered by <span className="font-semibold">WhatsShop</span>
+            </a>
+          </div>
         </div>
       </footer>
     </div>
