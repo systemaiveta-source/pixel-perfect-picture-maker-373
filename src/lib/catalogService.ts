@@ -1039,7 +1039,6 @@ export async function saveStoreReviewResponse(
   kind: 'product' | 'store',
   reviewId: string,
   storeId: string,
-  ownerUid: string,
   response: string
 ): Promise<void> {
   const { error } = await supabase.rpc('save_review_response', {
