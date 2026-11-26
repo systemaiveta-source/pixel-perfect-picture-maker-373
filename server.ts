@@ -467,12 +467,12 @@ async function startServer() {
 
         const replaceMeta = (source: string, attribute: 'name' | 'property', key: string, value: string) => {
           let replaced = false;
-          const updated = source.replace(/<meta\\s+(name|property)=["']([^"']+)["'][^>]*>/gi, (tag, foundAttribute: string, foundKey: string) => {
+          const updated = source.replace(/<meta\s+(name|property)=["']([^"']+)["'][^>]*>/gi, (tag, foundAttribute: string, foundKey: string) => {
             if (foundAttribute.toLowerCase() !== attribute || foundKey.toLowerCase() !== key.toLowerCase()) return tag;
             replaced = true;
             return `<meta ${attribute}="${key}" content="${escapeHtml(value)}" />`;
           });
-          return replaced ? updated : updated.replace('</head>', `  <meta ${attribute}="${key}" content="${escapeHtml(value)}" />\\n  </head>`);
+          return replaced ? updated : updated.replace('</head>', `  <meta ${attribute}="${key}" content="${escapeHtml(value)}" />\n  </head>`);
         };
 
         html = html.replace(/<title>[^<]*<\\/title>/i, `<title>${escapeHtml(title)}</title>`);
@@ -487,7 +487,7 @@ async function startServer() {
         html = replaceMeta(html, 'name', 'twitter:description', description);
         html = replaceMeta(html, 'name', 'twitter:image', imageUrl);
         html = replaceMeta(html, 'name', 'twitter:image:alt', `Logotipo de ${storeName}`);
-        html = html.replace('</head>', `  <link rel="canonical" href="${escapeHtml(pageUrl)}" />\\n  </head>`);
+        html = html.replace('</head>', `  <link rel="canonical" href="${escapeHtml(pageUrl)}" />\n  </head>`);
 
         res.setHeader('Cache-Control', 'public, max-age=60, s-maxage=60');
         res.type('html').send(html);
