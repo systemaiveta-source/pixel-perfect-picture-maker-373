@@ -988,3 +988,66 @@ export async function getPublicCatalogRatings(
     products,
   };
 }
+
+
+export interface ManagedReview {
+  id: string;
+  rating: number;
+  comment: string;
+  createdAt: string;
+  productId?: string;
+  productName?: string;
+  response: string;
+}
+
+export async function getStoreReviewManagementData(
+  storeId: string,
+  products: CatalogProduct[]
+): Promise<{ productReviews: ManagedReview[]; storeReviews: ManagedReview[] }> {
+  const [productReviews, storeReviews, productResponses, storeResponses] = await Promise.all([
+    supabase.from('product_reviews_public').select('id,product_id,rating,comment,created_at').eq('store_id', storeId).order('created_at', { ascending: false }),
+    supabase.from('store_reviews_public').select('id,rating,comment,created_at').eq('store_id', storeId).order('created_at', { ascending: false }),
+    supabase.from('product_review_responses_public').select('review_id,response').eq('store_id', storeId),
+    supabase.from('store_review_responses_public').select('review_id,response').eq('store_id', storeId),
+  ]);
+  for (const result of [productReviews, storeReviews, productResponses, storeResponses]) {
+    if (result.error) throw new Error(result.error.message);
+  }
+  const productResponseMap = new Map((productResponses.data || []).map((row) => [String(row.review_id), String(row.response)]));
+  const storeResponseMap = new Map((storeResponses.data || []).map((row) => [String(row.review_id), String(row.response)]));
+  return {
+    productReviews: (productReviews.data || []).map((row) => ({
+      id: String(row.id),
+      productId: String(row.product_id),
+      productName: products.find((product) => product.id === String(row.product_id))?.name || 'Producto',
+      rating: Number(row.rating),
+      comment: String(row.comment || ''),
+      createdAt: String(row.created_at),
+      response: productResponseMap.get(String(row.id)) || '',
+    })),
+    storeReviews: (storeReviews.data || []).map((row) => ({
+      id: String(row.id),
+      rating: Number(row.rating),
+      comment: String(row.comment || ''),
+      createdAt: String(row.created_at),
+      response: storeResponseMap.get(String(row.id)) || '',
+    })),
+  };
+}
+
+export async function saveStoreReviewResponse(
+  kind: 'product' | 'store',
+  reviewId: string,
+  storeId: string,
+  ownerUid: string,
+  response: string
+): Promise<void> {
+  const table = kind === 'product' ? 'product_review_responses' : 'store_review_responses';
+  const { error } = await supabase.from(table).upsert({
+    review_id: reviewId,
+    store_id: storeId,
+    owner_uid: ownerUid,
+    response: response.trim().slice(0, 1000),
+  }, { onConflict: 'review_id' });
+  if (error) throw new Error(error.message);
+}
