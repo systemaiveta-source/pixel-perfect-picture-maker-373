@@ -116,7 +116,7 @@ create policy store_review_responses_owner_update on public.store_review_respons
   with check (
     owner_uid = (select auth.uid())
     and exists (select 1 from public.stores s where s.id = store_id and s.owner_uid = (select auth.uid()))
-    and exists (select 1 from public.store_reviews r where r.id = review_id and r.store_id = store_id)
+    and exists (select 1 from public.store_reviews r where r.id = review_id and r.store_id = store_review_responses.store_id)
   );
 
 create or replace function public.get_order_review_context(p_tracking_code uuid)
