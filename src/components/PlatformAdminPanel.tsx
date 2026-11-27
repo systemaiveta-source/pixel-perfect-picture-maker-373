@@ -297,11 +297,12 @@ export function PlatformAdminPanel({ onNavigate, onSignOut }: PlatformAdminPanel
   const handleStoreUpdate = async (
     store: StoreRecord,
     nextStatus: StoreRecord['status'],
-    nextPlan: UserPlanId
+    nextPlan: UserPlanId,
+    suspensionMessage = ''
   ) => {
     setFeedback(null);
     try {
-      await adminToggleStoreStatus(store, nextStatus, nextPlan);
+      await adminToggleStoreStatus(store, nextStatus, nextPlan, suspensionMessage);
       setStores((prev) =>
         prev.map((s) =>
           s.id === store.id ? { ...s, status: nextStatus, plan: nextPlan } : s
@@ -1173,13 +1174,15 @@ export function PlatformAdminPanel({ onNavigate, onSignOut }: PlatformAdminPanel
                       </button>
                       <button
                         type="button"
-                        onClick={() =>
-                          handleStoreUpdate(
-                            s,
-                            s.status === 'active' ? 'suspended' : 'active',
-                            s.plan
-                          )
-                        }
+                        onClick={() => {
+                          if (s.status === 'active') {
+                            const message = window.prompt('Mensaje que verá el propietario en su panel (opcional):', 'Tu tienda fue suspendida temporalmente por el administrador. Contacta con soporte para más información.');
+                            if (message === null) return;
+                            void handleStoreUpdate(s, 'suspended', s.plan, message);
+                          } else {
+                            void handleStoreUpdate(s, 'active', s.plan);
+                          }
+                        }}
                         className={`min-h-[34px] px-3 py-1 inline-flex items-center gap-1 text-xs font-medium rounded-lg border cursor-pointer ${
                           s.status === 'active'
                             ? 'border-red-200 text-red-700 hover:bg-red-50'
