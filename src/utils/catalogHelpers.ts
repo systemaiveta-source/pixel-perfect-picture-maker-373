@@ -7,8 +7,7 @@ import type {
   OrderStatus,
 } from '../types/catalog';
 
-export const DEFAULT_PUBLIC_APP_ORIGIN =
-  'https://ais-pre-gr3iid52cx52rjudtbmjvc-653760036345.us-east1.run.app';
+export const DEFAULT_PUBLIC_APP_ORIGIN = 'https://whatsshop.app';
 
 export function getShareableOrigin(): string {
   if (typeof window !== 'undefined' && window.location?.origin) {
