@@ -1056,12 +1056,13 @@ export function PlatformAdminPanel({ onNavigate, onSignOut }: PlatformAdminPanel
             <table className="w-full text-left text-xs border-collapse">
               <thead>
                 <tr className="border-b border-black/10 text-[#5C5B57]">
-                  <th className="py-2.5 pr-4 font-medium">Propietario</th>
+                  <th className="py-2.5 pr-4 font-medium">Usuario / correo</th>
+                  <th className="py-2.5 px-4 font-medium">Tienda</th>
                   <th className="py-2.5 px-4 font-medium">WhatsApp</th>
                   <th className="py-2.5 px-4 font-medium">Plan</th>
                   <th className="py-2.5 px-4 font-medium text-right">Uso MB</th>
+                  <th className="py-2.5 px-4 font-medium">Registro</th>
                   <th className="py-2.5 px-4 font-medium">Estado</th>
-                  <th className="py-2.5 px-4 font-medium">Visibilidad</th>
                   <th className="py-2.5 pl-4 font-medium text-right">Acción</th>
                 </tr>
               </thead>
@@ -1069,10 +1070,19 @@ export function PlatformAdminPanel({ onNavigate, onSignOut }: PlatformAdminPanel
                 {profiles.map((p) => (
                   <tr key={p.uid}>
                     <td className="py-3 pr-4">
-                      <p className="font-medium">{p.ownerName}</p>
-                      <p className="text-[11px] text-[#5C5B57]">{p.email}</p>
+                      <p className="font-medium">{p.ownerName || 'Usuario'}</p>
+                      <p className="text-[11px] text-[#5C5B57]">{p.email || 'Sin correo electrónico'}</p>
                     </td>
-                    <td className="py-3 px-4 font-mono-num">{p.whatsappNumber}</td>
+                    <td className="py-3 px-4">
+                      {stores.some((store) => store.ownerUid === p.uid) ? (
+                        <span className="inline-flex rounded-full bg-emerald-50 px-2 py-1 text-[11px] font-medium text-emerald-800">
+                          {stores.filter((store) => store.ownerUid === p.uid).length} {stores.filter((store) => store.ownerUid === p.uid).length === 1 ? 'tienda' : 'tiendas'}
+                        </span>
+                      ) : (
+                        <span className="inline-flex rounded-full bg-neutral-100 px-2 py-1 text-[11px] text-neutral-600">Sin tienda</span>
+                      )}
+                    </td>
+                    <td className="py-3 px-4 font-mono-num">{p.whatsappNumber || 'No registrado'}</td>
                     <td className="py-3 px-4">
                       <select
                         value={p.plan}
@@ -1089,6 +1099,9 @@ export function PlatformAdminPanel({ onNavigate, onSignOut }: PlatformAdminPanel
                     </td>
                     <td className="py-3 px-4 text-right tabular-nums">
                       {(p.storageUsedBytes / (1024 * 1024)).toFixed(2)}
+                    </td>
+                    <td className="py-3 px-4 whitespace-nowrap">
+                      {p.createdAt ? new Date(String(p.createdAt)).toLocaleDateString('es-NI', { day: '2-digit', month: 'short', year: 'numeric' }) : '—'}
                     </td>
                     <td className="py-3 px-4">
                       {p.status === 'active' ? 'Activo' : 'Suspendido'}
