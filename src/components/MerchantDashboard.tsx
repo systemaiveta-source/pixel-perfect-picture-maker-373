@@ -174,6 +174,25 @@ export function MerchantDashboard({
 
   const saveTimerRef = useRef<number | null>(null);
 
+  // Persist synchronously before opening the native mobile file picker. Some
+  // Android/iOS browsers suspend or remount the page while the picker is open.
+  const persistVerificationDraft = (dialogOpen = verificationDialogOpen) => {
+    try {
+      window.localStorage.setItem(verificationDraftKey, JSON.stringify({
+        storeSlug: selectedSlug,
+        months: verificationMonths,
+        paymentMethodId: verificationPaymentMethodId,
+        dialogOpen,
+        identityPath: identityDocumentPath,
+        businessPath: businessDocumentPath,
+        receiptUrl: resubmitReceiptUrl,
+        reference: resubmitReference,
+      }));
+    } catch {
+      // Keep the current form usable if browser storage is unavailable.
+    }
+  };
+
   useEffect(() => {
     const hasDraft = verificationDialogOpen || identityDocumentPath || businessDocumentPath || resubmitReceiptUrl || resubmitReference;
     try {
@@ -971,7 +990,7 @@ export function MerchantDashboard({
             </div>
           </div>
           {!paymentRequests.some((request) => request.requestType === 'verification' && request.status === 'pending') && (
-            <button type="button" onClick={() => setVerificationDialogOpen(true)} className="min-h-9 shrink-0 rounded-lg border border-border px-3 py-2 text-xs font-medium text-foreground transition-colors hover:bg-muted">
+            <button type="button" onClick={() => { persistVerificationDraft(true); setVerificationDialogOpen(true); }} className="min-h-9 shrink-0 rounded-lg border border-border px-3 py-2 text-xs font-medium text-foreground transition-colors hover:bg-muted">
               {store.isVerified ? 'Ver detalles' : 'Solicitar check azul'}
             </button>
           )}
@@ -1027,17 +1046,17 @@ export function MerchantDashboard({
                   </div>
                   <div className="space-y-1">
                     <p className="text-xs font-medium">Identificación del propietario</p>
-                    <input type="file" aria-label="Adjuntar identificación del propietario" accept="image/jpeg,image/png,image/webp,application/pdf" onChange={(e) => void handleUploadVerificationDocument(e, 'identity')} disabled={Boolean(uploadingVerificationDocument) || submittingResubmit} className="block min-h-11 w-full cursor-pointer rounded-lg border border-dashed border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-800 px-2 py-2 text-[11px] text-slate-700 dark:text-slate-200 file:mr-3 file:min-h-8 file:cursor-pointer file:rounded-md file:border-0 file:bg-sky-600 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-white disabled:cursor-not-allowed disabled:opacity-60" />
+                    <input type="file" onClick={() => persistVerificationDraft(true)} aria-label="Adjuntar identificación del propietario" accept="image/jpeg,image/png,image/webp,application/pdf" onChange={(e) => void handleUploadVerificationDocument(e, 'identity')} disabled={Boolean(uploadingVerificationDocument) || submittingResubmit} className="block min-h-11 w-full cursor-pointer rounded-lg border border-dashed border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-800 px-2 py-2 text-[11px] text-slate-700 dark:text-slate-200 file:mr-3 file:min-h-8 file:cursor-pointer file:rounded-md file:border-0 file:bg-sky-600 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-white disabled:cursor-not-allowed disabled:opacity-60" />
                     {uploadingVerificationDocument === 'identity' ? <p className="text-[11px] text-sky-600">Subiendo identificación…</p> : identityDocumentPath ? <p className="text-[11px] text-emerald-600">Identificación adjunta · puedes seleccionar otra para reemplazarla</p> : null}
                   </div>
                   <div className="space-y-1">
                     <p className="text-xs font-medium">Registro comercial / RUC</p>
-                    <input type="file" aria-label="Adjuntar registro comercial o RUC" accept="image/jpeg,image/png,image/webp,application/pdf" onChange={(e) => void handleUploadVerificationDocument(e, 'business')} disabled={Boolean(uploadingVerificationDocument) || submittingResubmit} className="block min-h-11 w-full cursor-pointer rounded-lg border border-dashed border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-800 px-2 py-2 text-[11px] text-slate-700 dark:text-slate-200 file:mr-3 file:min-h-8 file:cursor-pointer file:rounded-md file:border-0 file:bg-sky-600 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-white disabled:cursor-not-allowed disabled:opacity-60" />
+                    <input type="file" onClick={() => persistVerificationDraft(true)} aria-label="Adjuntar registro comercial o RUC" accept="image/jpeg,image/png,image/webp,application/pdf" onChange={(e) => void handleUploadVerificationDocument(e, 'business')} disabled={Boolean(uploadingVerificationDocument) || submittingResubmit} className="block min-h-11 w-full cursor-pointer rounded-lg border border-dashed border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-800 px-2 py-2 text-[11px] text-slate-700 dark:text-slate-200 file:mr-3 file:min-h-8 file:cursor-pointer file:rounded-md file:border-0 file:bg-sky-600 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-white disabled:cursor-not-allowed disabled:opacity-60" />
                     {uploadingVerificationDocument === 'business' ? <p className="text-[11px] text-sky-600">Subiendo registro comercial…</p> : businessDocumentPath ? <p className="text-[11px] text-emerald-600">Registro adjunto · puedes seleccionar otro para reemplazarlo</p> : null}
                   </div>
                   <div className="space-y-1">
                     <p className="text-xs font-medium">Comprobante de pago</p>
-                    <input type="file" aria-label="Adjuntar comprobante de pago" accept="image/jpeg,image/png,image/webp" onChange={(e) => void handleUploadResubmitReceipt(e)} disabled={uploadingResubmit || submittingResubmit} className="block min-h-11 w-full cursor-pointer rounded-lg border border-dashed border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-800 px-2 py-2 text-[11px] text-slate-700 dark:text-slate-200 file:mr-3 file:min-h-8 file:cursor-pointer file:rounded-md file:border-0 file:bg-sky-600 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-white disabled:cursor-not-allowed disabled:opacity-60" />
+                    <input type="file" onClick={() => persistVerificationDraft(true)} aria-label="Adjuntar comprobante de pago" accept="image/jpeg,image/png,image/webp" onChange={(e) => void handleUploadResubmitReceipt(e)} disabled={uploadingResubmit || submittingResubmit} className="block min-h-11 w-full cursor-pointer rounded-lg border border-dashed border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-800 px-2 py-2 text-[11px] text-slate-700 dark:text-slate-200 file:mr-3 file:min-h-8 file:cursor-pointer file:rounded-md file:border-0 file:bg-sky-600 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-white disabled:cursor-not-allowed disabled:opacity-60" />
                     {uploadingResubmit ? <p className="text-[11px] text-sky-600">Subiendo comprobante…</p> : resubmitReceiptUrl ? <p className="text-[11px] text-emerald-600">Comprobante adjunto · puedes seleccionar otro para reemplazarlo</p> : null}
                   </div>
                   <input value={resubmitReference} onChange={(e) => setResubmitReference(e.target.value)} maxLength={120} placeholder="Referencia de pago (opcional)" className="w-full min-h-9 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 text-xs text-foreground placeholder:text-slate-600 dark:text-slate-300" />
