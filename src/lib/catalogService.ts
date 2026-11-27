@@ -940,14 +940,26 @@ export async function adminToggleProfileStatus(profile:UserProfile,nextStatus:Ac
     `Usuario ${profile.email} actualizado a estado=${nextStatus}, plan=${nextPlan}`);
 }
 
-export async function adminToggleStoreStatus(store:StoreRecord,nextStatus:StoreStatus,nextPlan:UserPlanId):Promise<void>{
-  const {data,error}=await supabase.from('stores').update({status:nextStatus,plan:nextPlan}).eq('id',store.id).select('id').maybeSingle();
+export async function adminToggleStoreStatus(store:StoreRecord,nextStatus:StoreStatus,nextPlan:UserPlanId,suspensionMessage=''):Promise<void>{
+  const isSuspending = nextStatus === 'suspended';
+  const {data,error}=await supabase.from('stores').update({
+    status:nextStatus, plan:nextPlan,
+    ...(isSuspending ? { published:false, suspension_message:suspensionMessage.trim().slice(0,1000) } : {}),
+  }).eq('id',store.id).select('id').maybeSingle();
   if(error)throw new Error(error.message);
   if(!data)throw new Error('No se encontró la tienda o no tienes permisos para modificarla.');
-  const {error:settingsError}=await supabase.from('store_settings').update({is_public:store.published&&nextStatus==='active'}).eq('store_id',store.id);
+  const {error:settingsError}=await supabase.from('store_settings').update({is_public:!isSuspending && store.published && nextStatus==='active'}).eq('store_id',store.id);
   if(settingsError)throw new Error(settingsError.message);
-  await logSensitiveAction(nextStatus==='suspended'?'SUSPEND_STORE':'UPDATE_STORE','store',store.id,
-    `Tienda ${store.slug} actualizada a estado=${nextStatus}, plan=${nextPlan}`);
+  if(isSuspending){
+    const [categories,products]=await Promise.all([
+      supabase.from('categories').update({is_public:false}).eq('store_id',store.id),
+      supabase.from('products').update({is_public:false}).eq('store_id',store.id),
+    ]);
+    if(categories.error)throw new Error(categories.error.message);
+    if(products.error)throw new Error(products.error.message);
+  }
+  await logSensitiveAction(isSuspending?'SUSPEND_STORE':'UPDATE_STORE','store',store.id,
+    `Tienda ${store.slug} actualizada a estado=${nextStatus}, plan=${nextPlan}${isSuspending ? `; mensaje al propietario: ${suspensionMessage.trim().slice(0,1000) || 'Sin mensaje adicional'}` : ''}`);
 }
 
 export async function getUserPaymentRequests(uid:string,storeId?:string):Promise<PaymentRequestRecord[]>{
