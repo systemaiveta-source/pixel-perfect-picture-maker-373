@@ -1016,7 +1016,7 @@ export async function uploadStoreVerificationDocument(file: File): Promise<strin
   // extra Auth network request that can fail on mobile after returning from
   // Android/iOS file pickers even while the local session is still valid.
   let { data: authData, error: authError } = await supabase.auth.getSession();
-  if ((!authData.session?.user || authError) && !authError) {
+  if (!authData.session?.user) {
     const refreshed = await supabase.auth.refreshSession();
     authData = refreshed.data;
     authError = refreshed.error;
