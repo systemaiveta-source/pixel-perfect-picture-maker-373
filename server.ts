@@ -502,45 +502,44 @@ async function startServer() {
         const pageUrl = previewProduct?.id
           ? `${basePageUrl}?producto=${encodeURIComponent(String(previewProduct.id))}`
           : basePageUrl;
-        const fallbackImage = 'https://uozukxwezkqpfhjlzwjz.supabase.co/storage/v1/object/public/catalog-media/277e9c26-b33f-4344-a6ac-a28b56f6cc5f/image-1795628910524-qkh8gz.jpg';
-        // Every store link uses that store's own logo. A product link prefers
-        // its main photo, then its gallery, and finally the same store logo.
-        // This avoids showing a platform-wide image when a product has no photo.
+        // Cada URL conserva la identidad visual de su recurso: las tiendas
+        // usan su propio logo y los productos únicamente su propia fotografía.
+        // Nunca se reutiliza una imagen genérica ni el logo para un producto.
         const storeLogo = String(store.logo_url || '').trim();
         const productPhoto = String(
           previewProduct?.image_url ||
           previewProduct?.gallery_urls?.find((url) => typeof url === 'string' && url.trim()) ||
           ''
         ).trim();
-        let imageUrl = productPhoto || storeLogo || fallbackImage;
+        let imageUrl = previewProduct ? productPhoto : storeLogo;
         if (imageUrl.startsWith('/src/assets/')) {
           imageUrl = `https://raw.githubusercontent.com/systemaiveta-source/pixel-perfect-picture-maker-373/main${imageUrl}`;
         } else if (imageUrl.startsWith('/')) {
           imageUrl = `https://${req.get('host')}${imageUrl}`;
         }
-        // Normalize media URLs left over from previous Lovable hostnames. Both
-        // legacy spellings have existed in store/product records; social crawlers
-        // must fetch these assets from the current public WhatsShop hostname.
-        try {
-          const parsedImageUrl = new URL(imageUrl);
-          const legacyLovableHosts = new Set([
-            'whatsshop.lovable.app',
-            'whatsahop.lovable.app',
-            'whatsappshop.lovable.app',
-          ]);
-          if (
-            legacyLovableHosts.has(parsedImageUrl.hostname.toLowerCase()) &&
-            (parsedImageUrl.pathname.startsWith('/product-images/') ||
-              parsedImageUrl.pathname.startsWith('/uploads/'))
-          ) {
-            imageUrl = `https://${req.get('host')}${parsedImageUrl.pathname}${parsedImageUrl.search}`;
-          } else if (parsedImageUrl.protocol !== 'https:') {
-            imageUrl = storeLogo || fallbackImage;
+        // Redirect old public media paths to the canonical WhatsShop host.
+        if (imageUrl) {
+          try {
+            const parsedImageUrl = new URL(imageUrl);
+            const legacyLovableHosts = new Set([
+              'whatsshop.lovable.app',
+              'whatsahop.lovable.app',
+              'whatsappshop.lovable.app',
+            ]);
+            if (
+              legacyLovableHosts.has(parsedImageUrl.hostname.toLowerCase()) &&
+              (parsedImageUrl.pathname.startsWith('/product-images/') ||
+                parsedImageUrl.pathname.startsWith('/uploads/'))
+            ) {
+              imageUrl = `https://${req.get('host')}${parsedImageUrl.pathname}${parsedImageUrl.search}`;
+            } else if (parsedImageUrl.protocol !== 'https:' && parsedImageUrl.protocol !== 'http:') {
+              imageUrl = '';
+            }
+          } catch {
+            imageUrl = '';
           }
-        } catch {
-          imageUrl = storeLogo || fallbackImage;
         }
-        const imagePath = new URL(imageUrl).pathname.toLowerCase();
+        const imagePath = imageUrl ? new URL(imageUrl).pathname.toLowerCase() : '';
         const imageMime = imagePath.endsWith('.png')
           ? 'image/png'
           : imagePath.endsWith('.webp')
@@ -566,11 +565,14 @@ async function startServer() {
         html = replaceMeta(html, 'property', 'og:type', previewProduct?.id ? 'product' : 'website');
         html = replaceMeta(html, 'property', 'og:title', title);
         html = replaceMeta(html, 'property', 'og:description', description);
-        html = replaceMeta(html, 'property', 'og:image', imageUrl);
-        html = replaceMeta(html, 'property', 'og:image:secure_url', imageUrl);
-        html = replaceMeta(html, 'property', 'og:image:type', imageMime);
-        html = replaceMeta(html, 'property', 'og:image:width', '1200');
-        html = replaceMeta(html, 'property', 'og:image:height', '1200');
+        if (imageUrl) {
+          html = replaceMeta(html, 'property', 'og:image', imageUrl);
+          html = replaceMeta(html, 'property', 'og:image:secure_url', imageUrl);
+          html = replaceMeta(html, 'property', 'og:image:type', imageMime);
+          html = replaceMeta(html, 'name', 'twitter:image', imageUrl);
+        } else {
+          html = html.replace(/<meta\\s+(?:property|name)=[\"'](?:og:image|og:image:secure_url|twitter:image)[\"'][^>]*>\\s*/gi, '');
+        }
         html = replaceMeta(html, 'name', 'twitter:card', 'summary_large_image');
         const imageAlt = previewProduct?.name
           ? String(previewProduct.name).trim().slice(0, 160)
