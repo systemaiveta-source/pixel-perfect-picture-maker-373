@@ -583,7 +583,8 @@ async function startServer() {
         html = replaceMeta(html, 'property', 'og:url', pageUrl);
         html = replaceMeta(html, 'name', 'twitter:title', title);
         html = replaceMeta(html, 'name', 'twitter:description', description);
-        html = replaceMeta(html, 'name', 'twitter:image', imageUrl);
+        if (imageUrl) html = replaceMeta(html, 'name', 'twitter:image', imageUrl);
+        else html = html.replace(/<meta\s+name=["']twitter:image["'][^>]*>\s*/gi, '');
         html = replaceMeta(html, 'name', 'twitter:image:alt', imageAlt);
         html = html.replace('</head>', `  <link rel="canonical" href="${escapeHtml(pageUrl)}" />\n  </head>`);
 
