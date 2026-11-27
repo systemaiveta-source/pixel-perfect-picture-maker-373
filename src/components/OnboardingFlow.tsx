@@ -25,36 +25,62 @@ interface OnboardingFlowProps {
 }
 
 export function OnboardingFlow({ user, existingProfile, onComplete, onCancel }: OnboardingFlowProps) {
+  // Preserve the new-store checkout when mobile browsers suspend/remount the page
+  // while the native document picker is open. Only paths and form values are saved.
+  const onboardingDraftKey = `whatsshop:onboarding-draft:${user.uid}`;
+  type OnboardingDraft = {
+    countryCode?: string; phoneDigits?: string; ownerName?: string; storeName?: string;
+    slug?: string; slugTouched?: boolean; tagline?: string; currency?: 'NIO' | 'USD';
+    logoUrl?: string; heroImageUrl?: string; seedStarterProducts?: boolean;
+    selectedPlan?: SubscriptionChoice; receiptImageUrl?: string; referenceNumber?: string;
+    selectedPaymentMethodId?: string; addVerification?: boolean; verificationMonths?: 1 | 12;
+    identityDocumentPath?: string; businessDocumentPath?: string;
+  };
+  const [savedOnboardingDraft] = useState<OnboardingDraft>(() => {
+    try {
+      const raw = window.localStorage.getItem(onboardingDraftKey);
+      return raw ? JSON.parse(raw) as OnboardingDraft : {};
+    } catch { return {}; }
+  });
+  const persistOnboardingDraft = () => {
+    try {
+      window.localStorage.setItem(onboardingDraftKey, JSON.stringify({
+        countryCode, phoneDigits, ownerName, storeName, slug, slugTouched, tagline, currency,
+        logoUrl, heroImageUrl, seedStarterProducts, selectedPlan, receiptImageUrl, referenceNumber,
+        selectedPaymentMethodId, addVerification, verificationMonths, identityDocumentPath, businessDocumentPath,
+      }));
+    } catch { /* Keep the form usable when browser storage is unavailable. */ }
+  };
   const accountPhone = user.phone || existingProfile?.whatsappNumber || '';
   const initialCountryCode = COUNTRY_CODES.find((item) => accountPhone.startsWith(item.code))?.code || existingProfile?.countryCode || '+505';
   const initialPhoneDigits = accountPhone.startsWith(initialCountryCode)
     ? accountPhone.slice(initialCountryCode.length).replace(/\D/g, '')
     : accountPhone.replace(/\D/g, '');
   const isPhoneVerified = Boolean(user.phoneVerified) || Boolean(existingProfile?.whatsappVerified);
-  const [countryCode, setCountryCode] = useState(initialCountryCode);
-  const [phoneDigits, setPhoneDigits] = useState(initialPhoneDigits);
-  const [ownerName, setOwnerName] = useState(existingProfile?.ownerName || user.displayName || '');
-  const [storeName, setStoreName] = useState('');
-  const [slug, setSlug] = useState('');
-  const [slugTouched, setSlugTouched] = useState(false);
+  const [countryCode, setCountryCode] = useState(savedOnboardingDraft.countryCode || initialCountryCode);
+  const [phoneDigits, setPhoneDigits] = useState(savedOnboardingDraft.phoneDigits || initialPhoneDigits);
+  const [ownerName, setOwnerName] = useState(savedOnboardingDraft.ownerName ?? existingProfile?.ownerName ?? user.displayName ?? '');
+  const [storeName, setStoreName] = useState(savedOnboardingDraft.storeName || '');
+  const [slug, setSlug] = useState(savedOnboardingDraft.slug || '');
+  const [slugTouched, setSlugTouched] = useState(Boolean(savedOnboardingDraft.slugTouched));
   const [slugStatus, setSlugStatus] = useState<'idle' | 'checking' | 'available' | 'taken'>('idle');
-  const [tagline, setTagline] = useState('');
-  const [currency, setCurrency] = useState<'NIO' | 'USD'>('NIO');
-  const [logoUrl, setLogoUrl] = useState('');
-  const [heroImageUrl, setHeroImageUrl] = useState('');
-  const [seedStarterProducts, setSeedStarterProducts] = useState(false);
+  const [tagline, setTagline] = useState(savedOnboardingDraft.tagline || '');
+  const [currency, setCurrency] = useState<'NIO' | 'USD'>(savedOnboardingDraft.currency || 'NIO');
+  const [logoUrl, setLogoUrl] = useState(savedOnboardingDraft.logoUrl || '');
+  const [heroImageUrl, setHeroImageUrl] = useState(savedOnboardingDraft.heroImageUrl || '');
+  const [seedStarterProducts, setSeedStarterProducts] = useState(Boolean(savedOnboardingDraft.seedStarterProducts));
   const [uploading, setUploading] = useState<'logo' | 'hero' | 'receipt' | 'identity' | 'business' | null>(null);
-  const [selectedPlan, setSelectedPlan] = useState<SubscriptionChoice>('trial');
-  const [receiptImageUrl, setReceiptImageUrl] = useState('');
-  const [referenceNumber, setReferenceNumber] = useState('');
+  const [selectedPlan, setSelectedPlan] = useState<SubscriptionChoice>(savedOnboardingDraft.selectedPlan || 'trial');
+  const [receiptImageUrl, setReceiptImageUrl] = useState(savedOnboardingDraft.receiptImageUrl || '');
+  const [referenceNumber, setReferenceNumber] = useState(savedOnboardingDraft.referenceNumber || '');
   const [paymentMethods, setPaymentMethods] = useState<PaymentMethodConfig[]>([]);
   const [subscriptionPlans, setSubscriptionPlans] = useState<SubscriptionPlanConfig[]>([]);
-  const [selectedPaymentMethodId, setSelectedPaymentMethodId] = useState('');
+  const [selectedPaymentMethodId, setSelectedPaymentMethodId] = useState(savedOnboardingDraft.selectedPaymentMethodId || '');
   const [paymentDetailsCopied, setPaymentDetailsCopied] = useState(false);
-  const [addVerification, setAddVerification] = useState(false);
-  const [verificationMonths, setVerificationMonths] = useState<1 | 12>(1);
-  const [identityDocumentPath, setIdentityDocumentPath] = useState('');
-  const [businessDocumentPath, setBusinessDocumentPath] = useState('');
+  const [addVerification, setAddVerification] = useState(Boolean(savedOnboardingDraft.addVerification));
+  const [verificationMonths, setVerificationMonths] = useState<1 | 12>(savedOnboardingDraft.verificationMonths || 1);
+  const [identityDocumentPath, setIdentityDocumentPath] = useState(savedOnboardingDraft.identityDocumentPath || '');
+  const [businessDocumentPath, setBusinessDocumentPath] = useState(savedOnboardingDraft.businessDocumentPath || '');
   const selectedOption = SUBSCRIPTION_OPTIONS[selectedPlan];
   const selectedPaymentMethod = paymentMethods.find((method) => method.id === selectedPaymentMethodId && method.enabled && (selectedOption.isTrial ? (addVerification && method.verification) : (method.subscriptions && (!addVerification || method.verification))));
 
@@ -71,6 +97,10 @@ export function OnboardingFlow({ user, existingProfile, onComplete, onCancel }: 
   const configuredPlan = subscriptionPlans.find((plan) => plan.durationMonths === selectedOption.durationMonths && plan.enabled);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    persistOnboardingDraft();
+  }, [onboardingDraftKey, countryCode, phoneDigits, ownerName, storeName, slug, slugTouched, tagline, currency, logoUrl, heroImageUrl, seedStarterProducts, selectedPlan, receiptImageUrl, referenceNumber, selectedPaymentMethodId, addVerification, verificationMonths, identityDocumentPath, businessDocumentPath]);
 
   useEffect(() => {
     let active = true;
@@ -175,6 +205,7 @@ export function OnboardingFlow({ user, existingProfile, onComplete, onCancel }: 
           { documentType: 'business_registration' as const, storagePath: businessDocumentPath },
         ] : undefined,
       });
+      try { window.localStorage.removeItem(onboardingDraftKey); } catch { /* ignore unavailable storage */ }
       await onComplete(store);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'No se pudo crear tu catálogo.');
@@ -250,14 +281,14 @@ export function OnboardingFlow({ user, existingProfile, onComplete, onCancel }: 
                       Documento de identidad del propietario o representante
                       <span className="mt-1 flex min-h-10 items-center gap-2 rounded-lg border border-dashed border-sky-300 bg-white p-3 cursor-pointer">
                         <ImagePlus className="h-4 w-4" />{uploading === 'identity' ? 'Subiendo…' : identityDocumentPath ? 'Documento adjuntado · cambiar' : 'Adjuntar identificación (JPG, PNG, WebP o PDF)'}
-                        <input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" onChange={(e) => handleVerificationDocument(e, 'identity')} disabled={Boolean(uploading)} className="sr-only" />
+                        <input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" onClick={persistOnboardingDraft} onChange={(e) => handleVerificationDocument(e, 'identity')} disabled={Boolean(uploading)} className="sr-only" />
                       </span>
                     </label>
                     <label className="block text-xs text-sky-900">
                       Registro comercial, RUC o documento que acredite el negocio
                       <span className="mt-1 flex min-h-10 items-center gap-2 rounded-lg border border-dashed border-sky-300 bg-white p-3 cursor-pointer">
                         <ImagePlus className="h-4 w-4" />{uploading === 'business' ? 'Subiendo…' : businessDocumentPath ? 'Documento adjuntado · cambiar' : 'Adjuntar registro comercial (JPG, PNG, WebP o PDF)'}
-                        <input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" onChange={(e) => handleVerificationDocument(e, 'business')} disabled={Boolean(uploading)} className="sr-only" />
+                        <input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" onClick={persistOnboardingDraft} onChange={(e) => handleVerificationDocument(e, 'business')} disabled={Boolean(uploading)} className="sr-only" />
                       </span>
                     </label>
                     <p className="text-[11px] text-sky-800">Los documentos se guardan de forma privada y solo los revisa el equipo administrador.</p>
