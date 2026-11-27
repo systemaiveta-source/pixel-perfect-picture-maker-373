@@ -525,9 +525,13 @@ async function startServer() {
           // retired preview hostname stored in older product records.
           if (
             parsedImageUrl.hostname === 'whatsshop.lovable.app' &&
-            parsedImageUrl.pathname.startsWith('/product-images/')
+            (parsedImageUrl.pathname.startsWith('/product-images/') ||
+              parsedImageUrl.pathname.startsWith('/uploads/'))
           ) {
-            imageUrl = `https://${req.get('host')}${parsedImageUrl.pathname}`;
+            // Old store logos and product photos may still carry the former
+            // Lovable hostname. Repoint those public asset paths to the live
+            // WhatsShop host so social crawlers can fetch the actual store logo.
+            imageUrl = `https://${req.get('host')}${parsedImageUrl.pathname}${parsedImageUrl.search}`;
           } else if (parsedImageUrl.protocol !== 'https:') {
             imageUrl = fallbackImage;
           }

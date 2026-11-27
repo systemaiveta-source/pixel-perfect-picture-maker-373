@@ -1097,12 +1097,28 @@ export function StudioEditor({
                         type="number"
                         min={0}
                         step="any"
-                        value={editingProduct.price}
-                        onChange={(e) =>
+                        value={editingProduct.price ?? 0}
+                        inputMode="decimal"
+                        onChange={(e) => {
+                          const rawPrice = e.target.value;
+                          const nextPrice = rawPrice === '' ? 0 : Number(rawPrice);
                           setEditingProduct({
                             ...editingProduct,
-                            price: Number.parseFloat(e.target.value) || 0,
-                          })
+                            // Keep zero as a valid, explicit price; never treat it as an empty value.
+                            price: Number.isFinite(nextPrice) ? Math.max(0, nextPrice) : 0,
+                          });
+                        }}
+                        onBlur={() =>
+                          setEditingProduct((current) =>
+                            current
+                              ? {
+                                  ...current,
+                                  price: Number.isFinite(current.price)
+                                    ? Math.max(0, current.price)
+                                    : 0,
+                                }
+                              : current
+                          )
                         }
                         className="w-full px-3.5 py-2.5 text-sm tabular-nums rounded-lg border border-black/15 focus:outline-none focus:ring-2 focus:ring-[#171716]"
                       />
