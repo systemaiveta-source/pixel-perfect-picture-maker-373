@@ -897,7 +897,9 @@ export function MerchantDashboard({
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
         {profile.status === 'suspended' || store.status === 'suspended' ? (
           <div className="p-4 rounded-xl bg-red-50 border border-red-200 text-xs text-red-900">
-            Este catálogo o tu cuenta fue suspendido por el administrador de la plataforma. Tu tienda pública no está visible para clientes.
+            <strong className="block mb-1">Esta tienda fue suspendida por el administrador.</strong>
+            <span>Tu tienda no aparece en el directorio público. Puedes seguir ingresando a tu panel y editar el catálogo.</span>
+            {store.suspensionMessage?.trim() ? <p className="mt-2"><strong>Mensaje del administrador:</strong> {store.suspensionMessage}</p> : null}
           </div>
         ) : null}
 
