@@ -543,7 +543,7 @@ async function startServer() {
         let imageUrl = isProductShare ? productPhoto : storeLogo;
         if (imageUrl.startsWith('/src/assets/')) {
           imageUrl = `https://raw.githubusercontent.com/systemaiveta-source/pixel-perfect-picture-maker-373/main${imageUrl}`;
-        } else if (imageUrl && !/^https?:\\/\\//i.test(imageUrl)) {
+        } else if (imageUrl && !/^https?:\/\//i.test(imageUrl)) {
           // Storage records may contain root-relative or path-relative URLs.
           imageUrl = new URL(imageUrl, `https://${req.get('host')}/`).toString();
         }
