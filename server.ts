@@ -589,9 +589,9 @@ async function startServer() {
             const identity = tag.match(/\b(name|property)\s*=\s*["']([^"']+)["']/i);
             if (!identity || identity[1].toLowerCase() !== attribute || identity[2].toLowerCase() !== key.toLowerCase()) return tag;
             replaced = true;
-            return \`<meta \${attribute}="\${key}" content="\${escapeHtml(value)}" />\`;
+            return `<meta ${attribute}="${key}" content="${escapeHtml(value)}" />`;
           });
-          return replaced ? updated : updated.replace('</head>', \`  <meta \${attribute}="\${key}" content="\${escapeHtml(value)}" />\n  </head>\`);
+          return replaced ? updated : updated.replace('</head>', `  <meta ${attribute}="${key}" content="${escapeHtml(value)}" />\n  </head>`);
         };
 
         const titleStart = html.indexOf('<title>');
