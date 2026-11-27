@@ -204,7 +204,6 @@ export function PublicStorePage({
     setMeta('name', 'twitter:card', 'summary_large_image');
     setMeta('name', 'twitter:title', title);
     setMeta('name', 'twitter:description', description);
-    setMeta('name', 'twitter:image', image);
     setMeta('name', 'twitter:image:alt', sharedProduct ? sharedProduct.name : `Logotipo de ${config.storeName}`);
 
     let canonical = document.head.querySelector<HTMLLinkElement>('link[rel="canonical"]');
