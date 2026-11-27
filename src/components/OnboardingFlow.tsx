@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowRight, Copy, ImagePlus, Loader2, MessageCircle, ShieldCheck, Store } from 'lucide-react';
+import { ArrowLeft, ArrowRight, CheckCircle2, Copy, ImagePlus, Loader2, MessageCircle, ShieldCheck, Store } from 'lucide-react';
 import type { AppUser } from '../types/auth';
 import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react';
 import { checkSlugAvailable, createAccountAndStore, slugifyStoreName, uploadValidatedImage, uploadStoreVerificationDocument, PLAN_CATALOG, getSubscriptionConfiguration } from '../lib/catalogService';
@@ -280,14 +280,14 @@ export function OnboardingFlow({ user, existingProfile, onComplete, onCancel }: 
                     <label className="block text-xs text-sky-900">
                       Documento de identidad del propietario o representante
                       <span className="mt-1 flex min-h-10 items-center gap-2 rounded-lg border border-dashed border-sky-300 bg-white p-3 cursor-pointer">
-                        <ImagePlus className="h-4 w-4" />{uploading === 'identity' ? 'Subiendo…' : identityDocumentPath ? 'Documento adjuntado · cambiar' : 'Adjuntar identificación (JPG, PNG, WebP o PDF)'}
+                        <ImagePlus className="h-4 w-4" />{uploading === 'identity' ? <><Loader2 className="h-4 w-4 animate-spin" />Subiendo identificación…</> : identityDocumentPath ? <><CheckCircle2 className="h-4 w-4 text-green-600" /> <span className="font-semibold text-green-700">Documento subido con éxito · cambiar</span></> : 'Adjuntar identificación (JPG, PNG, WebP o PDF)'}
                         <input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" onClick={persistOnboardingDraft} onChange={(e) => handleVerificationDocument(e, 'identity')} disabled={Boolean(uploading)} className="sr-only" />
                       </span>
                     </label>
                     <label className="block text-xs text-sky-900">
                       Registro comercial, RUC o documento que acredite el negocio
                       <span className="mt-1 flex min-h-10 items-center gap-2 rounded-lg border border-dashed border-sky-300 bg-white p-3 cursor-pointer">
-                        <ImagePlus className="h-4 w-4" />{uploading === 'business' ? 'Subiendo…' : businessDocumentPath ? 'Documento adjuntado · cambiar' : 'Adjuntar registro comercial (JPG, PNG, WebP o PDF)'}
+                        <ImagePlus className="h-4 w-4" />{uploading === 'business' ? <><Loader2 className="h-4 w-4 animate-spin" />Subiendo registro comercial…</> : businessDocumentPath ? <><CheckCircle2 className="h-4 w-4 text-green-600" /> <span className="font-semibold text-green-700">Documento subido con éxito · cambiar</span></> : 'Adjuntar registro comercial (JPG, PNG, WebP o PDF)'}
                         <input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" onClick={persistOnboardingDraft} onChange={(e) => handleVerificationDocument(e, 'business')} disabled={Boolean(uploading)} className="sr-only" />
                       </span>
                     </label>
