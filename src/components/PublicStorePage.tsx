@@ -174,7 +174,10 @@ export function PublicStorePage({
     const description = (sharedProduct?.description || config.tagline || `Descubre el catálogo de ${config.storeName} y realiza tus pedidos directamente por WhatsApp.`).slice(0, 240);
     // A product URL must advertise that product's own photo; a store URL
     // must advertise that store's logo. Do not substitute a platform-wide image.
-    const image = toAbsoluteMediaUrl(sharedProduct ? sharedProduct.imageUrl : config.logoUrl, config);
+    const productImage = sharedProduct
+      ? (sharedProduct.imageUrl || sharedProduct.galleryUrls?.find((url) => url?.trim()) || '')
+      : '';
+    const image = toAbsoluteMediaUrl(sharedProduct ? productImage : config.logoUrl, config);
     const pageUrl = window.location.href.split('#')[0];
     const setMeta = (attribute: 'name' | 'property', key: string, content: string) => {
       let element = document.head.querySelector<HTMLMetaElement>(`meta[${attribute}="${key}"]`);
@@ -219,10 +222,12 @@ export function PublicStorePage({
       setMeta('name', 'description', 'WhatsShop permite crear tiendas y catálogos digitales, publicar productos y recibir pedidos directamente por WhatsApp.');
       setMeta('property', 'og:title', 'WhatsShop — Tiendas y catálogos digitales por WhatsApp');
       setMeta('property', 'og:description', 'Crea tu tienda digital, comparte tu catálogo y recibe pedidos directamente por WhatsApp.');
-      setMeta('property', 'og:image', 'https://uozukxwezkqpfhjlzwjz.supabase.co/storage/v1/object/public/catalog-media/277e9c26-b33f-4344-a6ac-a28b56f6cc5f/image-1795628910524-qkh8gz.jpg');
+      document.head.querySelector('meta[property="og:image"]')?.remove();
+      document.head.querySelector('meta[name="twitter:image"]')?.remove();
+      document.head.querySelector('meta[property="og:image:alt"]')?.remove();
+      document.head.querySelector('meta[name="twitter:image:alt"]')?.remove();
       setMeta('name', 'twitter:title', 'WhatsShop — Tiendas y catálogos digitales por WhatsApp');
       setMeta('name', 'twitter:description', 'Crea tu tienda digital, comparte tu catálogo y recibe pedidos directamente por WhatsApp.');
-      setMeta('name', 'twitter:image', 'https://uozukxwezkqpfhjlzwjz.supabase.co/storage/v1/object/public/catalog-media/277e9c26-b33f-4344-a6ac-a28b56f6cc5f/image-1795628910524-qkh8gz.jpg');
       canonical?.remove();
     };
   }, [bundle, config]);
