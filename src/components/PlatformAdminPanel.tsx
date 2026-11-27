@@ -64,6 +64,7 @@ import {
   getShareableOrigin,
 } from '../utils/catalogHelpers';
 import type { StoreVerificationDocumentRecord } from '../lib/catalogService';
+import { supabase } from '../lib/supabase';
 import { ResilientImage } from './ResilientImage';
 
 interface PlatformAdminPanelProps {
@@ -206,8 +207,8 @@ export function PlatformAdminPanel({ onNavigate, onSignOut }: PlatformAdminPanel
     a.click();
   };
 
-  const loadOverview = useCallback(async () => {
-    setLoading(true);
+  const loadOverview = useCallback(async (showLoader = true) => {
+    if (showLoader) setLoading(true);
     setError(null);
     try {
       const [data, ordersData, payments] = await Promise.all([
@@ -236,9 +237,39 @@ export function PlatformAdminPanel({ onNavigate, onSignOut }: PlatformAdminPanel
           : 'No tienes permisos para ver el panel general.'
       );
     } finally {
-      setLoading(false);
+      if (showLoader) setLoading(false);
     }
   }, []);
+
+  // Mantiene el panel general sincronizado con los cambios confirmados en Supabase.
+  // Los eventos se agrupan brevemente para evitar múltiples consultas cuando una operación
+  // modifica varias tablas (por ejemplo, crear tienda + categorías + productos).
+  const [realtimeStatus, setRealtimeStatus] = useState<'connecting' | 'connected' | 'disconnected'>('connecting');
+  const realtimeRefreshTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    const channel = supabase
+      .channel('platform-admin-live-updates')
+      .on('postgres_changes', { event: '*', schema: 'public' }, () => {
+        if (realtimeRefreshTimer.current) clearTimeout(realtimeRefreshTimer.current);
+        realtimeRefreshTimer.current = setTimeout(() => {
+          void loadOverview(false);
+          if (previewReceiptReq?.requestType === 'verification') {
+            void getStoreVerificationDocumentsForAdmin(previewReceiptReq.storeId)
+              .then(setVerificationDocuments)
+              .catch(() => undefined);
+          }
+        }, 250);
+      })
+      .subscribe((status) => {
+        setRealtimeStatus(status === 'SUBSCRIBED' ? 'connected' : status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED' ? 'disconnected' : 'connecting');
+      });
+
+    return () => {
+      if (realtimeRefreshTimer.current) clearTimeout(realtimeRefreshTimer.current);
+      void supabase.removeChannel(channel);
+    };
+  }, [loadOverview, previewReceiptReq]);
 
   useEffect(() => {
     loadOverview();
@@ -487,9 +518,12 @@ export function PlatformAdminPanel({ onNavigate, onSignOut }: PlatformAdminPanel
               <ArrowLeft className="w-4 h-4" />
               <span>Inicio</span>
             </button>
-            <h1 className="min-w-0 text-sm sm:text-base font-semibold">
-              Panel General de la Plataforma
-            </h1>
+            <div className="min-w-0">
+              <h1 className="text-sm sm:text-base font-semibold">Panel General de la Plataforma</h1>
+              <p className={`text-[10px] font-medium mt-0.5 ${realtimeStatus === 'connected' ? 'text-emerald-700' : realtimeStatus === 'connecting' ? 'text-amber-700' : 'text-red-700'}`}>
+                {realtimeStatus === 'connected' ? '● Sincronización en tiempo real activa' : realtimeStatus === 'connecting' ? '● Conectando actualizaciones en vivo…' : '● Sin conexión en vivo · intentando reconectar'}
+              </p>
+            </div>
           </div>
 
           <div className="flex shrink-0 items-center gap-2">
