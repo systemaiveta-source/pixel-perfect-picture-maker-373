@@ -480,8 +480,31 @@ async function startServer() {
             signal: AbortSignal.timeout(3500),
           });
           if (productResponse.ok) {
-            const productRows = await productResponse.json() as Array<typeof product>;
+            const productRows = await productResponse.json() as Array<NonNullable<typeof product>>;
             product = productRows[0] || null;
+          }
+
+          // Some older catalog records were stored against the storefront ID
+          // rather than its parent catalog ID. Retry by product ID, then enforce
+          // ownership locally so a public URL can never expose another store's item.
+          if (!product) {
+            const fallbackQuery = new URLSearchParams({
+              select: 'id,store_id,is_public,name,description,price,image_url,gallery_urls',
+              id: `eq.${productId}`,
+              is_public: 'eq.true',
+              limit: '1',
+            });
+            const fallbackResponse = await fetch(`${supabaseUrl}/rest/v1/products?${fallbackQuery.toString()}`, {
+              headers: { apikey: publishableKey, Authorization: `Bearer ${publishableKey}` },
+              signal: AbortSignal.timeout(2500),
+            });
+            if (fallbackResponse.ok) {
+              const fallbackRows = await fallbackResponse.json() as Array<NonNullable<typeof product>>;
+              const candidate = fallbackRows[0];
+              if (candidate && (candidate.store_id === catalogStoreId || candidate.store_id === String(store.id || ''))) {
+                product = candidate;
+              }
+            }
           }
         }
 
@@ -516,8 +539,9 @@ async function startServer() {
         let imageUrl = previewProduct ? productPhoto : storeLogo;
         if (imageUrl.startsWith('/src/assets/')) {
           imageUrl = `https://raw.githubusercontent.com/systemaiveta-source/pixel-perfect-picture-maker-373/main${imageUrl}`;
-        } else if (imageUrl.startsWith('/')) {
-          imageUrl = `https://${req.get('host')}${imageUrl}`;
+        } else if (imageUrl && !/^https?:\\/\\//i.test(imageUrl)) {
+          // Storage records may contain root-relative or path-relative URLs.
+          imageUrl = new URL(imageUrl, `https://${req.get('host')}/`).toString();
         }
         // Redirect old public media paths to the canonical WhatsShop host.
         if (imageUrl) {
