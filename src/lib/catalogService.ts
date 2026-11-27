@@ -1012,10 +1012,19 @@ export async function uploadStoreVerificationDocument(file: File): Promise<strin
   const normalizedMime = declaredMime === 'image/jpg' ? 'image/jpeg' : declaredMime;
   const mime = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'].includes(normalizedMime) ? normalizedMime : mimeByExtension[extension];
   if (!mime) throw new Error('No se reconoce el formato. Selecciona una imagen JPG, PNG o WebP, o un PDF.');
-  const { data: authData, error: authError } = await supabase.auth.getUser();
-  if (authError || !authData.user) throw new Error('Tu sesión expiró. Inicia sesión nuevamente para adjuntar documentos.');
+  // Use the browser-persisted Supabase session first. getUser() makes an
+  // extra Auth network request that can fail on mobile after returning from
+  // Android/iOS file pickers even while the local session is still valid.
+  let { data: authData, error: authError } = await supabase.auth.getSession();
+  if ((!authData.session?.user || authError) && !authError) {
+    const refreshed = await supabase.auth.refreshSession();
+    authData = refreshed.data;
+    authError = refreshed.error;
+  }
+  const authenticatedUser = authData.session?.user;
+  if (authError || !authenticatedUser) throw new Error('No se pudo recuperar tu sesión. Vuelve a iniciar sesión y conserva esta solicitud para adjuntar el documento.');
   const normalizedFile = file.type === mime ? file : new File([file], file.name, { type: mime, lastModified: file.lastModified });
-  const storagePath = `${authData.user.id}/${makeId('verification') }.${mime === 'application/pdf' ? 'pdf' : mime.split('/')[1]}`;
+  const storagePath = `${authenticatedUser.id}/${makeId('verification') }.${mime === 'application/pdf' ? 'pdf' : mime.split('/')[1]}`;
   const { error } = await supabase.storage.from('store-verification-documents').upload(storagePath, normalizedFile, { contentType: mime, cacheControl: '0', upsert: false });
   if (error) throw new Error(`No se pudo guardar el documento (${error.message}). Verifica tu conexión e inténtalo de nuevo.`);
   return storagePath;
