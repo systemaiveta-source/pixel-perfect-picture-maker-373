@@ -172,8 +172,9 @@ export function PublicStorePage({
       ? `${sharedProduct.name} | ${config.storeName}`
       : `${config.storeName} | WhatsShop`;
     const description = (sharedProduct?.description || config.tagline || `Descubre el catálogo de ${config.storeName} y realiza tus pedidos directamente por WhatsApp.`).slice(0, 240);
-    const image = toAbsoluteMediaUrl(sharedProduct?.imageUrl || config.logoUrl, config) ||
-      'https://uozukxwezkqpfhjlzwjz.supabase.co/storage/v1/object/public/catalog-media/277e9c26-b33f-4344-a6ac-a28b56f6cc5f/image-1795628910524-qkh8gz.jpg';
+    // A product URL must advertise that product's own photo; a store URL
+    // must advertise that store's logo. Do not substitute a platform-wide image.
+    const image = toAbsoluteMediaUrl(sharedProduct ? sharedProduct.imageUrl : config.logoUrl, config);
     const pageUrl = window.location.href.split('#')[0];
     const setMeta = (attribute: 'name' | 'property', key: string, content: string) => {
       let element = document.head.querySelector<HTMLMetaElement>(`meta[${attribute}="${key}"]`);
@@ -192,7 +193,13 @@ export function PublicStorePage({
     setMeta('property', 'og:description', description);
     setMeta('property', 'og:type', sharedProduct ? 'product' : 'website');
     setMeta('property', 'og:url', pageUrl);
-    setMeta('property', 'og:image', image);
+    if (image) {
+      setMeta('property', 'og:image', image);
+      setMeta('name', 'twitter:image', image);
+    } else {
+      document.head.querySelector('meta[property="og:image"]')?.remove();
+      document.head.querySelector('meta[name="twitter:image"]')?.remove();
+    }
     setMeta('property', 'og:image:alt', sharedProduct ? sharedProduct.name : `Logotipo de ${config.storeName}`);
     setMeta('name', 'twitter:card', 'summary_large_image');
     setMeta('name', 'twitter:title', title);
