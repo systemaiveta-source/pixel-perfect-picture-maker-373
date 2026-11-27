@@ -463,11 +463,11 @@ async function startServer() {
         const storeName = String(store.store_name || 'Tienda WhatsShop').trim().slice(0, 80);
         const basePageUrl = `https://${req.get('host')}/tienda/${encodeURIComponent(slug)}`;
         const productId = String(req.query.producto || '').trim();
-        let product: { id?: string; store_id?: string; is_public?: boolean; name?: string; description?: string; price?: number | string; image_url?: string } | null = null;
+        let product: { id?: string; store_id?: string; is_public?: boolean; name?: string; description?: string; price?: number | string; image_url?: string; gallery_urls?: string[] } | null = null;
 
         if (productId && productId.length <= 128) {
           const productQuery = new URLSearchParams({
-            select: 'id,store_id,is_public,name,description,price,image_url',
+            select: 'id,store_id,is_public,name,description,price,image_url,gallery_urls',
             id: `eq.${productId}`,
             store_id: `eq.${String((store as { id?: string }).id || '')}`,
             is_public: 'eq.true',
@@ -488,6 +488,7 @@ async function startServer() {
           name?: string;
           description?: string;
           image_url?: string;
+          gallery_urls?: string[];
         } | null;
         const title = previewProduct?.name
           ? `${String(previewProduct.name).trim().slice(0, 100)} | ${storeName}`
@@ -507,7 +508,7 @@ async function startServer() {
         // them through the repository's immutable raw asset URL for social crawlers.
         let imageUrl = String(
           previewProduct
-            ? (previewProduct.image_url || fallbackImage)
+            ? (previewProduct.image_url || previewProduct.gallery_urls?.find((url) => typeof url === 'string' && url.trim()) || fallbackImage)
             : (store.logo_url || fallbackImage)
         ).trim();
         if (imageUrl.startsWith('/src/assets/')) {
@@ -562,6 +563,9 @@ async function startServer() {
         html = replaceMeta(html, 'property', 'og:image', imageUrl);
         html = replaceMeta(html, 'property', 'og:image:secure_url', imageUrl);
         html = replaceMeta(html, 'property', 'og:image:type', imageMime);
+        html = replaceMeta(html, 'property', 'og:image:width', '1200');
+        html = replaceMeta(html, 'property', 'og:image:height', '1200');
+        html = replaceMeta(html, 'name', 'twitter:card', 'summary_large_image');
         const imageAlt = previewProduct?.name
           ? String(previewProduct.name).trim().slice(0, 160)
           : `Logotipo de ${storeName}`;
