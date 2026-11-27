@@ -518,7 +518,18 @@ async function startServer() {
         // Social platforms require an absolute, publicly reachable HTTPS image URL.
         try {
           const parsedImageUrl = new URL(imageUrl);
-          if (parsedImageUrl.protocol !== 'https:') imageUrl = fallbackImage;
+          // Product photos uploaded with the former Lovable hostname are also
+          // present in this app's public/product-images directory. Social
+          // crawlers must receive the active production hostname, not the
+          // retired preview hostname stored in older product records.
+          if (
+            parsedImageUrl.hostname === 'whatsshop.lovable.app' &&
+            parsedImageUrl.pathname.startsWith('/product-images/')
+          ) {
+            imageUrl = `https://${req.get('host')}${parsedImageUrl.pathname}`;
+          } else if (parsedImageUrl.protocol !== 'https:') {
+            imageUrl = fallbackImage;
+          }
         } catch {
           imageUrl = fallbackImage;
         }
