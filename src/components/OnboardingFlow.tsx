@@ -42,12 +42,14 @@ export function OnboardingFlow({ user, existingProfile, onComplete, onCancel }: 
       return raw ? JSON.parse(raw) as OnboardingDraft : {};
     } catch { return {}; }
   });
-  const persistOnboardingDraft = () => {
+  const persistOnboardingDraft = (overrides: Partial<OnboardingDraft> = {}) => {
     try {
       window.localStorage.setItem(onboardingDraftKey, JSON.stringify({
         countryCode, phoneDigits, ownerName, storeName, slug, slugTouched, tagline, currency,
         logoUrl, heroImageUrl, seedStarterProducts, selectedPlan, receiptImageUrl, referenceNumber,
-        selectedPaymentMethodId, addVerification, verificationMonths, identityDocumentPath, businessDocumentPath,
+        selectedPaymentMethodId, addVerification, verificationMonths,
+        identityDocumentPath: overrides.identityDocumentPath ?? identityDocumentPath,
+        businessDocumentPath: overrides.businessDocumentPath ?? businessDocumentPath,
       }));
     } catch { /* Keep the form usable when browser storage is unavailable. */ }
   };
@@ -153,8 +155,13 @@ export function OnboardingFlow({ user, existingProfile, onComplete, onCancel }: 
     setUploading(kind);
     try {
       const path = await uploadStoreVerificationDocument(file);
-      if (kind === 'identity') setIdentityDocumentPath(path);
-      else setBusinessDocumentPath(path);
+      if (kind === 'identity') {
+        setIdentityDocumentPath(path);
+        persistOnboardingDraft({ identityDocumentPath: path });
+      } else {
+        setBusinessDocumentPath(path);
+        persistOnboardingDraft({ businessDocumentPath: path });
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'No se pudo subir el documento.');
     } finally {
@@ -277,20 +284,36 @@ export function OnboardingFlow({ user, existingProfile, onComplete, onCancel }: 
                       </label>
                     </div>
                     <p className="text-xs font-semibold text-sky-900">Documentación obligatoria</p>
-                    <label className="block text-xs text-sky-900">
-                      Documento de identidad del propietario o representante
-                      <span className="mt-1 flex min-h-10 items-center gap-2 rounded-lg border border-dashed border-sky-300 bg-white p-3 cursor-pointer">
-                        <ImagePlus className="h-4 w-4" />{uploading === 'identity' ? <><Loader2 className="h-4 w-4 animate-spin" />Subiendo identificación…</> : identityDocumentPath ? <><CheckCircle2 className="h-4 w-4 text-green-600" /> <span className="font-semibold text-green-700">Documento subido con éxito · cambiar</span></> : 'Adjuntar identificación (JPG, PNG, WebP o PDF)'}
-                        <input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" onClick={persistOnboardingDraft} onChange={(e) => handleVerificationDocument(e, 'identity')} disabled={Boolean(uploading)} className="sr-only" />
-                      </span>
-                    </label>
-                    <label className="block text-xs text-sky-900">
-                      Registro comercial, RUC o documento que acredite el negocio
-                      <span className="mt-1 flex min-h-10 items-center gap-2 rounded-lg border border-dashed border-sky-300 bg-white p-3 cursor-pointer">
-                        <ImagePlus className="h-4 w-4" />{uploading === 'business' ? <><Loader2 className="h-4 w-4 animate-spin" />Subiendo registro comercial…</> : businessDocumentPath ? <><CheckCircle2 className="h-4 w-4 text-green-600" /> <span className="font-semibold text-green-700">Documento subido con éxito · cambiar</span></> : 'Adjuntar registro comercial (JPG, PNG, WebP o PDF)'}
-                        <input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" onClick={persistOnboardingDraft} onChange={(e) => handleVerificationDocument(e, 'business')} disabled={Boolean(uploading)} className="sr-only" />
-                      </span>
-                    </label>
+                    <div className="space-y-2">
+                      <label className="block text-xs text-sky-900">
+                        Documento de identidad del propietario o representante
+                        <span className="mt-1 flex min-h-11 items-center gap-2 rounded-lg border border-dashed border-sky-300 bg-white p-3 cursor-pointer">
+                          <ImagePlus className="h-4 w-4 shrink-0" />
+                          <span>{uploading === 'identity' ? 'Subiendo identificación…' : identityDocumentPath ? 'Cambiar imagen de identificación' : 'Adjuntar identificación (JPG, PNG, WebP o PDF)'}</span>
+                          <input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" onClick={persistOnboardingDraft} onChange={(e) => handleVerificationDocument(e, 'identity')} disabled={Boolean(uploading)} className="sr-only" />
+                        </span>
+                      </label>
+                      {#if identityDocumentPath}
+                        <div role="status" aria-live="polite" className="flex items-center gap-2 rounded-lg border border-green-200 bg-green-50 px-3 py-2 text-sm font-medium text-green-800">
+                          <CheckCircle2 className="h-5 w-5 shrink-0" /> Identificación cargada correctamente. Si deseas, puedes cambiar la imagen.
+                        </div>
+                      {/if}
+                    </div>
+                    <div className="space-y-2">
+                      <label className="block text-xs text-sky-900">
+                        Registro comercial, RUC o documento que acredite el negocio
+                        <span className="mt-1 flex min-h-11 items-center gap-2 rounded-lg border border-dashed border-sky-300 bg-white p-3 cursor-pointer">
+                          <ImagePlus className="h-4 w-4 shrink-0" />
+                          <span>{uploading === 'business' ? 'Subiendo RUC…' : businessDocumentPath ? 'Cambiar imagen del RUC' : 'Adjuntar registro comercial (JPG, PNG, WebP o PDF)'}</span>
+                          <input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" onClick={persistOnboardingDraft} onChange={(e) => handleVerificationDocument(e, 'business')} disabled={Boolean(uploading)} className="sr-only" />
+                        </span>
+                      </label>
+                      {#if businessDocumentPath}
+                        <div role="status" aria-live="polite" className="flex items-center gap-2 rounded-lg border border-green-200 bg-green-50 px-3 py-2 text-sm font-medium text-green-800">
+                          <CheckCircle2 className="h-5 w-5 shrink-0" /> RUC cargado correctamente. Si deseas, puedes cambiar la imagen.
+                        </div>
+                      {/if}
+                    </div>
                     <p className="text-[11px] text-sky-800">Los documentos se guardan de forma privada y solo los revisa el equipo administrador.</p>
                   </div>
                 )}
