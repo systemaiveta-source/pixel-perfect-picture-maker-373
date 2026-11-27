@@ -198,6 +198,7 @@ export function PublicStorePage({
     setMeta('property', 'og:url', pageUrl);
     if (image) {
       setMeta('property', 'og:image', image);
+      setMeta('property', 'og:image:secure_url', image);
       setMeta('name', 'twitter:image', image);
     } else {
       document.head.querySelector('meta[property="og:image"]')?.remove();
