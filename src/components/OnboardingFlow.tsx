@@ -268,7 +268,7 @@ export function OnboardingFlow({ user, existingProfile, onComplete, onCancel }: 
                 <div className="space-y-3 rounded-lg bg-white border border-black/10 p-3">
                   <div className="space-y-2">
                     <p className="text-xs font-semibold">Método de pago</p>
-                    <select value={selectedPaymentMethodId} onChange={(e) => setSelectedPaymentMethodId(e.target.value)} className="w-full min-h-[42px] rounded-lg border border-black/15 bg-white px-3 text-sm">
+                    <select value={selectedPaymentMethodId} onChange={(e) => { setSelectedPaymentMethodId(e.target.value); setPaymentDetailsCopied(false); }} className="w-full min-h-[42px] rounded-lg border border-black/15 bg-white px-3 text-sm">
                       {paymentMethods.filter((method) => method.enabled && (method.subscriptions || (selectedOption.isTrial && addVerification && method.verification))).map((method) => <option key={method.id} value={method.id}>{method.name}</option>)}
                     </select>
                     {selectedPaymentMethod ? <>
