@@ -143,6 +143,10 @@ export function StorefrontView({
   const handleShareProduct = async (product: CatalogProduct) => {
     const shareUrl = new URL(publicUrl);
     shareUrl.searchParams.set('producto', product.id);
+    // Make each product/image revision a distinct share URL so Android and social apps
+    // cannot reuse the store-logo thumbnail cached for an older version of this link.
+    const imageRevision = product.imageUrl?.split('?')[0]?.split('/').pop() || product.id;
+    shareUrl.searchParams.set('v', imageRevision);
     const productUrl = shareUrl.toString();
     const price = config.showPrices ? ` • ${formatPrice(product.price, config.currency)}` : '';
     const description = product.description.trim().slice(0, 180);
