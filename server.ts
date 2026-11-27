@@ -573,7 +573,7 @@ async function startServer() {
           html = replaceMeta(html, 'property', 'og:image:type', imageMime);
           html = replaceMeta(html, 'name', 'twitter:image', imageUrl);
         } else {
-          html = html.replace(/<meta\\s+(?:property|name)=[\"'](?:og:image|og:image:secure_url|twitter:image)[\"'][^>]*>\\s*/gi, '');
+          html = html.replace(/<meta\s+(?:property|name)=[\"'](?:og:image|og:image:secure_url|twitter:image)[\"'][^>]*>\s*/gi, '');
         }
         html = replaceMeta(html, 'name', 'twitter:card', 'summary_large_image');
         const imageAlt = previewProduct?.name
