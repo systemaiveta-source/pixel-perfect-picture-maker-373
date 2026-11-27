@@ -121,6 +121,7 @@ export interface StoreRecord {
   logoUrl: string;
   published: boolean;
   status: StoreStatus;
+  suspensionMessage?: string;
   plan: UserPlanId;
   isVerified?: boolean;
   verificationExpiresAt?: string | null;
