@@ -427,7 +427,7 @@ async function startServer() {
           'sb_publishable_HMSqQOlYtofYn2LRufUrbw_iYlnrVMO';
 
         const query = new URLSearchParams({
-          select: 'id,store_name,slug,tagline,logo_url,published,status,subscription_expires_at',
+          select: 'id,parent_store_id,store_name,slug,tagline,logo_url,published,status,subscription_expires_at',
           slug: `eq.${slug}`,
           published: 'eq.true',
           status: 'eq.active',
@@ -441,6 +441,7 @@ async function startServer() {
 
         const rows = await storeResponse.json() as Array<{
           id?: string;
+          parent_store_id?: string | null;
           store_name?: string;
           slug?: string;
           tagline?: string;
@@ -462,6 +463,7 @@ async function startServer() {
           value.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
         const storeName = String(store.store_name || 'Tienda WhatsShop').trim().slice(0, 80);
         const basePageUrl = `https://${req.get('host')}/tienda/${encodeURIComponent(slug)}`;
+        const catalogStoreId = String(store.parent_store_id || store.id || '');
         const productId = String(req.query.producto || '').trim();
         let product: { id?: string; store_id?: string; is_public?: boolean; name?: string; description?: string; price?: number | string; image_url?: string; gallery_urls?: string[] } | null = null;
 
@@ -469,7 +471,7 @@ async function startServer() {
           const productQuery = new URLSearchParams({
             select: 'id,store_id,is_public,name,description,price,image_url,gallery_urls',
             id: `eq.${productId}`,
-            store_id: `eq.${String((store as { id?: string }).id || '')}`,
+            store_id: `eq.${catalogStoreId}`,
             is_public: 'eq.true',
             limit: '1',
           });
