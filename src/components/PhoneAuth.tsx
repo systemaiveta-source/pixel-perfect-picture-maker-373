@@ -90,7 +90,7 @@ export function PhoneAuth({ onSuccess, onCancel, mode = 'auth' }: PhoneAuthProps
     } catch (err) {
       const message = err instanceof Error ? err.message : 'No se pudo completar la solicitud.';
       if (message.toLowerCase().includes('invalid login credentials')) {
-        setError('Correo o contraseña incorrectos. Si esta cuenta se creó antes con código de correo, selecciona “Olvidé mi contraseña” para crear una contraseña.');
+        setError('Correo o contraseña incorrectos. Si no recuerdas tu contraseña, selecciona “Olvidé mi contraseña” para crear una nueva.');
       } else if (message.toLowerCase().includes('email not confirmed')) {
         setError('El acceso directo aún está bloqueado por la configuración de Supabase. El administrador debe desactivar “Confirm email”.');
       } else if (message.toLowerCase().includes('email rate limit')) {
@@ -150,10 +150,10 @@ export function PhoneAuth({ onSuccess, onCancel, mode = 'auth' }: PhoneAuthProps
             {isResetPassword
               ? 'Escribe tu nueva contraseña para recuperar el acceso.'
               : view === 'register'
-                ? 'Regístrate con tu correo y contraseña. No necesitas códigos ni enlaces.'
+                ? 'Crea tu cuenta con tu correo y contraseña.'
                 : view === 'reset'
                   ? 'Te enviaremos un enlace para crear una contraseña nueva.'
-                  : 'Entra siempre con tu correo y contraseña. No enviamos códigos ni enlaces.'}
+                  : 'Accede a tu cuenta de WhatsShop con tu correo y contraseña.'}
           </p>
         </div>
 
@@ -209,7 +209,7 @@ export function PhoneAuth({ onSuccess, onCancel, mode = 'auth' }: PhoneAuthProps
 
         <div className="pt-4 border-t border-black/10 flex items-start gap-2 text-[11px] leading-relaxed text-[#5C5B57]">
           <ShieldCheck className="w-4 h-4 text-[#1B5E3A] shrink-0" />
-          <span>Tu correo identifica tu cuenta. El acceso utiliza correo y contraseña. No se envían códigos de verificación. Tus tiendas e historial permanecen ligados al mismo usuario.</span>
+          <span>Tus tiendas e historial permanecen ligados a tu cuenta.</span>
         </div>
       </section>
     </main>
