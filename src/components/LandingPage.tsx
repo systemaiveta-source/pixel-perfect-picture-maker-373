@@ -394,7 +394,7 @@ export function LandingPage({
                 <ShieldCheck className="w-6 h-6 text-[#1B5E3A]" />
                 <h3 className="text-base font-semibold">1. Agrega tu WhatsApp</h3>
                 <p className="text-xs leading-relaxed text-[#5C5B57]">
-                  Escribe tu número de WhatsApp para recibir directamente los pedidos. Por ahora no se envían códigos de verificación.
+                  Escribe tu número de WhatsApp para recibir directamente los pedidos.
                 </p>
               </div>
 
