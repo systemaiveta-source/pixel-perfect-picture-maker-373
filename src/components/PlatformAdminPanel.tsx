@@ -32,6 +32,7 @@ import {
   setStoreVerificationDocumentStatus,
   adminToggleProfileStatus,
   adminToggleStoreStatus,
+  adminToggleStoreVisibility,
   DEFAULT_PLATFORM_PLANS,
   getAllPaymentRequestsForAdmin,
   getAllPlatformOrdersForAdmin,
@@ -291,6 +292,19 @@ export function PlatformAdminPanel({ onNavigate, onSignOut }: PlatformAdminPanel
       setFeedback(
         err instanceof Error ? err.message : 'Error al actualizar cuenta.'
       );
+    }
+  };
+
+  const handleStoreVisibility = async (store: StoreRecord, makePublic: boolean) => {
+    setFeedback(null);
+    try {
+      await adminToggleStoreVisibility(store, makePublic);
+      setFeedback(`Visibilidad pública de /tienda/${store.slug}: ${makePublic ? 'activada' : 'desactivada'}.`);
+      const refreshed = await getPlatformAdminOverview();
+      setStores(refreshed.stores);
+      setLogs(refreshed.logs);
+    } catch (err) {
+      setFeedback(err instanceof Error ? err.message : 'Error al cambiar la visibilidad pública.');
     }
   };
 
@@ -1047,6 +1061,7 @@ export function PlatformAdminPanel({ onNavigate, onSignOut }: PlatformAdminPanel
                   <th className="py-2.5 px-4 font-medium">Plan</th>
                   <th className="py-2.5 px-4 font-medium text-right">Uso MB</th>
                   <th className="py-2.5 px-4 font-medium">Estado</th>
+                  <th className="py-2.5 px-4 font-medium">Visibilidad</th>
                   <th className="py-2.5 pl-4 font-medium text-right">Acción</th>
                 </tr>
               </thead>
@@ -1152,6 +1167,23 @@ export function PlatformAdminPanel({ onNavigate, onSignOut }: PlatformAdminPanel
                             ? 'Publicado'
                             : 'Pausado'
                           : 'Suspendido'}
+                    </td>
+                    <td className="py-3 px-4">
+                      {s.status === 'active' ? (
+                        <button
+                          type="button"
+                          onClick={() => void handleStoreVisibility(s, !s.published)}
+                          className={`min-h-[34px] px-3 py-1 inline-flex items-center gap-1 text-xs font-medium rounded-lg border cursor-pointer ${
+                            s.published
+                              ? 'border-amber-200 text-amber-800 hover:bg-amber-50'
+                              : 'border-[#1B5E3A]/30 text-[#1B5E3A] hover:bg-[#1B5E3A]/5'
+                          }`}
+                        >
+                          <span>{s.published ? 'Quitar de pública' : 'Hacer pública'}</span>
+                        </button>
+                      ) : (
+                        <span className="text-[#8A8984]">No disponible</span>
+                      )}
                     </td>
                     <td className="py-3 pl-4 text-right space-x-2 whitespace-nowrap">
                       {s.id === 'whatshop' && s.ownerUid === '277e9c26-b33f-4344-a6ac-a28b56f6cc5f' && s.whatsappNumber.replace(/\D/g, '') === '5057538800' && (
