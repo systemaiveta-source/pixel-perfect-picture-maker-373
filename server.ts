@@ -491,7 +491,7 @@ async function startServer() {
           // ownership locally so a public URL can never expose another store's item.
           if (!product) {
             const fallbackQuery = new URLSearchParams({
-              select: 'id,store_id,is_public,name,description,price,image_url,gallery_urls',
+              select: 'id,store_id,is_public,name,description,price,image_url,gallery_urls,updated_at',
               id: `eq.${productId}`,
               is_public: 'eq.true',
               limit: '1',
@@ -585,12 +585,13 @@ async function startServer() {
 
         const replaceMeta = (source: string, attribute: 'name' | 'property', key: string, value: string) => {
           let replaced = false;
-          const updated = source.replace(/<meta\s+(name|property)=["']([^"']+)["'][^>]*>/gi, (tag, foundAttribute: string, foundKey: string) => {
-            if (foundAttribute.toLowerCase() !== attribute || foundKey.toLowerCase() !== key.toLowerCase()) return tag;
+          const updated = source.replace(/<meta\\b[^>]*>/gi, (tag) => {
+            const identity = tag.match(/\\b(name|property)\\s*=\\s*["']([^"']+)["']/i);
+            if (!identity || identity[1].toLowerCase() !== attribute || identity[2].toLowerCase() !== key.toLowerCase()) return tag;
             replaced = true;
             return `<meta ${attribute}="${key}" content="${escapeHtml(value)}" />`;
           });
-          return replaced ? updated : updated.replace('</head>', `  <meta ${attribute}="${key}" content="${escapeHtml(value)}" />\n  </head>`);
+          return replaced ? updated : updated.replace('</head>', `  <meta ${attribute}="${key}" content="${escapeHtml(value)}" />\\n  </head>`);
         };
 
         const titleStart = html.indexOf('<title>');
