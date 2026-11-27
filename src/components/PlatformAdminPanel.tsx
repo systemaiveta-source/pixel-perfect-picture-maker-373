@@ -301,15 +301,15 @@ export function PlatformAdminPanel({ onNavigate, onSignOut }: PlatformAdminPanel
     suspensionMessage = ''
   ) => {
     setFeedback(null);
+    if (nextStatus === 'suspended' && !suspensionMessage.trim()) {
+      setFeedback('Debes escribir el motivo de la suspensión para continuar.');
+      return;
+    }
     try {
       await adminToggleStoreStatus(store, nextStatus, nextPlan, suspensionMessage);
-      setStores((prev) =>
-        prev.map((s) =>
-          s.id === store.id ? { ...s, status: nextStatus, plan: nextPlan } : s
-        )
-      );
       setFeedback(`Catálogo /tienda/${store.slug} actualizado.`);
       const refreshed = await getPlatformAdminOverview();
+      setStores(refreshed.stores);
       setLogs(refreshed.logs);
     } catch (err) {
       setFeedback(
@@ -1176,9 +1176,18 @@ export function PlatformAdminPanel({ onNavigate, onSignOut }: PlatformAdminPanel
                         type="button"
                         onClick={() => {
                           if (s.status === 'active') {
-                            const message = window.prompt('Mensaje que verá el propietario en su panel (opcional):', 'Tu tienda fue suspendida temporalmente por el administrador. Contacta con soporte para más información.');
+                            const message = window.prompt('Escribe el motivo de la suspensión. Este mensaje será visible para el propietario al entrar a editar su tienda (obligatorio, máximo 1000 caracteres):', 'Tu tienda fue suspendida temporalmente por el administrador. Corrige los puntos indicados y contacta con soporte para solicitar la reactivación.');
                             if (message === null) return;
-                            void handleStoreUpdate(s, 'suspended', s.plan, message);
+                            const reason = message.trim();
+                            if (!reason) {
+                              setFeedback('Debes escribir el motivo de la suspensión para continuar.');
+                              return;
+                            }
+                            if (reason.length > 1000) {
+                              setFeedback('El motivo no puede superar los 1000 caracteres.');
+                              return;
+                            }
+                            void handleStoreUpdate(s, 'suspended', s.plan, reason);
                           } else {
                             void handleStoreUpdate(s, 'active', s.plan);
                           }
