@@ -503,40 +503,42 @@ async function startServer() {
           ? `${basePageUrl}?producto=${encodeURIComponent(String(previewProduct.id))}`
           : basePageUrl;
         const fallbackImage = 'https://uozukxwezkqpfhjlzwjz.supabase.co/storage/v1/object/public/catalog-media/277e9c26-b33f-4344-a6ac-a28b56f6cc5f/image-1795628910524-qkh8gz.jpg';
-        // A product preview must never fall back to the store logo. Product images
-        // stored as /src/assets/... are source files, not Vite public URLs; expose
-        // them through the repository's immutable raw asset URL for social crawlers.
-        let imageUrl = String(
-          previewProduct
-            ? (previewProduct.image_url || previewProduct.gallery_urls?.find((url) => typeof url === 'string' && url.trim()) || fallbackImage)
-            : (store.logo_url || fallbackImage)
+        // Every store link uses that store's own logo. A product link prefers
+        // its main photo, then its gallery, and finally the same store logo.
+        // This avoids showing a platform-wide image when a product has no photo.
+        const storeLogo = String(store.logo_url || '').trim();
+        const productPhoto = String(
+          previewProduct?.image_url ||
+          previewProduct?.gallery_urls?.find((url) => typeof url === 'string' && url.trim()) ||
+          ''
         ).trim();
+        let imageUrl = productPhoto || storeLogo || fallbackImage;
         if (imageUrl.startsWith('/src/assets/')) {
           imageUrl = `https://raw.githubusercontent.com/systemaiveta-source/pixel-perfect-picture-maker-373/main${imageUrl}`;
         } else if (imageUrl.startsWith('/')) {
           imageUrl = `https://${req.get('host')}${imageUrl}`;
         }
-        // Social platforms require an absolute, publicly reachable HTTPS image URL.
+        // Normalize media URLs left over from previous Lovable hostnames. Both
+        // legacy spellings have existed in store/product records; social crawlers
+        // must fetch these assets from the current public WhatsShop hostname.
         try {
           const parsedImageUrl = new URL(imageUrl);
-          // Product photos uploaded with the former Lovable hostname are also
-          // present in this app's public/product-images directory. Social
-          // crawlers must receive the active production hostname, not the
-          // retired preview hostname stored in older product records.
+          const legacyLovableHosts = new Set([
+            'whatsshop.lovable.app',
+            'whatsahop.lovable.app',
+            'whatsappshop.lovable.app',
+          ]);
           if (
-            parsedImageUrl.hostname === 'whatsshop.lovable.app' &&
+            legacyLovableHosts.has(parsedImageUrl.hostname.toLowerCase()) &&
             (parsedImageUrl.pathname.startsWith('/product-images/') ||
               parsedImageUrl.pathname.startsWith('/uploads/'))
           ) {
-            // Old store logos and product photos may still carry the former
-            // Lovable hostname. Repoint those public asset paths to the live
-            // WhatsShop host so social crawlers can fetch the actual store logo.
             imageUrl = `https://${req.get('host')}${parsedImageUrl.pathname}${parsedImageUrl.search}`;
           } else if (parsedImageUrl.protocol !== 'https:') {
-            imageUrl = fallbackImage;
+            imageUrl = storeLogo || fallbackImage;
           }
         } catch {
-          imageUrl = fallbackImage;
+          imageUrl = storeLogo || fallbackImage;
         }
         const imagePath = new URL(imageUrl).pathname.toLowerCase();
         const imageMime = imagePath.endsWith('.png')
@@ -581,7 +583,8 @@ async function startServer() {
         html = replaceMeta(html, 'name', 'twitter:image:alt', imageAlt);
         html = html.replace('</head>', `  <link rel="canonical" href="${escapeHtml(pageUrl)}" />\n  </head>`);
 
-        res.setHeader('Cache-Control', 'public, max-age=60, s-maxage=60');
+        res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=0, must-revalidate');
+        res.setHeader('Vary', 'Accept-Encoding');
         res.type('html').send(html);
       } catch (error) {
         console.warn('Store social preview could not be rendered:', error);
