@@ -42,7 +42,7 @@ export interface CatalogConfig {
   storyBody: string;
   locationLine: string;
   hoursLine: string;
-  whatsappNumber: string;
+  whatsappNumber: string | null;
   whatsappCatalogUrl: string;
   publicCatalogUrl?: string;
   logoUrl?: string;
