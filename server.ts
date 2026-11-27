@@ -467,11 +467,11 @@ async function startServer() {
         // Accept the canonical Spanish parameter and common aliases used by shared links.
         const productId = String(req.query.producto || req.query.product || req.query.productId || '').trim();
         const isProductShare = Boolean(productId);
-        let product: { id?: string; store_id?: string; is_public?: boolean; name?: string; description?: string; price?: number | string; image_url?: string; gallery_urls?: string[] } | null = null;
+        let product: { id?: string; store_id?: string; is_public?: boolean; name?: string; description?: string; price?: number | string; image_url?: string; gallery_urls?: string[]; updated_at?: string } | null = null;
 
         if (productId && productId.length <= 128) {
           const productQuery = new URLSearchParams({
-            select: 'id,store_id,is_public,name,description,price,image_url,gallery_urls',
+            select: 'id,store_id,is_public,name,description,price,image_url,gallery_urls,updated_at',
             id: `eq.${productId}`,
             store_id: `eq.${catalogStoreId}`,
             is_public: 'eq.true',
@@ -516,6 +516,7 @@ async function startServer() {
           description?: string;
           image_url?: string;
           gallery_urls?: string[];
+          updated_at?: string;
         } | null;
         const title = isProductShare
           ? String(previewProduct?.name || 'Producto').trim().slice(0, 100) + ' | ' + storeName
@@ -526,8 +527,9 @@ async function startServer() {
         const description = isProductShare
           ? productInvitation.slice(0, 240)
           : String(store.tagline || 'Descubre el catálogo de ' + storeName + ' y realiza tus pedidos directamente por WhatsApp.').trim().slice(0, 240);
+        const productVersion = String(previewProduct?.updated_at || productId || '').trim();
         const pageUrl = isProductShare
-          ? basePageUrl + '?producto=' + encodeURIComponent(productId)
+          ? basePageUrl + '?producto=' + encodeURIComponent(productId) + (productVersion ? '&v=' + encodeURIComponent(productVersion) : '')
           : basePageUrl;
         // Cada URL conserva la identidad visual de su recurso: las tiendas
         // usan su propio logo y los productos únicamente su propia fotografía.
@@ -568,6 +570,11 @@ async function startServer() {
           } catch {
             imageUrl = '';
           }
+        }
+        if (isProductShare && imageUrl) {
+          const versionedImageUrl = new URL(imageUrl);
+          versionedImageUrl.searchParams.set('v', productVersion || productId);
+          imageUrl = versionedImageUrl.toString();
         }
         const imagePath = imageUrl ? new URL(imageUrl).pathname.toLowerCase() : '';
         const imageMime = imagePath.endsWith('.png')
