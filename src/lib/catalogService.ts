@@ -948,7 +948,8 @@ export async function adminToggleStoreStatus(store:StoreRecord,nextStatus:StoreS
   }).eq('id',store.id).select('id').maybeSingle();
   if(error)throw new Error(error.message);
   if(!data)throw new Error('No se encontró la tienda o no tienes permisos para modificarla.');
-  const {error:settingsError}=await supabase.from('store_settings').update({is_public:!isSuspending && store.published && nextStatus==='active'}).eq('store_id',store.id);
+  // Reactivating a suspended store does not automatically make it public.
+  const {error:settingsError}=await supabase.from('store_settings').update({is_public:false}).eq('store_id',store.id);
   if(settingsError)throw new Error(settingsError.message);
   if(isSuspending){
     const [categories,products]=await Promise.all([
@@ -960,6 +961,23 @@ export async function adminToggleStoreStatus(store:StoreRecord,nextStatus:StoreS
   }
   await logSensitiveAction(isSuspending?'SUSPEND_STORE':'UPDATE_STORE','store',store.id,
     `Tienda ${store.slug} actualizada a estado=${nextStatus}, plan=${nextPlan}${isSuspending ? `; mensaje al propietario: ${suspensionMessage.trim().slice(0,1000) || 'Sin mensaje adicional'}` : ''}`);
+}
+
+export async function adminToggleStoreVisibility(store:StoreRecord,makePublic:boolean):Promise<void>{
+  if(store.status!=='active' && makePublic) throw new Error('No se puede publicar una tienda suspendida o pendiente de aprobación.');
+  const {data,error}=await supabase.from('stores').update({published:makePublic}).eq('id',store.id).eq('status','active').select('id').maybeSingle();
+  if(error)throw new Error(error.message);
+  if(!data)throw new Error('No se encontró la tienda activa o no tienes permisos para cambiar su visibilidad.');
+  const {error:settingsError}=await supabase.from('store_settings').update({is_public:makePublic}).eq('store_id',store.id);
+  if(settingsError)throw new Error(settingsError.message);
+  const [categories,products]=await Promise.all([
+    supabase.from('categories').update({is_public:makePublic}).eq('store_id',store.id),
+    supabase.from('products').update({is_public:makePublic}).eq('store_id',store.id),
+  ]);
+  if(categories.error)throw new Error(categories.error.message);
+  if(products.error)throw new Error(products.error.message);
+  await logSensitiveAction(makePublic?'PUBLISH_STORE':'UNPUBLISH_STORE','store',store.id,
+    `Visibilidad pública de la tienda ${store.slug}: ${makePublic?'activada':'desactivada'} por el administrador.`);
 }
 
 export async function getUserPaymentRequests(uid:string,storeId?:string):Promise<PaymentRequestRecord[]>{
