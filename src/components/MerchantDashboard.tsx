@@ -106,6 +106,28 @@ export function MerchantDashboard({
   const [selectedSlug, setSelectedSlug] = useState<string>(
     initialSlug || stores[0]?.slug || ''
   );
+  // Keep the verification checkout draft across mobile file-picker app switches
+  // and browser tab restoration. Only storage paths/URLs and form choices are saved.
+  const verificationDraftKey = `whatsshop:verification-draft:${profile.uid}`;
+  const initialVerificationStoreSlug = initialSlug || stores[0]?.slug || '';
+  const [savedVerificationDraft] = useState<{
+    storeSlug?: string;
+    months?: 1 | 12;
+    paymentMethodId?: string;
+    dialogOpen?: boolean;
+    identityPath?: string;
+    businessPath?: string;
+    receiptUrl?: string;
+    reference?: string;
+  }>(() => {
+    try {
+      const raw = window.localStorage.getItem(verificationDraftKey);
+      return raw ? JSON.parse(raw) : {};
+    } catch {
+      return {};
+    }
+  });
+  const restoreVerificationDraft = savedVerificationDraft.storeSlug === initialVerificationStoreSlug;
   const [section, setSection] = useState<DashboardSection>('overview');
   const [editorInitialTab, setEditorInitialTab] = useState<StudioTab>('products');
 
@@ -124,17 +146,17 @@ export function MerchantDashboard({
   const [orderItems, setOrderItems] = useState<OrderItemRecord[]>([]);
   const [consultations, setConsultations] = useState<ConsultationRecord[]>([]);
   const [platformPlans, setPlatformPlans] = useState<PlatformSettingsRecord | null>(null);
-  const [verificationPaymentMethodId, setVerificationPaymentMethodId] = useState('');
+  const [verificationPaymentMethodId, setVerificationPaymentMethodId] = useState(() => restoreVerificationDraft ? savedVerificationDraft.paymentMethodId || '' : '');
   const [paymentRequests, setPaymentRequests] = useState<PaymentRequestRecord[]>([]);
   const [submittingResubmit, setSubmittingResubmit] = useState(false);
   const [resubmitMessage, setResubmitMessage] = useState<string | null>(null);
-  const [verificationMonths, setVerificationMonths] = useState<1 | 12>(12);
-  const [verificationDialogOpen, setVerificationDialogOpen] = useState(false);
-  const [resubmitReceiptUrl, setResubmitReceiptUrl] = useState('');
-  const [resubmitReference, setResubmitReference] = useState('');
+  const [verificationMonths, setVerificationMonths] = useState<1 | 12>(() => restoreVerificationDraft ? savedVerificationDraft.months || 12 : 12);
+  const [verificationDialogOpen, setVerificationDialogOpen] = useState(() => restoreVerificationDraft ? Boolean(savedVerificationDraft.dialogOpen) : false);
+  const [resubmitReceiptUrl, setResubmitReceiptUrl] = useState(() => restoreVerificationDraft ? savedVerificationDraft.receiptUrl || '' : '');
+  const [resubmitReference, setResubmitReference] = useState(() => restoreVerificationDraft ? savedVerificationDraft.reference || '' : '');
   const [uploadingResubmit, setUploadingResubmit] = useState(false);
-  const [identityDocumentPath, setIdentityDocumentPath] = useState('');
-  const [businessDocumentPath, setBusinessDocumentPath] = useState('');
+  const [identityDocumentPath, setIdentityDocumentPath] = useState(() => restoreVerificationDraft ? savedVerificationDraft.identityPath || '' : '');
+  const [businessDocumentPath, setBusinessDocumentPath] = useState(() => restoreVerificationDraft ? savedVerificationDraft.businessPath || '' : '');
   const [uploadingVerificationDocument, setUploadingVerificationDocument] = useState<'identity' | 'business' | null>(null);
   const identityFileInputRef = useRef<HTMLInputElement>(null);
   const businessFileInputRef = useRef<HTMLInputElement>(null);
@@ -151,6 +173,28 @@ export function MerchantDashboard({
   const [error, setError] = useState<string | null>(null);
 
   const saveTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    const hasDraft = verificationDialogOpen || identityDocumentPath || businessDocumentPath || resubmitReceiptUrl || resubmitReference;
+    try {
+      if (!hasDraft) {
+        window.localStorage.removeItem(verificationDraftKey);
+        return;
+      }
+      window.localStorage.setItem(verificationDraftKey, JSON.stringify({
+        storeSlug: selectedSlug,
+        months: verificationMonths,
+        paymentMethodId: verificationPaymentMethodId,
+        dialogOpen: verificationDialogOpen,
+        identityPath: identityDocumentPath,
+        businessPath: businessDocumentPath,
+        receiptUrl: resubmitReceiptUrl,
+        reference: resubmitReference,
+      }));
+    } catch {
+      // Storage may be disabled or full; the current form still remains usable.
+    }
+  }, [verificationDraftKey, selectedSlug, verificationMonths, verificationPaymentMethodId, verificationDialogOpen, identityDocumentPath, businessDocumentPath, resubmitReceiptUrl, resubmitReference]);
 
   useEffect(() => {
     if (initialSlug && stores.some((s) => s.slug === initialSlug)) {
@@ -406,6 +450,8 @@ export function MerchantDashboard({
       setBusinessDocumentPath('');
       setResubmitReceiptUrl('');
       setResubmitReference('');
+      try { window.localStorage.removeItem(verificationDraftKey); } catch { /* ignore storage cleanup errors */ }
+      setVerificationDialogOpen(false);
       setResubmitMessage('Solicitud y comprobante enviados. La insignia se activará cuando el administrador verifique el pago y apruebe los documentos.');
     } catch (err) {
       setResubmitMessage(err instanceof Error ? err.message : 'No se pudo enviar la solicitud de verificación.');
