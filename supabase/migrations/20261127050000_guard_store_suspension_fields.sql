@@ -8,7 +8,7 @@ as $$
 begin
   if auth.uid() is not null
      and auth.uid() = old.owner_uid
-     and not private.is_platform_admin() then
+     and not public.is_platform_admin() then
     if new.status is distinct from old.status then
       raise exception using
         errcode = '42501',
