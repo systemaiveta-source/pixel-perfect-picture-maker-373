@@ -585,13 +585,13 @@ async function startServer() {
 
         const replaceMeta = (source: string, attribute: 'name' | 'property', key: string, value: string) => {
           let replaced = false;
-          const updated = source.replace(/<meta\\b[^>]*>/gi, (tag) => {
-            const identity = tag.match(/\\b(name|property)\\s*=\\s*["']([^"']+)["']/i);
+          const updated = source.replace(/<meta\b[^>]*>/gi, (tag) => {
+            const identity = tag.match(/\b(name|property)\s*=\s*["']([^"']+)["']/i);
             if (!identity || identity[1].toLowerCase() !== attribute || identity[2].toLowerCase() !== key.toLowerCase()) return tag;
             replaced = true;
-            return `<meta ${attribute}="${key}" content="${escapeHtml(value)}" />`;
+            return \`<meta \${attribute}="\${key}" content="\${escapeHtml(value)}" />\`;
           });
-          return replaced ? updated : updated.replace('</head>', `  <meta ${attribute}="${key}" content="${escapeHtml(value)}" />\\n  </head>`);
+          return replaced ? updated : updated.replace('</head>', \`  <meta \${attribute}="\${key}" content="\${escapeHtml(value)}" />\n  </head>\`);
         };
 
         const titleStart = html.indexOf('<title>');
