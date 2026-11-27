@@ -464,7 +464,9 @@ async function startServer() {
         const storeName = String(store.store_name || 'Tienda WhatsShop').trim().slice(0, 80);
         const basePageUrl = `https://${req.get('host')}/tienda/${encodeURIComponent(slug)}`;
         const catalogStoreId = String(store.parent_store_id || store.id || '');
-        const productId = String(req.query.producto || '').trim();
+        // Accept the canonical Spanish parameter and common aliases used by shared links.
+        const productId = String(req.query.producto || req.query.product || req.query.productId || '').trim();
+        const isProductShare = Boolean(productId);
         let product: { id?: string; store_id?: string; is_public?: boolean; name?: string; description?: string; price?: number | string; image_url?: string; gallery_urls?: string[] } | null = null;
 
         if (productId && productId.length <= 128) {
@@ -515,17 +517,17 @@ async function startServer() {
           image_url?: string;
           gallery_urls?: string[];
         } | null;
-        const title = previewProduct?.name
-          ? `${String(previewProduct.name).trim().slice(0, 100)} | ${storeName}`
-          : `${storeName} | WhatsShop`;
-        const productInvitation = previewProduct?.name
-          ? `¡Mira este artículo en la tienda de ${storeName}!${previewProduct.description ? ` ${String(previewProduct.description).trim()}` : ''}`
+        const title = isProductShare
+          ? String(previewProduct?.name || 'Producto').trim().slice(0, 100) + ' | ' + storeName
+          : storeName + ' | WhatsShop';
+        const productInvitation = isProductShare
+          ? '¡Mira ' + String(previewProduct?.name || 'este producto').trim() + ' en la tienda de ' + storeName + '!' + (previewProduct?.description ? ' ' + String(previewProduct.description).trim() : '')
           : '';
-        const description = previewProduct?.name
+        const description = isProductShare
           ? productInvitation.slice(0, 240)
-          : String(store.tagline || `Descubre el catálogo de ${storeName} y realiza tus pedidos directamente por WhatsApp.`).trim().slice(0, 240);
-        const pageUrl = previewProduct?.id
-          ? `${basePageUrl}?producto=${encodeURIComponent(String(previewProduct.id))}`
+          : String(store.tagline || 'Descubre el catálogo de ' + storeName + ' y realiza tus pedidos directamente por WhatsApp.').trim().slice(0, 240);
+        const pageUrl = isProductShare
+          ? basePageUrl + '?producto=' + encodeURIComponent(productId)
           : basePageUrl;
         // Cada URL conserva la identidad visual de su recurso: las tiendas
         // usan su propio logo y los productos únicamente su propia fotografía.
@@ -536,7 +538,9 @@ async function startServer() {
           previewProduct?.gallery_urls?.find((url) => typeof url === 'string' && url.trim()) ||
           ''
         ).trim();
-        let imageUrl = previewProduct ? productPhoto : storeLogo;
+        // A product URL must never fall back to the store logo or the platform landing image.
+        // If the product lookup has no usable photo, omit the image metadata instead.
+        let imageUrl = isProductShare ? productPhoto : storeLogo;
         if (imageUrl.startsWith('/src/assets/')) {
           imageUrl = `https://raw.githubusercontent.com/systemaiveta-source/pixel-perfect-picture-maker-373/main${imageUrl}`;
         } else if (imageUrl && !/^https?:\\/\\//i.test(imageUrl)) {
@@ -588,7 +592,7 @@ async function startServer() {
           html = html.slice(0, titleStart) + `<title>${escapeHtml(title)}</title>` + html.slice(titleEnd + '</title>'.length);
         }
         html = replaceMeta(html, 'name', 'description', description);
-        html = replaceMeta(html, 'property', 'og:type', previewProduct?.id ? 'product' : 'website');
+        html = replaceMeta(html, 'property', 'og:type', isProductShare ? 'product' : 'website');
         html = replaceMeta(html, 'property', 'og:title', title);
         html = replaceMeta(html, 'property', 'og:description', description);
         if (imageUrl) {
@@ -600,9 +604,9 @@ async function startServer() {
           html = html.replace(/<meta\s+(?:property|name)=[\"'](?:og:image|og:image:secure_url|twitter:image)[\"'][^>]*>\s*/gi, '');
         }
         html = replaceMeta(html, 'name', 'twitter:card', 'summary_large_image');
-        const imageAlt = previewProduct?.name
-          ? String(previewProduct.name).trim().slice(0, 160)
-          : `Logotipo de ${storeName}`;
+        const imageAlt = isProductShare
+          ? String(previewProduct?.name || 'Fotografía del producto').trim().slice(0, 160)
+          : 'Logotipo de ' + storeName;
         html = replaceMeta(html, 'property', 'og:image:alt', imageAlt);
         html = replaceMeta(html, 'property', 'og:url', pageUrl);
         html = replaceMeta(html, 'name', 'twitter:title', title);
