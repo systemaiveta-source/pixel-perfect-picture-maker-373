@@ -57,7 +57,7 @@ function setHtmlMeta(html: string, attribute: "name" | "property", key: string, 
   const matcher = new RegExp("\\b" + attribute + "=[\\"']" + escapedKey + "[\\"']", "i");
   const tag = '<meta ' + attribute + '="' + key + '" content="' + escapeMeta(value) + '" />';
   let found = false;
-  const updated = html.replace(/<meta\\b[^>]*>/gi, (existing) => {
+  const updated = html.replace(/<meta\b[^>]*>/gi, (existing) => {
     if (matcher.test(existing)) {
       found = true;
       return tag;
@@ -69,7 +69,7 @@ function setHtmlMeta(html: string, attribute: "name" | "property", key: string, 
 
 async function renderProductSocialMetadata(request: Request, response: Response): Promise<Response> {
   const requestUrl = new URL(request.url);
-  const match = requestUrl.pathname.match(/^\\/tienda\\/([a-z0-9-]{3,60})\\/?$/i);
+  const match = requestUrl.pathname.match(/^\/tienda\/([a-z0-9-]{3,60})\/?$/i);
   if (request.method !== "GET" || !match) return response;
   if (!(response.headers.get("content-type") || "").includes("text/html")) return response;
 
@@ -150,8 +150,8 @@ async function renderProductSocialMetadata(request: Request, response: Response)
     const canonicalUrl = requestUrl.toString();
     const html = await response.text();
     const titleTag = "<title>" + escapeMeta(title) + "</title>";
-    const titlePattern = /<title[^>]*>[\\s\\S]*?<\\/title>/i;
-    let updated = titlePattern.test(html) ? html.replace(titlePattern, titleTag) : html.replace("</head>", "  " + titleTag + "\\n</head>");
+    const titlePattern = /<title[^>]*>[\s\S]*?<\/title>/i;
+    let updated = titlePattern.test(html) ? html.replace(titlePattern, titleTag) : html.replace("</head>", "  " + titleTag + "\n</head>");
     updated = setHtmlMeta(updated, "name", "description", description);
     updated = setHtmlMeta(updated, "property", "og:type", product ? "product" : "website");
     updated = setHtmlMeta(updated, "property", "og:site_name", "WhatsShop");
