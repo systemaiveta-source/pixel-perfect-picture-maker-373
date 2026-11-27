@@ -293,11 +293,11 @@ export function OnboardingFlow({ user, existingProfile, onComplete, onCancel }: 
                           <input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" onClick={persistOnboardingDraft} onChange={(e) => handleVerificationDocument(e, 'identity')} disabled={Boolean(uploading)} className="sr-only" />
                         </span>
                       </label>
-                      {#if identityDocumentPath}
+                      {identityDocumentPath && (
                         <div role="status" aria-live="polite" className="flex items-center gap-2 rounded-lg border border-green-200 bg-green-50 px-3 py-2 text-sm font-medium text-green-800">
                           <CheckCircle2 className="h-5 w-5 shrink-0" /> Identificación cargada correctamente. Si deseas, puedes cambiar la imagen.
                         </div>
-                      {/if}
+                      )}
                     </div>
                     <div className="space-y-2">
                       <label className="block text-xs text-sky-900">
@@ -308,11 +308,11 @@ export function OnboardingFlow({ user, existingProfile, onComplete, onCancel }: 
                           <input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" onClick={persistOnboardingDraft} onChange={(e) => handleVerificationDocument(e, 'business')} disabled={Boolean(uploading)} className="sr-only" />
                         </span>
                       </label>
-                      {#if businessDocumentPath}
+                      {businessDocumentPath && (
                         <div role="status" aria-live="polite" className="flex items-center gap-2 rounded-lg border border-green-200 bg-green-50 px-3 py-2 text-sm font-medium text-green-800">
                           <CheckCircle2 className="h-5 w-5 shrink-0" /> RUC cargado correctamente. Si deseas, puedes cambiar la imagen.
                         </div>
-                      {/if}
+                      )}
                     </div>
                     <p className="text-[11px] text-sky-800">Los documentos se guardan de forma privada y solo los revisa el equipo administrador.</p>
                   </div>
