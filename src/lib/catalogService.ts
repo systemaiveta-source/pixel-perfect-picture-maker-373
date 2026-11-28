@@ -863,16 +863,53 @@ export async function getStoreOrdersAndAnalytics(storeId: string, ownerUid: stri
 export async function updateOrderStatusRecord(orderId: string, status: OrderStatus, shippingNote = ''): Promise<void> {
   const cleanId = sanitizeId(orderId);
   const cleanNote = shippingNote.trim().slice(0,240);
-  const { error } = await supabase.from('orders').update({status,shipping_note:cleanNote}).eq('id',cleanId);
+  // A database trigger mirrors status and customer message into order_tracking
+  // in the same transaction, keyed by order_id (never by the tracking row UUID).
+  const { data, error } = await supabase
+    .from('orders')
+    .update({ status, shipping_note: cleanNote, updated_at: new Date().toISOString() })
+    .eq('id', cleanId)
+    .select('id')
+    .maybeSingle();
   if (error) throw new Error(error.message);
-  const tracking = await supabase.from('order_tracking').update({status,shipping_note:cleanNote}).eq('id',cleanId);
-  if (tracking.error) throw new Error(tracking.error.message);
+  if (!data) throw new Error('No se pudo actualizar el pedido. Verifica que la tienda sea tuya y vuelve a intentarlo.');
 }
 
-export function subscribeOrderTracking(orderId:string,onData:(tracking:OrderTrackingRecord|null)=>void,onError?:(err:Error)=>void):()=>void {
- const id=orderId.trim();if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)){onData(null);return ()=>{};}let active=true;
- const load=async()=>{const {data,error}=await supabase.rpc('get_public_order_tracking',{p_tracking_code:id});if(!active)return;if(error){onError?.(new Error(error.message));return;}const row=Array.isArray(data)?data[0]:data;onData(row?{...fromSupabaseRow<OrderTrackingRecord>(row),id:String(row.id||'')}:null);};
- void load();const channel=supabase.channel('order-tracking-'+id).on('postgres_changes',{event:'*',schema:'public',table:'order_tracking',filter:'tracking_code=eq.'+id},()=>void load()).subscribe();
+export function subscribeOrderTracking(orderId:string,storeSlug:string,onData:(tracking:OrderTrackingRecord|null)=>void,onError?:(err:Error)=>void):()=>void {
+ const id=orderId.trim();const slug=storeSlug.trim().toLowerCase();
+ if(!/^ord-[a-z0-9-]{8,80}$/i.test(id)||!slug){onData(null);return ()=>{};}
+ let active=true;
+ const load=async()=>{
+   const {data,error}=await supabase.rpc('get_public_order_tracking_by_id',{p_order_id:id,p_store_slug:slug});
+   if(!active)return;
+   if(error){onError?.(new Error(error.message));return;}
+   const row=Array.isArray(data)?data[0]:data;
+   onData(row?{...fromSupabaseRow<OrderTrackingRecord>(row),id:String(row.id||'')}:null);
+ };
+ void load();
+ const channel=supabase.channel('order-tracking-'+slug+'-'+id)
+   .on('postgres_changes',{event:'*',schema:'public',table:'order_tracking',filter:'order_id=eq.'+id},()=>void load())
+   .subscribe();
+ return ()=>{active=false;void supabase.removeChannel(channel);};
+}
+
+export function subscribeStoreOrders(
+ storeId:string,
+ ownerUid:string,
+ onData:(data:{orders:OrderRecord[];orderItems:OrderItemRecord[];consultations:ConsultationRecord[]})=>void
+):()=>void {
+ let active=true;
+ const refresh=async()=>{
+   try {
+     const data=await getStoreOrdersAndAnalytics(storeId,ownerUid);
+     if(active)onData(data);
+   } catch(error) {
+     console.warn('No se pudieron sincronizar los pedidos en tiempo real:',error);
+   }
+ };
+ const channel=supabase.channel('store-orders-'+storeId)
+   .on('postgres_changes',{event:'*',schema:'public',table:'orders',filter:'store_id=eq.'+storeId},()=>void refresh())
+   .subscribe();
  return ()=>{active=false;void supabase.removeChannel(channel);};
 }
 
