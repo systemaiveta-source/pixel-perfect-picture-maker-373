@@ -3,10 +3,6 @@ import { MerchantDashboard } from './MerchantDashboard';
 import { getProfile, getStoreBundle, logSensitiveAction } from '../lib/catalogService';
 import type { StoreRecord, UserProfile } from '../types/catalog';
 
-const ALLOWED_STORE_ID = 'whatshop';
-const ALLOWED_OWNER_UID = '277e9c26-b33f-4344-a6ac-a28b56f6cc5f';
-const ALLOWED_WHATSAPP_DIGITS = '5057538800';
-
 interface AdminStoreEditorProps {
   slug: string;
   onNavigate: (path: string) => void;
@@ -26,16 +22,12 @@ export function AdminStoreEditor({ slug, onNavigate }: AdminStoreEditorProps) {
       setLoading(true);
       setError(null);
       try {
-        if (slug !== ALLOWED_STORE_ID) throw new Error('Esta tienda no está habilitada para el modo de soporte.');
         const bundle = await getStoreBundle(slug, false);
-        if (!bundle ||
-            bundle.store.id !== ALLOWED_STORE_ID ||
-            bundle.store.ownerUid !== ALLOWED_OWNER_UID ||
-            bundle.store.whatsappNumber.replace(/\D/g, '') !== ALLOWED_WHATSAPP_DIGITS) {
+        if (!bundle?.store?.id || !bundle.store.ownerUid || bundle.store.slug !== slug) {
           throw new Error('No se pudo verificar la tienda y su propietario. No se habilitó la edición.');
         }
-        const ownerProfile = await getProfile(ALLOWED_OWNER_UID);
-        if (!ownerProfile || ownerProfile.uid !== ALLOWED_OWNER_UID) {
+        const ownerProfile = await getProfile(bundle.store.ownerUid);
+        if (!ownerProfile || ownerProfile.uid !== bundle.store.ownerUid) {
           throw new Error('No se pudo verificar el perfil propietario de esta tienda.');
         }
         if (!active) return;
@@ -46,7 +38,7 @@ export function AdminStoreEditor({ slug, onNavigate }: AdminStoreEditorProps) {
           'ADMIN_SUPPORT_ENTER',
           'store',
           bundle.store.id,
-          'Super Admin abrió el panel de edición limitado a la tienda Whatshop.'
+          `Super Admin abrió el panel de edición de /tienda/${bundle.store.slug}.`
         );
       } catch (cause) {
         if (active) setError(cause instanceof Error ? cause.message : 'No se pudo abrir el modo de soporte.');
@@ -63,7 +55,7 @@ export function AdminStoreEditor({ slug, onNavigate }: AdminStoreEditorProps) {
           'ADMIN_SUPPORT_EXIT',
           'store',
           auditedStoreId,
-          'Super Admin salió del panel de edición de Whatshop.'
+          `Super Admin salió del panel de edición de /tienda/${auditedStoreId}.`
         );
       }
     };
@@ -88,7 +80,7 @@ export function AdminStoreEditor({ slug, onNavigate }: AdminStoreEditorProps) {
   return (
     <div className="min-h-screen bg-[#FAF9F6]">
       <div className="border-b border-amber-300 bg-amber-50 px-4 py-2 text-center text-xs text-amber-950">
-        Modo de soporte activo · Tienda Whatshop · Tu sesión de Super Admin permanece activa.
+        Modo de administración activo · Tienda {store.storeName} · Tu sesión de Super Admin permanece activa.
         <button type="button" onClick={() => onNavigate('/admin')} className="ml-3 font-semibold underline">Volver a Super Admin</button>
       </div>
       <MerchantDashboard
