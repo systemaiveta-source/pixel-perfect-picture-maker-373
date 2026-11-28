@@ -10,7 +10,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { useEffect, useState, type FormEvent } from 'react';
-import { subscribeOrderTracking, updateOrderStatusByAgentToken, updateOrderStatusByOwnerToken, updateOrderStatusRecord } from '../lib/catalogService';
+import { subscribeOrderTracking, updateOrderStatusByAgentToken, updateOrderStatusByOwnerToken } from '../lib/catalogService';
 import type { CatalogConfig, OrderStatus, OrderTrackingRecord } from '../types/catalog';
 import {
   formatPrice,
@@ -143,7 +143,7 @@ export function OrderTrackerModal({
   };
 
   const handleAgentStatusUpdate = async () => {
-    if ((!agentActionToken && !ownerActionToken && !isStoreOwner) || !tracking || agentUpdating) return;
+    if ((!agentActionToken && !ownerActionToken) || !tracking || agentUpdating) return;
     setAgentUpdating(true);
     setAgentError('');
     try {
@@ -151,8 +151,6 @@ export function OrderTrackerModal({
         ? await updateOrderStatusByAgentToken(tracking.id, agentActionToken, agentStatus, agentNote)
         : ownerActionToken
           ? await updateOrderStatusByOwnerToken(tracking.id, ownerActionToken, agentStatus, agentNote)
-          : isStoreOwner
-          ? { ...(await updateOrderStatusRecord(tracking.id, agentStatus, agentNote)), storeName: config.storeName, status: agentStatus, shippingNote: agentNote }
           : null;
       if (!result) throw new Error('No tienes permiso para actualizar este pedido.');
       const customerTrackingUrl = new URL(window.location.href);
@@ -361,7 +359,7 @@ export function OrderTrackerModal({
                 </div>
               </div>
 
-              {(agentActionToken || ownerActionToken || isStoreOwner) && tracking.status !== 'completed' && tracking.status !== 'cancelled' && (
+              {(agentActionToken || ownerActionToken) && tracking.status !== 'completed' && tracking.status !== 'cancelled' && (
                 <section className={`p-4 border border-[var(--accent)] bg-[var(--surface)] space-y-3 ${radius}`}>
                   <div>
                     <h3 className="text-sm font-semibold">{agentActionToken ? "Acciones del agente asignado" : "Administrar pedido"}</h3>
