@@ -44,6 +44,7 @@ import {
   uploadStoreVerificationDocument,
   updateOrderStatusRecord,
   issueAgentOrderActionToken,
+  issueOwnerOrderActionToken,
   subscribeStoreOrders,
   uploadValidatedImage,
   upsertProductRecord,
@@ -1663,27 +1664,7 @@ export function MerchantDashboard({
                   const agentWa = assignedAgent
                     ? `https://wa.me/${assignedAgent.whatsappNumber.replace(/[^0-9]/g, '')}?text=${encodeURIComponent(agentOrderMessage)}`
                     : null;
-                  const quickStatusLinks = ([
-                    ['confirmed', 'Confirmar'],
-                    ['preparing', 'Preparar'],
-                    ['shipped', 'Marcar enviado'],
-                    ['completed', 'Marcar entregado'],
-                    ['cancelled', 'Cancelar'],
-                  ] as const).map(([status, label]) => ({
-                    label,
-                    url: `${window.location.origin}/panel/${encodeURIComponent(store.slug)}?pedido=${encodeURIComponent(order.id)}&accion=${status}`,
-                  }));
-                  const ownerWhatsAppMessage = [
-                    `WhatsShop · Pedido #${order.id.slice(-6).toUpperCase()}`,
-                    `Cliente: ${order.customerName} · ${order.customerPhone || 'Sin teléfono'}`,
-                    `Total: ${formatPrice(order.totalAmount, order.currency)}`,
-                    `Estado actual: ${getOrderStatusLabel(order.status)}`,
-                    'Acciones rápidas (abre el enlace y confirma el cambio):',
-                    ...quickStatusLinks.map((action) => `${action.label}: ${action.url}`),
-                  ].join('\n');
-                  const ownerWhatsApp = profile.whatsappNumber
-                    ? `https://wa.me/${sanitizePhoneDigits(profile.whatsappNumber)}?text=${encodeURIComponent(ownerWhatsAppMessage)}`
-                    : null;
+                  const ownerWhatsApp = store.whatsappNumber ? sanitizePhoneDigits(store.whatsappNumber) : '';
 
                   return (
                     <article
@@ -1861,10 +1842,34 @@ export function MerchantDashboard({
                             </span>
                           </button>
                           {ownerWhatsApp && !isTerminal && (
-                            <a href={ownerWhatsApp} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 font-medium text-[#1B5E3A] hover:underline">
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                const popup = window.open('about:blank', '_blank');
+                                try {
+                                  const token = await issueOwnerOrderActionToken(order.id);
+                                  const privateUrl = `${trackingUrl}&propietario=${encodeURIComponent(token)}`;
+                                  const message = [
+                                    `WhatsShop · Pedido #${order.id.slice(-6).toUpperCase()}`,
+                                    `Cliente: ${order.customerName} · ${order.customerPhone || 'Sin teléfono'}`,
+                                    `Total: ${formatPrice(order.totalAmount, order.currency)}`,
+                                    `Estado actual: ${getOrderStatusLabel(order.status)}`,
+                                    'Abre este enlace privado para cambiar el estado del pedido:',
+                                    privateUrl,
+                                  ].join('\\n');
+                                  const destination = `https://wa.me/${ownerWhatsApp}?text=${encodeURIComponent(message)}`;
+                                  if (popup) popup.location.href = destination;
+                                  else window.location.href = destination;
+                                } catch (error) {
+                                  popup?.close();
+                                  window.alert(error instanceof Error ? error.message : 'No se pudo crear el enlace privado del propietario.');
+                                }
+                              }}
+                              className="inline-flex items-center gap-1.5 font-medium text-[#1B5E3A] hover:underline"
+                            >
                               <MessageCircle className="w-3.5 h-3.5" />
-                              <span>Controles rápidos en mi WhatsApp</span>
-                            </a>
+                              <span>Controles privados en mi WhatsApp</span>
+                            </button>
                           )}
                           {customerWa && statusReadyToSend[order.id] && (
                             <a

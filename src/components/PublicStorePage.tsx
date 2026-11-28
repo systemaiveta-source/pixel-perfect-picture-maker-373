@@ -495,6 +495,7 @@ export function PublicStorePage({
         initialOrderId={trackerOrderId}
         recentOrderIds={recentOrderIds}
         agentActionToken={new URLSearchParams(window.location.search).get('agente') || ''}
+        ownerActionToken={new URLSearchParams(window.location.search).get('propietario') || ''}
         isStoreOwner={Boolean(currentUid && bundle.store.ownerUid === currentUid)}
       />
     </>

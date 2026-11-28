@@ -10,7 +10,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { useEffect, useState, type FormEvent } from 'react';
-import { subscribeOrderTracking, updateOrderStatusByAgentToken, updateOrderStatusRecord } from '../lib/catalogService';
+import { subscribeOrderTracking, updateOrderStatusByAgentToken, updateOrderStatusByOwnerToken } from '../lib/catalogService';
 import type { CatalogConfig, OrderStatus, OrderTrackingRecord } from '../types/catalog';
 import {
   formatPrice,
@@ -29,6 +29,7 @@ interface OrderTrackerModalProps {
   initialOrderId?: string;
   recentOrderIds?: string[];
   agentActionToken?: string;
+  ownerActionToken?: string;
   isStoreOwner?: boolean;
 }
 
@@ -53,6 +54,7 @@ export function OrderTrackerModal({
   initialOrderId = '',
   recentOrderIds = [],
   agentActionToken = '',
+  ownerActionToken = '',
   isStoreOwner = false,
 }: OrderTrackerModalProps) {
   const [activeOrderId, setActiveOrderId] = useState(
@@ -141,19 +143,22 @@ export function OrderTrackerModal({
   };
 
   const handleAgentStatusUpdate = async () => {
-    if ((!agentActionToken && !isStoreOwner) || !tracking || agentUpdating) return;
+    if ((!agentActionToken && !ownerActionToken) || !tracking || agentUpdating) return;
     setAgentUpdating(true);
     setAgentError('');
     try {
       const result = agentActionToken
         ? await updateOrderStatusByAgentToken(tracking.id, agentActionToken, agentStatus, agentNote)
-        : isStoreOwner
-          ? { ...(await updateOrderStatusRecord(tracking.id, agentStatus, agentNote)), storeName: config.storeName, status: agentStatus, shippingNote: agentNote }
+        : ownerActionToken
+          ? await updateOrderStatusByOwnerToken(tracking.id, ownerActionToken, agentStatus, agentNote)
           : null;
       if (!result) throw new Error('No tienes permiso para actualizar este pedido.');
+      const customerTrackingUrl = new URL(window.location.href);
+      customerTrackingUrl.searchParams.delete('agente');
+      customerTrackingUrl.searchParams.delete('propietario');
       const message = result.status === 'completed'
-        ? `¡Hola ${result.customerName}! Tu pedido en ${result.storeName} ha sido entregado. ¡Gracias por tu compra! Puedes calificar tu experiencia aquí: ${window.location.href.split('&agente=')[0].split('?agente=')[0]}`
-        : `Hola ${result.customerName}, el estado de tu pedido en ${result.storeName} cambió a: ${getOrderStatusLabel(result.status)}.${result.shippingNote ? ` Detalle: ${result.shippingNote}.` : ''} Puedes consultar el seguimiento aquí: ${window.location.href.split('&agente=')[0]}`;
+        ? `¡Hola ${result.customerName}! Tu pedido en ${result.storeName} ha sido entregado. ¡Gracias por tu compra! Puedes calificar tu experiencia aquí: ${customerTrackingUrl.toString()}`
+        : `Hola ${result.customerName}, el estado de tu pedido en ${result.storeName} cambió a: ${getOrderStatusLabel(result.status)}.${result.shippingNote ? ` Detalle: ${result.shippingNote}.` : ''} Puedes consultar el seguimiento aquí: ${customerTrackingUrl.toString()}`;
       const phone = sanitizePhoneDigits(result.customerPhone);
       if (phone) {
         window.location.assign(`https://wa.me/${phone}?text=${encodeURIComponent(message)}`);
@@ -354,11 +359,11 @@ export function OrderTrackerModal({
                 </div>
               </div>
 
-              {(agentActionToken || isStoreOwner) && tracking.status !== 'completed' && tracking.status !== 'cancelled' && (
+              {(agentActionToken || ownerActionToken) && tracking.status !== 'completed' && tracking.status !== 'cancelled' && (
                 <section className={`p-4 border border-[var(--accent)] bg-[var(--surface)] space-y-3 ${radius}`}>
                   <div>
                     <h3 className="text-sm font-semibold">{agentActionToken ? "Acciones del agente asignado" : "Administrar pedido"}</h3>
-                    <p className="text-xs text-[var(--ink-muted)]">{agentActionToken ? 'Este enlace privado solo autoriza al agente asignado a este pedido.' : 'Solo el propietario de esta tienda puede actualizar el pedido.'}</p>
+                    <p className="text-xs text-[var(--ink-muted)]">{agentActionToken ? 'Este enlace privado solo autoriza al agente asignado a este pedido.' : ownerActionToken ? 'Este enlace privado autoriza al propietario registrado de esta tienda.' : 'Solo el propietario autenticado puede actualizar el pedido.'}</p>
                   </div>
                   <select
                     value={agentStatus}
@@ -387,7 +392,7 @@ export function OrderTrackerModal({
                     className={`w-full min-h-[44px] px-4 py-2 inline-flex items-center justify-center gap-2 text-xs font-semibold bg-[var(--accent)] text-[var(--accent-ink)] disabled:opacity-60 ${radius}`}
                   >
                     {agentUpdating ? <Loader2 className="w-4 h-4 animate-spin" /> : <MessageCircle className="w-4 h-4" />}
-                    {agentUpdating ? 'Actualizando pedido...' : 'Actualizar estado y avisar por WhatsApp'}
+                    {agentUpdating ? 'Actualizando pedido...' : 'Enviar nuevo estado'}
                   </button>
                 </section>
               )}
