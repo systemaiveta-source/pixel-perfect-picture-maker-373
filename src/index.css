@@ -1352,7 +1352,7 @@ html.dark [class*="hover:bg-black/"]:hover {
 }
 .whatsshop-theme-toggle {
   position: fixed;
-  z-index: 20;
+  z-index: 5;
   left: max(16px, env(safe-area-inset-left));
   bottom: max(16px, env(safe-area-inset-bottom));
   display: inline-flex;
@@ -1400,13 +1400,14 @@ footer:not(.landing-footer) > div > div:last-child {
     left: auto;
     right: max(12px, env(safe-area-inset-right));
     bottom: max(12px, env(safe-area-inset-bottom));
-    z-index: 20;
+    z-index: 5;
   }
 
-  /* Keep order controls above the floating appearance switch on touch screens. */
-  .merchant-dashboard-shell [data-order-status-control] {
+  /* Floating appearance control stays behind every order action on touch screens. */
+  .merchant-dashboard-shell [data-order-status-control],
+  .merchant-dashboard-shell [data-order-action-control] {
     position: relative;
-    z-index: 101;
+    z-index: 30;
     touch-action: manipulation;
     pointer-events: auto;
   }
