@@ -155,9 +155,12 @@ export function OrderTrackerModal({
           ? { ...(await updateOrderStatusRecord(tracking.id, agentStatus, agentNote)), storeName: config.storeName, status: agentStatus, shippingNote: agentNote }
           : null;
       if (!result) throw new Error('No tienes permiso para actualizar este pedido.');
+      const customerTrackingUrl = new URL(window.location.href);
+      customerTrackingUrl.searchParams.delete('agente');
+      customerTrackingUrl.searchParams.delete('propietario');
       const message = result.status === 'completed'
-        ? `¡Hola ${result.customerName}! Tu pedido en ${result.storeName} ha sido entregado. ¡Gracias por tu compra! Puedes calificar tu experiencia aquí: ${window.location.href.split('&agente=')[0].split('&propietario=')[0].split('?agente=')[0]}`
-        : `Hola ${result.customerName}, el estado de tu pedido en ${result.storeName} cambió a: ${getOrderStatusLabel(result.status)}.${result.shippingNote ? ` Detalle: ${result.shippingNote}.` : ''} Puedes consultar el seguimiento aquí: ${window.location.href.split('&agente=')[0]}`;
+        ? `¡Hola ${result.customerName}! Tu pedido en ${result.storeName} ha sido entregado. ¡Gracias por tu compra! Puedes calificar tu experiencia aquí: ${customerTrackingUrl.toString()}`
+        : `Hola ${result.customerName}, el estado de tu pedido en ${result.storeName} cambió a: ${getOrderStatusLabel(result.status)}.${result.shippingNote ? ` Detalle: ${result.shippingNote}.` : ''} Puedes consultar el seguimiento aquí: ${customerTrackingUrl.toString()}`;
       const phone = sanitizePhoneDigits(result.customerPhone);
       if (phone) {
         window.location.assign(`https://wa.me/${phone}?text=${encodeURIComponent(message)}`);
@@ -391,7 +394,7 @@ export function OrderTrackerModal({
                     className={`w-full min-h-[44px] px-4 py-2 inline-flex items-center justify-center gap-2 text-xs font-semibold bg-[var(--accent)] text-[var(--accent-ink)] disabled:opacity-60 ${radius}`}
                   >
                     {agentUpdating ? <Loader2 className="w-4 h-4 animate-spin" /> : <MessageCircle className="w-4 h-4" />}
-                    {agentUpdating ? 'Actualizando pedido...' : 'Actualizar estado y avisar por WhatsApp'}
+                    {agentUpdating ? 'Actualizando pedido...' : 'Enviar nuevo estado'}
                   </button>
                 </section>
               )}
