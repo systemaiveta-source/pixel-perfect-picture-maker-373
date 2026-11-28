@@ -213,7 +213,7 @@ export default function App() {
     }
     const returnTo = new URLSearchParams(window.location.search).get('returnTo') || '/';
     const safeReturnTo = returnTo.startsWith('/tienda/') && !returnTo.startsWith('//') ? returnTo : '/';
-    return <PhoneAuth onSuccess={() => navigate(safeReturnTo)} onCancel={() => navigate('/')} />;
+    return <PhoneAuth onSuccess={() => window.location.assign(safeReturnTo)} onCancel={() => navigate('/')} />;
   }
 
   // Wait cleanly while initial auth resolves on protected routes
