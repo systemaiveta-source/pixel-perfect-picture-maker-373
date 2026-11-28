@@ -24,6 +24,7 @@ interface OrderTrackerModalProps {
   open: boolean;
   onClose: () => void;
   config: CatalogConfig;
+  storeSlug: string;
   initialOrderId?: string;
   recentOrderIds?: string[];
 }
@@ -45,6 +46,7 @@ export function OrderTrackerModal({
   open,
   onClose,
   config,
+  storeSlug,
   initialOrderId = '',
   recentOrderIds = [],
 }: OrderTrackerModalProps) {
@@ -87,6 +89,7 @@ export function OrderTrackerModal({
     setError(null);
     const unsubscribe = subscribeOrderTracking(
       activeOrderId.trim(),
+      storeSlug,
       (rec) => {
         setTracking(rec);
         setLoading(false);
@@ -98,7 +101,7 @@ export function OrderTrackerModal({
     );
 
     return () => unsubscribe();
-  }, [open, activeOrderId]);
+  }, [open, activeOrderId, storeSlug]);
 
   if (!open) return null;
 
