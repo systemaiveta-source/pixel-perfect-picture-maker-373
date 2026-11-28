@@ -2,6 +2,7 @@ import {
   CheckCircle2,
   Clock,
   MessageCircle,
+  Loader2,
   Package,
   Search,
   Truck,
@@ -9,7 +10,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { useEffect, useState, type FormEvent } from 'react';
-import { subscribeOrderTracking } from '../lib/catalogService';
+import { subscribeOrderTracking, updateOrderStatusByAgentToken } from '../lib/catalogService';
 import type { CatalogConfig, OrderStatus, OrderTrackingRecord } from '../types/catalog';
 import {
   formatPrice,
@@ -27,6 +28,7 @@ interface OrderTrackerModalProps {
   storeSlug: string;
   initialOrderId?: string;
   recentOrderIds?: string[];
+  agentActionToken?: string;
 }
 
 const TRACKING_STEPS: { status: OrderStatus; label: string }[] = [
@@ -49,6 +51,7 @@ export function OrderTrackerModal({
   storeSlug,
   initialOrderId = '',
   recentOrderIds = [],
+  agentActionToken = '',
 }: OrderTrackerModalProps) {
   const [activeOrderId, setActiveOrderId] = useState(
     initialOrderId || recentOrderIds[0] || ''
@@ -59,6 +62,10 @@ export function OrderTrackerModal({
   const [tracking, setTracking] = useState<OrderTrackingRecord | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [agentStatus, setAgentStatus] = useState<OrderStatus>('confirmed');
+  const [agentNote, setAgentNote] = useState('');
+  const [agentUpdating, setAgentUpdating] = useState(false);
+  const [agentError, setAgentError] = useState('');
 
   useEffect(() => {
     if (!open) return;
@@ -128,6 +135,33 @@ export function OrderTrackerModal({
       case 'pending':
       default:
         return <Clock className="w-5 h-5" />;
+    }
+  };
+
+  const handleAgentStatusUpdate = async () => {
+    if (!agentActionToken || !tracking || agentUpdating) return;
+    setAgentUpdating(true);
+    setAgentError('');
+    try {
+      const result = await updateOrderStatusByAgentToken(
+        tracking.id,
+        agentActionToken,
+        agentStatus,
+        agentNote
+      );
+      const message = result.status === 'completed'
+        ? `¡Hola ${result.customerName}! Tu pedido en ${result.storeName} ha sido entregado. ¡Gracias por tu compra! Puedes calificar tu experiencia aquí: ${window.location.href.split('&agente=')[0].split('?agente=')[0]}`
+        : `Hola ${result.customerName}, el estado de tu pedido en ${result.storeName} cambió a: ${getOrderStatusLabel(result.status)}.${result.shippingNote ? ` Detalle: ${result.shippingNote}.` : ''} Puedes consultar el seguimiento aquí: ${window.location.href.split('&agente=')[0]}`;
+      const phone = sanitizePhoneDigits(result.customerPhone);
+      if (phone) {
+        window.location.assign(`https://wa.me/${phone}?text=${encodeURIComponent(message)}`);
+      } else {
+        setAgentError('El estado se actualizó, pero el pedido no tiene un número de WhatsApp válido.');
+      }
+    } catch (err) {
+      setAgentError(err instanceof Error ? err.message : 'No se pudo actualizar el pedido.');
+    } finally {
+      setAgentUpdating(false);
     }
   };
 
@@ -317,6 +351,44 @@ export function OrderTrackerModal({
                   )}
                 </div>
               </div>
+
+              {agentActionToken && tracking.status !== 'completed' && tracking.status !== 'cancelled' && (
+                <section className={`p-4 border border-[var(--accent)] bg-[var(--surface)] space-y-3 ${radius}`}>
+                  <div>
+                    <h3 className="text-sm font-semibold">Acciones del agente asignado</h3>
+                    <p className="text-xs text-[var(--ink-muted)]">Este enlace privado solo autoriza al agente asignado a este pedido.</p>
+                  </div>
+                  <select
+                    value={agentStatus}
+                    onChange={(event) => setAgentStatus(event.target.value as OrderStatus)}
+                    className={`w-full min-h-[42px] px-3 text-sm border border-[var(--hairline)] bg-[var(--canvas)] ${radius}`}
+                    aria-label="Nuevo estado del pedido"
+                  >
+                    <option value="confirmed">Confirmado</option>
+                    <option value="preparing">En preparación</option>
+                    <option value="shipped">Enviado</option>
+                    <option value="completed">Entregado</option>
+                    <option value="cancelled">Cancelado</option>
+                  </select>
+                  <textarea
+                    value={agentNote}
+                    onChange={(event) => setAgentNote(event.target.value.slice(0, 240))}
+                    rows={2}
+                    placeholder="Nota para el cliente (opcional)"
+                    className={`w-full px-3 py-2 text-xs border border-[var(--hairline)] bg-[var(--canvas)] ${radius}`}
+                  />
+                  {agentError && <p role="alert" className="text-xs text-red-600">{agentError}</p>}
+                  <button
+                    type="button"
+                    onClick={handleAgentStatusUpdate}
+                    disabled={agentUpdating}
+                    className={`w-full min-h-[44px] px-4 py-2 inline-flex items-center justify-center gap-2 text-xs font-semibold bg-[var(--accent)] text-[var(--accent-ink)] disabled:opacity-60 ${radius}`}
+                  >
+                    {agentUpdating ? <Loader2 className="w-4 h-4 animate-spin" /> : <MessageCircle className="w-4 h-4" />}
+                    {agentUpdating ? 'Actualizando pedido...' : 'Actualizar estado y avisar por WhatsApp'}
+                  </button>
+                </section>
+              )}
 
               {/* Step Timeline */}
               {tracking.status !== 'cancelled' && (
