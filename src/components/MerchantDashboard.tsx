@@ -1706,7 +1706,8 @@ export function MerchantDashboard({
                               )
                             }
                             aria-label="Estado del pedido"
-                            className="min-h-[36px] px-2.5 py-1 text-xs rounded-lg border border-black/15 bg-white disabled:opacity-70"
+                            data-order-status-control="true"
+                            className="relative z-[101] min-h-[44px] min-w-[150px] max-w-full px-3 py-2 text-sm font-medium rounded-lg border border-black/15 bg-white disabled:opacity-70 cursor-pointer touch-manipulation pointer-events-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
                           >
                             <option value="pending">Pendiente</option>
                             <option value="confirmed">Confirmado</option>
