@@ -174,6 +174,7 @@ export function MerchantDashboard({
   const [copiedTrackingId, setCopiedTrackingId] = useState<string | null>(null);
   const [shippingNotes, setShippingNotes] = useState<Record<string, string>>({});
   const [updatingOrderId, setUpdatingOrderId] = useState<string | null>(null);
+  const [statusReadyToSend, setStatusReadyToSend] = useState<Record<string, boolean>>({});
   const [error, setError] = useState<string | null>(null);
 
   const saveTimerRef = useRef<number | null>(null);
@@ -771,6 +772,7 @@ export function MerchantDashboard({
             : o
         )
       );
+      setStatusReadyToSend((prev) => ({ ...prev, [orderId]: true }));
     } finally {
       setUpdatingOrderId(null);
     }
@@ -1834,7 +1836,7 @@ export function MerchantDashboard({
                               <span>Controles rápidos en mi WhatsApp</span>
                             </a>
                           )}
-                          {customerWa && (
+                          {customerWa && statusReadyToSend[order.id] && (
                             <a
                               href={customerWa}
                               target="_blank"
