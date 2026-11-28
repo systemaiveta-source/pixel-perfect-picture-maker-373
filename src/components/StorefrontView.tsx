@@ -15,6 +15,7 @@ import { useMemo, useState } from 'react';
 import type { CatalogConfig, CatalogProduct } from '../types/catalog';
 import type { PublicRatingSummary } from '../lib/catalogService';
 import {
+  buildSocialPreviewUrl,
   buildWhatsAppCatalogUrl,
   buildWhatsAppShareCatalogUrl,
   formatPrice,
@@ -122,7 +123,8 @@ export function StorefrontView({
   const whatsappDirectChat = `https://wa.me/${sanitizePhoneDigits(config.whatsappNumber)}`;
   const whatsappCatalogLink = buildWhatsAppCatalogUrl(config);
   const publicUrl = getEffectivePublicUrl(config);
-  const whatsappShareUrl = buildWhatsAppShareCatalogUrl(config, publicUrl);
+  const shareableStoreUrl = buildSocialPreviewUrl(config);
+  const whatsappShareUrl = buildWhatsAppShareCatalogUrl(config, shareableStoreUrl);
 
   const ratioClass = config.imageRatio === '1:1' ? 'aspect-square' : 'aspect-[4/3]';
   const gridColsClass =
@@ -132,7 +134,7 @@ export function StorefrontView({
 
   const handleCopyStoreLink = async () => {
     try {
-      await navigator.clipboard.writeText(publicUrl);
+      await navigator.clipboard.writeText(shareableStoreUrl);
       setCopiedLink(true);
       setTimeout(() => setCopiedLink(false), 2000);
     } catch {
@@ -141,13 +143,10 @@ export function StorefrontView({
   };
 
   const handleShareProduct = async (product: CatalogProduct) => {
-    const shareUrl = new URL(publicUrl);
-    shareUrl.searchParams.set('producto', product.id);
-    // Make each product/image revision a distinct share URL so Android and social apps
-    // cannot reuse the store-logo thumbnail cached for an older version of this link.
+    // The Edge Function returns crawler-ready Open Graph HTML; browsers are
+    // redirected to the canonical storefront URL after the preview is read.
     const imageRevision = product.imageUrl?.split('?')[0]?.split('/').pop() || product.id;
-    shareUrl.searchParams.set('v', imageRevision);
-    const productUrl = shareUrl.toString();
+    const productUrl = buildSocialPreviewUrl(config, product.id, imageRevision);
     const price = config.showPrices ? ` • ${formatPrice(product.price, config.currency)}` : '';
     const description = product.description.trim().slice(0, 180);
     const shareText = `${product.name}${price}\n${description}\nDescúbrelo en ${config.storeName} — WhatsShop`.trim();
