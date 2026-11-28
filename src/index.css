@@ -1352,7 +1352,7 @@ html.dark [class*="hover:bg-black/"]:hover {
 }
 .whatsshop-theme-toggle {
   position: fixed;
-  z-index: 100;
+  z-index: 20;
   left: max(16px, env(safe-area-inset-left));
   bottom: max(16px, env(safe-area-inset-bottom));
   display: inline-flex;
@@ -1397,7 +1397,18 @@ footer:not(.landing-footer) > div > div:last-child {
 
 @media (max-width: 640px) {
   .whatsshop-theme-toggle {
-    bottom: calc(max(16px, env(safe-area-inset-bottom)) + 112px);
+    left: auto;
+    right: max(12px, env(safe-area-inset-right));
+    bottom: max(12px, env(safe-area-inset-bottom));
+    z-index: 20;
+  }
+
+  /* Keep order controls above the floating appearance switch on touch screens. */
+  .merchant-dashboard-shell [data-order-status-control] {
+    position: relative;
+    z-index: 101;
+    touch-action: manipulation;
+    pointer-events: auto;
   }
 
   .landing-footer > div > div:last-child,
