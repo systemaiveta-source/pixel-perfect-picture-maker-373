@@ -53,6 +53,7 @@ export function OrderReviewForm({ trackingCode, config }: OrderReviewFormProps) 
   const [productRatings, setProductRatings] = useState<Record<string, number>>({});
   const [productComments, setProductComments] = useState<Record<string, string>>({});
   const [submitted, setSubmitted] = useState(false);
+  const [skipped, setSkipped] = useState(false);
 
   const radius = getRadiusClass(config.cardRadius);
 
@@ -97,6 +98,15 @@ export function OrderReviewForm({ trackingCode, config }: OrderReviewFormProps) 
       );
       setSubmitted(true);
       setContext((previous) => previous ? { ...previous, alreadyReviewed: true } : previous);
+      const reviewText = [
+        `Hola ${config.storeName}, ya envié mi calificación de mi pedido.`,
+        `Calificación de la tienda: ${storeRating}/5`,
+        ...products.map((product) => `${product.productName}: ${productRatings[product.productId]}/5`),
+        storeComment.trim() ? `Comentario: ${storeComment.trim()}` : '',
+        'Gracias.',
+      ].filter(Boolean).join('\\n');
+      const phone = config.whatsappNumber.replace(/[^0-9]/g, '');
+      if (phone) window.location.assign(`https://wa.me/${phone}?text=${encodeURIComponent(reviewText)}`);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'No se pudo guardar tu calificación.');
     } finally {
@@ -127,6 +137,8 @@ export function OrderReviewForm({ trackingCode, config }: OrderReviewFormProps) 
       </div>
     );
   }
+
+  if (skipped) return null;
 
   if (context.alreadyReviewed || submitted) {
     return (
@@ -193,6 +205,14 @@ export function OrderReviewForm({ trackingCode, config }: OrderReviewFormProps) 
       </div>
 
       {error && <p role="alert" className="text-xs text-red-600">{error}</p>}
+
+      <button
+        type="button"
+        onClick={() => setSkipped(true)}
+        className={`w-full min-h-[40px] px-4 py-2 text-xs font-medium border border-[var(--hairline)] bg-[var(--surface)] ${radius}`}
+      >
+        Omitir calificación
+      </button>
 
       <button
         type="submit"
