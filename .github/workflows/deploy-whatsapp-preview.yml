@@ -1,0 +1,33 @@
+name: Deploy WhatsShop social preview Worker
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "cloudflare/whatsapp-preview-worker.js"
+      - "wrangler.toml"
+      - ".github/workflows/deploy-whatsapp-preview.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: whatsshop-cloudflare-worker-production
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Deploy Cloudflare Worker
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: deploy
+          workingDirectory: .
