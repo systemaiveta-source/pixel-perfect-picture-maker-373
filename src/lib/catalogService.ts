@@ -877,7 +877,9 @@ export async function updateOrderStatusRecord(orderId: string, status: OrderStat
 
 export function subscribeOrderTracking(orderId:string,storeSlug:string,onData:(tracking:OrderTrackingRecord|null)=>void,onError?:(err:Error)=>void):()=>void {
  const id=orderId.trim();const slug=storeSlug.trim().toLowerCase();
- if(!/^ord-[a-z0-9-]{8,80}$/i.test(id)||!slug){onData(null);return ()=>{};}
+ const isOrderId=/^ord-[a-z0-9-]{8,80}$/i.test(id);
+ const isTrackingUuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id);
+ if((!isOrderId&&!isTrackingUuid)||!slug){onData(null);return ()=>{};}
  let active=true;
  const load=async()=>{
    const {data,error}=await supabase.rpc('get_public_order_tracking_by_id',{p_order_id:id,p_store_slug:slug});
@@ -887,9 +889,9 @@ export function subscribeOrderTracking(orderId:string,storeSlug:string,onData:(t
    onData(row?{...fromSupabaseRow<OrderTrackingRecord>(row),id:String(row.id||'')}:null);
  };
  void load();
- const channel=supabase.channel('order-tracking-'+slug+'-'+id)
-   .on('postgres_changes',{event:'*',schema:'public',table:'order_tracking',filter:'order_id=eq.'+id},()=>void load())
-   .subscribe();
+ const channel=supabase.channel('order-tracking-'+slug+'-'+id);
+ const changes={event:'*' as const,schema:'public',table:'order_tracking' as const,...(isOrderId?{filter:'order_id=eq.'+id}:{})};
+ channel.on('postgres_changes',changes,()=>void load()).subscribe();
  return ()=>{active=false;void supabase.removeChannel(channel);};
 }
 
