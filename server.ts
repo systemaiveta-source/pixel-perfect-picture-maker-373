@@ -527,7 +527,12 @@ async function startServer() {
         const description = isProductShare
           ? productInvitation.slice(0, 240)
           : String(store.tagline || 'Descubre el catálogo de ' + storeName + ' y realiza tus pedidos directamente por WhatsApp.').trim().slice(0, 240);
-        const productVersion = String(previewProduct?.updated_at || productId || '').trim();
+        // Keep the image revision supplied by the share link so each product photo
+        // gets its own social-preview cache key. Fall back to the DB revision for old links.
+        const requestedImageVersion = String(req.query.v || '').trim().slice(0, 180);
+        const productVersion = String(
+          requestedImageVersion || previewProduct?.updated_at || productId || ''
+        ).trim();
         const pageUrl = isProductShare
           ? basePageUrl + '?producto=' + encodeURIComponent(productId) + (productVersion ? '&v=' + encodeURIComponent(productVersion) : '')
           : basePageUrl;
