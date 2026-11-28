@@ -10,7 +10,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { useEffect, useState, type FormEvent } from 'react';
-import { subscribeOrderTracking, updateOrderStatusByAgentToken, updateOrderStatusByOwnerToken } from '../lib/catalogService';
+import { subscribeOrderTracking, updateOrderStatusByAgentToken, updateOrderStatusByOwnerToken, updateOrderStatusRecord } from '../lib/catalogService';
 import type { CatalogConfig, OrderStatus, OrderTrackingRecord } from '../types/catalog';
 import {
   formatPrice,
@@ -143,7 +143,7 @@ export function OrderTrackerModal({
   };
 
   const handleAgentStatusUpdate = async () => {
-    if ((!agentActionToken && !ownerActionToken) || !tracking || agentUpdating) return;
+    if ((!agentActionToken && !ownerActionToken && !isStoreOwner) || !tracking || agentUpdating) return;
     setAgentUpdating(true);
     setAgentError('');
     try {
@@ -151,7 +151,9 @@ export function OrderTrackerModal({
         ? await updateOrderStatusByAgentToken(tracking.id, agentActionToken, agentStatus, agentNote)
         : ownerActionToken
           ? await updateOrderStatusByOwnerToken(tracking.id, ownerActionToken, agentStatus, agentNote)
-          : null;
+          : isStoreOwner
+            ? { ...(await updateOrderStatusRecord(tracking.id, agentStatus, agentNote)), storeName: config.storeName, status: agentStatus, shippingNote: agentNote.trim().slice(0, 240) }
+            : null;
       if (!result) throw new Error('No tienes permiso para actualizar este pedido.');
       const customerTrackingUrl = new URL(window.location.href);
       customerTrackingUrl.searchParams.delete('agente');
@@ -359,11 +361,11 @@ export function OrderTrackerModal({
                 </div>
               </div>
 
-              {(agentActionToken || ownerActionToken) && tracking.status !== 'completed' && tracking.status !== 'cancelled' && (
+              {(agentActionToken || ownerActionToken || isStoreOwner) && tracking.status !== 'completed' && tracking.status !== 'cancelled' && (
                 <section className={`p-4 border border-[var(--accent)] bg-[var(--surface)] space-y-3 ${radius}`}>
                   <div>
                     <h3 className="text-sm font-semibold">{agentActionToken ? "Acciones del agente asignado" : "Administrar pedido"}</h3>
-                    <p className="text-xs text-[var(--ink-muted)]">{agentActionToken ? 'Este enlace privado solo autoriza al agente asignado a este pedido.' : ownerActionToken ? 'Este enlace privado autoriza al propietario registrado de esta tienda.' : 'Solo el propietario autenticado puede actualizar el pedido.'}</p>
+                    <p className="text-xs text-[var(--ink-muted)]">{agentActionToken ? 'Este enlace privado solo autoriza al agente asignado a este pedido.' : ownerActionToken ? 'Este enlace privado autoriza al propietario registrado de esta tienda.' : 'Sesión del propietario verificada: puedes administrar este pedido.'}</p>
                   </div>
                   <select
                     value={agentStatus}
