@@ -74,7 +74,7 @@ Deno.serve(async (request: Request) => {
     const productName = String(product?.name || "").slice(0, 120);
     const title = product ? `${productName} | ${storeName}` : `${storeName} | WhatsShop`;
     const description = product
-      ? [String(product.description || "").trim(), product.price != null ? `Precio: ${store.country_code === "NI" ? "C$" : "$"} ${Number(product.price).toLocaleString("es-NI")}` : "", `Disponible en ${storeName} — WhatsShop`].filter(Boolean).join(" · ").slice(0, 240)
+      ? [String(product.description || "").trim(), product.price != null ? `Precio: ${/^(NI|\\+505)$/i.test(String(store.country_code || "")) ? "C$" : "$"} ${Number(product.price).toLocaleString("es-NI")}` : "", `Disponible en ${storeName} — WhatsShop`].filter(Boolean).join(" · ").slice(0, 240)
       : String(store.tagline || `Descubre el catálogo de ${storeName} y realiza tus pedidos directamente por WhatsApp.`).slice(0, 240);
     const gallery = Array.isArray(product?.gallery_urls) ? product.gallery_urls : [];
     const image = product
