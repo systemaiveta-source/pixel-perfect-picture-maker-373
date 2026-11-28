@@ -491,6 +491,7 @@ export function PublicStorePage({
         open={trackerOpen}
         onClose={() => setTrackerOpen(false)}
         config={config}
+        storeSlug={bundle.store.slug}
         initialOrderId={trackerOrderId}
         recentOrderIds={recentOrderIds}
       />
