@@ -32,7 +32,6 @@ Deno.serve(async (request: Request) => {
   const url = new URL(request.url);
   const slug = (url.searchParams.get("slug") ?? "").trim().toLowerCase();
   const productId = (url.searchParams.get("producto") ?? url.searchParams.get("product") ?? "").trim();
-  const version = (url.searchParams.get("v") ?? "").trim().slice(0, 180);
   if (!/^[a-z0-9-]{3,60}$/.test(slug) || productId.length > 128) {
     return new Response("Enlace no válido", { status: 400, headers: { "Content-Type": "text/plain; charset=utf-8" } });
   }
@@ -52,7 +51,6 @@ Deno.serve(async (request: Request) => {
     const canonical = new URL(`/tienda/${encodeURIComponent(slug)}`, CANONICAL_ORIGIN);
     if (productId) {
       canonical.searchParams.set("producto", productId);
-      if (version) canonical.searchParams.set("v", version);
     }
 
     let product: Record<string, unknown> | null = null;
