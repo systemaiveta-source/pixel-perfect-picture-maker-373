@@ -33,3 +33,8 @@ use the editor.
 
 - Run catalog helper regressions with `bun run test:catalog` using Node's native test assertions; these pure-function tests do not require the legacy router's test dependencies.
 - Honor the development supervisor's `--port` argument before the environment port so the existing preview server listens on the requested port.
+
+## Search discovery
+
+- Generate `public/sitemap.xml` before development and builds via `scripts/generate-sitemap.ts`, using anonymous public-store reads and the storefront's parent/subscription visibility rules; this keeps private account routes and unpublished stores out of discovery.
+- Omit sitemap `lastmod` unless an authoritative page-specific significant-content timestamp exists; generation time is not a page modification date.

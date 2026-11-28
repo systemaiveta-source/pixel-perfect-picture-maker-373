@@ -4,6 +4,10 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
+    "predev": "bun run scripts/generate-sitemap.ts",
+    "prebuild": "bun run scripts/generate-sitemap.ts",
+    "prebuild:dev": "bun run scripts/generate-sitemap.ts",
+    "sitemap": "bun run scripts/generate-sitemap.ts",
     "dev": "tsx server.ts",
     "start": "NODE_ENV=production tsx server.ts",
     "build": "vite build",
@@ -11,7 +15,8 @@
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
-    "test:catalog": "bun test src/test/catalog-helpers.test.ts"
+    "test:catalog": "bun test src/test/catalog-helpers.test.ts",
+    "test:sitemap": "bun test src/test/sitemap.test.ts"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",
