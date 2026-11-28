@@ -362,25 +362,21 @@ export function buildSocialPreviewUrl(
   productId?: string
 ): string {
   const configuredUrl = new URL(getEffectivePublicUrl(config));
-  const pathMatch = configuredUrl.pathname.match(/\/tienda\/([a-z0-9-]{3,60})\/?$/i);
-  // Older stores may still have the Supabase Edge Function URL saved as their
-  // publicCatalogUrl. Treat it only as a source of the store slug; never share it.
+  const pathMatch = configuredUrl.pathname.match(/\\/tienda\\/([a-z0-9-]{3,60})\\/?$/i);
+  // Some existing stores still have the Supabase preview endpoint saved as
+  // publicCatalogUrl. Read its slug, but never expose that technical URL.
   const legacySlug = configuredUrl.pathname.endsWith('/functions/v1/social-preview')
     ? configuredUrl.searchParams.get('slug')
     : null;
   const slug = (pathMatch?.[1] || legacySlug || '').trim().toLowerCase();
+
   if (!/^[a-z0-9-]{3,60}$/.test(slug)) {
-    // Fail closed to the branded domain instead of leaking an internal endpoint.
     return DEFAULT_PUBLIC_APP_ORIGIN;
   }
 
-  // Social crawlers do not execute the storefront JavaScript. Share the
-  // server-rendered Supabase preview endpoint so WhatsApp/Facebook receive the
-  // product-specific Open Graph image before the browser is redirected.
-  const shareUrl = new URL(
-    'https://uozukxwezkqpfhjlzwjz.supabase.co/functions/v1/social-preview'
-  );
-  shareUrl.searchParams.set('slug', slug);
+  // Public links always stay on the WhatsShop domain. Cloudflare serves
+  // server-rendered Open Graph metadata to social crawlers on this same path.
+  const shareUrl = new URL(`/tienda/${encodeURIComponent(slug)}`, DEFAULT_PUBLIC_APP_ORIGIN);
   if (productId) {
     shareUrl.searchParams.set('producto', productId);
   }
