@@ -904,12 +904,13 @@ export function subscribeOrderTracking(orderId:string,storeSlug:string,onData:(t
 export function subscribeStoreOrders(
  storeId:string,
  ownerUid:string,
- onData:(data:{orders:OrderRecord[];orderItems:OrderItemRecord[];consultations:ConsultationRecord[]})=>void
+ onData:(data:{orders:OrderRecord[];orderItems:OrderItemRecord[];consultations:ConsultationRecord[]})=>void,
+ isPlatformAdmin = false
 ):()=>void {
  let active=true;
  const refresh=async()=>{
    try {
-     const data=await getStoreOrdersAndAnalytics(storeId,ownerUid);
+     const data=await getStoreOrdersAndAnalytics(storeId,ownerUid,isPlatformAdmin);
      if(active)onData(data);
    } catch(error) {
      console.warn('No se pudieron sincronizar los pedidos en tiempo real:',error);
