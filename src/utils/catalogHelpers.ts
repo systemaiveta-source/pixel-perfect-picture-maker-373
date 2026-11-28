@@ -20,8 +20,8 @@ export function getShareableOrigin(): string {
   return DEFAULT_PUBLIC_APP_ORIGIN;
 }
 
-export function sanitizePhoneDigits(phone: string): string {
-  const digits = phone.replace(/\D/g, '');
+export function sanitizePhoneDigits(phone: string | null | undefined): string {
+  const digits = (phone ?? '').replace(/\D/g, '');
   return digits || '50589964700';
 }
 

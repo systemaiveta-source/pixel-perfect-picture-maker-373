@@ -28,3 +28,8 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Focused regression tests
+
+- Run catalog helper regressions with `bun run test:catalog` using Node's native test assertions; these pure-function tests do not require the legacy router's test dependencies.
+- Honor the development supervisor's `--port` argument before the environment port so the existing preview server listens on the requested port.

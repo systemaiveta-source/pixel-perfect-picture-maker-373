@@ -290,7 +290,7 @@ export function OnboardingFlow({ user, existingProfile, onComplete, onCancel }: 
                         <span className="mt-1 flex min-h-11 items-center gap-2 rounded-lg border border-dashed border-sky-300 bg-white p-3 cursor-pointer">
                           <ImagePlus className="h-4 w-4 shrink-0" />
                           <span>{uploading === 'identity' ? 'Subiendo identificación…' : identityDocumentPath ? 'Cambiar imagen de identificación' : 'Adjuntar identificación (JPG, PNG, WebP o PDF)'}</span>
-                          <input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" onClick={persistOnboardingDraft} onChange={(e) => handleVerificationDocument(e, 'identity')} disabled={Boolean(uploading)} className="sr-only" />
+                          <input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" onClick={() => persistOnboardingDraft()} onChange={(e) => handleVerificationDocument(e, 'identity')} disabled={Boolean(uploading)} className="sr-only" />
                         </span>
                       </label>
                       {identityDocumentPath && (
@@ -305,7 +305,7 @@ export function OnboardingFlow({ user, existingProfile, onComplete, onCancel }: 
                         <span className="mt-1 flex min-h-11 items-center gap-2 rounded-lg border border-dashed border-sky-300 bg-white p-3 cursor-pointer">
                           <ImagePlus className="h-4 w-4 shrink-0" />
                           <span>{uploading === 'business' ? 'Subiendo RUC…' : businessDocumentPath ? 'Cambiar imagen del RUC' : 'Adjuntar registro comercial (JPG, PNG, WebP o PDF)'}</span>
-                          <input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" onClick={persistOnboardingDraft} onChange={(e) => handleVerificationDocument(e, 'business')} disabled={Boolean(uploading)} className="sr-only" />
+                          <input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" onClick={() => persistOnboardingDraft()} onChange={(e) => handleVerificationDocument(e, 'business')} disabled={Boolean(uploading)} className="sr-only" />
                         </span>
                       </label>
                       {businessDocumentPath && (

@@ -7,9 +7,11 @@
     "dev": "tsx server.ts",
     "start": "NODE_ENV=production tsx server.ts",
     "build": "vite build",
+    "build:dev": "vite build --mode development",
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
-    "lint": "tsc --noEmit"
+    "lint": "tsc --noEmit",
+    "test:catalog": "bun test src/test/catalog-helpers.test.ts"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",

@@ -1596,7 +1596,7 @@ export function StudioEditor({
                     </label>
                     <input
                       type="text"
-                      value={config.whatsappNumber}
+                      value={config.whatsappNumber ?? ''}
                       onChange={(e) => onUpdateConfig({ whatsappNumber: e.target.value })}
                       className="w-full px-3.5 py-2.5 text-sm font-mono-num rounded-lg border border-black/15 focus:outline-none focus:ring-2 focus:ring-[#171716]"
                     />

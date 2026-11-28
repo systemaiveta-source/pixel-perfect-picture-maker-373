@@ -360,7 +360,7 @@ export function MerchantDashboard({
               ? {
                   ...prev,
                   storeName: nextConfig.storeName,
-                  whatsappNumber: nextConfig.whatsappNumber,
+                  whatsappNumber: (nextConfig.whatsappNumber ?? '').trim().slice(0, 25) || prev.whatsappNumber,
                   tagline: nextConfig.tagline,
                   logoUrl: nextConfig.logoUrl || '',
                   published: nextPublished,

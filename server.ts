@@ -145,7 +145,9 @@ function detectSafeImageFormat(
 
 async function startServer() {
   const app = express();
-  const PORT = Number.parseInt(process.env.PORT || '3000', 10);
+  const portArgumentIndex = process.argv.indexOf('--port');
+  const argumentPort = portArgumentIndex >= 0 ? process.argv[portArgumentIndex + 1] : undefined;
+  const PORT = Number.parseInt(argumentPort || process.env.PORT || '3000', 10);
   if (!Number.isInteger(PORT) || PORT < 1 || PORT > 65535) {
     throw new Error('La variable PORT debe contener un puerto TCP válido.');
   }
@@ -467,7 +469,8 @@ async function startServer() {
         // Accept the canonical Spanish parameter and common aliases used by shared links.
         const productId = String(req.query.producto || req.query.product || req.query.productId || '').trim();
         const isProductShare = Boolean(productId);
-        let product: { id?: string; store_id?: string; is_public?: boolean; name?: string; description?: string; price?: number | string; image_url?: string; gallery_urls?: string[]; updated_at?: string } | null = null;
+        type PreviewProduct = { id?: string; store_id?: string; is_public?: boolean; name?: string; description?: string; price?: number | string; image_url?: string; gallery_urls?: string[]; updated_at?: string };
+        let product: PreviewProduct | null = null;
 
         if (productId && productId.length <= 128) {
           const productQuery = new URLSearchParams({
@@ -482,7 +485,7 @@ async function startServer() {
             signal: AbortSignal.timeout(3500),
           });
           if (productResponse.ok) {
-            const productRows = await productResponse.json() as Array<NonNullable<typeof product>>;
+            const productRows = await productResponse.json() as PreviewProduct[];
             product = productRows[0] || null;
           }
 
@@ -501,7 +504,7 @@ async function startServer() {
               signal: AbortSignal.timeout(2500),
             });
             if (fallbackResponse.ok) {
-              const fallbackRows = await fallbackResponse.json() as Array<NonNullable<typeof product>>;
+              const fallbackRows = await fallbackResponse.json() as PreviewProduct[];
               const candidate = fallbackRows[0];
               if (candidate && (candidate.store_id === catalogStoreId || candidate.store_id === String(store.id || ''))) {
                 product = candidate;

@@ -717,7 +717,7 @@ export async function saveStoreAndSettings(
   const isPublic = effectivePublished && store.status === 'active';
   const { error: storeError } = await supabase.from('stores').update({
     store_name: config.storeName.trim().slice(0,80) || store.storeName,
-    whatsapp_number: config.whatsappNumber.trim().slice(0,25) || store.whatsappNumber,
+    whatsapp_number: (config.whatsappNumber ?? '').trim().slice(0,25) || store.whatsappNumber,
     tagline: config.tagline.trim().slice(0,240), logo_url: (config.logoUrl || '').slice(0,500),
     published: effectivePublished, products_count: products.length,
   }).eq('id',store.id).eq('owner_uid',store.ownerUid);
