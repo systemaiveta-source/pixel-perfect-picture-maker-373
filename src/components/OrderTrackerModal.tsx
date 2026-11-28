@@ -10,7 +10,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { useEffect, useState, type FormEvent } from 'react';
-import { subscribeOrderTracking, updateOrderStatusByAgentToken } from '../lib/catalogService';
+import { subscribeOrderTracking, updateOrderStatusByAgentToken, updateOrderStatusRecord } from '../lib/catalogService';
 import type { CatalogConfig, OrderStatus, OrderTrackingRecord } from '../types/catalog';
 import {
   formatPrice,
@@ -29,6 +29,7 @@ interface OrderTrackerModalProps {
   initialOrderId?: string;
   recentOrderIds?: string[];
   agentActionToken?: string;
+  isStoreOwner?: boolean;
 }
 
 const TRACKING_STEPS: { status: OrderStatus; label: string }[] = [
@@ -52,6 +53,7 @@ export function OrderTrackerModal({
   initialOrderId = '',
   recentOrderIds = [],
   agentActionToken = '',
+  isStoreOwner = false,
 }: OrderTrackerModalProps) {
   const [activeOrderId, setActiveOrderId] = useState(
     initialOrderId || recentOrderIds[0] || ''
@@ -143,12 +145,12 @@ export function OrderTrackerModal({
     setAgentUpdating(true);
     setAgentError('');
     try {
-      const result = await updateOrderStatusByAgentToken(
-        tracking.id,
-        agentActionToken,
-        agentStatus,
-        agentNote
-      );
+      const result = agentActionToken
+        ? await updateOrderStatusByAgentToken(tracking.id, agentActionToken, agentStatus, agentNote)
+        : isStoreOwner
+          ? { ...(await updateOrderStatusRecord(tracking.id, agentStatus, agentNote)), storeName: config.storeName, status: agentStatus, shippingNote: agentNote }
+          : null;
+      if (!result) throw new Error('No tienes permiso para actualizar este pedido.');
       const message = result.status === 'completed'
         ? `¡Hola ${result.customerName}! Tu pedido en ${result.storeName} ha sido entregado. ¡Gracias por tu compra! Puedes calificar tu experiencia aquí: ${window.location.href.split('&agente=')[0].split('?agente=')[0]}`
         : `Hola ${result.customerName}, el estado de tu pedido en ${result.storeName} cambió a: ${getOrderStatusLabel(result.status)}.${result.shippingNote ? ` Detalle: ${result.shippingNote}.` : ''} Puedes consultar el seguimiento aquí: ${window.location.href.split('&agente=')[0]}`;
@@ -352,11 +354,11 @@ export function OrderTrackerModal({
                 </div>
               </div>
 
-              {agentActionToken && tracking.status !== 'completed' && tracking.status !== 'cancelled' && (
+              {(agentActionToken || isStoreOwner) && tracking.status !== 'completed' && tracking.status !== 'cancelled' && (
                 <section className={`p-4 border border-[var(--accent)] bg-[var(--surface)] space-y-3 ${radius}`}>
                   <div>
                     <h3 className="text-sm font-semibold">Acciones del agente asignado</h3>
-                    <p className="text-xs text-[var(--ink-muted)]">Este enlace privado solo autoriza al agente asignado a este pedido.</p>
+                    <p className="text-xs text-[var(--ink-muted)]">{agentActionToken ? 'Este enlace privado solo autoriza al agente asignado a este pedido.' : 'Solo el propietario de esta tienda puede actualizar el pedido.'}</p>
                   </div>
                   <select
                     value={agentStatus}
