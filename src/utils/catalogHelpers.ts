@@ -357,6 +357,23 @@ function escapeCsvCell(value: string): string {
   return clean;
 }
 
+export function buildSocialPreviewUrl(
+  config: CatalogConfig,
+  productId?: string,
+  imageVersion?: string
+): string {
+  const publicUrl = new URL(getEffectivePublicUrl(config));
+  const match = publicUrl.pathname.match(/\\/tienda\\/([a-z0-9-]{3,60})\\/?$/i);
+  if (!match) return publicUrl.toString();
+  const previewUrl = new URL('https://uozukxwezkqpfhjlzwjz.supabase.co/functions/v1/social-preview');
+  previewUrl.searchParams.set('slug', match[1].toLowerCase());
+  if (productId) {
+    previewUrl.searchParams.set('producto', productId);
+    if (imageVersion) previewUrl.searchParams.set('v', imageVersion);
+  }
+  return previewUrl.toString();
+}
+
 export function getEffectivePublicUrl(config: CatalogConfig): string {
   const custom = config.publicCatalogUrl?.trim();
   if (custom && (custom.startsWith('http://') || custom.startsWith('https://'))) {
