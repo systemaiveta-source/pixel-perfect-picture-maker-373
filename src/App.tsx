@@ -211,7 +211,9 @@ export default function App() {
       return <LandingPage user={user} profile={profile} stores={stores} isAdmin={isAdmin}
         authLoading={authLoading} onSignIn={handleSignIn} onSignOut={handleSignOut} onNavigate={navigate} />;
     }
-    return <PhoneAuth onSuccess={() => navigate('/')} onCancel={() => navigate('/')} />;
+    const returnTo = new URLSearchParams(window.location.search).get('returnTo') || '/';
+    const safeReturnTo = returnTo.startsWith('/tienda/') && !returnTo.startsWith('//') ? returnTo : '/';
+    return <PhoneAuth onSuccess={() => navigate(safeReturnTo)} onCancel={() => navigate('/')} />;
   }
 
   // Wait cleanly while initial auth resolves on protected routes
