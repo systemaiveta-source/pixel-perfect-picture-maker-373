@@ -1605,12 +1605,13 @@ export function MerchantDashboard({
                   const currentShippingNote =
                     shippingNotes[order.id] ?? order.shippingNote ?? '';
                   const trackingUrl = buildOrderTrackingUrl(config, order.id);
+                  const customerStatusMessage = order.status === 'completed'
+                    ? `¡Hola ${order.customerName}! Tu pedido #${order.id.slice(-6).toUpperCase()} de ${store.storeName} ha sido entregado. ¡Muchas gracias por tu compra! Nos gustaría conocer tu experiencia. Puedes calificar el servicio y tus productos aquí: ${trackingUrl}`
+                    : `Hola ${order.customerName}, tu pedido #${order.id.slice(-6).toUpperCase()} en ${store.storeName} ahora está: ${getOrderStatusLabel(order.status)}.${
+                        currentShippingNote ? ` Detalle: ${currentShippingNote}.` : ''
+                      } Puedes consultar el estado aquí: ${trackingUrl}`;
                   const customerWa = order.customerPhone
-                    ? `https://wa.me/${sanitizePhoneDigits(order.customerPhone)}?text=${encodeURIComponent(
-                        `Hola ${order.customerName}, tu pedido #${order.id.slice(-6).toUpperCase()} en ${store.storeName} ahora está: ${getOrderStatusLabel(order.status)}.${
-                          currentShippingNote ? ` Detalle: ${currentShippingNote}.` : ''
-                        } Puedes ver el estado aquí: ${trackingUrl}`
-                      )}`
+                    ? `https://wa.me/${sanitizePhoneDigits(order.customerPhone)}?text=${encodeURIComponent(customerStatusMessage)}`
                     : null;
                   const assignedAgent = order.agentId ? agents.find((agent) => agent.id === order.agentId) : null;
                   const agentOrderMessage = assignedAgent
@@ -1841,7 +1842,7 @@ export function MerchantDashboard({
                               className="inline-flex items-center gap-1.5 font-medium text-[#1B5E3A] hover:underline"
                             >
                               <MessageCircle className="w-3.5 h-3.5" />
-                              <span>Notificar al cliente por WhatsApp</span>
+                              <span>Enviar nuevo estado por WhatsApp</span>
                             </a>
                           )}
                           {agentWa && (
