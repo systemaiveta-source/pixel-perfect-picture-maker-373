@@ -590,6 +590,28 @@ async function startServer() {
             ? 'image/webp'
             : 'image/jpeg';
 
+        // Set the favicon for the exact shared URL as well as its Open Graph image.
+        // Store links use the store logo; product links use that product's photo.
+        const faviconUrl = imageUrl || `https://${req.get('host')}/favicon.svg`;
+        const replaceFavicon = (document: string, href: string, mime: string) => {
+          const escapedHref = escapeHtml(href);
+          const iconLinks = [
+            `<link rel="icon" href="${escapedHref}" type="${mime}" />`,
+            `<link rel="shortcut icon" href="${escapedHref}" type="${mime}" />`,
+            `<link rel="apple-touch-icon" href="${escapedHref}" />`,
+          ].join('\\n  ');
+          const withoutOldIcons = document.replace(/<link\\b(?=[^>]*\\brel\\s*=\\s*["'][^"']*(?:icon|apple-touch-icon))[^>]*>\\s*/gi, '');
+          return withoutOldIcons.replace('</head>', `  ${iconLinks}\\n  </head>`);
+        };
+        const faviconPath = faviconUrl.split('?')[0].toLowerCase();
+        const faviconMime = faviconPath.endsWith('.png')
+          ? 'image/png'
+          : faviconPath.endsWith('.webp')
+            ? 'image/webp'
+            : faviconPath.endsWith('.jpg') || faviconPath.endsWith('.jpeg')
+              ? 'image/jpeg'
+              : 'image/svg+xml';
+
         const replaceMeta = (source: string, attribute: 'name' | 'property', key: string, value: string) => {
           let replaced = false;
           const updated = source.replace(/<meta\b[^>]*>/gi, (tag) => {
@@ -606,6 +628,7 @@ async function startServer() {
         if (titleStart >= 0 && titleEnd >= 0) {
           html = html.slice(0, titleStart) + `<title>${escapeHtml(title)}</title>` + html.slice(titleEnd + '</title>'.length);
         }
+        html = replaceFavicon(html, faviconUrl, faviconMime);
         html = replaceMeta(html, 'name', 'description', description);
         html = replaceMeta(html, 'property', 'og:type', isProductShare ? 'product' : 'website');
         html = replaceMeta(html, 'property', 'og:title', title);
