@@ -286,6 +286,19 @@ export function MerchantDashboard({
     });
   }, [store?.id, profile.uid]);
 
+  const activeOrderCount = useMemo(
+    () => orders.filter((order) => order.status !== 'completed' && order.status !== 'cancelled').length,
+    [orders]
+  );
+
+  const [quickOrderAction, setQuickOrderAction] = useState<{ orderId: string; status: OrderStatus } | null>(() => {
+    const params = new URLSearchParams(window.location.search);
+    const orderId = params.get('pedido') || '';
+    const status = params.get('accion') as OrderStatus | null;
+    const allowed: OrderStatus[] = ['confirmed', 'preparing', 'shipped', 'completed', 'cancelled'];
+    return orderId && status && allowed.includes(status) ? { orderId, status } : null;
+  });
+
   const catalogProducts = useMemo(
     () => productRecords.map(recordToCatalogProduct),
     [productRecords]
@@ -1110,7 +1123,7 @@ export function MerchantDashboard({
               }`}
             >
               <ShoppingBag className="w-4 h-4" />
-              <span className="tabular-nums">Pedidos ({orders.length})</span>
+              <span className="tabular-nums">Pedidos ({activeOrderCount})</span>
             </button>
             <button
               type="button"
@@ -1212,9 +1225,9 @@ export function MerchantDashboard({
               </div>
 
               <div className="p-5 rounded-xl bg-white border border-black/10 space-y-1.5">
-                <p className="text-xs text-[#5C5B57]">Pedidos recibidos</p>
-                <p className="text-2xl font-semibold tabular-nums">{orders.length}</p>
-                <p className="text-[11px] text-[#5C5B57]">Registrados desde tu vitrina</p>
+                <p className="text-xs text-[#5C5B57]">Pedidos pendientes</p>
+                <p className="text-2xl font-semibold tabular-nums">{activeOrderCount}</p>
+                <p className="text-[11px] text-[#5C5B57]">Excluye entregados y cancelados</p>
               </div>
 
               <div className="p-5 rounded-xl bg-white border border-black/10 space-y-1.5">
@@ -1549,6 +1562,29 @@ export function MerchantDashboard({
               </p>
             </div>
 
+            {quickOrderAction && (
+              <div className="rounded-xl border border-emerald-300 bg-emerald-50 p-4 space-y-3">
+                <div>
+                  <p className="text-sm font-semibold text-emerald-950">Acción rápida desde WhatsApp</p>
+                  <p className="text-xs text-emerald-900">Pedido {quickOrderAction.orderId} · Nuevo estado: {getOrderStatusLabel(quickOrderAction.status)}.</p>
+                  <p className="text-xs text-emerald-900">Confirma que eres el administrador de esta tienda para aplicar el cambio.</p>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <button type="button" disabled={!orders.some((order) => order.id === quickOrderAction.orderId) || updatingOrderId === quickOrderAction.orderId} onClick={async () => {
+                    const target = orders.find((order) => order.id === quickOrderAction.orderId);
+                    if (!target || target.status === 'completed' || target.status === 'cancelled') return;
+                    await handleOrderStatusChange(target.id, quickOrderAction.status);
+                    setQuickOrderAction(null);
+                    const cleanUrl = new URL(window.location.href);
+                    cleanUrl.searchParams.delete('accion');
+                    cleanUrl.searchParams.delete('pedido');
+                    window.history.replaceState({}, '', cleanUrl.toString());
+                  }} className="min-h-10 rounded-lg bg-emerald-700 px-4 text-xs font-semibold text-white disabled:opacity-50">Confirmar cambio</button>
+                  <button type="button" onClick={() => setQuickOrderAction(null)} className="min-h-10 rounded-lg border border-emerald-700 px-4 text-xs font-medium text-emerald-900">Ahora no</button>
+                </div>
+              </div>
+            )}
+
             {orders.length === 0 ? (
               <div className="py-12 text-center space-y-2">
                 <Package className="w-8 h-8 mx-auto text-[#5C5B57]" strokeWidth={1.5} />
@@ -1591,6 +1627,27 @@ export function MerchantDashboard({
                     : '';
                   const agentWa = assignedAgent
                     ? `https://wa.me/${assignedAgent.whatsappNumber.replace(/[^0-9]/g, '')}?text=${encodeURIComponent(agentOrderMessage)}`
+                    : null;
+                  const quickStatusLinks = ([
+                    ['confirmed', 'Confirmar'],
+                    ['preparing', 'Preparar'],
+                    ['shipped', 'Marcar enviado'],
+                    ['completed', 'Marcar entregado'],
+                    ['cancelled', 'Cancelar'],
+                  ] as const).map(([status, label]) => ({
+                    label,
+                    url: `${window.location.origin}/panel/${encodeURIComponent(store.slug)}?pedido=${encodeURIComponent(order.id)}&accion=${status}`,
+                  }));
+                  const ownerWhatsAppMessage = [
+                    `WhatsShop · Pedido #${order.id.slice(-6).toUpperCase()}`,
+                    `Cliente: ${order.customerName} · ${order.customerPhone || 'Sin teléfono'}`,
+                    `Total: ${formatPrice(order.totalAmount, order.currency)}`,
+                    `Estado actual: ${getOrderStatusLabel(order.status)}`,
+                    'Acciones rápidas (abre el enlace y confirma el cambio):',
+                    ...quickStatusLinks.map((action) => `${action.label}: ${action.url}`),
+                  ].join('\\n');
+                  const ownerWhatsApp = profile.whatsappNumber
+                    ? `https://wa.me/${sanitizePhoneDigits(profile.whatsappNumber)}?text=${encodeURIComponent(ownerWhatsAppMessage)}`
                     : null;
 
                   return (
@@ -1767,6 +1824,12 @@ export function MerchantDashboard({
                                 : 'Copiar seguimiento'}
                             </span>
                           </button>
+                          {ownerWhatsApp && !isTerminal && (
+                            <a href={ownerWhatsApp} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 font-medium text-[#1B5E3A] hover:underline">
+                              <MessageCircle className="w-3.5 h-3.5" />
+                              <span>Controles rápidos en mi WhatsApp</span>
+                            </a>
+                          )}
                           {customerWa && (
                             <a
                               href={customerWa}
