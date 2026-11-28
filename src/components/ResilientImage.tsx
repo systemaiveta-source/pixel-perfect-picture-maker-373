@@ -1,5 +1,5 @@
 import { Package } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 interface ResilientImageProps {
   src?: string;
@@ -15,6 +15,11 @@ export function ResilientImage({
   fallbackTitle,
 }: ResilientImageProps) {
   const [failed, setFailed] = useState(false);
+
+  // A failed previous URL must not suppress a newly selected/uploaded image.
+  useEffect(() => {
+    setFailed(false);
+  }, [src]);
 
   if (!src || failed) {
     return (
