@@ -156,7 +156,7 @@ export function OrderTrackerModal({
           : null;
       if (!result) throw new Error('No tienes permiso para actualizar este pedido.');
       const message = result.status === 'completed'
-        ? `¡Hola ${result.customerName}! Tu pedido en ${result.storeName} ha sido entregado. ¡Gracias por tu compra! Puedes calificar tu experiencia aquí: ${window.location.href.split('&agente=')[0].split('&propietario=')[0].split('?agente=')[0].split('&propietario=')[0]}`
+        ? `¡Hola ${result.customerName}! Tu pedido en ${result.storeName} ha sido entregado. ¡Gracias por tu compra! Puedes calificar tu experiencia aquí: ${window.location.href.split('&agente=')[0].split('&propietario=')[0].split('?agente=')[0]}`
         : `Hola ${result.customerName}, el estado de tu pedido en ${result.storeName} cambió a: ${getOrderStatusLabel(result.status)}.${result.shippingNote ? ` Detalle: ${result.shippingNote}.` : ''} Puedes consultar el seguimiento aquí: ${window.location.href.split('&agente=')[0]}`;
       const phone = sanitizePhoneDigits(result.customerPhone);
       if (phone) {
