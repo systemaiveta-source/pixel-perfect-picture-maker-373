@@ -362,12 +362,22 @@ export function buildSocialPreviewUrl(
   productId?: string,
   imageVersion?: string
 ): string {
-  const publicUrl = new URL(getEffectivePublicUrl(config));
-  const match = publicUrl.pathname.match(/\/tienda\/([a-z0-9-]{3,60})\/?$/i);
-  if (!match) return publicUrl.toString();
-  // Share the canonical WhatsShop URL, never the internal Supabase function endpoint.
-  // The production Express route at /tienda/:slug renders Open Graph metadata for crawlers.
-  const shareUrl = new URL(`/tienda/${encodeURIComponent(match[1].toLowerCase())}`, publicUrl.origin);
+  const configuredUrl = new URL(getEffectivePublicUrl(config));
+  const pathMatch = configuredUrl.pathname.match(/\/tienda\/([a-z0-9-]{3,60})\/?$/i);
+  // Older stores may still have the Supabase Edge Function URL saved as their
+  // publicCatalogUrl. Treat it only as a source of the store slug; never share it.
+  const legacySlug = configuredUrl.pathname.endsWith('/functions/v1/social-preview')
+    ? configuredUrl.searchParams.get('slug')
+    : null;
+  const slug = (pathMatch?.[1] || legacySlug || '').trim().toLowerCase();
+  if (!/^[a-z0-9-]{3,60}$/.test(slug)) {
+    // Fail closed to the branded domain instead of leaking an internal endpoint.
+    return DEFAULT_PUBLIC_APP_ORIGIN;
+  }
+
+  // Every store and product share uses the same public host, regardless of
+  // whether the saved store URL is legacy Supabase, Lovable, or already canonical.
+  const shareUrl = new URL(`/tienda/${encodeURIComponent(slug)}`, DEFAULT_PUBLIC_APP_ORIGIN);
   if (productId) {
     shareUrl.searchParams.set('producto', productId);
     if (imageVersion) shareUrl.searchParams.set('v', imageVersion);
