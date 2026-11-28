@@ -374,9 +374,13 @@ export function buildSocialPreviewUrl(
     return DEFAULT_PUBLIC_APP_ORIGIN;
   }
 
-  // Every store and product share uses the same public host, regardless of
-  // whether the saved store URL is legacy Supabase, Lovable, or already canonical.
-  const shareUrl = new URL(`/tienda/${encodeURIComponent(slug)}`, DEFAULT_PUBLIC_APP_ORIGIN);
+  // Social crawlers do not execute the storefront JavaScript. Share the
+  // server-rendered Supabase preview endpoint so WhatsApp/Facebook receive the
+  // product-specific Open Graph image before the browser is redirected.
+  const shareUrl = new URL(
+    'https://uozukxwezkqpfhjlzwjz.supabase.co/functions/v1/social-preview'
+  );
+  shareUrl.searchParams.set('slug', slug);
   if (productId) {
     shareUrl.searchParams.set('producto', productId);
   }
