@@ -239,7 +239,7 @@ export function MerchantDashboard({
       try {
         const [bundle, analytics, agentRows, plans, payments] = await Promise.all([
           getStoreBundle(slug, false),
-          getStoreOrdersAndAnalytics(slug, profile.uid),
+          getStoreOrdersAndAnalytics(slug, profile.uid, isAdmin),
           getStoreAgents(slug).catch(() => []),
           getPlatformSettings(),
           getUserPaymentRequests(profile.uid, slug).catch(() => []),
@@ -273,7 +273,7 @@ export function MerchantDashboard({
         setLoading(false);
       }
     },
-    [profile.uid]
+    [profile.uid, isAdmin]
   );
 
   useEffect(() => {
@@ -287,8 +287,8 @@ export function MerchantDashboard({
       setOrders(analytics.orders.sort((a, b) => String(b.id).localeCompare(String(a.id))));
       setOrderItems(analytics.orderItems);
       setConsultations(analytics.consultations);
-    });
-  }, [store?.id, profile.uid]);
+    }, isAdmin);
+  }, [store?.id, profile.uid, isAdmin]);
 
   const activeOrderCount = useMemo(
     () => orders.filter((order) => order.status !== 'completed' && order.status !== 'cancelled').length,
