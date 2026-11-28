@@ -494,6 +494,7 @@ export function PublicStorePage({
         storeSlug={bundle.store.slug}
         initialOrderId={trackerOrderId}
         recentOrderIds={recentOrderIds}
+        agentActionToken={new URLSearchParams(window.location.search).get('agente') || ''}
       />
     </>
   );
