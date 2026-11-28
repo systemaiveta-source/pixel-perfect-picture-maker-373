@@ -362,7 +362,7 @@ export function buildSocialPreviewUrl(
   productId?: string
 ): string {
   const configuredUrl = new URL(getEffectivePublicUrl(config));
-  const pathMatch = configuredUrl.pathname.match(/\\/tienda\\/([a-z0-9-]{3,60})\\/?$/i);
+  const pathMatch = configuredUrl.pathname.match(/\/tienda\/([a-z0-9-]{3,60})\/?$/i);
   // Some existing stores still have the Supabase preview endpoint saved as
   // publicCatalogUrl. Read its slug, but never expose that technical URL.
   const legacySlug = configuredUrl.pathname.endsWith('/functions/v1/social-preview')
