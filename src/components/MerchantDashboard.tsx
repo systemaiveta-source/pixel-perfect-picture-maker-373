@@ -43,6 +43,7 @@ import {
   submitStoreVerificationRequest,
   uploadStoreVerificationDocument,
   updateOrderStatusRecord,
+  issueAgentOrderActionToken,
   subscribeStoreOrders,
   uploadValidatedImage,
   upsertProductRecord,
@@ -1876,16 +1877,28 @@ export function MerchantDashboard({
                               <span>Enviar nuevo estado por WhatsApp</span>
                             </a>
                           )}
-                          {agentWa && (
-                            <a
-                              href={agentWa}
-                              target="_blank"
-                              rel="noopener noreferrer"
+                          {agentWa && assignedAgent && (
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                const popup = window.open('about:blank', '_blank');
+                                try {
+                                  const token = await issueAgentOrderActionToken(order.id);
+                                  const privateTrackingUrl = `${window.location.origin}/tienda/${encodeURIComponent(store.slug)}?pedido=${encodeURIComponent(order.id)}&agente=${encodeURIComponent(token)}`;
+                                  const privateMessage = agentOrderMessage.replace(trackingUrl, privateTrackingUrl);
+                                  const destination = `https://wa.me/${assignedAgent.whatsappNumber.replace(/[^0-9]/g, '')}?text=${encodeURIComponent(privateMessage)}`;
+                                  if (popup) popup.location.href = destination;
+                                  else window.location.href = destination;
+                                } catch (error) {
+                                  popup?.close();
+                                  window.alert(error instanceof Error ? error.message : 'No se pudo preparar el enlace privado del agente.');
+                                }
+                              }}
                               className="inline-flex items-center gap-1.5 font-medium text-[#1B5E3A] hover:underline"
                             >
                               <MessageCircle className="w-3.5 h-3.5" />
-                              <span>Preparar pedido en WhatsApp del agente</span>
-                            </a>
+                              <span>Enviar pedido y enlace privado al agente</span>
+                            </button>
                           )}
                         </div>
                       </div>
