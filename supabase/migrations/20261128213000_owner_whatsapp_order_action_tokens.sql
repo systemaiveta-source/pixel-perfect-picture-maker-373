@@ -20,7 +20,10 @@ declare v_order public.orders%rowtype; v_token text;
 begin
   if auth.uid() is null then raise exception 'Debes iniciar sesión como propietario.'; end if;
   select * into v_order from public.orders where id=p_order_id for update;
-  if not found or v_order.owner_uid <> auth.uid() then raise exception 'No tienes permiso para este pedido.'; end if;
+  if not found or v_order.owner_uid <> auth.uid()
+     or not exists (select 1 from public.stores s where s.id=v_order.store_id and s.owner_uid=auth.uid()) then
+    raise exception 'No tienes permiso para este pedido.';
+  end if;
   if v_order.status in ('completed','cancelled') then raise exception 'Este pedido ya está cerrado.'; end if;
   update public.order_owner_action_tokens set revoked_at=now() where order_id=p_order_id and revoked_at is null;
   v_token := encode(gen_random_bytes(32),'hex');
@@ -43,7 +46,9 @@ begin
    where order_id=p_order_id and store_id=v_order.store_id and owner_uid=v_order.owner_uid
      and token_hash=encode(digest(p_token,'sha256'),'hex') and revoked_at is null and expires_at>now()
    order by created_at desc limit 1;
-  if not found then raise exception 'Este enlace no autoriza este pedido.'; end if;
+  if not found or not exists (
+    select 1 from public.stores s where s.id=v_order.store_id and s.owner_uid=v_action.owner_uid
+  ) then raise exception 'Este enlace no autoriza este pedido.'; end if;
   if v_order.status in ('completed','cancelled') then raise exception 'Este pedido ya está cerrado.'; end if;
   update public.orders set status=p_status,shipping_note=v_note,updated_at=now() where id=p_order_id;
   if p_status in ('completed','cancelled') then
