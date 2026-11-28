@@ -1574,19 +1574,47 @@ export function MerchantDashboard({
                   <p className="text-xs text-emerald-900">Pedido {quickOrderAction.orderId} · Nuevo estado: {getOrderStatusLabel(quickOrderAction.status)}.</p>
                   <p className="text-xs text-emerald-900">Confirma que eres el administrador de esta tienda para aplicar el cambio.</p>
                 </div>
-                <div className="flex flex-wrap gap-2">
-                  <button type="button" disabled={!orders.some((order) => order.id === quickOrderAction.orderId) || updatingOrderId === quickOrderAction.orderId} onClick={async () => {
-                    const target = orders.find((order) => order.id === quickOrderAction.orderId);
-                    if (!target || target.status === 'completed' || target.status === 'cancelled') return;
-                    await handleOrderStatusChange(target.id, quickOrderAction.status);
-                    setQuickOrderAction(null);
-                    const cleanUrl = new URL(window.location.href);
-                    cleanUrl.searchParams.delete('accion');
-                    cleanUrl.searchParams.delete('pedido');
-                    window.history.replaceState({}, '', cleanUrl.toString());
-                  }} className="min-h-10 rounded-lg bg-emerald-700 px-4 text-xs font-semibold text-white disabled:opacity-50">Confirmar cambio</button>
-                  <button type="button" onClick={() => setQuickOrderAction(null)} className="min-h-10 rounded-lg border border-emerald-700 px-4 text-xs font-medium text-emerald-900">Ahora no</button>
+                <div className="relative z-30 flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    data-order-action-control="true"
+                    disabled={!orders.some((order) => order.id === quickOrderAction.orderId) || updatingOrderId === quickOrderAction.orderId}
+                    onClick={async () => {
+                      const target = orders.find((order) => order.id === quickOrderAction.orderId);
+                      if (!target || target.status === 'completed' || target.status === 'cancelled') return;
+                      try {
+                        await handleOrderStatusChange(target.id, quickOrderAction.status);
+                        setQuickOrderAction(null);
+                        const cleanUrl = new URL(window.location.href);
+                        cleanUrl.searchParams.delete('accion');
+                        cleanUrl.searchParams.delete('pedido');
+                        window.history.replaceState({}, '', cleanUrl.toString());
+                      } catch (err) {
+                        setError(err instanceof Error ? err.message : 'No se pudo actualizar el estado del pedido.');
+                      }
+                    }}
+                    className="relative z-30 min-h-12 flex-1 sm:flex-none rounded-lg bg-emerald-700 px-5 py-3 text-sm font-semibold text-white disabled:opacity-50 disabled:cursor-wait cursor-pointer touch-manipulation pointer-events-auto"
+                  >
+                    {updatingOrderId === quickOrderAction.orderId ? 'Guardando…' : 'Confirmar cambio'}
+                  </button>
+                  <button
+                    type="button"
+                    data-order-action-control="true"
+                    onClick={() => {
+                      setQuickOrderAction(null);
+                      const cleanUrl = new URL(window.location.href);
+                      cleanUrl.searchParams.delete('accion');
+                      cleanUrl.searchParams.delete('pedido');
+                      window.history.replaceState({}, '', cleanUrl.toString());
+                    }}
+                    className="relative z-30 min-h-12 flex-1 sm:flex-none rounded-lg border border-emerald-700 px-5 py-3 text-sm font-medium text-emerald-900 cursor-pointer touch-manipulation pointer-events-auto"
+                  >
+                    Ahora no
+                  </button>
                 </div>
+                {!orders.some((order) => order.id === quickOrderAction.orderId) && (
+                  <p className="text-xs text-emerald-900" role="status">Cargando el pedido para habilitar la confirmación…</p>
+                )}
               </div>
             )}
 
