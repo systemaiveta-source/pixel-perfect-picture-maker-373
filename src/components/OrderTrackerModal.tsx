@@ -141,7 +141,7 @@ export function OrderTrackerModal({
   };
 
   const handleAgentStatusUpdate = async () => {
-    if (!agentActionToken || !tracking || agentUpdating) return;
+    if ((!agentActionToken && !isStoreOwner) || !tracking || agentUpdating) return;
     setAgentUpdating(true);
     setAgentError('');
     try {
