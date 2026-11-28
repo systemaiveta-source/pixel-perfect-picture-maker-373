@@ -599,9 +599,9 @@ async function startServer() {
             `<link rel="icon" href="${escapedHref}" type="${mime}" />`,
             `<link rel="shortcut icon" href="${escapedHref}" type="${mime}" />`,
             `<link rel="apple-touch-icon" href="${escapedHref}" />`,
-          ].join('\\n  ');
-          const withoutOldIcons = document.replace(/<link[^>]*rel=["'][^"']*icon[^"']*["'][^>]*>\\s*/gi, '');
-          return withoutOldIcons.replace('</head>', `  ${iconLinks}\\n  </head>`);
+          ].join('\n  ');
+          const withoutOldIcons = document.replace(/<link[^>]*rel=["'][^"']*icon[^"']*["'][^>]*>\s*/gi, '');
+          return withoutOldIcons.replace('</head>', `  ${iconLinks}\n  </head>`);
         };
         const faviconPath = faviconUrl.split('?')[0].toLowerCase();
         const faviconMime = faviconPath.endsWith('.png')
