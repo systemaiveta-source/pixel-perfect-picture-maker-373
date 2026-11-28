@@ -145,8 +145,9 @@ export function StorefrontView({
   const handleShareProduct = async (product: CatalogProduct) => {
     // The Edge Function returns crawler-ready Open Graph HTML; browsers are
     // redirected to the canonical storefront URL after the preview is read.
-    const imageRevision = product.imageUrl?.split('?')[0]?.split('/').pop() || product.id;
-    const productUrl = buildSocialPreviewUrl(config, product.id, imageRevision);
+    // The public share URL carries only the product reference. Image storage
+    // filenames and database cache keys stay out of the URL shared with customers.
+    const productUrl = buildSocialPreviewUrl(config, product.id);
     const price = config.showPrices ? ` • ${formatPrice(product.price, config.currency)}` : '';
     const description = product.description.trim().slice(0, 180);
     const shareText = `${product.name}${price}\n${description}\nDescúbrelo en ${config.storeName} — WhatsShop`.trim();
