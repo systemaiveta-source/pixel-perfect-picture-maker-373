@@ -866,6 +866,36 @@ export async function getStoreOrdersAndAnalytics(storeId: string, ownerUid: stri
   };
 }
 
+export async function issueAgentOrderActionToken(orderId: string): Promise<string> {
+  const { data, error } = await supabase.rpc('issue_agent_order_action_token', { p_order_id: orderId });
+  if (error) throw new Error(error.message);
+  if (typeof data !== 'string' || data.length < 40) throw new Error('No se pudo crear el enlace privado del agente.');
+  return data;
+}
+
+export async function updateOrderStatusByAgentToken(
+  orderId: string,
+  token: string,
+  status: OrderStatus,
+  shippingNote = ''
+): Promise<{ customerName: string; customerPhone: string; storeName: string; status: OrderStatus; shippingNote: string }> {
+  const { data, error } = await supabase.rpc('update_order_status_by_agent_token', {
+    p_order_id: orderId,
+    p_token: token,
+    p_status: status,
+    p_shipping_note: shippingNote.trim().slice(0, 240),
+  });
+  if (error) throw new Error(error.message);
+  if (!data) throw new Error('No se pudo actualizar el pedido.');
+  return {
+    customerName: data.customer_name,
+    customerPhone: data.customer_phone,
+    storeName: data.store_name,
+    status: data.status,
+    shippingNote: data.shipping_note || '',
+  };
+}
+
 export async function updateOrderStatusRecord(orderId: string, status: OrderStatus, shippingNote = ''): Promise<void> {
   const cleanId = sanitizeId(orderId);
   const cleanNote = shippingNote.trim().slice(0,240);
