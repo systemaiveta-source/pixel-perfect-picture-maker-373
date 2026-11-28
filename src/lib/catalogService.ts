@@ -896,7 +896,7 @@ export async function updateOrderStatusByAgentToken(
   };
 }
 
-export async function updateOrderStatusRecord(orderId: string, status: OrderStatus, shippingNote = ''): Promise<void> {
+export async function updateOrderStatusRecord(orderId: string, status: OrderStatus, shippingNote = ''): Promise<{ customerName: string; customerPhone: string }> {
   const cleanId = sanitizeId(orderId);
   const cleanNote = shippingNote.trim().slice(0,240);
   // A database trigger mirrors status and customer message into order_tracking
@@ -905,10 +905,11 @@ export async function updateOrderStatusRecord(orderId: string, status: OrderStat
     .from('orders')
     .update({ status, shipping_note: cleanNote, updated_at: new Date().toISOString() })
     .eq('id', cleanId)
-    .select('id')
+     .select('id,customer_name,customer_phone')
     .maybeSingle();
   if (error) throw new Error(error.message);
   if (!data) throw new Error('No se pudo actualizar el pedido. Verifica que la tienda sea tuya y vuelve a intentarlo.');
+  return { customerName: data.customer_name, customerPhone: data.customer_phone };
 }
 
 export function subscribeOrderTracking(orderId:string,storeSlug:string,onData:(tracking:OrderTrackingRecord|null)=>void,onError?:(err:Error)=>void):()=>void {
