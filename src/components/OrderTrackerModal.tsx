@@ -357,7 +357,7 @@ export function OrderTrackerModal({
               {(agentActionToken || isStoreOwner) && tracking.status !== 'completed' && tracking.status !== 'cancelled' && (
                 <section className={`p-4 border border-[var(--accent)] bg-[var(--surface)] space-y-3 ${radius}`}>
                   <div>
-                    <h3 className="text-sm font-semibold">Acciones del agente asignado</h3>
+                    <h3 className="text-sm font-semibold">{agentActionToken ? "Acciones del agente asignado" : "Administrar pedido"}</h3>
                     <p className="text-xs text-[var(--ink-muted)]">{agentActionToken ? 'Este enlace privado solo autoriza al agente asignado a este pedido.' : 'Solo el propietario de esta tienda puede actualizar el pedido.'}</p>
                   </div>
                   <select
