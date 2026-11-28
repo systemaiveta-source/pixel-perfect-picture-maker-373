@@ -311,7 +311,7 @@ export function OrderTrackerModal({
                     <div
                       className={`mt-2 px-3 py-2 border border-[var(--hairline)] bg-[var(--surface)] text-xs ${radius}`}
                     >
-                      <span className="font-semibold">Nota de envío: </span>
+                      <span className="font-semibold">Mensaje de la tienda: </span>
                       <span>{tracking.shippingNote}</span>
                     </div>
                   )}
