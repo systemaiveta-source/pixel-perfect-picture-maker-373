@@ -8,32 +8,32 @@ export default {
     const userAgent = request.headers.get("user-agent") || "";
     const isCrawler = /WhatsApp|facebookexternalhit|Facebot|Twitterbot|LinkedInBot|TelegramBot|Slackbot|Discordbot|Pinterest|Googlebot|bingbot/i.test(userAgent);
 
-    // Real visitors must reach the WhatsShop application unchanged.
+    // Keep the live app untouched for people. Only social crawlers receive metadata HTML.
     if (!isCrawler) return fetch(request);
 
     const slug = url.pathname.split("/").filter(Boolean)[1].toLowerCase();
     const previewUrl = new URL("https://uozukxwezkqpfhjlzwjz.supabase.co/functions/v1/social-preview");
     previewUrl.searchParams.set("slug", slug);
 
-    // Preserve the exact product identifier and any supported share parameters.
+    // Preserve both supported product URL formats without changing the product identifier.
     for (const key of ["producto", "product"]) {
       const value = url.searchParams.get(key);
       if (value) previewUrl.searchParams.set(key, value);
     }
 
-    const previewRequest = new Request(previewUrl, {
+    const response = await fetch(new Request(previewUrl, {
       method: "GET",
       headers: {
         "user-agent": userAgent,
-        "accept": request.headers.get("accept") || "text/html",
+        "accept": "text/html",
       },
       redirect: "manual",
-    });
+    }));
 
-    const response = await fetch(previewRequest);
     const headers = new Headers(response.headers);
-    headers.set("Cache-Control", "public, max-age=300, s-maxage=300");
-    headers.set("X-WhatsShop-Preview", "social-preview");
+    headers.set("Cache-Control", "public, max-age=60, s-maxage=60, stale-while-revalidate=300");
+    headers.set("Vary", "User-Agent");
+    headers.set("X-WhatsShop-Preview", "social-preview-v5");
     return new Response(response.body, {
       status: response.status,
       statusText: response.statusText,
