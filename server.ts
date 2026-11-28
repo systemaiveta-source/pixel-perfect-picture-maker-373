@@ -600,7 +600,7 @@ async function startServer() {
             `<link rel="shortcut icon" href="${escapedHref}" type="${mime}" />`,
             `<link rel="apple-touch-icon" href="${escapedHref}" />`,
           ].join('\\n  ');
-          const withoutOldIcons = document.replace(/<link\\b(?=[^>]*\\brel\\s*=\\s*["'][^"']*(?:icon|apple-touch-icon))[^>]*>\\s*/gi, '');
+          const withoutOldIcons = document.replace(/<link[^>]*rel=["'][^"']*icon[^"']*["'][^>]*>\\s*/gi, '');
           return withoutOldIcons.replace('</head>', `  ${iconLinks}\\n  </head>`);
         };
         const faviconPath = faviconUrl.split('?')[0].toLowerCase();
