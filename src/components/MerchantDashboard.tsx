@@ -43,6 +43,7 @@ import {
   submitStoreVerificationRequest,
   uploadStoreVerificationDocument,
   updateOrderStatusRecord,
+  subscribeStoreOrders,
   uploadValidatedImage,
   upsertProductRecord,
 } from '../lib/catalogService';
@@ -274,6 +275,16 @@ export function MerchantDashboard({
   useEffect(() => {
     loadStoreData(selectedSlug);
   }, [selectedSlug, loadStoreData]);
+
+  // Keep the merchant order list synchronized across tabs/devices without reload.
+  useEffect(() => {
+    if (!store?.id) return;
+    return subscribeStoreOrders(store.id, profile.uid, (analytics) => {
+      setOrders(analytics.orders.sort((a, b) => String(b.id).localeCompare(String(a.id))));
+      setOrderItems(analytics.orderItems);
+      setConsultations(analytics.consultations);
+    });
+  }, [store?.id, profile.uid]);
 
   const catalogProducts = useMemo(
     () => productRecords.map(recordToCatalogProduct),
