@@ -1648,7 +1648,7 @@ export function MerchantDashboard({
                     `Estado actual: ${getOrderStatusLabel(order.status)}`,
                     'Acciones rápidas (abre el enlace y confirma el cambio):',
                     ...quickStatusLinks.map((action) => `${action.label}: ${action.url}`),
-                  ].join('\\n');
+                  ].join('\n');
                   const ownerWhatsApp = profile.whatsappNumber
                     ? `https://wa.me/${sanitizePhoneDigits(profile.whatsappNumber)}?text=${encodeURIComponent(ownerWhatsAppMessage)}`
                     : null;
