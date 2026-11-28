@@ -396,7 +396,7 @@ export function getEffectivePublicUrl(config: CatalogConfig): string {
     try {
       const parsed = new URL(custom);
       if (
-        parsed.pathname.replace(/\\/+$/, '').endsWith('/functions/v1/social-preview') ||
+        parsed.pathname.replace(/\/+$/, '').endsWith('/functions/v1/social-preview') ||
         parsed.hostname.endsWith('.supabase.co') && parsed.pathname.includes('/functions/v1/social-preview')
       ) {
         const slug = (parsed.searchParams.get('slug') || '').trim().toLowerCase();
