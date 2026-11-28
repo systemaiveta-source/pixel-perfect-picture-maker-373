@@ -365,13 +365,14 @@ export function buildSocialPreviewUrl(
   const publicUrl = new URL(getEffectivePublicUrl(config));
   const match = publicUrl.pathname.match(/\/tienda\/([a-z0-9-]{3,60})\/?$/i);
   if (!match) return publicUrl.toString();
-  const previewUrl = new URL('https://uozukxwezkqpfhjlzwjz.supabase.co/functions/v1/social-preview');
-  previewUrl.searchParams.set('slug', match[1].toLowerCase());
+  // Share the canonical WhatsShop URL, never the internal Supabase function endpoint.
+  // The production Express route at /tienda/:slug renders Open Graph metadata for crawlers.
+  const shareUrl = new URL(`/tienda/${encodeURIComponent(match[1].toLowerCase())}`, publicUrl.origin);
   if (productId) {
-    previewUrl.searchParams.set('producto', productId);
-    if (imageVersion) previewUrl.searchParams.set('v', imageVersion);
+    shareUrl.searchParams.set('producto', productId);
+    if (imageVersion) shareUrl.searchParams.set('v', imageVersion);
   }
-  return previewUrl.toString();
+  return shareUrl.toString();
 }
 
 export function getEffectivePublicUrl(config: CatalogConfig): string {
