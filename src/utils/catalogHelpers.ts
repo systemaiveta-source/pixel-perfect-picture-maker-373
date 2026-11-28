@@ -389,6 +389,25 @@ export function getEffectivePublicUrl(config: CatalogConfig): string {
     if (custom.includes('ais-dev-')) {
       return custom.replace('ais-dev-', 'ais-pre-');
     }
+
+    // Legacy stores may still have the internal Supabase Edge Function URL
+    // saved as their public catalog address. Keep that endpoint operational,
+    // but never expose it in customer-facing WhatsShop links.
+    try {
+      const parsed = new URL(custom);
+      if (
+        parsed.pathname.replace(/\\/+$/, '').endsWith('/functions/v1/social-preview') ||
+        parsed.hostname.endsWith('.supabase.co') && parsed.pathname.includes('/functions/v1/social-preview')
+      ) {
+        const slug = (parsed.searchParams.get('slug') || '').trim().toLowerCase();
+        if (/^[a-z0-9-]{3,60}$/.test(slug)) {
+          return new URL(`/tienda/${encodeURIComponent(slug)}`, DEFAULT_PUBLIC_APP_ORIGIN).toString();
+        }
+      }
+    } catch {
+      // Preserve the configured URL if it cannot be parsed as an absolute URL.
+    }
+
     return custom;
   }
   return getShareableOrigin();
