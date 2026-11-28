@@ -363,7 +363,7 @@ export function buildSocialPreviewUrl(
   imageVersion?: string
 ): string {
   const publicUrl = new URL(getEffectivePublicUrl(config));
-  const match = publicUrl.pathname.match(/\\/tienda\\/([a-z0-9-]{3,60})\\/?$/i);
+  const match = publicUrl.pathname.match(/\/tienda\/([a-z0-9-]{3,60})\/?$/i);
   if (!match) return publicUrl.toString();
   const previewUrl = new URL('https://uozukxwezkqpfhjlzwjz.supabase.co/functions/v1/social-preview');
   previewUrl.searchParams.set('slug', match[1].toLowerCase());
