@@ -359,8 +359,7 @@ function escapeCsvCell(value: string): string {
 
 export function buildSocialPreviewUrl(
   config: CatalogConfig,
-  productId?: string,
-  imageVersion?: string
+  productId?: string
 ): string {
   const configuredUrl = new URL(getEffectivePublicUrl(config));
   const pathMatch = configuredUrl.pathname.match(/\/tienda\/([a-z0-9-]{3,60})\/?$/i);
@@ -380,7 +379,6 @@ export function buildSocialPreviewUrl(
   const shareUrl = new URL(`/tienda/${encodeURIComponent(slug)}`, DEFAULT_PUBLIC_APP_ORIGIN);
   if (productId) {
     shareUrl.searchParams.set('producto', productId);
-    if (imageVersion) shareUrl.searchParams.set('v', imageVersion);
   }
   return shareUrl.toString();
 }
