@@ -213,7 +213,7 @@ export function OrderTrackerModal({
         </div>
 
         <div className="p-6 space-y-5">
-          {recentOrderIds.length > 0 && (
+          {!initialOrderId && recentOrderIds.length > 0 && (
             <div className="space-y-1.5">
               <p className="text-[11px] font-medium text-[var(--ink-muted)]">
                 Tus pedidos recientes en esta tienda
@@ -243,7 +243,7 @@ export function OrderTrackerModal({
             </div>
           )}
 
-          <form onSubmit={handleSearchSubmit} className="flex items-center gap-2">
+          {!initialOrderId && <form onSubmit={handleSearchSubmit} className="flex items-center gap-2">
             <div className="relative flex-1">
               <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[var(--ink-muted)] pointer-events-none" />
               <input
@@ -261,7 +261,7 @@ export function OrderTrackerModal({
             >
               Buscar
             </button>
-          </form>
+          </form>}
 
           {loading && (
             <div className="py-8 text-center text-xs text-[var(--ink-muted)]">
