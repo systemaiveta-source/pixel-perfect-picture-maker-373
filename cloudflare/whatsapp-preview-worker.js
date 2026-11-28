@@ -33,7 +33,7 @@ export default {
     const headers = new Headers(response.headers);
     headers.set("Cache-Control", "public, max-age=60, s-maxage=60, stale-while-revalidate=300");
     headers.set("Vary", "User-Agent");
-    headers.set("X-WhatsShop-Preview", "social-preview-v5");
+    headers.set("X-WhatsShop-Preview", "social-preview-v6");
     return new Response(response.body, {
       status: response.status,
       statusText: response.statusText,
