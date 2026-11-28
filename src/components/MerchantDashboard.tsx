@@ -129,7 +129,10 @@ export function MerchantDashboard({
     }
   });
   const restoreVerificationDraft = savedVerificationDraft.storeSlug === initialVerificationStoreSlug;
-  const [section, setSection] = useState<DashboardSection>('overview');
+  const [section, setSection] = useState<DashboardSection>(() => {
+    const params = new URLSearchParams(window.location.search);
+    return params.has('pedido') && params.has('accion') ? 'orders' : 'overview';
+  });
   const [editorInitialTab, setEditorInitialTab] = useState<StudioTab>('products');
 
   const [store, setStore] = useState<StoreRecord | null>(null);
