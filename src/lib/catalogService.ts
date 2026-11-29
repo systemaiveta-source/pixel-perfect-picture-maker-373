@@ -871,8 +871,11 @@ export async function uploadOrderPaymentProof(
     jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png',
     webp: 'image/webp', pdf: 'application/pdf',
   };
-  const mime = file.type || mimeByExtension[extension] || '';
-  if (!['image/jpeg','image/png','image/webp','application/pdf'].includes(mime)) {
+  const allowedMimeTypes = ['image/jpeg','image/png','image/webp','application/pdf'];
+  // Android browsers sometimes report application/octet-stream or an empty
+  // MIME type; trust only an allowed MIME, otherwise infer from the extension.
+  const mime = allowedMimeTypes.includes(file.type) ? file.type : (mimeByExtension[extension] || '');
+  if (!allowedMimeTypes.includes(mime)) {
     throw new Error('El comprobante debe ser JPG, PNG, WebP o PDF.');
   }
   if (file.size <= 0 || file.size > 5 * 1024 * 1024) {
