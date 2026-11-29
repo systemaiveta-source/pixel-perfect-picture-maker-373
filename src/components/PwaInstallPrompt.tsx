@@ -132,13 +132,32 @@ export function PwaInstallPrompt() {
 
   const install = async () => {
     if (!installEvent) {
-      setShowHelp((visible) => !visible);
+      // Browsers that do not expose beforeinstallprompt cannot be opened
+      // programmatically. Give the user the correct native browser steps.
+      setShowHelp(true);
       return;
     }
-    await installEvent.prompt();
-    const choice = await installEvent.userChoice;
-    if (choice.outcome === 'accepted') setInstalled(true);
+
+    const promptEvent = installEvent;
     setInstallEvent(null);
+    const installWindow = window as Window & { __whatsShopInstallPrompt?: InstallPromptEvent };
+    if (installWindow.__whatsShopInstallPrompt === promptEvent) {
+      installWindow.__whatsShopInstallPrompt = undefined;
+    }
+
+    try {
+      await promptEvent.prompt();
+      const choice = await promptEvent.userChoice;
+      if (choice.outcome === 'accepted') {
+        setInstalled(true);
+        setShowHelp(false);
+      } else {
+        setShowHelp(true);
+      }
+    } catch (error) {
+      console.error('WhatsShop PWA installation could not be started:', error);
+      setShowHelp(true);
+    }
   };
 
   if (!storeRoute || installed || dismissed || !hasStoreBranding || !brandingReady) {
@@ -168,7 +187,7 @@ export function PwaInstallPrompt() {
               Instala {appName}
             </p>
             <p className="text-[11px] leading-4 text-slate-600 dark:text-[#B7C2BA] sm:text-xs">
-              {installEvent ? 'Instálala sin salir de esta tienda' : 'Chrome mostrará los pasos disponibles para este dispositivo'}
+              {installEvent ? 'Instálala sin salir de esta tienda' : 'Abre esta tienda como aplicación en tu dispositivo'}
             </p>
           </div>
           <button
@@ -176,7 +195,7 @@ export function PwaInstallPrompt() {
             onClick={install}
             className="min-h-11 shrink-0 rounded-xl bg-[#20a86b] px-4 text-sm font-semibold text-white transition-colors hover:bg-[#198b58] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#20a86b]"
           >
-            {installEvent ? 'Instalar' : 'Cómo instalar'}
+            {installEvent ? 'Instalar' : 'Ver cómo instalar'}
           </button>
           <button
             type="button"
@@ -190,7 +209,7 @@ export function PwaInstallPrompt() {
         </div>
         {showHelp && (
           <p className="mt-3 border-t border-slate-200 pt-3 text-xs leading-relaxed text-slate-600 dark:border-white/10 dark:text-[#B7C2BA]">
-            {installEvent ? 'Pulsa Instalar para agregar esta aplicación a tu dispositivo.' : 'Si Chrome no muestra “Instalar aplicación”, actualiza Chrome y vuelve a abrir este enlace. También puedes usar ⋮ > Instalar aplicación o Agregar a pantalla principal. En iPhone: Safari > Compartir > Añadir a pantalla de inicio.'}
+            {installEvent ? 'Pulsa Instalar para agregar esta aplicación a tu dispositivo.' : 'En Android: abre esta tienda directamente en Google Chrome, pulsa ⋮ y selecciona “Instalar aplicación” o “Agregar a pantalla principal”. Si no aparece, actualiza Chrome y vuelve a cargar la tienda. No abras el enlace desde el navegador interno de WhatsApp o Facebook. En iPhone: abre el enlace en Safari, pulsa Compartir y selecciona “Añadir a pantalla de inicio”.'}
           </p>
         )}
       </div>
