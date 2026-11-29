@@ -40,6 +40,8 @@ export function PublicStorePage({
   const { setBranding } = useStoreAppBranding();
   const [loading, setLoading] = useState(true);
   const [splashVisible, setSplashVisible] = useState(true);
+  const [storeLogoLoaded, setStoreLogoLoaded] = useState(false);
+
   const [bundle, setBundle] = useState<{
     store: StoreRecord;
     settings: StoreSettingsRecord;
@@ -156,6 +158,10 @@ export function PublicStorePage({
     if (!bundle) return null;
     return storeToCatalogConfig(bundle.store, bundle.settings);
   }, [bundle]);
+
+  useEffect(() => {
+    setStoreLogoLoaded(false);
+  }, [config?.logoUrl]);
 
   useEffect(() => {
     if (loading || !bundle || !config) return;
@@ -432,7 +438,7 @@ export function PublicStorePage({
         aria-label={loading ? "Cargando tienda" : `Abriendo ${config?.storeName || "tienda"}`}
         className="min-h-screen flex flex-col items-center justify-center gap-5 bg-[#FAF9F6] px-6"
       >
-        {config?.logoUrl ? (
+        {config?.logoUrl && storeLogoLoaded ? (
           <img
             src={config.logoUrl}
             alt={`Logotipo de ${config.storeName}`}
@@ -440,9 +446,27 @@ export function PublicStorePage({
             fetchPriority="high"
           />
         ) : (
-          <div className="h-28 w-28 rounded-2xl bg-white shadow-sm flex items-center justify-center text-3xl font-semibold text-[#1B5E3A]">
-            {(config?.storeName || "T").trim().charAt(0).toUpperCase()}
+          <div
+            className="h-28 w-28 rounded-2xl bg-white shadow-sm flex items-center justify-center"
+            role="status"
+            aria-label="Cargando logotipo de la tienda"
+          >
+            <span className="flex items-center gap-2">
+              <span className="h-2.5 w-2.5 rounded-full bg-[#20a86b] animate-bounce [animation-delay:-0.3s]" />
+              <span className="h-2.5 w-2.5 rounded-full bg-[#20a86b] animate-bounce [animation-delay:-0.15s]" />
+              <span className="h-2.5 w-2.5 rounded-full bg-[#20a86b] animate-bounce" />
+            </span>
           </div>
+        )}
+        {config?.logoUrl && (
+          <img
+            src={config.logoUrl}
+            alt=""
+            aria-hidden="true"
+            className="hidden"
+            onLoad={() => setStoreLogoLoaded(true)}
+            onError={() => setStoreLogoLoaded(false)}
+          />
         )}
         <h1 className="text-xl font-semibold tracking-tight text-[#171716] text-center">
           {config?.storeName || "Cargando tienda..."}
