@@ -50,12 +50,10 @@ export function PwaInstallPrompt() {
     () => (window as InstallPromptWindow).__whatsShopInstallPrompt || null
   );
   const [installed, setInstalled] = useState(() => {
-    const isStandalone =
-      Boolean(window.matchMedia?.('(display-mode: standalone)').matches) ||
-      Boolean((navigator as Navigator & { standalone?: boolean }).standalone);
-    if (isStandalone) return true;
+    // Installation is tracked per manifest identity. A different installed PWA
+    // (the platform or another store) must never hide this app's install option.
     try {
-      return window.localStorage.getItem(`whatsshop:pwa-installed:${branding?.slug || ''}`) === 'true';
+      return window.localStorage.getItem(`whatsshop:pwa-installed:${branding?.slug || 'platform'}`) === 'true';
     } catch {
       return false;
     }
@@ -65,37 +63,38 @@ export function PwaInstallPrompt() {
 
   const slug = branding?.slug || '';
   const storeRoute = /^\/tienda\/([a-z0-9-]{3,60})\/?$/i.test(window.location.pathname);
-  const storeName = branding?.storeName?.trim() || '';
+  const platformRoute = window.location.pathname === '/' || window.location.pathname === '/index.html';
+  const appName = storeRoute ? (branding?.storeName?.trim() || '') : 'WhatsShop';
+  const appKey = storeRoute ? slug : 'platform';
   const manifestHref = document.querySelector<HTMLLinkElement>('link[rel="manifest"]')?.getAttribute('href') || '';
-  const manifestIsForThisStore = (() => {
-    if (!slug || !manifestHref) return false;
+  const manifestMatchesCurrentApp = (() => {
+    if (!manifestHref) return false;
     try {
       const manifestUrl = new URL(manifestHref, window.location.origin);
-      return (
-        manifestUrl.origin === new URL(STORE_PWA_FUNCTION).origin &&
-        manifestUrl.pathname === new URL(STORE_PWA_FUNCTION).pathname &&
-        manifestUrl.searchParams.get('slug') === slug &&
-        manifestUrl.searchParams.get('origin') === window.location.origin
-      );
+      if (storeRoute && slug) {
+        return (
+          manifestUrl.origin === new URL(STORE_PWA_FUNCTION).origin &&
+          manifestUrl.pathname === new URL(STORE_PWA_FUNCTION).pathname &&
+          manifestUrl.searchParams.get('slug') === slug &&
+          manifestUrl.searchParams.get('origin') === window.location.origin
+        );
+      }
+      return platformRoute &&
+        manifestUrl.origin === window.location.origin &&
+        manifestUrl.pathname === '/manifest.webmanifest';
     } catch {
       return false;
     }
   })();
 
   useEffect(() => {
-    const isStandalone = () =>
-      Boolean(window.matchMedia?.('(display-mode: standalone)').matches) ||
-      Boolean((navigator as Navigator & { standalone?: boolean }).standalone);
-
-    let installedForStore = false;
+    let installedForThisApp = false;
     try {
-      installedForStore = Boolean(
-        slug && window.localStorage.getItem(`whatsshop:pwa-installed:${slug}`) === 'true'
-      );
+      installedForThisApp = window.localStorage.getItem(`whatsshop:pwa-installed:${appKey}`) === 'true';
     } catch {
-      // Storage may be unavailable in private browsing; standalone detection still works.
+      // Storage may be unavailable in private browsing; keep the install option available.
     }
-    setInstalled(isStandalone() || installedForStore);
+    setInstalled(installedForThisApp);
 
     const syncPrompt = () => {
       const pending = (window as InstallPromptWindow).__whatsShopInstallPrompt;
@@ -110,7 +109,7 @@ export function PwaInstallPrompt() {
     const handleInstalled = () => {
       setInstalled(true);
       try {
-        if (slug) window.localStorage.setItem(`whatsshop:pwa-installed:${slug}`, 'true');
+        window.localStorage.setItem(`whatsshop:pwa-installed:${appKey}`, 'true');
       } catch {
         // The install event still hides the card for the current session.
       }
@@ -128,7 +127,7 @@ export function PwaInstallPrompt() {
       window.removeEventListener('beforeinstallprompt', handlePrompt);
       window.removeEventListener('appinstalled', handleInstalled);
     };
-  }, [slug]);
+  }, [appKey]);
 
   useEffect(() => {
     setDismissed(false);
@@ -138,7 +137,7 @@ export function PwaInstallPrompt() {
   const install = async () => {
     // Never reload or redirect when the customer taps the install button.
     // The store-specific manifest must already be linked by the initial HTML.
-    if (!manifestIsForThisStore) {
+    if (!manifestMatchesCurrentApp) {
       setShowHelp(true);
       return;
     }
@@ -169,19 +168,19 @@ export function PwaInstallPrompt() {
 
   // Once the browser confirms installation, remove the entire download card.
   // Keep the installed marker per store so it does not reappear after reload.
-  if (!storeRoute || !slug || !storeName || dismissed || installed) return null;
+  if ((!storeRoute && !platformRoute) || (storeRoute && (!slug || !appName)) || dismissed || installed) return null;
 
   return (
     <aside
-      aria-label={`Instalar aplicación ${storeName}`}
+      aria-label={`Instalar aplicación ${appName}`}
       className="fixed bottom-[max(0.75rem,env(safe-area-inset-bottom))] left-3 z-[100] w-[calc(100%-1.5rem)] max-w-[27rem] sm:bottom-5 sm:left-5"
     >
       <div className="rounded-2xl border border-slate-200/90 bg-white/95 p-3.5 shadow-xl shadow-black/15 backdrop-blur-md dark:border-white/15 dark:bg-[#18221d]/95 dark:shadow-black/35 sm:p-4">
         <div className="flex min-w-0 items-center gap-3">
-          {branding?.logoUrl ? (
+          {storeRoute && branding?.logoUrl ? (
             <img
               src={branding.logoUrl}
-              alt={`Logo de ${storeName}`}
+              alt={`Logo de ${appName}`}
               width="96"
               height="96"
               decoding="async"
@@ -189,15 +188,15 @@ export function PwaInstallPrompt() {
             />
           ) : (
             <div aria-hidden="true" className="h-12 w-12 shrink-0 rounded-xl bg-[#1B5E3A] text-white grid place-items-center text-lg font-bold">
-              {storeName.slice(0, 1).toUpperCase()}
+              {appName.slice(0, 1).toUpperCase()}
             </div>
           )}
           <div className="min-w-0 flex-1">
             <p className="truncate text-sm font-bold leading-5 text-slate-900 dark:text-[#F2F5F2] sm:text-base">
-              Instala {storeName}
+              Instala {appName}
             </p>
             <p className="text-[11px] leading-4 text-slate-600 dark:text-[#B7C2BA] sm:text-xs">
-              Descarga la aplicación de esta tienda en tu teléfono
+              {storeRoute ? 'Instala esta tienda como una aplicación independiente' : 'Instala la aplicación principal de WhatsShop'}
             </p>
           </div>
           <button
@@ -221,9 +220,9 @@ export function PwaInstallPrompt() {
         </div>
         {showHelp && (
           <p className="mt-3 border-t border-slate-200 pt-3 text-xs leading-relaxed text-slate-600 dark:border-white/10 dark:text-[#B7C2BA]">
-            {manifestIsForThisStore
-              ? 'Tu navegador no está ofreciendo la instalación automática en este momento. En Android con Chrome, abre el menú ⋮ y selecciona “Instalar aplicación”. En iPhone, abre esta tienda en Safari, pulsa Compartir y después “Añadir a pantalla de inicio”.'
-              : 'Para instalar esta tienda con su propio nombre y logotipo, abre directamente el enlace de esta tienda en Chrome y vuelve a tocar “Descargar App”.'}
+            {manifestMatchesCurrentApp
+              ? 'Si Chrome no muestra la instalación automática, abre el menú ⋮ y selecciona “Instalar aplicación”. En iPhone, abre el enlace en Safari, pulsa Compartir y después “Añadir a pantalla de inicio”. Puedes instalar WhatsShop y también cada tienda sin desinstalar las demás.'
+              : 'Abre directamente el enlace oficial de esta aplicación en Chrome y vuelve a tocar “Descargar App”.'}
           </p>
         )}
       </div>
