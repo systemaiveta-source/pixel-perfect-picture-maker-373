@@ -410,6 +410,35 @@ async function startServer() {
   if (process.env.NODE_ENV === 'production') {
     const distPath = path.resolve(__dirname, 'dist');
 
+    // Serve a store-specific manifest in the initial HTTP response. This is
+    // available before React loads, so Android Chrome never evaluates the
+    // generic WhatsShop manifest while a store logo is still downloading.
+    app.get('/tienda/:slug/manifest.webmanifest', async (req: Request, res: Response) => {
+      const slug = String(req.params.slug || '').trim().toLowerCase();
+      if (!/^[a-z0-9-]{3,60}$/.test(slug)) return res.status(404).end();
+      try {
+        const supabaseUrl = (process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || 'https://uozukxwezkqpfhjlzwjz.supabase.co').replace(/\\/+$/, '');
+        const publishableKey = process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY || 'sb_publishable_HMSqQOlYtofYn2LRufUrbw_iYlnrVMO';
+        const query = new URLSearchParams({ select: 'id,store_name,slug,tagline,logo_url,published,status,subscription_expires_at', slug: `eq.${slug}`, published: 'eq.true', status: 'eq.active', limit: '1' });
+        const response = await fetch(`${supabaseUrl}/rest/v1/stores?${query.toString()}`, { headers: { apikey: publishableKey, Authorization: `Bearer ${publishableKey}` }, signal: AbortSignal.timeout(4500) });
+        if (!response.ok) return res.status(503).json({ error: 'No se pudo cargar la identidad de la tienda.' });
+        const rows = await response.json() as Array<{ id?: string; store_name?: string; slug?: string; tagline?: string; logo_url?: string; published?: boolean; status?: string; subscription_expires_at?: string | null }>;
+        const store = rows[0];
+        if (!store || !store.published || store.status !== 'active' || (store.subscription_expires_at && new Date(store.subscription_expires_at).getTime() <= Date.now())) return res.status(404).end();
+        const name = String(store.store_name || 'Tienda WhatsShop').trim().slice(0, 80);
+        const startUrl = `/tienda/${encodeURIComponent(slug)}/`;
+        const logo = String(store.logo_url || '').trim();
+        const iconUrl = logo && /^https:\\/\\//i.test(logo) ? logo : '/whatsapp-icon.svg';
+        const iconType = iconUrl.split('?')[0].toLowerCase().endsWith('.png') ? 'image/png' : iconUrl.split('?')[0].toLowerCase().endsWith('.webp') ? 'image/webp' : iconUrl.endsWith('.svg') ? 'image/svg+xml' : 'image/jpeg';
+        res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+        res.setHeader('Content-Type', 'application/manifest+json; charset=utf-8');
+        res.json({ id: startUrl, name, short_name: name.slice(0, 24), description: String(store.tagline || `Catálogo digital de ${name} con pedidos por WhatsApp.`).slice(0, 200), lang: 'es', start_url: startUrl, scope: startUrl, display: 'standalone', display_override: ['standalone'], orientation: 'portrait-primary', background_color: '#FAF9F6', theme_color: '#1B5E3A', icons: [{ src: iconUrl, sizes: '192x192', type: iconType, purpose: 'any' }, { src: iconUrl, sizes: '512x512', type: iconType, purpose: 'any' }] });
+      } catch (error) {
+        console.warn('Store PWA manifest could not be rendered:', error);
+        res.status(503).json({ error: 'No se pudo preparar la aplicación de la tienda.' });
+      }
+    });
+
     // Social crawlers do not execute the React application. Render store-specific
     // Open Graph/Twitter metadata into the initial HTML so every store link previews
     // with that store's own name, tagline and logo.
@@ -461,6 +490,7 @@ async function startServer() {
         const htmlPath = path.join(distPath, 'index.html');
         if (!fs.existsSync(htmlPath)) return next();
         let html = fs.readFileSync(htmlPath, 'utf8');
+        html = html.replace(/<link\\s+rel=[\"']manifest[\"'][^>]*>/i, `<link rel=\"manifest\" href=\"/tienda/${encodeURIComponent(slug)}/manifest.webmanifest\" />`);
         const escapeHtml = (value: string) =>
           value.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
         const storeName = String(store.store_name || 'Tienda WhatsShop').trim().slice(0, 80);
