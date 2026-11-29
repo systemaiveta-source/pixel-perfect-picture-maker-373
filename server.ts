@@ -464,7 +464,7 @@ async function startServer() {
         const store = rows[0];
         if (!store || !store.published || store.status !== 'active' || (store.subscription_expires_at && new Date(store.subscription_expires_at).getTime() <= Date.now())) return res.status(404).end();
         const name = String(store.store_name || 'Tienda WhatsShop').trim().slice(0, 80);
-        const startUrl = `/tienda/${encodeURIComponent(slug)}`;
+        const startUrl = `/tienda/${encodeURIComponent(slug)}/`;
         const iconUrl = `/tienda/${encodeURIComponent(slug)}/pwa-icon.svg`;
         res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
         res.setHeader('Content-Type', 'application/manifest+json; charset=utf-8');
