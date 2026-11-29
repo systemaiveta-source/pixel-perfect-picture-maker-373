@@ -1,7 +1,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { Image } from "jsr:@matmen/imagescript@4.0.1";
 
-const SUPABASE_URL = (Deno.env.get("SUPABASE_URL") ?? "https://uozukxwezkqpfhjlzwjz.supabase.co").replace(/\\/+$/, "");
+const SUPABASE_URL = (Deno.env.get("SUPABASE_URL") ?? "https://uozukxwezkqpfhjlzwjz.supabase.co").replace(/\/+$/, "");
 const SUPABASE_KEY = Deno.env.get("SUPABASE_ANON_KEY") ?? "sb_publishable_HMSqQOlYtofYn2LRufUrbw_iYlnrVMO";
 const FUNCTION_URL = `${SUPABASE_URL}/functions/v1/store-pwa-manifest`;
 const ALLOWED_ORIGINS = new Set([
