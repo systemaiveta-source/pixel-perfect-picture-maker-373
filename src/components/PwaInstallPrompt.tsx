@@ -87,14 +87,15 @@ export function PwaInstallPrompt() {
       Boolean(window.matchMedia?.('(display-mode: standalone)').matches) ||
       Boolean((navigator as Navigator & { standalone?: boolean }).standalone);
 
-    if (isStandalone()) setInstalled(true);
+    let installedForStore = false;
     try {
-      if (slug && window.localStorage.getItem(`whatsshop:pwa-installed:${slug}`) === 'true') {
-        setInstalled(true);
-      }
+      installedForStore = Boolean(
+        slug && window.localStorage.getItem(`whatsshop:pwa-installed:${slug}`) === 'true'
+      );
     } catch {
       // Storage may be unavailable in private browsing; standalone detection still works.
     }
+    setInstalled(isStandalone() || installedForStore);
 
     const syncPrompt = () => {
       const pending = (window as InstallPromptWindow).__whatsShopInstallPrompt;
