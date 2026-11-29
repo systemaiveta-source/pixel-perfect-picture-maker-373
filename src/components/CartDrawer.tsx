@@ -68,14 +68,14 @@ export function CartDrawer({
   const [checkoutError, setCheckoutError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!customer.paymentMethod && paymentEnabled) {
+    if (paymentEnabled && !paymentMethods.some(method => method.enabled && method.name === customer.paymentMethod)) {
       const first = paymentMethods.find(method => method.enabled);
       if (first) setCustomer(current => ({ ...current, paymentMethod: first.name }));
     }
   }, [paymentEnabled, paymentMethods, customer.paymentMethod]);
 
   useEffect(() => {
-    if (!customer.shippingMethod && shippingEnabled) {
+    if (shippingEnabled && !shippingMethods.some(method => method.enabled && method.name === customer.shippingMethod)) {
       const first = shippingMethods.find(method => method.enabled);
       if (first) setCustomer(current => ({ ...current, shippingMethod: first.name }));
     }
@@ -120,6 +120,7 @@ export function CartDrawer({
     : 0;
   const totalAmount = subtotalAmount + selectedShippingFee;
 
+  const checkoutCustomer = { ...customer, shippingFee: selectedShippingFee };
   const trackingUrl = onSubmitOrder
     ? buildOrderTrackingUrl(config, recordedOrderId || draftOrderId)
     : undefined;
@@ -127,14 +128,14 @@ export function CartDrawer({
     config,
     cartItems,
     products,
-    customer,
+    checkoutCustomer,
     trackingUrl
   );
   const summaryText = buildOrderSummaryText(
     config,
     cartItems,
     products,
-    customer,
+    checkoutCustomer,
     trackingUrl
   );
 
@@ -167,7 +168,7 @@ export function CartDrawer({
         throw new Error('Selecciona un método de envío válido.');
       }
       if (onSubmitOrder && submittedDraftId !== draftOrderId) {
-        trackingCode = await onSubmitOrder(customer, draftOrderId, proofFile || undefined);
+        trackingCode = await onSubmitOrder(checkoutCustomer, draftOrderId, proofFile || undefined);
         if (!trackingCode) throw new Error('No se pudo registrar el pedido. Inténtalo nuevamente.');
         setRecordedOrderId(trackingCode);
         setSubmittedDraftId(draftOrderId);
