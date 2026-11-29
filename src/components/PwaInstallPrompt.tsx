@@ -173,14 +173,10 @@ export function PwaInstallPrompt() {
       setInstallEvent(null);
       (window as InstallPromptWindow).__whatsShopInstallPrompt = undefined;
       if (choice.outcome === 'accepted') {
-        // Persist only this app's installation. Other store PWAs remain
-        // independently installable and keep their own download card.
-        setInstalled(true);
-        try {
-          window.localStorage.setItem(`whatsshop:pwa-installed:${appKey}`, 'true');
-        } catch {
-          // Keep the in-memory installed state for this session.
-        }
+        // "accepted" means the browser accepted the install request, not that
+        // the app is already installed. Keep this store's card available until
+        // the browser confirms appinstalled. This prevents a dismissed or
+        // interrupted install from permanently hiding the store's install card.
         setShowHelp(false);
       } else {
         installingAppKey.current = null;
