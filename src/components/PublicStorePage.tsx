@@ -1,5 +1,5 @@
 import { ArrowLeft, LayoutDashboard, MessageCircle, Store } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { FONT_PAIRINGS, THEME_PALETTES } from '../data/defaultCatalog';
 import {
   getPublicCatalogRatings,
@@ -55,6 +55,8 @@ export function PublicStorePage({
   const [urlOwnerActionToken] = useState(() => new URLSearchParams(window.location.search).get('propietario') || '');
   const [reviewsManagerOpen, setReviewsManagerOpen] = useState(false);
   const [recentOrderIds, setRecentOrderIds] = useState<string[]>([]);
+  // Preserve the created tracking code if proof upload needs to be retried.
+  const pendingOrderTrackingCodes = useRef<Record<string, string>>({});
   const [publicRatings, setPublicRatings] = useState<{ store: PublicRatingSummary; products: Record<string, PublicRatingSummary> }>({ store: { average: 0, count: 0 }, products: {} });
 
   const cartStorageKey = `wa_cart_${slug}`;
@@ -368,14 +370,18 @@ export function PublicStorePage({
       proofFile?: File
     ): Promise<string | null> => {
       if (!bundle || !config) return null;
-      const savedOrderId = await submitPublicOrder(
-        bundle.store,
-        config.currency,
-        cartItems,
-        bundle.products,
-        customer,
-        draftOrderId
-      );
+      let savedOrderId = pendingOrderTrackingCodes.current[draftOrderId];
+      if (!savedOrderId) {
+        savedOrderId = await submitPublicOrder(
+          bundle.store,
+          config.currency,
+          cartItems,
+          bundle.products,
+          customer,
+          draftOrderId
+        );
+        pendingOrderTrackingCodes.current[draftOrderId] = savedOrderId;
+      }
       if (proofFile) {
         await uploadOrderPaymentProof(proofFile, bundle.store.id, draftOrderId, savedOrderId);
       }
