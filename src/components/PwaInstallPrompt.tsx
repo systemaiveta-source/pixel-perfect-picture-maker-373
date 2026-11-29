@@ -72,11 +72,20 @@ export function PwaInstallPrompt() {
       setShowHelp(false);
     };
 
-    const pendingPrompt = (window as Window & { __whatsShopInstallPrompt?: InstallPromptEvent }).__whatsShopInstallPrompt;
-    if (pendingPrompt) setInstallEvent(pendingPrompt);
+    const syncPendingPrompt = () => {
+      const pendingPrompt = (window as Window & { __whatsShopInstallPrompt?: InstallPromptEvent }).__whatsShopInstallPrompt;
+      if (pendingPrompt) setInstallEvent(pendingPrompt);
+    };
+
+    // main.tsx captures beforeinstallprompt before React mounts. This event
+    // closes the small race where Chrome fires after this component's first
+    // render but before its effects subscribe to the native browser event.
+    syncPendingPrompt();
+    window.addEventListener('whatsshop-installprompt-ready', syncPendingPrompt);
     window.addEventListener('beforeinstallprompt', handlePrompt);
     window.addEventListener('appinstalled', handleInstalled);
     return () => {
+      window.removeEventListener('whatsshop-installprompt-ready', syncPendingPrompt);
       window.removeEventListener('beforeinstallprompt', handlePrompt);
       window.removeEventListener('appinstalled', handleInstalled);
     };
