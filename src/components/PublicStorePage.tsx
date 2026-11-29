@@ -202,6 +202,22 @@ export function PublicStorePage({
       : '';
     const image = toAbsoluteMediaUrl(sharedProduct ? productImage : config.logoUrl, config);
     const pageUrl = window.location.href.split('#')[0];
+    // Use the same generated store artwork for the browser tab and iOS home-screen
+    // icon; do not leave the platform-wide WhatsShop favicon on a merchant catalog.
+    const storeIconUrl = new URL('https://uozukxwezkqpfhjlzwjz.supabase.co/functions/v1/store-pwa-manifest');
+    storeIconUrl.searchParams.set('slug', bundle.store.slug);
+    storeIconUrl.searchParams.set('type', 'icon');
+    storeIconUrl.searchParams.set('size', '192');
+    storeIconUrl.searchParams.set('purpose', 'any');
+    storeIconUrl.searchParams.set('origin', window.location.origin);
+    storeIconUrl.searchParams.set('v', '6');
+    const iconLinks = ['icon', 'shortcut icon', 'apple-touch-icon'].map(rel => {
+      let link = document.head.querySelector<HTMLLinkElement>(`link[rel="${rel}"]`);
+      if (!link) { link = document.createElement('link'); link.rel = rel; document.head.appendChild(link); }
+      const previous = link.href;
+      link.href = storeIconUrl.toString();
+      return { link, previous };
+    });
     const setMeta = (attribute: 'name' | 'property', key: string, content: string) => {
       let element = document.head.querySelector<HTMLMetaElement>(`meta[${attribute}="${key}"]`);
       if (!element) {
@@ -255,6 +271,10 @@ export function PublicStorePage({
       setMeta('name', 'twitter:title', 'WhatsShop — Tiendas y catálogos digitales por WhatsApp');
       setMeta('name', 'twitter:description', 'Crea tu tienda digital, comparte tu catálogo y recibe pedidos directamente por WhatsApp.');
       canonical?.remove();
+      for (const { link, previous } of iconLinks) {
+        if (previous) link.href = previous;
+        else link.remove();
+      }
     };
   }, [bundle, config]);
 
