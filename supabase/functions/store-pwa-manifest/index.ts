@@ -215,7 +215,7 @@ Deno.serve(async (request: Request) => {
 
     const appBase = `${origin}/tienda/${encodeURIComponent(slug)}/`;
     // Versioned URLs force Android/Chrome to fetch the corrected icon instead of a stale cached image.
-    const iconBase = `${FUNCTION_URL}?slug=${encodeURIComponent(slug)}&type=icon&origin=${encodeURIComponent(origin)}&v=5`;
+    const iconBase = `${FUNCTION_URL}?slug=${encodeURIComponent(slug)}&type=icon&origin=${encodeURIComponent(origin)}&v=6`;
     const manifest = {
       id: appBase,
       name: String(store.store_name ?? "Tienda WhatsShop").trim().slice(0, 100),
