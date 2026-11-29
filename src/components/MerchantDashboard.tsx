@@ -44,6 +44,7 @@ import {
   submitStoreVerificationRequest,
   uploadStoreVerificationDocument,
   updateOrderStatusRecord,
+  updateOrderPaymentStatusRecord,
   issueAgentOrderActionToken,
   issueOwnerOrderActionToken,
   subscribeStoreOrders,
@@ -1731,17 +1732,39 @@ export function MerchantDashboard({
                                 {order.paymentStatus === 'submitted' ? 'Comprobante recibido' : order.paymentStatus === 'verified' ? 'Pago verificado' : order.paymentStatus === 'rejected' ? 'Comprobante rechazado' : 'Pendiente de comprobante'}
                               </span>
                               {order.paymentProofPath && (
-                                <button type="button" onClick={async () => {
-                                  const popup = window.open('about:blank', '_blank');
-                                  try {
-                                    const url = await getOrderPaymentProofUrl(order.paymentProofPath!);
-                                    if (popup) popup.location.href = url;
-                                    else window.location.href = url;
-                                  } catch (error) {
-                                    popup?.close();
-                                    window.alert(error instanceof Error ? error.message : 'No se pudo abrir el comprobante.');
-                                  }
-                                }} className="font-semibold text-[#1B5E3A] underline">Ver comprobante</button>
+                                <>
+                                  <button type="button" onClick={async () => {
+                                    const popup = window.open('about:blank', '_blank');
+                                    try {
+                                      const url = await getOrderPaymentProofUrl(order.paymentProofPath!);
+                                      if (popup) popup.location.href = url;
+                                      else window.location.href = url;
+                                    } catch (error) {
+                                      popup?.close();
+                                      window.alert(error instanceof Error ? error.message : 'No se pudo abrir el comprobante.');
+                                    }
+                                  }} className="font-semibold text-[#1B5E3A] underline">Ver comprobante</button>
+                                  {order.paymentStatus === 'submitted' && (
+                                    <>
+                                      <button type="button" onClick={async () => {
+                                        try {
+                                          await updateOrderPaymentStatusRecord(order.id, 'verified');
+                                          setOrders(previous => previous.map(item => item.id === order.id ? { ...item, paymentStatus: 'verified' } : item));
+                                        } catch (error) {
+                                          window.alert(error instanceof Error ? error.message : 'No se pudo aprobar el pago.');
+                                        }
+                                      }} className="font-semibold text-emerald-700 underline">Aprobar pago</button>
+                                      <button type="button" onClick={async () => {
+                                        try {
+                                          await updateOrderPaymentStatusRecord(order.id, 'rejected');
+                                          setOrders(previous => previous.map(item => item.id === order.id ? { ...item, paymentStatus: 'rejected' } : item));
+                                        } catch (error) {
+                                          window.alert(error instanceof Error ? error.message : 'No se pudo rechazar el comprobante.');
+                                        }
+                                      }} className="font-semibold text-red-700 underline">Rechazar</button>
+                                    </>
+                                  )}
+                                </>
                               )}
                             </div>
                           )}
