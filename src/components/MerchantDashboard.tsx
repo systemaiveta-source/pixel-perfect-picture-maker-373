@@ -1120,7 +1120,7 @@ export function MerchantDashboard({
 
         {/* Mobile & Desktop Navigation Strip */}
         <div className="merchant-dashboard-nav flex flex-wrap items-center justify-between gap-3">
-          <div className="inline-flex items-center p-1 bg-white border border-black/10 rounded-xl">
+          <div className="flex w-full flex-wrap items-center gap-1 p-1 bg-white border border-black/10 rounded-xl">
             <button
               type="button"
               onClick={() => setSection('overview')}
@@ -1161,7 +1161,7 @@ export function MerchantDashboard({
               className={`min-h-[40px] px-4 py-2 inline-flex items-center gap-2 text-xs font-medium rounded-lg cursor-pointer ${section === 'checkout' ? 'bg-[#171716] text-white' : 'text-[#5C5B57] hover:text-[#171716]'}`}
             >
               <Truck className="w-4 h-4" />
-              <span>Pagos y envíos</span>
+              <span>Pagos, pasarelas y envíos</span>
             </button>
             <button
               type="button"
