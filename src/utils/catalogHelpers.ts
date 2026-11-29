@@ -153,6 +153,7 @@ export interface OrderCustomerDetails {
   address: string;
   paymentMethod: string;
   shippingMethod?: string;
+  shippingFee?: number;
   notes: string;
 }
 
@@ -184,6 +185,11 @@ export function buildOrderSummaryText(
     if (imageLink) {
       lines.push(`  Foto: ${imageLink}`);
     }
+  }
+
+  if (customer.shippingFee && customer.shippingFee > 0) {
+    total += customer.shippingFee;
+    lines.push(`Envío: ${formatPrice(customer.shippingFee, config.currency)}`);
   }
 
   lines.push('');
