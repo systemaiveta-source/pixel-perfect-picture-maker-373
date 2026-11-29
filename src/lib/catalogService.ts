@@ -749,9 +749,9 @@ export async function saveStoreCheckoutOptions(
   store: StoreRecord,
   options: {
     paymentEnabled: boolean;
-    paymentMethods: Array<{ id: string; name: string; instructions: string; requiresProof: boolean; enabled: boolean }>;
+    paymentMethods: Array<{ id: string; name: string; bankName?: string; accountNumber?: string; recipientName?: string; instructions: string; checkoutUrl?: string; requiresProof: boolean; enabled: boolean }>;
     shippingEnabled: boolean;
-    shippingMethods: Array<{ id: string; name: string; description: string; price: number; enabled: boolean }>;
+    shippingMethods: Array<{ id: string; name: string; description: string; pricingMode?: 'fixed' | 'zone' | 'distance'; zoneName?: string; price: number; basePrice?: number; pricePerKm?: number; distanceKm?: number; enabled: boolean }>;
   }
 ): Promise<void> {
   const { data, error } = await supabase.from('store_settings').update({

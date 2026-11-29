@@ -148,17 +148,27 @@ export interface StoreAgentRecord {
 export interface StoreCheckoutPaymentMethod {
   id: string;
   name: string;
+  bankName?: string;
+  accountNumber?: string;
+  recipientName?: string;
   instructions: string;
   checkoutUrl?: string;
   requiresProof: boolean;
   enabled: boolean;
 }
 
+export type ShippingPricingMode = 'fixed' | 'zone' | 'distance';
+
 export interface StoreCheckoutShippingMethod {
   id: string;
   name: string;
   description: string;
+  pricingMode?: ShippingPricingMode;
+  zoneName?: string;
   price: number;
+  basePrice?: number;
+  pricePerKm?: number;
+  distanceKm?: number;
   enabled: boolean;
 }
 
