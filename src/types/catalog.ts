@@ -277,6 +277,7 @@ export interface OrderItemRecord {
 
 export interface OrderTrackingRecord {
   id: string;
+  trackingCode: string;
   storeId: string;
   storeName: string;
   ownerUid: string;
