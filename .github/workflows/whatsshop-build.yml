@@ -30,6 +30,8 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Install Bun for prebuild scripts
+        uses: oven-sh/setup-bun@v2
       - name: Install dependencies
         run: npm install --no-audit --no-fund
       - name: TypeScript validation
