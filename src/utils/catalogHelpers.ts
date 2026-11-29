@@ -152,6 +152,7 @@ export interface OrderCustomerDetails {
   phone: string;
   address: string;
   paymentMethod: string;
+  shippingMethod?: string;
   notes: string;
 }
 
