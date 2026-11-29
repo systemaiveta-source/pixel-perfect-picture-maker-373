@@ -144,7 +144,7 @@ export function PwaInstallPrompt() {
     }
   };
 
-  if (!storeRoute || !slug || !storeName || installed || dismissed) return null;
+  if (!storeRoute || !slug || !storeName || dismissed) return null;
 
   return (
     <aside
@@ -178,9 +178,11 @@ export function PwaInstallPrompt() {
           <button
             type="button"
             onClick={install}
-            className="min-h-11 shrink-0 rounded-xl bg-[#20a86b] px-4 text-sm font-semibold text-white transition-colors hover:bg-[#198b58] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#20a86b]"
+            disabled={installed}
+            aria-live="polite"
+            className="min-h-11 shrink-0 rounded-xl bg-[#20a86b] px-4 text-sm font-semibold text-white transition-colors hover:bg-[#198b58] disabled:cursor-default disabled:bg-slate-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#20a86b]"
           >
-            Descargar App
+            {installed ? 'App instalada' : 'Descargar App'}
           </button>
           <button
             type="button"
