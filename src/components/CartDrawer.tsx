@@ -114,8 +114,11 @@ export function CartDrawer({
     (sum, entry) => sum + entry.product.price * entry.quantity,
     0
   );
-  const selectedShippingFee = shippingEnabled
-    ? shippingMethods.find(method => method.enabled && method.name === customer.shippingMethod)?.price || 0
+  const selectedShipping = shippingMethods.find(method => method.enabled && method.name === customer.shippingMethod);
+  const selectedShippingFee = shippingEnabled && selectedShipping
+    ? selectedShipping.pricingMode === 'distance'
+      ? Math.max(0, Number(selectedShipping.basePrice) || 0) + Math.max(0, Number(selectedShipping.pricePerKm) || 0) * Math.max(0, Number(selectedShipping.distanceKm) || 0)
+      : Math.max(0, Number(selectedShipping.price) || 0)
     : 0;
   const totalAmount = subtotalAmount + selectedShippingFee;
 
@@ -353,6 +356,7 @@ export function CartDrawer({
                         const method = paymentMethods.find(item => item.enabled && item.name === customer.paymentMethod);
                         if (!method) return null;
                         return <div className="rounded-lg border border-[var(--hairline)] bg-[var(--surface-muted)] p-3 space-y-2">
+                          {(method.bankName || method.accountNumber || method.recipientName) && <div className="space-y-1 rounded-md border border-[var(--hairline)] p-2 text-xs"><p className="font-semibold text-[var(--ink)]">Datos para realizar la transferencia</p>{method.bankName && <p>Banco: <strong>{method.bankName}</strong></p>}{method.accountNumber && <p>Número de cuenta: <strong className="select-all">{method.accountNumber}</strong></p>}{method.recipientName && <p>Destinatario: <strong>{method.recipientName}</strong></p>}</div>}
                           {method.instructions && <p className="whitespace-pre-wrap text-xs text-[var(--ink-muted)]">{method.instructions}</p>}
                           {method.checkoutUrl && /^https:\/\//i.test(method.checkoutUrl) && <a href={method.checkoutUrl} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-10 items-center justify-center rounded-lg bg-[var(--accent)] px-4 text-xs font-semibold text-[var(--accent-ink)]">Abrir pasarela y pagar</a>}
                           {method.requiresProof && <>
@@ -367,7 +371,7 @@ export function CartDrawer({
                   ) : null}
                   {shippingEnabled && (
                     <select value={customer.shippingMethod || ''} onChange={e => setCustomer({ ...customer, shippingMethod: e.target.value })} aria-label="Método de envío" className={`w-full px-3.5 py-2.5 text-sm bg-[var(--canvas)] border border-[var(--hairline)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)] ${radius}`}>
-                      {shippingMethods.filter(method => method.enabled).map(method => <option key={method.id} value={method.name}>{method.name} · {formatPrice(method.price, config.currency)}</option>)}
+                      {shippingMethods.filter(method => method.enabled).map(method => <option key={method.id} value={method.name}>{method.name} · {formatPrice(method.pricingMode === 'distance' ? (Number(method.basePrice) || 0) + (Number(method.pricePerKm) || 0) * (Number(method.distanceKm) || 0) : method.price, config.currency)}</option>)}
                     </select>
                   )}
                   {shippingEnabled && (() => {
