@@ -147,25 +147,41 @@ export function PwaInstallPrompt() {
       (window as InstallPromptWindow).__whatsShopInstallPrompt;
 
     if (!pending) {
-      // A store opened inside another installed WhatsShop PWA is already in
-      // standalone mode. Android does not expose beforeinstallprompt there.
-      // Open this store as a normal browser tab from the user's tap so Chrome
-      // can evaluate this store's own manifest and offer its install sheet.
+      // An installed Android PWA runs in a standalone activity. Chrome does
+      // not dispatch beforeinstallprompt for a second store while that page
+      // remains inside the installed app. Explicitly hand the store URL to
+      // the Chrome browser so its own manifest can be evaluated there.
       const standalone = window.matchMedia('(display-mode: standalone)').matches ||
         Boolean((navigator as Navigator & { standalone?: boolean }).standalone);
-      if (storeRoute && standalone) {
-        const opened = window.open(window.location.href, '_blank', 'noopener');
-        if (opened) {
-          setShowHelp(true);
-          return;
-        }
+      const isAndroid = /Android/i.test(navigator.userAgent || '');
+
+      if (storeRoute && standalone && isAndroid) {
+        const target = new URL(window.location.href);
+        const browserFallback = encodeURIComponent(target.href);
+        const intentUrl =
+          `intent://${target.host}${target.pathname}${target.search}${target.hash}` +
+          `#Intent;scheme=${target.protocol.replace(':', '')};package=com.android.chrome;` +
+          `S.browser_fallback_url=${browserFallback};end`;
+        setShowHelp(true);
+        // This navigation is initiated directly by the user's install tap.
+        window.location.href = intentUrl;
+        return;
       }
-      // iOS Safari and browsers without the install event cannot be commanded
-      // to install by a website. Keep the store card visible and explain why.
+
+      if (storeRoute && standalone) {
+        // iOS and other platforms may not support Android intent URLs. Ask
+        // the browser to open a normal tab; do not use window.open's return
+        // value because noopener intentionally makes that value null.
+        window.open(window.location.href, '_blank', 'noopener');
+        setShowHelp(true);
+        return;
+      }
+
+      // iOS Safari requires the user to choose Add to Home Screen. Other
+      // browsers that withhold the native prompt cannot be forced to install.
       setShowHelp(true);
       return;
     }
-
     try {
       installingAppKey.current = appKey;
       await pending.prompt();
