@@ -145,7 +145,27 @@ export interface StoreAgentRecord {
   createdAt?: unknown;
 }
 
+export interface StoreCheckoutPaymentMethod {
+  id: string;
+  name: string;
+  instructions: string;
+  requiresProof: boolean;
+  enabled: boolean;
+}
+
+export interface StoreCheckoutShippingMethod {
+  id: string;
+  name: string;
+  description: string;
+  price: number;
+  enabled: boolean;
+}
+
 export interface StoreSettingsRecord {
+  checkoutPaymentEnabled?: boolean;
+  checkoutPaymentMethods?: StoreCheckoutPaymentMethod[];
+  checkoutShippingEnabled?: boolean;
+  checkoutShippingMethods?: StoreCheckoutShippingMethod[];
   storeId: string;
   ownerUid: string;
   isPublic: boolean;
