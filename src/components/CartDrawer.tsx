@@ -421,11 +421,21 @@ export function CartDrawer({
         {enrichedItems.length > 0 && (
           <div className="p-6 border-t border-[var(--hairline)] bg-[var(--surface)] space-y-3">
             {config.showPrices && (
-              <div className="flex items-baseline justify-between">
-                <span className="text-sm text-[var(--ink-muted)]">Total estimado</span>
-                <span className="text-xl font-semibold tabular-nums">
-                  {formatPrice(totalAmount, config.currency)}
-                </span>
+              <div className="space-y-2 rounded-xl border border-[var(--hairline)] bg-[var(--canvas)] p-3">
+                <div className="flex items-center justify-between gap-3 text-sm">
+                  <span className="text-[var(--ink-muted)]">Subtotal de productos</span>
+                  <span className="font-medium tabular-nums text-[var(--ink)]">{formatPrice(subtotalAmount, config.currency)}</span>
+                </div>
+                {shippingEnabled && (
+                  <div className="flex items-center justify-between gap-3 text-sm">
+                    <span className="text-[var(--ink-muted)]">Envío{selectedShipping ? ` · ${selectedShipping.name}` : ''}</span>
+                    <span className="font-medium tabular-nums text-[var(--ink)]">{selectedShipping ? formatPrice(selectedShippingFee, config.currency) : 'Por seleccionar'}</span>
+                  </div>
+                )}
+                <div className="flex items-center justify-between gap-3 border-t border-[var(--hairline)] pt-2">
+                  <span className="text-sm font-semibold text-[var(--ink)]">Total{shippingEnabled ? ' con entrega' : ' del pedido'}</span>
+                  <span className="text-xl font-bold tabular-nums text-[var(--ink)]">{formatPrice(totalAmount, config.currency)}</span>
+                </div>
               </div>
             )}
 
