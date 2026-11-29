@@ -40,7 +40,7 @@ export default function App() {
     // a document navigation so the browser loads that store's manifest before
     // Chrome evaluates PWA installability. This happens when opening the
     // catalog, never when the customer taps "Descargar App".
-    if (/^\\/tienda\\/[a-z0-9-]{3,60}$/i.test(next) && window.location.pathname !== next) {
+    if (/^\/tienda\/[a-z0-9-]{3,60}$/i.test(next) && window.location.pathname !== next) {
       window.location.assign(`${next}${target.search}${target.hash}`);
       return;
     }
