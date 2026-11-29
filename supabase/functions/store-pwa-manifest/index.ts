@@ -65,7 +65,7 @@ async function loadStore(slug: string): Promise<Store | null> {
   return store;
 }
 
-async function renderStorePng(store: Store, size: number): Promise<Uint8Array> {
+async function renderStorePng(store: Store, size: number, purpose: "any" | "maskable" = "any"): Promise<Uint8Array> {
   let logo: Image | null = null;
   const raw = String(store.logo_url ?? "").trim();
 
@@ -75,27 +75,32 @@ async function renderStorePng(store: Store, size: number): Promise<Uint8Array> {
       const isPublicCatalogLogo =
         logoUrl.origin === SUPABASE_URL &&
         logoUrl.pathname.startsWith("/storage/v1/object/public/catalog-media/");
-      if (isPublicCatalogLogo) {
-        const response = await fetch(logoUrl, {
-          signal: AbortSignal.timeout(5000),
-          headers: { Accept: "image/png,image/jpeg,image/webp" },
-        });
-        const mime = (response.headers.get("content-type") ?? "").split(";")[0].toLowerCase();
-        if (response.ok && ["image/png", "image/jpeg", "image/webp"].includes(mime)) {
-          const bytes = new Uint8Array(await response.arrayBuffer());
-          if (bytes.length > 0 && bytes.length <= 2 * 1024 * 1024) {
-            logo = await Image.decode(bytes);
-          }
-        }
+      if (!isPublicCatalogLogo) throw new Error("Store logo URL is outside the public catalog-media bucket");
+      const response = await fetch(logoUrl, {
+        signal: AbortSignal.timeout(8000),
+        headers: { Accept: "image/png,image/jpeg,image/webp" },
+      });
+      const mime = (response.headers.get("content-type") ?? "").split(";")[0].toLowerCase();
+      if (!response.ok) throw new Error(`Store logo fetch failed: ${response.status}`);
+      if (!["image/png", "image/jpeg", "image/webp"].includes(mime)) {
+        throw new Error(`Unsupported store logo MIME type: ${mime || "missing"}`);
       }
+      const bytes = new Uint8Array(await response.arrayBuffer());
+      if (bytes.length === 0 || bytes.length > 2 * 1024 * 1024) {
+        throw new Error("Store logo is empty or exceeds the 2 MB icon source limit");
+      }
+      logo = await Image.decode(bytes);
     } catch (error) {
-      console.warn("Store logo could not be decoded; using branded fallback", error);
+      console.error("Store logo could not be decoded for PWA icon", error);
+      throw new Error("The store logo could not be converted into a valid PWA icon");
     }
   }
 
   const canvas = new Image(size, size).fill(0x1B5E3AFF);
   if (logo) {
-    const scale = Math.min((size * 0.82) / logo.width, (size * 0.82) / logo.height);
+    // Keep maskable artwork inside Android's safe zone; regular icons can use more of the canvas.
+    const safeArea = purpose === "maskable" ? 0.64 : 0.78;
+    const scale = Math.min((size * safeArea) / logo.width, (size * safeArea) / logo.height);
     const width = Math.max(1, Math.round(logo.width * scale));
     const height = Math.max(1, Math.round(logo.height * scale));
     logo.resize({ width, height });
@@ -136,16 +141,23 @@ Deno.serve(async (request: Request) => {
     if (url.searchParams.get("type") === "icon") {
       const requestedSize = Number(url.searchParams.get("size") ?? "512");
       const size = requestedSize === 192 ? 192 : requestedSize === 512 ? 512 : 0;
+      const purpose = url.searchParams.get("purpose") === "maskable" ? "maskable" : "any";
       if (!size) return new Response("Tamaño de icono no válido", { status: 400, headers: responseHeaders(origin, "text/plain; charset=utf-8") });
-      const png = await renderStorePng(store, size);
+      const png = await renderStorePng(store, size, purpose);
       return new Response(png, {
         status: 200,
-        headers: responseHeaders(origin, "image/png", "public, max-age=300, stale-while-revalidate=600"),
+        headers: {
+          ...responseHeaders(origin, "image/png", "no-store"),
+          "Content-Disposition": "inline",
+          "Cross-Origin-Resource-Policy": "cross-origin",
+          "Content-Length": String(png.byteLength),
+        },
       });
     }
 
     const appBase = `${origin}/tienda/${encodeURIComponent(slug)}/`;
-    const iconBase = `${FUNCTION_URL}?slug=${encodeURIComponent(slug)}&type=icon&origin=${encodeURIComponent(origin)}`;
+    // Versioned URLs force Android/Chrome to fetch the corrected icon instead of a stale cached image.
+    const iconBase = `${FUNCTION_URL}?slug=${encodeURIComponent(slug)}&type=icon&origin=${encodeURIComponent(origin)}&v=5`;
     const manifest = {
       id: appBase,
       name: String(store.store_name ?? "Tienda WhatsShop").trim().slice(0, 100),
@@ -160,8 +172,9 @@ Deno.serve(async (request: Request) => {
       background_color: "#FAF9F6",
       theme_color: "#1B5E3A",
       icons: [
-        { src: `${iconBase}&size=192`, sizes: "192x192", type: "image/png", purpose: "any" },
-        { src: `${iconBase}&size=512`, sizes: "512x512", type: "image/png", purpose: "any maskable" },
+        { src: `${iconBase}&size=192&purpose=any`, sizes: "192x192", type: "image/png", purpose: "any" },
+        { src: `${iconBase}&size=512&purpose=any`, sizes: "512x512", type: "image/png", purpose: "any" },
+        { src: `${iconBase}&size=512&purpose=maskable`, sizes: "512x512", type: "image/png", purpose: "maskable" },
       ],
       prefer_related_applications: false,
     };
