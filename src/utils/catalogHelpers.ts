@@ -22,7 +22,9 @@ export function getShareableOrigin(): string {
 
 export function sanitizePhoneDigits(phone: string | null | undefined): string {
   const digits = (phone ?? '').replace(/\D/g, '');
-  return digits || '50589964700';
+  // Nicaragua local numbers have 8 digits; wa.me requires the 505 country prefix.
+  const normalized = digits.length === 8 ? `505${digits}` : digits;
+  return normalized || '50589964700';
 }
 
 export function formatPrice(amount: number, currency: CurrencyCode): string {
