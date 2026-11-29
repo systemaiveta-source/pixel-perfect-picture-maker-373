@@ -480,6 +480,9 @@ export function buildMetaCommerceCsv(
   products: CatalogProduct[],
   baseUrl: string
 ): string {
+  // Meta Commerce Manager product data source CSV.
+  // Export every product passed by the store dashboard, including products
+  // currently out of stock; availability tells Meta their current status.
   const header = [
     'id',
     'title',
@@ -490,11 +493,10 @@ export function buildMetaCommerceCsv(
     'link',
     'image_link',
     'brand',
-  ].join(',');
+  ];
 
-  const cleanBase = baseUrl.replace(/\/+$/, '');
+  const cleanBase = baseUrl.replace(/\\/+$/, '');
   const currency = config.currency === 'USD' ? 'USD' : 'NIO';
-
   const rows = products.map((product) => {
     const availability =
       product.stockStatus === 'out_of_stock'
@@ -503,29 +505,29 @@ export function buildMetaCommerceCsv(
           ? 'available for order'
           : 'in stock';
 
-    const priceStr = `${product.price.toFixed(2)} ${currency}`;
+    const priceStr = `${Math.max(0, Number(product.price) || 0).toFixed(2)} ${currency}`;
     const productLink = `${cleanBase}/#catalogo`;
-    let imageLink = product.imageUrl || '';
-    if (imageLink.startsWith('/')) {
-      imageLink = `${cleanBase}${imageLink}`;
-    } else if (imageLink.startsWith('data:')) {
-      // Meta CSV requires an HTTP/HTTPS image URL; leave blank for base64 uploads so feed remains valid
-      imageLink = '';
+    const rawImage = (product.imageUrl || product.galleryUrls?.[0] || '').trim();
+    let imageLink = '';
+    if (/^https?:\\/\\//i.test(rawImage)) {
+      imageLink = rawImage;
+    } else if (rawImage.startsWith('/') && cleanBase) {
+      imageLink = `${cleanBase}${rawImage}`;
     }
 
     return [
-      escapeCsvCell(product.sku || product.id),
-      escapeCsvCell(product.name),
-      escapeCsvCell(product.description || product.name),
+      product.sku || product.id,
+      product.name,
+      product.description || product.name,
       availability,
       'new',
-      escapeCsvCell(priceStr),
-      escapeCsvCell(productLink),
-      escapeCsvCell(imageLink),
-      escapeCsvCell(config.storeName || 'Tienda'),
-    ].join(',');
+      priceStr,
+      productLink,
+      imageLink,
+      config.storeName || 'Tienda',
+    ].map((value) => escapeCsvCell(String(value ?? '')));
   });
 
-  return [header, ...rows].join('\n');
+  // UTF-8 BOM helps Excel and spreadsheet importers preserve Spanish accents.
+  return '\\uFEFF' + [header, ...rows].map((row) => row.join(',')).join('\\r\\n');
 }
-
