@@ -8,6 +8,7 @@ import {
   recordToCatalogProduct,
   storeToCatalogConfig,
   submitPublicOrder,
+  uploadOrderPaymentProof,
   type PublicRatingSummary,
 } from '../lib/catalogService';
 import type {
@@ -363,7 +364,8 @@ export function PublicStorePage({
   const handleSubmitOrder = useCallback(
     async (
       customer: OrderCustomerDetails,
-      draftOrderId: string
+      draftOrderId: string,
+      proofFile?: File
     ): Promise<string | null> => {
       if (!bundle || !config) return null;
       const savedOrderId = await submitPublicOrder(
@@ -374,6 +376,9 @@ export function PublicStorePage({
         customer,
         draftOrderId
       );
+      if (proofFile) {
+        await uploadOrderPaymentProof(proofFile, bundle.store.id, draftOrderId, savedOrderId);
+      }
       setRecentOrderIds((prev) => {
         const next = [savedOrderId, ...prev.filter((id) => id !== savedOrderId)].slice(
           0,
@@ -529,6 +534,10 @@ export function PublicStorePage({
         onRemoveItem={handleRemoveCartItem}
         onClearCart={() => setCartItems([])}
         onSubmitOrder={handleSubmitOrder}
+        paymentEnabled={Boolean(bundle.settings.checkoutPaymentEnabled)}
+        paymentMethods={bundle.settings.checkoutPaymentMethods || []}
+        shippingEnabled={Boolean(bundle.settings.checkoutShippingEnabled)}
+        shippingMethods={bundle.settings.checkoutShippingMethods || []}
         onOpenOrderTracker={handleOpenTracker}
       />
 
