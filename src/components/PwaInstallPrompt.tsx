@@ -176,7 +176,7 @@ export function PwaInstallPrompt() {
       className="fixed bottom-[max(0.75rem,env(safe-area-inset-bottom))] left-3 z-[100] w-[calc(100%-1.5rem)] max-w-[27rem] sm:bottom-5 sm:left-5"
     >
       <div className="rounded-2xl border border-slate-200/90 bg-white/95 p-3.5 shadow-xl shadow-black/15 backdrop-blur-md dark:border-white/15 dark:bg-[#18221d]/95 dark:shadow-black/35 sm:p-4">
-        <div className="flex min-w-0 items-center gap-3">
+        <div className="flex min-w-0 items-center gap-3 cursor-pointer" onClick={() => void install()} aria-label={`Tocar para instalar ${appName}`}>
           {storeRoute && branding?.logoUrl ? (
             <img
               src={branding.logoUrl}
@@ -201,7 +201,7 @@ export function PwaInstallPrompt() {
           </div>
           <button
             type="button"
-            onClick={install}
+            onClick={(event) => { event.stopPropagation(); void install(); }}
             disabled={installed}
             aria-live="polite"
             className="min-h-11 shrink-0 rounded-xl bg-[#20a86b] px-4 text-sm font-semibold text-white transition-colors hover:bg-[#198b58] disabled:cursor-default disabled:bg-slate-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#20a86b]"
@@ -210,7 +210,7 @@ export function PwaInstallPrompt() {
           </button>
           <button
             type="button"
-            onClick={() => setDismissed(true)}
+            onClick={(event) => { event.stopPropagation(); setDismissed(true); }}
             aria-label="Cerrar aviso de instalación"
             title="Cerrar"
             className="flex h-9 w-8 shrink-0 items-center justify-center rounded-lg text-xl leading-none text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#20a86b] dark:text-slate-300 dark:hover:bg-white/10 dark:hover:text-white"
