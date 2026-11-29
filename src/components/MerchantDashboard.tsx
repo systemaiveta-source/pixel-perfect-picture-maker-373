@@ -76,6 +76,7 @@ import {
 } from '../utils/catalogHelpers';
 import { ResilientImage } from './ResilientImage';
 import { StudioEditor, type StudioTab } from './StudioEditor';
+import { StoreCheckoutSettings } from './StoreCheckoutSettings';
 
 interface MerchantDashboardProps {
   profile: UserProfile;
@@ -91,7 +92,7 @@ interface MerchantDashboardProps {
   onNavigate: (path: string) => void;
 }
 
-type DashboardSection = 'overview' | 'orders' | 'agents' | 'editor';
+type DashboardSection = 'overview' | 'orders' | 'agents' | 'checkout' | 'editor';
 
 export function MerchantDashboard({
   profile,
@@ -1155,6 +1156,14 @@ export function MerchantDashboard({
             </button>
             <button
               type="button"
+              onClick={() => setSection('checkout')}
+              className={`min-h-[40px] px-4 py-2 inline-flex items-center gap-2 text-xs font-medium rounded-lg cursor-pointer ${section === 'checkout' ? 'bg-[#171716] text-white' : 'text-[#5C5B57] hover:text-[#171716]'}`}
+            >
+              <Truck className="w-4 h-4" />
+              <span>Pagos y envíos</span>
+            </button>
+            <button
+              type="button"
               onClick={() => {
                 setEditorInitialTab('products');
                 setSection('editor');
@@ -1175,6 +1184,15 @@ export function MerchantDashboard({
             <span>Crear otro catálogo</span>
           </button>
         </div>
+
+        {section === 'checkout' && store && (
+          <StoreCheckoutSettings
+            key={store.id}
+            store={store}
+            settings={settings}
+            onSaved={() => { void loadStoreData(store.slug); }}
+          />
+        )}
 
         {section === 'agents' && (
           <section className="rounded-2xl border border-black/10 bg-white p-5 sm:p-7 space-y-6">
