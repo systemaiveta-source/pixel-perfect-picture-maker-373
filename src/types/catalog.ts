@@ -149,6 +149,7 @@ export interface StoreCheckoutPaymentMethod {
   id: string;
   name: string;
   instructions: string;
+  checkoutUrl?: string;
   requiresProof: boolean;
   enabled: boolean;
 }
