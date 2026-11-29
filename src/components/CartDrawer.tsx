@@ -111,10 +111,14 @@ export function CartDrawer({
     })
     .filter((entry): entry is CartItem & { product: CatalogProduct } => entry !== null);
 
-  const totalAmount = enrichedItems.reduce(
+  const subtotalAmount = enrichedItems.reduce(
     (sum, entry) => sum + entry.product.price * entry.quantity,
     0
   );
+  const selectedShippingFee = shippingEnabled
+    ? shippingMethods.find(method => method.enabled && method.name === customer.shippingMethod)?.price || 0
+    : 0;
+  const totalAmount = subtotalAmount + selectedShippingFee;
 
   const trackingUrl = onSubmitOrder
     ? buildOrderTrackingUrl(config, recordedOrderId || draftOrderId)
