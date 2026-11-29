@@ -39,6 +39,7 @@ export function PublicStorePage({
 }: PublicStorePageProps) {
   const { setBranding } = useStoreAppBranding();
   const [loading, setLoading] = useState(true);
+  const [splashVisible, setSplashVisible] = useState(true);
   const [bundle, setBundle] = useState<{
     store: StoreRecord;
     settings: StoreSettingsRecord;
@@ -155,6 +156,12 @@ export function PublicStorePage({
     if (!bundle) return null;
     return storeToCatalogConfig(bundle.store, bundle.settings);
   }, [bundle]);
+
+  useEffect(() => {
+    if (loading || !bundle || !config) return;
+    const timeout = window.setTimeout(() => setSplashVisible(false), 900);
+    return () => window.clearTimeout(timeout);
+  }, [loading, bundle, config]);
 
   useEffect(() => {
     // The slug is available before the catalog request finishes, so the generic
@@ -419,11 +426,41 @@ export function PublicStorePage({
     [recentOrderIds]
   );
 
-  if (loading) {
+  if (loading || (splashVisible && bundle && config)) {
     return (
-      <div className="min-h-screen bg-[#FAF9F6] flex items-center justify-center p-6">
-        <p className="text-sm text-[#5C5B57]">Cargando catálogo...</p>
-      </div>
+      <main
+        aria-label={loading ? "Cargando tienda" : `Abriendo ${config?.storeName || "tienda"}`}
+        className="min-h-screen flex flex-col items-center justify-center gap-5 bg-[#FAF9F6] px-6"
+      >
+        {config?.logoUrl ? (
+          <img
+            src={config.logoUrl}
+            alt={`Logotipo de ${config.storeName}`}
+            className="h-28 w-28 rounded-2xl object-contain"
+            fetchPriority="high"
+          />
+        ) : (
+          <div className="h-28 w-28 rounded-2xl bg-white shadow-sm flex items-center justify-center text-3xl font-semibold text-[#1B5E3A]">
+            {(config?.storeName || "T").trim().charAt(0).toUpperCase()}
+          </div>
+        )}
+        <h1 className="text-xl font-semibold tracking-tight text-[#171716] text-center">
+          {config?.storeName || "Cargando tienda..."}
+        </h1>
+        <div className="flex flex-col items-center gap-2">
+          <span className="text-[10px] font-medium tracking-wide text-[#77756F]">Creado con</span>
+          <img
+            src="/whatsshop-logo.svg"
+            alt="WhatsShop"
+            width="174"
+            height="78"
+            className="h-8 w-auto object-contain"
+          />
+        </div>
+        <span className="h-1 w-10 rounded-full bg-[#20a86b]/25 overflow-hidden">
+          <span className="block h-full w-full origin-left animate-pulse rounded-full bg-[#20a86b]" />
+        </span>
+      </main>
     );
   }
 
