@@ -447,16 +447,9 @@ export function PublicStorePage({
         <h1 className="text-xl font-semibold tracking-tight text-[#171716] text-center">
           {config?.storeName || "Cargando tienda..."}
         </h1>
-        <div className="flex flex-col items-center gap-2">
-          <span className="text-[10px] font-medium tracking-wide text-[#77756F]">Creado con</span>
-          <img
-            src="/whatsshop-logo.svg"
-            alt="WhatsShop"
-            width="174"
-            height="78"
-            className="h-8 w-auto object-contain"
-          />
-        </div>
+        <p className="text-xs font-medium tracking-wide text-[#77756F]">
+          from <span className="font-semibold text-[#20a86b]">WhatsShop</span>
+        </p>
         <span className="h-1 w-10 rounded-full bg-[#20a86b]/25 overflow-hidden">
           <span className="block h-full w-full origin-left animate-pulse rounded-full bg-[#20a86b]" />
         </span>
