@@ -50,6 +50,8 @@ export function PublicStorePage({
   const [cartOpen, setCartOpen] = useState(false);
   const [trackerOpen, setTrackerOpen] = useState(false);
   const [trackerOrderId, setTrackerOrderId] = useState('');
+  const [urlAgentActionToken] = useState(() => new URLSearchParams(window.location.search).get('agente') || '');
+  const [urlOwnerActionToken] = useState(() => new URLSearchParams(window.location.search).get('propietario') || '');
   const [reviewsManagerOpen, setReviewsManagerOpen] = useState(false);
   const [recentOrderIds, setRecentOrderIds] = useState<string[]>([]);
   const [publicRatings, setPublicRatings] = useState<{ store: PublicRatingSummary; products: Record<string, PublicRatingSummary> }>({ store: { average: 0, count: 0 }, products: {} });
@@ -93,6 +95,13 @@ export function PublicStorePage({
     if (pedidoParam) {
       setTrackerOrderId(pedidoParam);
       setTrackerOpen(true);
+      // Open a shared tracking URL once, then consume its deep-link parameters.
+      params.delete('pedido');
+      params.delete('agente');
+      params.delete('propietario');
+      const query = params.toString();
+      const nextUrl = `${window.location.pathname}${query ? `?${query}` : ''}${window.location.hash}`;
+      window.history.replaceState({}, '', nextUrl);
     }
   }, [slug]);
 
@@ -520,8 +529,8 @@ export function PublicStorePage({
         storeSlug={bundle.store.slug}
         initialOrderId={trackerOrderId}
         recentOrderIds={recentOrderIds}
-        agentActionToken={new URLSearchParams(window.location.search).get('agente') || ''}
-        ownerActionToken={new URLSearchParams(window.location.search).get('propietario') || ''}
+        agentActionToken={urlAgentActionToken}
+        ownerActionToken={urlOwnerActionToken}
         isStoreOwner={Boolean(currentUid && bundle.store.ownerUid === currentUid)}
       />
     </>
