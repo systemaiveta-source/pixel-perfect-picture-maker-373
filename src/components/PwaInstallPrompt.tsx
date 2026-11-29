@@ -23,6 +23,8 @@ export interface StoreAppBranding {
   tagline?: string;
 }
 
+const STORE_PWA_FUNCTION = 'https://uozukxwezkqpfhjlzwjz.supabase.co/functions/v1/store-pwa-manifest';
+
 const StoreAppBrandingContext = createContext<{
   branding: StoreAppBranding | null;
   setBranding: (branding: StoreAppBranding | null) => void;
@@ -55,14 +57,21 @@ export function PwaInstallPrompt() {
   const slug = branding?.slug || '';
   const storeRoute = /^\/tienda\/([a-z0-9-]{3,60})\/?$/i.test(window.location.pathname);
   const storeName = branding?.storeName?.trim() || '';
-  const expectedManifest = slug
-    ? `/tienda/${encodeURIComponent(slug)}/manifest.webmanifest`
-    : '';
   const manifestHref = document.querySelector<HTMLLinkElement>('link[rel="manifest"]')?.getAttribute('href') || '';
-  const manifestIsForThisStore = Boolean(
-    expectedManifest &&
-    new URL(manifestHref, window.location.origin).pathname === expectedManifest
-  );
+  const manifestIsForThisStore = (() => {
+    if (!slug || !manifestHref) return false;
+    try {
+      const manifestUrl = new URL(manifestHref, window.location.origin);
+      return (
+        manifestUrl.origin === new URL(STORE_PWA_FUNCTION).origin &&
+        manifestUrl.pathname === new URL(STORE_PWA_FUNCTION).pathname &&
+        manifestUrl.searchParams.get('slug') === slug &&
+        manifestUrl.searchParams.get('origin') === window.location.origin
+      );
+    } catch {
+      return false;
+    }
+  })();
 
   useEffect(() => {
     const isStandalone = () =>
@@ -107,9 +116,9 @@ export function PwaInstallPrompt() {
   }, [slug]);
 
   const install = async () => {
-    // A store reached through in-app navigation may still have the platform
-    // manifest loaded. Reload this same store URL once so the server returns
-    // its own manifest before Chrome evaluates the installation.
+    // A store opened through in-app navigation can still have the previous
+    // store's manifest. Reload this exact catalog so index.html links its
+    // own Supabase-generated manifest before Chrome evaluates installation.
     if (!manifestIsForThisStore) {
       setPreparing(true);
       const url = new URL(window.location.href);
