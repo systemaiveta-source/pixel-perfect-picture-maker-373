@@ -40,7 +40,11 @@ export function useStoreAppBranding() {
 
 export function PwaInstallPrompt() {
   const { branding } = useStoreAppBranding();
-  const [installEvent, setInstallEvent] = useState<InstallPromptEvent | null>(null);
+  const [installEvent, setInstallEvent] = useState<InstallPromptEvent | null>(() => {
+    // Chrome may dispatch beforeinstallprompt before React effects run.
+    // main.tsx captures it at module load and keeps it until this component mounts.
+    return (window as Window & { __whatsShopInstallPrompt?: InstallPromptEvent }).__whatsShopInstallPrompt || null;
+  });
   const [installed, setInstalled] = useState(false);
   const [showHelp, setShowHelp] = useState(false);
   const [dismissed, setDismissed] = useState(false);
@@ -68,6 +72,8 @@ export function PwaInstallPrompt() {
       setShowHelp(false);
     };
 
+    const pendingPrompt = (window as Window & { __whatsShopInstallPrompt?: InstallPromptEvent }).__whatsShopInstallPrompt;
+    if (pendingPrompt) setInstallEvent(pendingPrompt);
     window.addEventListener('beforeinstallprompt', handlePrompt);
     window.addEventListener('appinstalled', handleInstalled);
     return () => {
