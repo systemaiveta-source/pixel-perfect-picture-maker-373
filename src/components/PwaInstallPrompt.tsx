@@ -6,12 +6,6 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import {
-  buildStoreAppManifest,
-  createStorePngIcons,
-  getStoreImageMime,
-  type StoreAppIcon,
-} from '../utils/storeApp';
 
 interface InstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -83,7 +77,8 @@ export function PwaInstallPrompt() {
   }, []);
 
   useEffect(() => {
-    setInstallEvent(null);
+    // The initial HTML already points to the store-specific, same-origin
+    // manifest served by Express. Keep any install event tied to that manifest.
     setDismissed(false);
     setShowHelp(false);
   }, [branding?.slug]);
@@ -94,63 +89,38 @@ export function PwaInstallPrompt() {
     const applicationName = document.head.querySelector<HTMLMetaElement>('meta[name="application-name"]');
     const appleIcon = document.head.querySelector<HTMLLinkElement>('link[rel="apple-touch-icon"]');
     const original = {
-      manifest: manifestLink?.href || '/manifest.webmanifest',
+      manifest: manifestLink?.getAttribute('href') || '/manifest.webmanifest',
       appleTitle: appleTitle?.content || 'WhatsShop',
       applicationName: applicationName?.content || 'WhatsShop',
-      appleIcon: appleIcon?.href || '/whatsapp-icon.svg',
+      appleIcon: appleIcon?.getAttribute('href') || '/whatsapp-icon.svg',
     };
-    let cancelled = false;
-    let manifestObjectUrl = '';
 
     if (!hasStoreBranding || !branding) {
       setBrandingReady(true);
       return () => {
-        if (manifestLink) manifestLink.href = original.manifest;
+        if (manifestLink) manifestLink.setAttribute('href', original.manifest);
         if (appleTitle) appleTitle.content = original.appleTitle;
         if (applicationName) applicationName.content = original.applicationName;
-        if (appleIcon) appleIcon.href = original.appleIcon;
+        if (appleIcon) appleIcon.setAttribute('href', original.appleIcon);
       };
     }
 
     setBrandingReady(false);
-    const configureStoreApp = async () => {
-      const logoUrl = branding.logoUrl?.trim() || '';
-      let icons: StoreAppIcon[] = logoUrl
-        ? [{ src: logoUrl, sizes: 'any', type: getStoreImageMime(logoUrl), purpose: 'any' }]
-        : [{ src: '/whatsapp-icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' }];
+    // Do not replace the real manifest with a blob: URL. Chrome needs the
+    // server-served same-origin manifest to validate and install this store as
+    // its own PWA, with its own id, start_url, scope, name and logo.
+    const storeManifestUrl = `/tienda/${encodeURIComponent(branding.slug)}/manifest.webmanifest`;
+    if (manifestLink) manifestLink.setAttribute('href', storeManifestUrl);
+    if (appleTitle) appleTitle.content = branding.storeName;
+    if (applicationName) applicationName.content = branding.storeName;
+    if (appleIcon) appleIcon.setAttribute('href', branding.logoUrl?.trim() || '/whatsapp-icon.svg');
+    setBrandingReady(true);
 
-      if (logoUrl) {
-        try {
-          icons = await createStorePngIcons(logoUrl);
-        } catch {
-          // Keep the original store logo if its host does not allow canvas export.
-        }
-      }
-      if (cancelled) return;
-
-      const manifest = buildStoreAppManifest(branding, window.location.origin, icons);
-      manifestObjectUrl = URL.createObjectURL(
-        new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' })
-      );
-      if (manifestLink) manifestLink.href = manifestObjectUrl;
-      if (appleTitle) appleTitle.content = branding.storeName;
-      if (applicationName) applicationName.content = branding.storeName;
-      if (appleIcon) appleIcon.href = icons[0]?.src || logoUrl || original.appleIcon;
-
-      // The browser must evaluate the store-specific manifest, not retain the
-      // install event captured for the generic WhatsShop manifest.
-      setInstallEvent(null);
-      setBrandingReady(true);
-    };
-
-    void configureStoreApp();
     return () => {
-      cancelled = true;
-      if (manifestObjectUrl) URL.revokeObjectURL(manifestObjectUrl);
-      if (manifestLink) manifestLink.href = original.manifest;
+      if (manifestLink) manifestLink.setAttribute('href', original.manifest);
       if (appleTitle) appleTitle.content = original.appleTitle;
       if (applicationName) applicationName.content = original.applicationName;
-      if (appleIcon) appleIcon.href = original.appleIcon;
+      if (appleIcon) appleIcon.setAttribute('href', original.appleIcon);
     };
   }, [branding, hasStoreBranding]);
 
