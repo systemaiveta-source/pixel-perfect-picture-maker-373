@@ -819,7 +819,7 @@ export function MerchantDashboard({
             </button>
             <button
               type="button"
-              onClick={() => onNavigate('/')}
+              onClick={() => onNavigate(isAdmin ? '/admin' : '/')}
               className="min-h-[42px] px-4 py-2 text-xs font-medium rounded-lg border border-black/15 cursor-pointer"
             >
               Ir al inicio
@@ -881,8 +881,8 @@ export function MerchantDashboard({
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
-              onClick={() => onNavigate('/')}
-              aria-label="Volver al inicio"
+              onClick={() => onNavigate(isAdmin ? '/admin' : '/')}
+              aria-label={isAdmin ? 'Volver a Super Admin' : 'Volver al inicio'}
               className="min-h-[40px] px-3 py-2 inline-flex items-center gap-1.5 text-xs font-medium rounded-lg border border-black/10 hover:bg-neutral-50 cursor-pointer shrink-0"
             >
               <ArrowLeft className="w-4 h-4" />
