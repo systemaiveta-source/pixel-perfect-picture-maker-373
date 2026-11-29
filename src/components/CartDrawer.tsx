@@ -331,10 +331,6 @@ export function CartDrawer({
                     <input id="checkout-customer-phone" type="tel" inputMode="tel" autoComplete="tel" placeholder="Ej. 8888 8888" value={customer.phone} onChange={(e) => setCustomer({ ...customer, phone: e.target.value })} className={`w-full px-3.5 py-2.5 text-sm text-[var(--ink)] placeholder:text-[var(--ink-muted)] bg-[var(--canvas)] border border-[var(--hairline)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)] ${radius}`} />
                     <p className="text-xs text-[var(--ink-muted)]">Incluye el número donde la tienda puede contactarte.</p>
                   </div>
-                  <div className="space-y-1.5">
-                    <label htmlFor="checkout-customer-address" className="block text-xs font-semibold text-[var(--ink)]">Dirección o punto de entrega</label>
-                    <input id="checkout-customer-address" type="text" autoComplete="street-address" placeholder="Barrio, dirección o referencia para ubicarte" value={customer.address} onChange={(e) => setCustomer({ ...customer, address: e.target.value })} className={`w-full px-3.5 py-2.5 text-sm text-[var(--ink)] placeholder:text-[var(--ink-muted)] bg-[var(--canvas)] border border-[var(--hairline)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)] ${radius}`} />
-                  </div>
                   {paymentEnabled && (
                     <section className={`space-y-2 rounded-xl border border-[var(--hairline)] p-3 ${radius}`}>
                       <div className="space-y-1">
@@ -382,6 +378,10 @@ export function CartDrawer({
                       ) : <p className="text-xs text-[var(--ink-muted)]">No hay métodos de entrega activos disponibles.</p>}
                     </section>
                   )}
+                  <div className="space-y-1.5">
+                    <label htmlFor="checkout-customer-address" className="block text-xs font-semibold text-[var(--ink)]">Dirección o punto de entrega</label>
+                    <input id="checkout-customer-address" type="text" autoComplete="street-address" placeholder="Barrio, dirección o referencia para ubicarte" value={customer.address} onChange={(e) => setCustomer({ ...customer, address: e.target.value })} className={`w-full px-3.5 py-2.5 text-sm text-[var(--ink)] placeholder:text-[var(--ink-muted)] bg-[var(--canvas)] border border-[var(--hairline)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)] ${radius}`} />
+                  </div>
                   <div className="space-y-1.5">
                     <label htmlFor="checkout-customer-notes" className="block text-xs font-semibold text-[var(--ink)]">Indicaciones adicionales (opcional)</label>
                     <textarea id="checkout-customer-notes" rows={2} placeholder="Ej. horario preferido, color o referencia adicional" value={customer.notes} onChange={(e) => setCustomer({ ...customer, notes: e.target.value })} className={`w-full px-3.5 py-2.5 text-sm text-[var(--ink)] placeholder:text-[var(--ink-muted)] bg-[var(--canvas)] border border-[var(--hairline)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)] ${radius}`} />
