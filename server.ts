@@ -526,7 +526,7 @@ async function startServer() {
         const htmlPath = path.join(distPath, 'index.html');
         if (!fs.existsSync(htmlPath)) return next();
         let html = fs.readFileSync(htmlPath, 'utf8');
-        html = html.replace(/<link\s+rel=["']manifest["'][^>]*>/i, \`<link rel="manifest" href="/tienda/\${encodeURIComponent(slug)}/manifest.webmanifest" />\`);
+        html = html.replace(/<link\s+rel=["']manifest["'][^>]*>/i, `<link rel="manifest" href="/tienda/${encodeURIComponent(slug)}/manifest.webmanifest" />`);
         const escapeHtml = (value: string) =>
           value.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
         const storeName = String(store.store_name || 'Tienda WhatsShop').trim().slice(0, 80);
