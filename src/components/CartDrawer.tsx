@@ -53,7 +53,7 @@ export function CartDrawer({
     name: '',
     phone: '',
     address: '',
-    paymentMethod: 'Efectivo contra entrega',
+    paymentMethod: '',
     shippingMethod: '',
     notes: '',
   });
@@ -364,20 +364,7 @@ export function CartDrawer({
                         </div>;
                       })()}
                     </div>
-                  ) : (
-                                      <select
-                    value={customer.paymentMethod}
-                    onChange={(e) =>
-                      setCustomer({ ...customer, paymentMethod: e.target.value })
-                    }
-                    aria-label="Método de pago"
-                    className={`w-full px-3.5 py-2.5 text-sm bg-[var(--canvas)] border border-[var(--hairline)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)] ${radius}`}
-                  >
-                    <option value="Efectivo contra entrega">Efectivo contra entrega</option>
-                    <option value="Transferencia bancaria">Transferencia bancaria</option>
-                    <option value="Tarjeta / Link de pago">Tarjeta / Link de pago</option>
-                  </select>
-                  )}
+                  ) : null}
                   {shippingEnabled && (
                     <select value={customer.shippingMethod || ''} onChange={e => setCustomer({ ...customer, shippingMethod: e.target.value })} aria-label="Método de envío" className={`w-full px-3.5 py-2.5 text-sm bg-[var(--canvas)] border border-[var(--hairline)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)] ${radius}`}>
                       {shippingMethods.filter(method => method.enabled).map(method => <option key={method.id} value={method.name}>{method.name} · {formatPrice(method.price, config.currency)}</option>)}
