@@ -147,26 +147,25 @@ export function PwaInstallPrompt() {
       : 'En computadora, utiliza el icono Instalar de la barra de direcciones o el menú del navegador (Chrome o Edge).';
 
   const install = async () => {
-    // Never reload or redirect when the customer taps the install button.
-    // The store-specific manifest must already be linked by the initial HTML.
-    if (!manifestMatchesCurrentApp) {
-      setShowHelp(true);
-      return;
-    }
-
+    // Use the browser's native install sheet directly from this tap.
+    // Do not navigate, reload, open another app, or gate a valid prompt
+    // behind a secondary manifest check.
     const pending = installEvent ||
       (window as InstallPromptWindow).__whatsShopInstallPrompt;
+
     if (!pending) {
+      // Browsers that do not expose beforeinstallprompt (notably iOS Safari)
+      // cannot be commanded to install by a website. Keep the user on this
+      // page and show the browser-specific, in-place guidance below.
       setShowHelp(true);
       return;
     }
 
-    setInstallEvent(null);
-    (window as InstallPromptWindow).__whatsShopInstallPrompt = undefined;
     try {
-      // Invoke the native browser prompt directly from the user's tap.
       await pending.prompt();
       const choice = await pending.userChoice;
+      setInstallEvent(null);
+      (window as InstallPromptWindow).__whatsShopInstallPrompt = undefined;
       if (choice.outcome === 'accepted') {
         setShowHelp(false);
       } else {
@@ -174,6 +173,8 @@ export function PwaInstallPrompt() {
       }
     } catch (error) {
       console.error('Store PWA installation failed:', error);
+      // Retain the pending event reference if the browser rejected the call;
+      // never send the customer to another URL as a fallback.
       setShowHelp(true);
     }
   };
