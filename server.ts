@@ -468,7 +468,7 @@ async function startServer() {
         const iconUrl = `/tienda/${encodeURIComponent(slug)}/pwa-icon.svg`;
         res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
         res.setHeader('Content-Type', 'application/manifest+json; charset=utf-8');
-        res.json({ id: startUrl, name, short_name: name.slice(0, 24), description: String(store.tagline || `Catálogo digital de ${name} con pedidos por WhatsApp.`).slice(0, 200), lang: 'es', start_url: startUrl, scope: startUrl, display: 'standalone', display_override: ['standalone'], orientation: 'portrait-primary', background_color: '#FAF9F6', theme_color: '#1B5E3A', icons: [{ src: iconUrl, sizes: '192x192', type: 'image/svg+xml', purpose: 'any' }, { src: iconUrl, sizes: '512x512', type: 'image/svg+xml', purpose: 'any' }, { src: iconUrl, sizes: '512x512', type: 'image/svg+xml', purpose: 'maskable' }] });
+        res.json({ id: startUrl, name, short_name: name.slice(0, 24), description: String(store.tagline || `Catálogo digital de ${name} con pedidos por WhatsApp.`).slice(0, 200), lang: 'es', start_url: startUrl, scope: startUrl, display: 'standalone', display_override: ['standalone'], orientation: 'portrait-primary', background_color: '#FAF9F6', theme_color: '#1B5E3A', icons: [{ src: iconUrl, sizes: 'any', type: 'image/svg+xml', purpose: 'any' }], prefer_related_applications: false });
       } catch (error) {
         console.warn('Store PWA manifest could not be rendered:', error);
         res.status(503).json({ error: 'No se pudo preparar la aplicación de la tienda.' });

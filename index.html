@@ -7,7 +7,31 @@
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="WhatsShop" />
-    <link rel="manifest" href="/manifest.webmanifest" />
+    <script>
+      (() => {
+        const match = window.location.pathname.match(/^\/tienda\/([a-z0-9-]{3,60})\/?$/i);
+        const manifestLink = document.createElement('link');
+        manifestLink.rel = 'manifest';
+
+        if (match) {
+          const slug = match[1].toLowerCase();
+          const canonicalPath = `/tienda/${slug}/`;
+          if (window.location.pathname !== canonicalPath) {
+            window.history.replaceState(window.history.state, '', canonicalPath + window.location.search + window.location.hash);
+          }
+
+          manifestLink.crossOrigin = 'anonymous';
+          const manifestUrl = new URL('https://uozukxwezkqpfhjlzwjz.supabase.co/functions/v1/store-pwa-manifest');
+          manifestUrl.searchParams.set('slug', slug);
+          manifestUrl.searchParams.set('origin', window.location.origin);
+          manifestLink.href = manifestUrl.toString();
+        } else {
+          manifestLink.href = '/manifest.webmanifest';
+        }
+
+        document.head.appendChild(manifestLink);
+      })();
+    </script>
     <link rel="icon" href="/favicon.svg?v=20261128-2" type="image/svg+xml" />
     <link rel="shortcut icon" href="/favicon.svg?v=20261128-2" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/whatsapp-icon.svg" />

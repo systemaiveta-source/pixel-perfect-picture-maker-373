@@ -12,12 +12,18 @@ interface InstallPromptEvent extends Event {
   userChoice: Promise<{ outcome: 'accepted' | 'dismissed'; platform: string }>;
 }
 
+interface InstallPromptWindow extends Window {
+  __whatsShopInstallPrompt?: InstallPromptEvent;
+}
+
 export interface StoreAppBranding {
   storeName: string;
   slug: string;
   logoUrl?: string;
   tagline?: string;
 }
+
+const STORE_PWA_FUNCTION = 'https://uozukxwezkqpfhjlzwjz.supabase.co/functions/v1/store-pwa-manifest';
 
 const StoreAppBrandingContext = createContext<{
   branding: StoreAppBranding | null;
@@ -40,171 +46,150 @@ export function useStoreAppBranding() {
 
 export function PwaInstallPrompt() {
   const { branding } = useStoreAppBranding();
-  const [installEvent, setInstallEvent] = useState<InstallPromptEvent | null>(() => {
-    // Chrome may dispatch beforeinstallprompt before React effects run.
-    // main.tsx captures it at module load and keeps it until this component mounts.
-    return (window as Window & { __whatsShopInstallPrompt?: InstallPromptEvent }).__whatsShopInstallPrompt || null;
-  });
+  const [installEvent, setInstallEvent] = useState<InstallPromptEvent | null>(
+    () => (window as InstallPromptWindow).__whatsShopInstallPrompt || null
+  );
   const [installed, setInstalled] = useState(false);
   const [showHelp, setShowHelp] = useState(false);
+  const [preparing, setPreparing] = useState(false);
   const [dismissed, setDismissed] = useState(false);
-  const [brandingReady, setBrandingReady] = useState(false);
 
-  const storeRoute = /^\/tienda\/[^/]+\/?$/i.test(window.location.pathname);
-  const hasStoreBranding = Boolean(storeRoute && branding?.storeName);
+  const slug = branding?.slug || '';
+  const storeRoute = /^\/tienda\/([a-z0-9-]{3,60})\/?$/i.test(window.location.pathname);
+  const storeName = branding?.storeName?.trim() || '';
+  const manifestHref = document.querySelector<HTMLLinkElement>('link[rel="manifest"]')?.getAttribute('href') || '';
+  const manifestIsForThisStore = (() => {
+    if (!slug || !manifestHref) return false;
+    try {
+      const manifestUrl = new URL(manifestHref, window.location.origin);
+      return (
+        manifestUrl.origin === new URL(STORE_PWA_FUNCTION).origin &&
+        manifestUrl.pathname === new URL(STORE_PWA_FUNCTION).pathname &&
+        manifestUrl.searchParams.get('slug') === slug &&
+        manifestUrl.searchParams.get('origin') === window.location.origin
+      );
+    } catch {
+      return false;
+    }
+  })();
 
   useEffect(() => {
-    const standalone =
-      window.matchMedia?.('(display-mode: standalone)').matches ||
+    const isStandalone = () =>
+      Boolean(window.matchMedia?.('(display-mode: standalone)').matches) ||
       Boolean((navigator as Navigator & { standalone?: boolean }).standalone);
-    if (standalone) {
-      setInstalled(true);
-      return;
-    }
 
+    if (isStandalone()) setInstalled(true);
+
+    const syncPrompt = () => {
+      const pending = (window as InstallPromptWindow).__whatsShopInstallPrompt;
+      if (pending) setInstallEvent(pending);
+    };
     const handlePrompt = (event: Event) => {
       event.preventDefault();
-      setInstallEvent(event as InstallPromptEvent);
+      const prompt = event as InstallPromptEvent;
+      (window as InstallPromptWindow).__whatsShopInstallPrompt = prompt;
+      setInstallEvent(prompt);
     };
     const handleInstalled = () => {
       setInstalled(true);
       setInstallEvent(null);
+      (window as InstallPromptWindow).__whatsShopInstallPrompt = undefined;
       setShowHelp(false);
+      setPreparing(false);
     };
 
-    const syncPendingPrompt = () => {
-      const pendingPrompt = (window as Window & { __whatsShopInstallPrompt?: InstallPromptEvent }).__whatsShopInstallPrompt;
-      if (pendingPrompt) setInstallEvent(pendingPrompt);
-    };
-
-    // main.tsx captures beforeinstallprompt before React mounts. This event
-    // closes the small race where Chrome fires after this component's first
-    // render but before its effects subscribe to the native browser event.
-    syncPendingPrompt();
-    window.addEventListener('whatsshop-installprompt-ready', syncPendingPrompt);
+    syncPrompt();
+    window.addEventListener('whatsshop-installprompt-ready', syncPrompt);
     window.addEventListener('beforeinstallprompt', handlePrompt);
     window.addEventListener('appinstalled', handleInstalled);
     return () => {
-      window.removeEventListener('whatsshop-installprompt-ready', syncPendingPrompt);
+      window.removeEventListener('whatsshop-installprompt-ready', syncPrompt);
       window.removeEventListener('beforeinstallprompt', handlePrompt);
       window.removeEventListener('appinstalled', handleInstalled);
     };
   }, []);
 
   useEffect(() => {
-    // The initial HTML already points to the store-specific, same-origin
-    // manifest served by Express. Keep any install event tied to that manifest.
     setDismissed(false);
     setShowHelp(false);
-  }, [branding?.slug]);
-
-  useEffect(() => {
-    const manifestLink = document.head.querySelector<HTMLLinkElement>('link[rel="manifest"]');
-    const appleTitle = document.head.querySelector<HTMLMetaElement>('meta[name="apple-mobile-web-app-title"]');
-    const applicationName = document.head.querySelector<HTMLMetaElement>('meta[name="application-name"]');
-    const appleIcon = document.head.querySelector<HTMLLinkElement>('link[rel="apple-touch-icon"]');
-    const original = {
-      manifest: manifestLink?.getAttribute('href') || '/manifest.webmanifest',
-      appleTitle: appleTitle?.content || 'WhatsShop',
-      applicationName: applicationName?.content || 'WhatsShop',
-      appleIcon: appleIcon?.getAttribute('href') || '/whatsapp-icon.svg',
-    };
-
-    if (!hasStoreBranding || !branding) {
-      setBrandingReady(true);
-      return () => {
-        if (manifestLink) manifestLink.setAttribute('href', original.manifest);
-        if (appleTitle) appleTitle.content = original.appleTitle;
-        if (applicationName) applicationName.content = original.applicationName;
-        if (appleIcon) appleIcon.setAttribute('href', original.appleIcon);
-      };
-    }
-
-    setBrandingReady(false);
-    // Do not replace the real manifest with a blob: URL. Chrome needs the
-    // server-served same-origin manifest to validate and install this store as
-    // its own PWA, with its own id, start_url, scope, name and logo.
-    const storeManifestUrl = `/tienda/${encodeURIComponent(branding.slug)}/manifest.webmanifest`;
-    if (manifestLink) manifestLink.setAttribute('href', storeManifestUrl);
-    if (appleTitle) appleTitle.content = branding.storeName;
-    if (applicationName) applicationName.content = branding.storeName;
-    if (appleIcon) appleIcon.setAttribute('href', branding.logoUrl?.trim() || '/whatsapp-icon.svg');
-    setBrandingReady(true);
-
-    return () => {
-      if (manifestLink) manifestLink.setAttribute('href', original.manifest);
-      if (appleTitle) appleTitle.content = original.appleTitle;
-      if (applicationName) applicationName.content = original.applicationName;
-      if (appleIcon) appleIcon.setAttribute('href', original.appleIcon);
-    };
-  }, [branding, hasStoreBranding]);
+    setPreparing(false);
+  }, [slug]);
 
   const install = async () => {
-    if (!installEvent) {
-      // Browsers that do not expose beforeinstallprompt cannot be opened
-      // programmatically. Give the user the correct native browser steps.
+    // A store opened through in-app navigation can still have the previous
+    // store's manifest. Reload this exact catalog so index.html links its
+    // own Supabase-generated manifest before Chrome evaluates installation.
+    if (!manifestIsForThisStore) {
+      setPreparing(true);
+      const url = new URL(window.location.href);
+      url.searchParams.set('instalar', '1');
+      window.location.assign(url.toString());
+      return;
+    }
+
+    const pending = installEvent ||
+      (window as InstallPromptWindow).__whatsShopInstallPrompt;
+    if (!pending) {
       setShowHelp(true);
       return;
     }
 
-    const promptEvent = installEvent;
     setInstallEvent(null);
-    const installWindow = window as Window & { __whatsShopInstallPrompt?: InstallPromptEvent };
-    if (installWindow.__whatsShopInstallPrompt === promptEvent) {
-      installWindow.__whatsShopInstallPrompt = undefined;
-    }
-
+    (window as InstallPromptWindow).__whatsShopInstallPrompt = undefined;
     try {
-      await promptEvent.prompt();
-      const choice = await promptEvent.userChoice;
+      await pending.prompt();
+      const choice = await pending.userChoice;
       if (choice.outcome === 'accepted') {
-        setInstalled(true);
+        // appinstalled is the authoritative confirmation; don't report
+        // installation as complete merely because the prompt was accepted.
         setShowHelp(false);
       } else {
         setShowHelp(true);
       }
     } catch (error) {
-      console.error('WhatsShop PWA installation could not be started:', error);
+      console.error('Store PWA installation failed:', error);
       setShowHelp(true);
     }
   };
 
-  if (!storeRoute || installed || dismissed || !hasStoreBranding || !brandingReady) {
-    return null;
-  }
-
-  const appName = branding?.storeName || 'WhatsShop';
-  const appLogo = branding?.logoUrl || '/whatsshop-logo.svg';
+  if (!storeRoute || !slug || !storeName || installed || dismissed) return null;
 
   return (
     <aside
-      aria-label={`Instalar aplicación ${appName}`}
+      aria-label={`Instalar aplicación ${storeName}`}
       className="fixed bottom-[max(0.75rem,env(safe-area-inset-bottom))] left-3 z-[100] w-[calc(100%-1.5rem)] max-w-[27rem] sm:bottom-5 sm:left-5"
     >
       <div className="rounded-2xl border border-slate-200/90 bg-white/95 p-3.5 shadow-xl shadow-black/15 backdrop-blur-md dark:border-white/15 dark:bg-[#18221d]/95 dark:shadow-black/35 sm:p-4">
         <div className="flex min-w-0 items-center gap-3">
-          <img
-            src={appLogo}
-            alt={`Logo de ${appName}`}
-            width="96"
-            height="96"
-            decoding="async"
-            className="h-12 w-12 shrink-0 rounded-xl border border-black/10 bg-white object-contain p-1"
-          />
+          {branding?.logoUrl ? (
+            <img
+              src={branding.logoUrl}
+              alt={`Logo de ${storeName}`}
+              width="96"
+              height="96"
+              decoding="async"
+              className="h-12 w-12 shrink-0 rounded-xl border border-black/10 bg-white object-contain p-1"
+            />
+          ) : (
+            <div aria-hidden="true" className="h-12 w-12 shrink-0 rounded-xl bg-[#1B5E3A] text-white grid place-items-center text-lg font-bold">
+              {storeName.slice(0, 1).toUpperCase()}
+            </div>
+          )}
           <div className="min-w-0 flex-1">
             <p className="truncate text-sm font-bold leading-5 text-slate-900 dark:text-[#F2F5F2] sm:text-base">
-              Instala {appName}
+              Instala {storeName}
             </p>
             <p className="text-[11px] leading-4 text-slate-600 dark:text-[#B7C2BA] sm:text-xs">
-              {installEvent ? 'Instálala sin salir de esta tienda' : 'Abre esta tienda como aplicación en tu dispositivo'}
+              {preparing ? 'Preparando la aplicación de esta tienda…' : installEvent && manifestIsForThisStore ? 'Instalación directa en tu dispositivo' : 'Agrega esta tienda como aplicación'}
             </p>
           </div>
           <button
             type="button"
             onClick={install}
-            className="min-h-11 shrink-0 rounded-xl bg-[#20a86b] px-4 text-sm font-semibold text-white transition-colors hover:bg-[#198b58] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#20a86b]"
+            disabled={preparing}
+            className="min-h-11 shrink-0 rounded-xl bg-[#20a86b] px-4 text-sm font-semibold text-white transition-colors hover:bg-[#198b58] disabled:opacity-60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#20a86b]"
           >
-            {installEvent ? 'Instalar' : 'Ver cómo instalar'}
+            {preparing ? 'Preparando…' : manifestIsForThisStore && installEvent ? 'Instalar' : 'Preparar instalación'}
           </button>
           <button
             type="button"
@@ -218,7 +203,9 @@ export function PwaInstallPrompt() {
         </div>
         {showHelp && (
           <p className="mt-3 border-t border-slate-200 pt-3 text-xs leading-relaxed text-slate-600 dark:border-white/10 dark:text-[#B7C2BA]">
-            {installEvent ? 'Pulsa Instalar para agregar esta aplicación a tu dispositivo.' : 'En Android: abre esta tienda directamente en Google Chrome, pulsa ⋮ y selecciona “Instalar aplicación” o “Agregar a pantalla principal”. Si no aparece, actualiza Chrome y vuelve a cargar la tienda. No abras el enlace desde el navegador interno de WhatsApp o Facebook. En iPhone: abre el enlace en Safari, pulsa Compartir y selecciona “Añadir a pantalla de inicio”.'}
+            {manifestIsForThisStore
+              ? 'Este navegador no entregó el cuadro de instalación. En Android abre el menú ⋮ de Chrome y elige “Instalar aplicación” o “Agregar a pantalla principal”. En iPhone abre esta tienda en Safari, pulsa Compartir y después “Añadir a pantalla de inicio”.'
+              : 'Vuelve a pulsar “Preparar instalación” cuando termine de cargar la tienda.'}
           </p>
         )}
       </div>
