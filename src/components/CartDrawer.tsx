@@ -1,7 +1,7 @@
 import { Check, Copy, MessageCircle, Minus, Plus, ShoppingBag, Trash2, Truck, X } from 'lucide-react';
 import { useEffect, useState, type MouseEvent } from 'react';
 import { makeId } from '../lib/catalogService';
-import type { CartItem, CatalogConfig, CatalogProduct } from '../types/catalog';
+import type { CartItem, CatalogConfig, CatalogProduct, StoreCheckoutPaymentMethod, StoreCheckoutShippingMethod } from '../types/catalog';
 import {
   buildOrderSummaryText,
   buildOrderTrackingUrl,
@@ -21,9 +21,14 @@ interface CartDrawerProps {
   onUpdateQuantity: (productId: string, variant: string, delta: number) => void;
   onRemoveItem: (productId: string, variant: string) => void;
   onClearCart: () => void;
+  paymentEnabled?: boolean;
+  paymentMethods?: StoreCheckoutPaymentMethod[];
+  shippingEnabled?: boolean;
+  shippingMethods?: StoreCheckoutShippingMethod[];
   onSubmitOrder?: (
     customer: OrderCustomerDetails,
-    draftOrderId: string
+    draftOrderId: string,
+    proofFile?: File
   ) => Promise<string | null>;
   onOpenOrderTracker?: (orderId: string) => void;
 }
@@ -39,14 +44,20 @@ export function CartDrawer({
   onClearCart,
   onSubmitOrder,
   onOpenOrderTracker,
+  paymentEnabled = false,
+  paymentMethods = [],
+  shippingEnabled = false,
+  shippingMethods = [],
 }: CartDrawerProps) {
   const [customer, setCustomer] = useState<OrderCustomerDetails>({
     name: '',
     phone: '',
     address: '',
-    paymentMethod: 'Efectivo contra entrega',
+    paymentMethod: '',
+    shippingMethod: '',
     notes: '',
   });
+  const [proofFile, setProofFile] = useState<File | null>(null);
   const [copied, setCopied] = useState(false);
   const [orderSent, setOrderSent] = useState(false);
   const [draftOrderId, setDraftOrderId] = useState<string>(() => makeId('ord'));
@@ -54,6 +65,20 @@ export function CartDrawer({
   const [submittedDraftId, setSubmittedDraftId] = useState<string | null>(null);
   const [submittingOrder, setSubmittingOrder] = useState(false);
   const [checkoutError, setCheckoutError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (paymentEnabled && !paymentMethods.some(method => method.enabled && method.name === customer.paymentMethod)) {
+      const first = paymentMethods.find(method => method.enabled);
+      if (first) setCustomer(current => ({ ...current, paymentMethod: first.name }));
+    }
+  }, [paymentEnabled, paymentMethods, customer.paymentMethod]);
+
+  useEffect(() => {
+    if (shippingEnabled && !shippingMethods.some(method => method.enabled && method.name === customer.shippingMethod)) {
+      const first = shippingMethods.find(method => method.enabled);
+      if (first) setCustomer(current => ({ ...current, shippingMethod: first.name }));
+    }
+  }, [shippingEnabled, shippingMethods, customer.shippingMethod]);
 
   useEffect(() => {
     if (!open) return;
@@ -85,11 +110,16 @@ export function CartDrawer({
     })
     .filter((entry): entry is CartItem & { product: CatalogProduct } => entry !== null);
 
-  const totalAmount = enrichedItems.reduce(
+  const subtotalAmount = enrichedItems.reduce(
     (sum, entry) => sum + entry.product.price * entry.quantity,
     0
   );
+  const selectedShippingFee = shippingEnabled
+    ? shippingMethods.find(method => method.enabled && method.name === customer.shippingMethod)?.price || 0
+    : 0;
+  const totalAmount = subtotalAmount + selectedShippingFee;
 
+  const checkoutCustomer = { ...customer, shippingFee: selectedShippingFee };
   const trackingUrl = onSubmitOrder
     ? buildOrderTrackingUrl(config, recordedOrderId || draftOrderId)
     : undefined;
@@ -97,14 +127,14 @@ export function CartDrawer({
     config,
     cartItems,
     products,
-    customer,
+    checkoutCustomer,
     trackingUrl
   );
   const summaryText = buildOrderSummaryText(
     config,
     cartItems,
     products,
-    customer,
+    checkoutCustomer,
     trackingUrl
   );
 
@@ -130,8 +160,14 @@ export function CartDrawer({
 
     try {
       let trackingCode = recordedOrderId;
+      const selectedPayment = paymentMethods.find(method => method.enabled && method.name === customer.paymentMethod);
+      if (paymentEnabled && !selectedPayment) throw new Error('Selecciona un método de pago válido.');
+      if (selectedPayment?.requiresProof && !proofFile) throw new Error('Adjunta el comprobante de pago para continuar.');
+      if (shippingEnabled && !shippingMethods.some(method => method.enabled && method.name === customer.shippingMethod)) {
+        throw new Error('Selecciona un método de envío válido.');
+      }
       if (onSubmitOrder && submittedDraftId !== draftOrderId) {
-        trackingCode = await onSubmitOrder(customer, draftOrderId);
+        trackingCode = await onSubmitOrder(checkoutCustomer, draftOrderId, proofFile || undefined);
         if (!trackingCode) throw new Error('No se pudo registrar el pedido. Inténtalo nuevamente.');
         setRecordedOrderId(trackingCode);
         setSubmittedDraftId(draftOrderId);
@@ -144,7 +180,7 @@ export function CartDrawer({
         config,
         cartItems,
         products,
-        customer,
+        checkoutCustomer,
         finalTrackingUrl
       );
 
@@ -308,18 +344,35 @@ export function CartDrawer({
                     onChange={(e) => setCustomer({ ...customer, address: e.target.value })}
                     className={`w-full px-3.5 py-2.5 text-sm bg-[var(--canvas)] border border-[var(--hairline)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)] ${radius}`}
                   />
-                  <select
-                    value={customer.paymentMethod}
-                    onChange={(e) =>
-                      setCustomer({ ...customer, paymentMethod: e.target.value })
-                    }
-                    aria-label="Método de pago"
-                    className={`w-full px-3.5 py-2.5 text-sm bg-[var(--canvas)] border border-[var(--hairline)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)] ${radius}`}
-                  >
-                    <option value="Efectivo contra entrega">Efectivo contra entrega</option>
-                    <option value="Transferencia bancaria">Transferencia bancaria</option>
-                    <option value="Tarjeta / Link de pago">Tarjeta / Link de pago</option>
-                  </select>
+                  {paymentEnabled ? (
+                    <div className="space-y-2">
+                      <select value={customer.paymentMethod} onChange={e => { setCustomer({ ...customer, paymentMethod: e.target.value }); setProofFile(null); }} aria-label="Método de pago" className={`w-full px-3.5 py-2.5 text-sm bg-[var(--canvas)] border border-[var(--hairline)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)] ${radius}`}>
+                        {paymentMethods.filter(method => method.enabled).map(method => <option key={method.id} value={method.name}>{method.name}</option>)}
+                      </select>
+                      {(() => {
+                        const method = paymentMethods.find(item => item.enabled && item.name === customer.paymentMethod);
+                        if (!method) return null;
+                        return <div className="rounded-lg border border-[var(--hairline)] bg-[var(--surface-muted)] p-3 space-y-2">
+                          {method.instructions && <p className="whitespace-pre-wrap text-xs text-[var(--ink-muted)]">{method.instructions}</p>}
+                          {method.requiresProof && <>
+                            <label className="block text-xs font-semibold">Comprobante de pago (obligatorio)
+                              <input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" onChange={e => setProofFile(e.target.files?.[0] || null)} className="mt-2 block w-full text-xs" />
+                            </label>
+                            <p className="text-[11px] text-[var(--ink-muted)]">{proofFile ? proofFile.name : 'Adjunta una imagen o PDF de hasta 5 MB.'}</p>
+                          </>}
+                        </div>;
+                      })()}
+                    </div>
+                  ) : null}
+                  {shippingEnabled && (
+                    <select value={customer.shippingMethod || ''} onChange={e => setCustomer({ ...customer, shippingMethod: e.target.value })} aria-label="Método de envío" className={`w-full px-3.5 py-2.5 text-sm bg-[var(--canvas)] border border-[var(--hairline)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)] ${radius}`}>
+                      {shippingMethods.filter(method => method.enabled).map(method => <option key={method.id} value={method.name}>{method.name} · {formatPrice(method.price, config.currency)}</option>)}
+                    </select>
+                  )}
+                  {shippingEnabled && (() => {
+                    const method = shippingMethods.find(item => item.enabled && item.name === customer.shippingMethod);
+                    return method?.description ? <p className="text-xs text-[var(--ink-muted)]">{method.description}</p> : null;
+                  })()}
                   <textarea
                     rows={2}
                     placeholder="Notas adicionales (ej. horario preferido)"

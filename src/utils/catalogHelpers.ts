@@ -152,6 +152,8 @@ export interface OrderCustomerDetails {
   phone: string;
   address: string;
   paymentMethod: string;
+  shippingMethod?: string;
+  shippingFee?: number;
   notes: string;
 }
 
@@ -185,6 +187,11 @@ export function buildOrderSummaryText(
     }
   }
 
+  if (customer.shippingFee && customer.shippingFee > 0) {
+    total += customer.shippingFee;
+    lines.push(`Envío: ${formatPrice(customer.shippingFee, config.currency)}`);
+  }
+
   lines.push('');
   if (config.showPrices) {
     lines.push(`Total estimado: ${formatPrice(total, config.currency)}`);
@@ -201,6 +208,9 @@ export function buildOrderSummaryText(
   }
   if (customer.paymentMethod.trim()) {
     lines.push(`Pago: ${customer.paymentMethod.trim()}`);
+  }
+  if (customer.shippingMethod?.trim()) {
+    lines.push(`Método de envío: ${customer.shippingMethod.trim()}`);
   }
   if (customer.notes.trim()) {
     lines.push(`Notas: ${customer.notes.trim()}`);

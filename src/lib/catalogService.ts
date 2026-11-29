@@ -745,6 +745,26 @@ export async function saveStoreAndSettings(
   }
 }
 
+export async function saveStoreCheckoutOptions(
+  store: StoreRecord,
+  options: {
+    paymentEnabled: boolean;
+    paymentMethods: Array<{ id: string; name: string; instructions: string; requiresProof: boolean; enabled: boolean }>;
+    shippingEnabled: boolean;
+    shippingMethods: Array<{ id: string; name: string; description: string; price: number; enabled: boolean }>;
+  }
+): Promise<void> {
+  const { data, error } = await supabase.from('store_settings').update({
+    checkout_payment_enabled: options.paymentEnabled,
+    checkout_payment_methods: options.paymentMethods.slice(0, 12),
+    checkout_shipping_enabled: options.shippingEnabled,
+    checkout_shipping_methods: options.shippingMethods.slice(0, 12),
+    updated_at: new Date().toISOString(),
+  }).eq('store_id', store.id).eq('owner_uid', store.ownerUid).select('store_id').maybeSingle();
+  if (error) throw new Error(error.message);
+  if (!data) throw new Error('No se pudo guardar la configuración de pago y envío de esta tienda.');
+}
+
 export async function upsertProductRecord(store: StoreRecord, product: CatalogProduct, isNew: boolean): Promise<ProductRecord> {
   const id = sanitizeId(product.id || makeId('prod'));
   const isPublic = store.published && store.status === 'active';
@@ -826,6 +846,7 @@ export async function submitPublicOrder(store: StoreRecord, currency: 'NIO'|'USD
       phone: (() => { const digits = customer.phone.replace(/\D/g, ''); return digits.length === 8 ? `505${digits}` : customer.phone.trim(); })(),
       address: customer.address,
       paymentMethod: customer.paymentMethod,
+      shippingMethod: customer.shippingMethod || '',
       notes: customer.notes,
     },
     p_items: enriched.map((item) => ({
@@ -837,6 +858,45 @@ export async function submitPublicOrder(store: StoreRecord, currency: 'NIO'|'USD
 
   if (error) throw new Error(error.message);
   return String(data || trackingCode);
+}
+
+export async function uploadOrderPaymentProof(
+  file: File,
+  storeId: string,
+  orderId: string,
+  trackingCode: string
+): Promise<void> {
+  const extension = file.name.split('.').pop()?.toLowerCase() || '';
+  const mimeByExtension: Record<string, string> = {
+    jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png',
+    webp: 'image/webp', pdf: 'application/pdf',
+  };
+  const allowedMimeTypes = ['image/jpeg','image/png','image/webp','application/pdf'];
+  // Android browsers sometimes report application/octet-stream or an empty
+  // MIME type; trust only an allowed MIME, otherwise infer from the extension.
+  const mime = allowedMimeTypes.includes(file.type) ? file.type : (mimeByExtension[extension] || '');
+  if (!allowedMimeTypes.includes(mime)) {
+    throw new Error('El comprobante debe ser JPG, PNG, WebP o PDF.');
+  }
+  if (file.size <= 0 || file.size > 5 * 1024 * 1024) {
+    throw new Error('El comprobante debe pesar 5 MB o menos.');
+  }
+  const safeExtension = mime === 'application/pdf' ? 'pdf' : mime.split('/')[1];
+  const path = `${storeId}/${orderId}/${makeId('proof')}.${safeExtension}`;
+  const { error: uploadError } = await supabase.storage.from('order-payment-proofs').upload(path, file, {
+    contentType: mime, cacheControl: '0', upsert: false,
+  });
+  if (uploadError) throw new Error(uploadError.message || 'No se pudo subir el comprobante.');
+  const { error } = await supabase.rpc('attach_public_order_payment_proof', {
+    p_order_id: orderId, p_tracking_code: trackingCode, p_storage_path: path,
+  });
+  if (error) throw new Error(error.message);
+}
+
+export async function getOrderPaymentProofUrl(path: string): Promise<string> {
+  const { data, error } = await supabase.storage.from('order-payment-proofs').createSignedUrl(path, 300);
+  if (error || !data?.signedUrl) throw new Error(error?.message || 'No se pudo abrir el comprobante.');
+  return data.signedUrl;
 }
 
 export async function recordProductConsultation(store: StoreRecord, product: CatalogProduct, source: 'view' | 'whatsapp'): Promise<void> {

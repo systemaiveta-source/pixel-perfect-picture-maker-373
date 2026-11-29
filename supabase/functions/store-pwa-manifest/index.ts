@@ -65,6 +65,57 @@ async function loadStore(slug: string): Promise<Store | null> {
   return store;
 }
 
+function removeConnectedLightBackground(image: Image): void {
+  // Remove only a flat, light background connected to all four corners.
+  // White details enclosed by the logo remain untouched.
+  const width = image.width;
+  const height = image.height;
+  if (width < 2 || height < 2) return;
+  const corners = [
+    image.getPixelAt(0, 0), image.getPixelAt(width - 1, 0),
+    image.getPixelAt(0, height - 1), image.getPixelAt(width - 1, height - 1),
+  ];
+  const channels = corners.map((pixel) => ({
+    r: (pixel >>> 24) & 255, g: (pixel >>> 16) & 255,
+    b: (pixel >>> 8) & 255, a: pixel & 255,
+  }));
+  if (channels.some((p) => p.a < 200 || Math.min(p.r, p.g, p.b) < 215 ||
+      Math.max(p.r, p.g, p.b) - Math.min(p.r, p.g, p.b) > 32)) return;
+  const background = {
+    r: Math.round(channels.reduce((sum, p) => sum + p.r, 0) / 4),
+    g: Math.round(channels.reduce((sum, p) => sum + p.g, 0) / 4),
+    b: Math.round(channels.reduce((sum, p) => sum + p.b, 0) / 4),
+  };
+  const isBackground = (pixel: number) => {
+    const r = (pixel >>> 24) & 255, g = (pixel >>> 16) & 255;
+    const b = (pixel >>> 8) & 255, a = pixel & 255;
+    if (a < 160) return false;
+    return Math.sqrt((r - background.r) ** 2 + (g - background.g) ** 2 +
+      (b - background.b) ** 2) <= 62;
+  };
+  const total = width * height;
+  const visited = new Uint8Array(total);
+  const queue = new Int32Array(total);
+  let head = 0, tail = 0;
+  const enqueue = (x: number, y: number) => {
+    const index = y * width + x;
+    if (visited[index]) return;
+    visited[index] = 1;
+    if (isBackground(image.getPixelAt(x, y))) queue[tail++] = index;
+  };
+  for (let x = 0; x < width; x++) { enqueue(x, 0); enqueue(x, height - 1); }
+  for (let y = 1; y < height - 1; y++) { enqueue(0, y); enqueue(width - 1, y); }
+  while (head < tail) {
+    const index = queue[head++];
+    const x = index % width, y = Math.floor(index / width);
+    image.setPixelAt(x, y, image.getPixelAt(x, y) & 0xffffff00);
+    if (x > 0) enqueue(x - 1, y);
+    if (x + 1 < width) enqueue(x + 1, y);
+    if (y > 0) enqueue(x, y - 1);
+    if (y + 1 < height) enqueue(x, y + 1);
+  }
+}
+
 async function renderStorePng(store: Store, size: number, purpose: "any" | "maskable" = "any"): Promise<Uint8Array> {
   let logo: Image | null = null;
   const raw = String(store.logo_url ?? "").trim();
@@ -94,6 +145,13 @@ async function renderStorePng(store: Store, size: number, purpose: "any" | "mask
       console.error("Store logo could not be decoded for PWA icon", error);
       throw new Error("The store logo could not be converted into a valid PWA icon");
     }
+  }
+
+  if (logo) {
+    // Icon output is at most 512px; normalize first to bound flood-fill work.
+    const downscale = Math.min(1, 512 / Math.max(logo.width, logo.height));
+    if (downscale < 1) logo.scale(downscale);
+    removeConnectedLightBackground(logo);
   }
 
   const canvas = new Image(size, size).fill(0x1B5E3AFF);
@@ -157,7 +215,7 @@ Deno.serve(async (request: Request) => {
 
     const appBase = `${origin}/tienda/${encodeURIComponent(slug)}/`;
     // Versioned URLs force Android/Chrome to fetch the corrected icon instead of a stale cached image.
-    const iconBase = `${FUNCTION_URL}?slug=${encodeURIComponent(slug)}&type=icon&origin=${encodeURIComponent(origin)}&v=5`;
+    const iconBase = `${FUNCTION_URL}?slug=${encodeURIComponent(slug)}&type=icon&origin=${encodeURIComponent(origin)}&v=6`;
     const manifest = {
       id: appBase,
       name: String(store.store_name ?? "Tienda WhatsShop").trim().slice(0, 100),

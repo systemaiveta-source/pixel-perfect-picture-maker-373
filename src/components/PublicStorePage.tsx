@@ -1,5 +1,5 @@
 import { ArrowLeft, LayoutDashboard, MessageCircle, Store } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { FONT_PAIRINGS, THEME_PALETTES } from '../data/defaultCatalog';
 import {
   getPublicCatalogRatings,
@@ -8,6 +8,7 @@ import {
   recordToCatalogProduct,
   storeToCatalogConfig,
   submitPublicOrder,
+  uploadOrderPaymentProof,
   type PublicRatingSummary,
 } from '../lib/catalogService';
 import type {
@@ -54,6 +55,8 @@ export function PublicStorePage({
   const [urlOwnerActionToken] = useState(() => new URLSearchParams(window.location.search).get('propietario') || '');
   const [reviewsManagerOpen, setReviewsManagerOpen] = useState(false);
   const [recentOrderIds, setRecentOrderIds] = useState<string[]>([]);
+  // Preserve the created tracking code if proof upload needs to be retried.
+  const pendingOrderTrackingCodes = useRef<Record<string, string>>({});
   const [publicRatings, setPublicRatings] = useState<{ store: PublicRatingSummary; products: Record<string, PublicRatingSummary> }>({ store: { average: 0, count: 0 }, products: {} });
 
   const cartStorageKey = `wa_cart_${slug}`;
@@ -202,6 +205,22 @@ export function PublicStorePage({
       : '';
     const image = toAbsoluteMediaUrl(sharedProduct ? productImage : config.logoUrl, config);
     const pageUrl = window.location.href.split('#')[0];
+    // Use the same generated store artwork for the browser tab and iOS home-screen
+    // icon; do not leave the platform-wide WhatsShop favicon on a merchant catalog.
+    const storeIconUrl = new URL('https://uozukxwezkqpfhjlzwjz.supabase.co/functions/v1/store-pwa-manifest');
+    storeIconUrl.searchParams.set('slug', bundle.store.slug);
+    storeIconUrl.searchParams.set('type', 'icon');
+    storeIconUrl.searchParams.set('size', '192');
+    storeIconUrl.searchParams.set('purpose', 'any');
+    storeIconUrl.searchParams.set('origin', window.location.origin);
+    storeIconUrl.searchParams.set('v', '6');
+    const iconLinks = ['icon', 'shortcut icon', 'apple-touch-icon'].map(rel => {
+      let link = document.head.querySelector<HTMLLinkElement>(`link[rel="${rel}"]`);
+      if (!link) { link = document.createElement('link'); link.rel = rel; document.head.appendChild(link); }
+      const previous = link.href;
+      link.href = storeIconUrl.toString();
+      return { link, previous };
+    });
     const setMeta = (attribute: 'name' | 'property', key: string, content: string) => {
       let element = document.head.querySelector<HTMLMetaElement>(`meta[${attribute}="${key}"]`);
       if (!element) {
@@ -255,6 +274,10 @@ export function PublicStorePage({
       setMeta('name', 'twitter:title', 'WhatsShop — Tiendas y catálogos digitales por WhatsApp');
       setMeta('name', 'twitter:description', 'Crea tu tienda digital, comparte tu catálogo y recibe pedidos directamente por WhatsApp.');
       canonical?.remove();
+      for (const { link, previous } of iconLinks) {
+        if (previous) link.href = previous;
+        else link.remove();
+      }
     };
   }, [bundle, config]);
 
@@ -343,17 +366,25 @@ export function PublicStorePage({
   const handleSubmitOrder = useCallback(
     async (
       customer: OrderCustomerDetails,
-      draftOrderId: string
+      draftOrderId: string,
+      proofFile?: File
     ): Promise<string | null> => {
       if (!bundle || !config) return null;
-      const savedOrderId = await submitPublicOrder(
-        bundle.store,
-        config.currency,
-        cartItems,
-        bundle.products,
-        customer,
-        draftOrderId
-      );
+      let savedOrderId = pendingOrderTrackingCodes.current[draftOrderId];
+      if (!savedOrderId) {
+        savedOrderId = await submitPublicOrder(
+          bundle.store,
+          config.currency,
+          cartItems,
+          bundle.products,
+          customer,
+          draftOrderId
+        );
+        pendingOrderTrackingCodes.current[draftOrderId] = savedOrderId;
+      }
+      if (proofFile) {
+        await uploadOrderPaymentProof(proofFile, bundle.store.id, draftOrderId, savedOrderId);
+      }
       setRecentOrderIds((prev) => {
         const next = [savedOrderId, ...prev.filter((id) => id !== savedOrderId)].slice(
           0,
@@ -509,6 +540,10 @@ export function PublicStorePage({
         onRemoveItem={handleRemoveCartItem}
         onClearCart={() => setCartItems([])}
         onSubmitOrder={handleSubmitOrder}
+        paymentEnabled={Boolean(bundle.settings.checkoutPaymentEnabled)}
+        paymentMethods={bundle.settings.checkoutPaymentMethods || []}
+        shippingEnabled={Boolean(bundle.settings.checkoutShippingEnabled)}
+        shippingMethods={bundle.settings.checkoutShippingMethods || []}
         onOpenOrderTracker={handleOpenTracker}
       />
 
