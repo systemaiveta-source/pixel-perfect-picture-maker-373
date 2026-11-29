@@ -203,6 +203,9 @@ export function buildOrderSummaryText(
   if (customer.paymentMethod.trim()) {
     lines.push(`Pago: ${customer.paymentMethod.trim()}`);
   }
+  if (customer.shippingMethod?.trim()) {
+    lines.push(`Método de envío: ${customer.shippingMethod.trim()}`);
+  }
   if (customer.notes.trim()) {
     lines.push(`Notas: ${customer.notes.trim()}`);
   }
