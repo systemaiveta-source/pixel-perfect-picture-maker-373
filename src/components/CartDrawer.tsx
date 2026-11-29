@@ -294,7 +294,9 @@ export function CartDrawer({
                   />
                   <input
                     type="tel"
-                    placeholder="Tu teléfono / WhatsApp"
+                    inputMode="numeric"
+                    autoComplete="tel-national"
+                    placeholder="Tu número de WhatsApp (sin código de país)"
                     value={customer.phone}
                     onChange={(e) => setCustomer({ ...customer, phone: e.target.value })}
                     className={`w-full px-3.5 py-2.5 text-sm bg-[var(--canvas)] border border-[var(--hairline)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)] ${radius}`}
