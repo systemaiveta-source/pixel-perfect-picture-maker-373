@@ -87,8 +87,6 @@ export function StoreCheckoutSettings({ store, settings, onSaved }: {
         paymentEnabled, paymentMethods: cleanPayments,
         shippingEnabled, shippingMethods: cleanShipping,
       });
-      setPayments(cleanPayments);
-      setShipping(cleanShipping);
       try { window.localStorage.removeItem(draftKey); } catch { /* saved remotely already */ }
       setMessage('Configuración guardada correctamente.');
       onSaved();
