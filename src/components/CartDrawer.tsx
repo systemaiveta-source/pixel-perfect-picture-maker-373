@@ -116,9 +116,7 @@ export function CartDrawer({
   );
   const selectedShipping = shippingMethods.find(method => method.enabled && method.name === customer.shippingMethod);
   const selectedShippingFee = shippingEnabled && selectedShipping
-    ? selectedShipping.pricingMode === 'distance'
-      ? Math.max(0, Number(selectedShipping.basePrice) || 0) + Math.max(0, Number(selectedShipping.pricePerKm) || 0) * Math.max(0, Number(selectedShipping.distanceKm) || 0)
-      : Math.max(0, Number(selectedShipping.price) || 0)
+    ? Math.max(0, Number(selectedShipping.price) || 0)
     : 0;
   const totalAmount = subtotalAmount + selectedShippingFee;
 
@@ -371,7 +369,7 @@ export function CartDrawer({
                   ) : null}
                   {shippingEnabled && (
                     <select value={customer.shippingMethod || ''} onChange={e => setCustomer({ ...customer, shippingMethod: e.target.value })} aria-label="Método de envío" className={`w-full px-3.5 py-2.5 text-sm bg-[var(--canvas)] border border-[var(--hairline)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)] ${radius}`}>
-                      {shippingMethods.filter(method => method.enabled).map(method => <option key={method.id} value={method.name}>{method.name} · {formatPrice(method.pricingMode === 'distance' ? (Number(method.basePrice) || 0) + (Number(method.pricePerKm) || 0) * (Number(method.distanceKm) || 0) : method.price, config.currency)}</option>)}
+                      {shippingMethods.filter(method => method.enabled).map(method => <option key={method.id} value={method.name}>{method.name} · {formatPrice(method.price, config.currency)}</option>)}
                     </select>
                   )}
                   {shippingEnabled && (() => {
