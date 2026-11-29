@@ -369,7 +369,7 @@ export function CartDrawer({
                   ) : null}
                   {shippingEnabled && (
                     <select value={customer.shippingMethod || ''} onChange={e => setCustomer({ ...customer, shippingMethod: e.target.value })} aria-label="Método de envío" className={`w-full px-3.5 py-2.5 text-sm bg-[var(--canvas)] border border-[var(--hairline)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)] ${radius}`}>
-                      {shippingMethods.filter(method => method.enabled).map(method => <option key={method.id} value={method.name}>{method.name} · {formatPrice(method.price, config.currency)}</option>)}
+                      {shippingMethods.filter(method => method.enabled).map(method => <option key={method.id} value={method.name}>{method.zoneName || method.name} · {formatPrice(method.price, config.currency)}</option>)}
                     </select>
                   )}
                   {shippingEnabled && (() => {
