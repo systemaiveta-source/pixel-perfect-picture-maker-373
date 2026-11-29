@@ -66,26 +66,7 @@ export function PwaInstallPrompt() {
   const platformRoute = window.location.pathname === '/' || window.location.pathname === '/index.html';
   const appName = storeRoute ? (branding?.storeName?.trim() || '') : 'WhatsShop';
   const appKey = storeRoute ? slug : 'platform';
-  const manifestHref = document.querySelector<HTMLLinkElement>('link[rel="manifest"]')?.getAttribute('href') || '';
-  const manifestMatchesCurrentApp = (() => {
-    if (!manifestHref) return false;
-    try {
-      const manifestUrl = new URL(manifestHref, window.location.origin);
-      if (storeRoute && slug) {
-        return (
-          manifestUrl.origin === new URL(STORE_PWA_FUNCTION).origin &&
-          manifestUrl.pathname === new URL(STORE_PWA_FUNCTION).pathname &&
-          manifestUrl.searchParams.get('slug') === slug &&
-          manifestUrl.searchParams.get('origin') === window.location.origin
-        );
-      }
-      return platformRoute &&
-        manifestUrl.origin === window.location.origin &&
-        manifestUrl.pathname === '/manifest.webmanifest';
-    } catch {
-      return false;
-    }
-  })();
+
 
   useEffect(() => {
     let installedForThisApp = false;
@@ -138,13 +119,9 @@ export function PwaInstallPrompt() {
   const isAppleMobile = /iPhone|iPad|iPod/i.test(userAgent) ||
     (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const isSafari = /Safari/i.test(userAgent) && !/CriOS|FxiOS|EdgiOS|OPiOS/i.test(userAgent);
-  const installInstructions = isAppleMobile
-    ? (isSafari
-      ? 'En iPhone o iPad: pulsa Compartir en Safari y selecciona “Añadir a pantalla de inicio”.'
-      : 'Para instalar en iPhone o iPad, abre este enlace en Safari, pulsa Compartir y selecciona “Añadir a pantalla de inicio”.')
-    : /Android/i.test(userAgent)
-      ? 'En Android, si no aparece la ventana automática, abre el menú ⋮ de Chrome y selecciona “Instalar aplicación” o “Añadir a pantalla de inicio”.'
-      : 'En computadora, utiliza el icono Instalar de la barra de direcciones o el menú del navegador (Chrome o Edge).';
+  const installInstructions = isAppleMobile && isSafari
+    ? 'En iPhone o iPad, confirma la instalación desde Compartir en Safari con “Añadir a pantalla de inicio”. WhatsShop permanecerá abierto.'
+    : 'Este navegador no habilitó la instalación directa. WhatsShop permanecerá abierto: no se abrirá otra aplicación ni se te enviará a otra página.';
 
   const install = async () => {
     // Use the browser's native install sheet directly from this tap.
@@ -199,7 +176,7 @@ export function PwaInstallPrompt() {
           <button type="button" onClick={(event) => { event.stopPropagation(); void install(); }} disabled={installed} aria-live="polite" className="pwa-install-action min-h-11 rounded-xl bg-[#20a86b] px-4 text-sm font-semibold text-white transition-colors hover:bg-[#198b58] disabled:cursor-default disabled:bg-slate-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#20a86b]">{installed ? "App instalada" : "Descargar App"}</button>
           <button type="button" onClick={(event) => { event.stopPropagation(); setDismissed(true); }} aria-label="Cerrar aviso de instalación" title="Cerrar" className="pwa-install-close flex h-9 w-8 items-center justify-center rounded-lg text-xl leading-none text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#20a86b] dark:text-slate-300 dark:hover:bg-white/10 dark:hover:text-white">×</button>
         </div>
-        {showHelp && <p className="mt-3 border-t border-slate-200 pt-3 text-xs leading-relaxed text-slate-600 dark:border-white/10 dark:text-[#B7C2BA]">{manifestMatchesCurrentApp ? installInstructions : "Abre el enlace oficial de esta aplicación en un navegador compatible y vuelve a tocar “Descargar App”."}{" "}WhatsShop y cada tienda se pueden instalar por separado.</p>}
+        {showHelp && <p className="mt-3 border-t border-slate-200 pt-3 text-xs leading-relaxed text-slate-600 dark:border-white/10 dark:text-[#B7C2BA]">{installInstructions}</p>}
       </div>
     </aside>
   );
