@@ -7,6 +7,10 @@ import {
   type ReactNode,
 } from 'react';
 import {
+  buildStoreAppManifest,
+  createStorePngIcons,
+  getStoreImageMime,
+  type StoreAppIcon,
 } from '../utils/storeApp';
 
 interface InstallPromptEvent extends Event {
@@ -79,32 +83,71 @@ export function PwaInstallPrompt() {
   }, []);
 
   useEffect(() => {
-    // An install prompt detected under the generic platform manifest must not
-    // install WhatsShop when the visitor intended to install a specific store.
     setInstallEvent(null);
     setDismissed(false);
     setShowHelp(false);
   }, [branding?.slug]);
 
   useEffect(() => {
+    const manifestLink = document.head.querySelector<HTMLLinkElement>('link[rel="manifest"]');
     const appleTitle = document.head.querySelector<HTMLMetaElement>('meta[name="apple-mobile-web-app-title"]');
     const applicationName = document.head.querySelector<HTMLMetaElement>('meta[name="application-name"]');
     const appleIcon = document.head.querySelector<HTMLLinkElement>('link[rel="apple-touch-icon"]');
     const original = {
+      manifest: manifestLink?.href || '/manifest.webmanifest',
       appleTitle: appleTitle?.content || 'WhatsShop',
       applicationName: applicationName?.content || 'WhatsShop',
       appleIcon: appleIcon?.href || '/whatsapp-icon.svg',
     };
+    let cancelled = false;
+    let manifestObjectUrl = '';
 
-    // Android receives the store manifest in the server-rendered HTML. Do not
-    // replace it later with a Blob URL after React and remote logo loading.
-    if (hasStoreBranding && branding) {
+    if (!hasStoreBranding || !branding) {
+      setBrandingReady(true);
+      return () => {
+        if (manifestLink) manifestLink.href = original.manifest;
+        if (appleTitle) appleTitle.content = original.appleTitle;
+        if (applicationName) applicationName.content = original.applicationName;
+        if (appleIcon) appleIcon.href = original.appleIcon;
+      };
+    }
+
+    setBrandingReady(false);
+    const configureStoreApp = async () => {
+      const logoUrl = branding.logoUrl?.trim() || '';
+      let icons: StoreAppIcon[] = logoUrl
+        ? [{ src: logoUrl, sizes: 'any', type: getStoreImageMime(logoUrl), purpose: 'any' }]
+        : [{ src: '/whatsapp-icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' }];
+
+      if (logoUrl) {
+        try {
+          icons = await createStorePngIcons(logoUrl);
+        } catch {
+          // Keep the original store logo if its host does not allow canvas export.
+        }
+      }
+      if (cancelled) return;
+
+      const manifest = buildStoreAppManifest(branding, window.location.origin, icons);
+      manifestObjectUrl = URL.createObjectURL(
+        new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' })
+      );
+      if (manifestLink) manifestLink.href = manifestObjectUrl;
       if (appleTitle) appleTitle.content = branding.storeName;
       if (applicationName) applicationName.content = branding.storeName;
-      if (appleIcon && branding.logoUrl) appleIcon.href = branding.logoUrl;
-    }
-    setBrandingReady(true);
+      if (appleIcon) appleIcon.href = icons[0]?.src || logoUrl || original.appleIcon;
+
+      // The browser must evaluate the store-specific manifest, not retain the
+      // install event captured for the generic WhatsShop manifest.
+      setInstallEvent(null);
+      setBrandingReady(true);
+    };
+
+    void configureStoreApp();
     return () => {
+      cancelled = true;
+      if (manifestObjectUrl) URL.revokeObjectURL(manifestObjectUrl);
+      if (manifestLink) manifestLink.href = original.manifest;
       if (appleTitle) appleTitle.content = original.appleTitle;
       if (applicationName) applicationName.content = original.applicationName;
       if (appleIcon) appleIcon.href = original.appleIcon;
@@ -122,14 +165,12 @@ export function PwaInstallPrompt() {
     setInstallEvent(null);
   };
 
-  // The store install card is shown only inside a real store catalog, never
-  // as a generic WhatsShop download prompt elsewhere in the platform.
   if (!storeRoute || installed || dismissed || !hasStoreBranding || !brandingReady) {
     return null;
   }
 
-  const appName = hasStoreBranding && branding ? branding.storeName : 'WhatsShop';
-  const appLogo = hasStoreBranding && branding?.logoUrl ? branding.logoUrl : '/whatsshop-logo.svg';
+  const appName = branding?.storeName || 'WhatsShop';
+  const appLogo = branding?.logoUrl || '/whatsshop-logo.svg';
 
   return (
     <aside
@@ -144,16 +185,14 @@ export function PwaInstallPrompt() {
             width="96"
             height="96"
             decoding="async"
-            className={hasStoreBranding
-              ? 'h-12 w-12 shrink-0 rounded-xl border border-black/10 bg-white object-contain p-1'
-              : 'h-11 w-16 shrink-0 object-contain sm:h-12 sm:w-[4.75rem]'}
+            className="h-12 w-12 shrink-0 rounded-xl border border-black/10 bg-white object-contain p-1"
           />
           <div className="min-w-0 flex-1">
             <p className="truncate text-sm font-bold leading-5 text-slate-900 dark:text-[#F2F5F2] sm:text-base">
               Instala {appName}
             </p>
             <p className="text-[11px] leading-4 text-slate-600 dark:text-[#B7C2BA] sm:text-xs">
-              Acceso rápido desde tu pantalla de inicio
+              Instálala sin salir de esta tienda
             </p>
           </div>
           <button
@@ -175,7 +214,7 @@ export function PwaInstallPrompt() {
         </div>
         {showHelp && (
           <p className="mt-3 border-t border-slate-200 pt-3 text-xs leading-relaxed text-slate-600 dark:border-white/10 dark:text-[#B7C2BA]">
-            iPhone o iPad: en Safari, toca Compartir y elige “Añadir a pantalla de inicio”. Android: en Chrome, abre ⋮ y selecciona “Instalar aplicación” o “Agregar a pantalla principal”. En computadora, usa la opción Instalar del navegador compatible.
+            Android: abre el menú ⋮ de Chrome y selecciona “Instalar aplicación” o “Agregar a pantalla principal”. iPhone: en Safari, toca Compartir y elige “Añadir a pantalla de inicio”. La instalación se inicia desde esta misma tienda.
           </p>
         )}
       </div>
