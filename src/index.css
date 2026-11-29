@@ -2073,3 +2073,15 @@ html.dark #root {
     animation-duration: .01ms !important;
   }
 }
+
+
+/* Shared PWA install card: responsive from 320px phones through wide desktops. */
+.pwa-install-card{width:min(27rem,calc(100vw - 1.5rem));max-width:27rem;padding-bottom:env(safe-area-inset-bottom,0px)}
+.pwa-install-card-main{display:grid;grid-template-columns:minmax(5rem,8.5rem) minmax(0,1fr) auto 2rem;align-items:center;gap:.75rem;width:100%}
+.pwa-install-brand-logo{display:block;width:100%;max-width:8.5rem;height:auto;max-height:4rem;object-fit:contain;object-position:left center;background:transparent}
+.pwa-install-store-logo{display:block;width:3.25rem;height:3.25rem;max-width:100%;object-fit:contain;border:1px solid rgba(0,0,0,.1);border-radius:.75rem;background:white;padding:.25rem}
+.pwa-install-copy{overflow-wrap:anywhere}.pwa-install-action{min-width:7.5rem;white-space:normal}.pwa-install-close{justify-self:end}
+@media(max-width:480px){.pwa-install-card{left:max(.5rem,env(safe-area-inset-left,0px));right:max(.5rem,env(safe-area-inset-right,0px));width:auto;max-width:none}.pwa-install-card-main{grid-template-columns:minmax(0,1fr) 2rem;gap:.6rem .5rem}.pwa-install-brand-logo{grid-column:1;grid-row:1;width:min(100%,10.5rem);max-height:3.6rem}.pwa-install-store-logo{grid-column:1;grid-row:1;width:2.9rem;height:2.9rem}.pwa-install-copy{grid-column:1;grid-row:2}.pwa-install-close{grid-column:2;grid-row:1}.pwa-install-action{grid-column:1/-1;grid-row:3;width:100%;min-height:2.8rem}}
+@media(max-width:350px){.pwa-install-card{padding:.65rem}.pwa-install-card-main{gap:.45rem}.pwa-install-copy p:first-child{font-size:.84rem}.pwa-install-copy p:last-child{font-size:.68rem;line-height:1.25}}
+@media(min-width:481px) and (max-width:900px){.pwa-install-card{width:min(27rem,calc(100vw - 2rem))}.pwa-install-card-main{grid-template-columns:minmax(4.5rem,7rem) minmax(0,1fr) auto 1.75rem;gap:.6rem}.pwa-install-brand-logo{max-width:7rem}.pwa-install-action{min-width:6.5rem;padding-left:.7rem;padding-right:.7rem}}
+@media(prefers-reduced-motion:reduce){.pwa-install-card,.pwa-install-card *{transition-duration:.01ms!important}}
