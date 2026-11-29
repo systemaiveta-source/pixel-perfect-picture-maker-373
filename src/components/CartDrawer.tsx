@@ -53,7 +53,7 @@ export function CartDrawer({
     name: '',
     phone: '',
     address: '',
-    paymentMethod: '',
+    paymentMethod: 'Efectivo contra entrega',
     shippingMethod: '',
     notes: '',
   });
