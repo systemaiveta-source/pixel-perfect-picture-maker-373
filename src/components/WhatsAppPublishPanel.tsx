@@ -74,14 +74,19 @@ export function WhatsAppPublishPanel({
   };
 
   const handleDownloadMetaCsv = () => {
+    if (products.length === 0) return;
     const csv = buildMetaCommerceCsv(config, products, publicUrl);
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `meta-whatsapp-catalog-${config.storeName.toLowerCase().replace(/\s+/g, '-') || 'tienda'}.csv`;
+    a.download = `catalogo-meta-${config.storeName.toLowerCase().replace(/[^a-z0-9]+/g, '-') || 'tienda'}.csv`;
+    a.style.display = 'none';
+    document.body.appendChild(a);
     a.click();
-    URL.revokeObjectURL(url);
+    a.remove();
+    // Keep the object URL alive long enough for mobile browsers to start saving.
+    window.setTimeout(() => URL.revokeObjectURL(url), 1500);
   };
 
   return (
@@ -279,17 +284,26 @@ export function WhatsAppPublishPanel({
           </h2>
         </div>
         <p className="text-xs text-neutral-600 leading-relaxed">
-          Descarga el archivo CSV compatible con Meta Commerce Manager para importar tus productos al catálogo nativo de WhatsApp Business.
+          Descarga un archivo CSV con los productos de esta tienda para importarlos en el catálogo de Facebook e Instagram mediante Meta Commerce Manager.
         </p>
+        <div className="rounded-lg border border-black/10 bg-neutral-50 p-3 space-y-1 text-xs text-neutral-700">
+          <p className="font-semibold text-neutral-900">{products.length} productos incluidos en el archivo</p>
+          <p>Se exportan nombre, descripción, precio, disponibilidad, SKU/ID, enlace del catálogo e imagen cuando tiene una URL pública.</p>
+          {products.some(product => !/^https?:\/\//i.test((product.imageUrl || product.galleryUrls?.[0] || '').trim()) && !(product.imageUrl || '').startsWith('/')) && (
+            <p className="text-amber-800">Algunos productos no tienen una imagen con URL pública. Meta necesitará una URL pública de imagen para mostrar esos productos.</p>
+          )}
+          {products.length === 0 && <p className="text-amber-800">Agrega productos al catálogo antes de descargar el archivo.</p>}
+        </div>
 
         <div className="flex flex-wrap items-center gap-3">
           <button
             type="button"
             onClick={handleDownloadMetaCsv}
-            className="min-h-[40px] px-4 py-2 inline-flex items-center justify-center gap-1.5 text-xs font-medium rounded-lg border border-black/15 hover:bg-neutral-50 cursor-pointer"
+            disabled={products.length === 0}
+            className="min-h-[40px] px-4 py-2 inline-flex items-center justify-center gap-1.5 text-xs font-medium rounded-lg border border-black/15 hover:bg-neutral-50 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
           >
             <Download className="w-3.5 h-3.5" />
-            <span>Descargar CSV para Meta</span>
+            <span>Descargar CSV para Meta ({products.length})</span>
           </button>
 
           <a
