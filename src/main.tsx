@@ -5,6 +5,26 @@ import { ThemeToggle } from './components/ThemeToggle';
 import { ErrorBoundary } from './components/ErrorBoundary.tsx';
 import './index.css';
 
+// Capture Chrome's install event before React mounts. The browser can emit
+// beforeinstallprompt early; a component useEffect may otherwise miss it.
+type WhatsShopInstallPromptEvent = Event & {
+  prompt: () => Promise<void>;
+  userChoice: Promise<{ outcome: 'accepted' | 'dismissed'; platform: string }>;
+};
+declare global {
+  interface Window {
+    __whatsShopInstallPrompt?: WhatsShopInstallPromptEvent;
+  }
+}
+window.addEventListener('beforeinstallprompt', (event) => {
+  event.preventDefault();
+  window.__whatsShopInstallPrompt = event as WhatsShopInstallPromptEvent;
+  window.dispatchEvent(new Event('whatsshop-installprompt-ready'));
+});
+window.addEventListener('appinstalled', () => {
+  window.__whatsShopInstallPrompt = undefined;
+});
+
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
   window.addEventListener('load', () => {
     // When an already-controlled page receives the newly deployed worker,
