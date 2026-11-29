@@ -165,7 +165,9 @@ export function PwaInstallPrompt() {
     setInstallEvent(null);
   };
 
-  if (installed || dismissed || (storeRoute && !hasStoreBranding) || (hasStoreBranding && !brandingReady)) {
+  // The store install card is shown only inside a real store catalog, never
+  // as a generic WhatsShop download prompt elsewhere in the platform.
+  if (!storeRoute || installed || dismissed || !hasStoreBranding || !brandingReady) {
     return null;
   }
 
