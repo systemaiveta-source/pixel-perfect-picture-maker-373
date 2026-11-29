@@ -398,7 +398,7 @@ export interface OnboardingPayload {
 }
 
 export async function createAccountAndStore(payload: OnboardingPayload): Promise<StoreRecord> {
-  const normalizedPhone = payload.whatsappNumber.replace(/\\D/g, '');
+  const normalizedPhone = payload.whatsappNumber.replace(/\D/g, '');
   if (normalizedPhone.length < 8) {
     throw new Error('Ingresa un número de WhatsApp válido con código de país.');
   }
