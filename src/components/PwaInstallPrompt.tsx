@@ -64,8 +64,18 @@ export function PwaInstallPrompt() {
   const slug = branding?.slug || '';
   const storeRoute = /^\/tienda\/([a-z0-9-]{3,60})\/?$/i.test(window.location.pathname);
   const platformRoute = window.location.pathname === '/' || window.location.pathname === '/index.html';
-  const appName = storeRoute ? (branding?.storeName?.trim() || '') : 'WhatsShop';
+  const appName = storeRoute ? (branding?.storeName?.trim() || 'Tu tienda') : 'WhatsShop';
   const appKey = storeRoute ? slug : 'platform';
+  const storeInstallIcon = (() => {
+    const url = new URL(STORE_PWA_FUNCTION);
+    url.searchParams.set('slug', slug);
+    url.searchParams.set('type', 'icon');
+    url.searchParams.set('size', '192');
+    url.searchParams.set('purpose', 'any');
+    url.searchParams.set('origin', window.location.origin);
+    url.searchParams.set('v', '6');
+    return url.toString();
+  })();
 
 
   useEffect(() => {
@@ -158,14 +168,14 @@ export function PwaInstallPrompt() {
 
   // Once the browser confirms installation, remove the entire download card.
   // Keep the installed marker per store so it does not reappear after reload.
-  if ((!storeRoute && !platformRoute) || (storeRoute && (!slug || !appName)) || dismissed || installed) return null;
+  if ((!storeRoute && !platformRoute) || (storeRoute && !slug) || dismissed || installed) return null;
 
   return (
     <aside aria-label={"Instalar aplicación " + appName} className="pwa-install-card fixed bottom-[max(0.75rem,env(safe-area-inset-bottom))] left-3 right-3 z-[100] sm:bottom-5 sm:left-5 sm:right-auto">
       <div className="rounded-2xl border border-slate-200/90 bg-white/95 p-3.5 shadow-xl shadow-black/15 backdrop-blur-md dark:border-white/15 dark:bg-[#18221d]/95 dark:shadow-black/35 sm:p-4">
         <div className="pwa-install-card-main cursor-pointer" onClick={() => void install()} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); void install(); } }} role="button" tabIndex={0} aria-label={"Tocar para instalar " + appName}>
-          {storeRoute && branding?.logoUrl ? (
-            <img src={branding.logoUrl} alt={"Logo de " + appName} width="96" height="96" decoding="async" className="pwa-install-store-logo" />
+          {storeRoute ? (
+            <img src={branding?.logoUrl || storeInstallIcon} alt={"Logo de " + appName} width="96" height="96" decoding="async" className="pwa-install-store-logo" />
           ) : (
             <img src="/whatsshop-logo.svg" alt="Logotipo oficial de WhatsShop" width="310" height="138" decoding="async" fetchPriority="high" className="pwa-install-brand-logo" />
           )}
