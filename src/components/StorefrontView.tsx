@@ -193,24 +193,38 @@ export function StorefrontView({
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-8">
           <a
             href="#inicio"
-            className="inline-flex items-center gap-2.5 font-display text-xl font-semibold tracking-tight text-[var(--ink)] whitespace-nowrap shrink-0"
+            aria-label={`Inicio de ${config.storeName || 'la tienda'}`}
+            className="inline-flex flex-col items-start gap-0.5 font-display text-xl font-semibold tracking-tight text-[var(--ink)] whitespace-nowrap shrink-0"
           >
-            {config.logoUrl && (
-              <ResilientImage
-                src={config.logoUrl}
-                alt={`Logo de ${config.storeName}`}
-                fallbackTitle={config.storeName}
-                className={`w-8 h-8 object-contain p-0.5 border border-[var(--hairline)] bg-[var(--canvas)] shrink-0 ${radius}`}
+            <span className="inline-flex items-center gap-2.5">
+              {config.logoUrl && (
+                <ResilientImage
+                  src={config.logoUrl}
+                  alt={`Logo de ${config.storeName}`}
+                  fallbackTitle={config.storeName}
+                  className={`w-8 h-8 object-contain p-0.5 border border-[var(--hairline)] bg-[var(--canvas)] shrink-0 ${radius}`}
+                />
+              )}
+              <span>{config.storeName || 'Mi Catálogo'}</span>
+              {isVerified && <BadgeCheck className="w-4 h-4 text-sky-500 fill-sky-500/10 shrink-0" aria-label="Tienda verificada" />}
+              {storeRating && storeRating.count > 0 && (
+                <span className="inline-flex items-center gap-1 text-[10px] font-medium text-[var(--ink-muted)]">
+                  <span className="text-amber-500">★</span>
+                  {storeRating.average.toFixed(1)} ({storeRating.count})
+                </span>
+              )}
+            </span>
+            <span className="ml-10 inline-flex items-center gap-1.5 font-sans text-[9px] font-medium leading-none tracking-wide text-[var(--ink-muted)]">
+              <span>Creado con</span>
+              <img
+                src="/whatsshop-logo.svg"
+                alt="WhatsShop"
+                width="58"
+                height="26"
+                decoding="async"
+                className="h-[13px] w-auto max-w-[58px] object-contain opacity-90"
               />
-            )}
-            <span>{config.storeName || 'Mi Catálogo'}</span>
-            {isVerified && <BadgeCheck className="w-4 h-4 text-sky-500 fill-sky-500/10 shrink-0" aria-label="Tienda verificada" />}
-            {storeRating && storeRating.count > 0 && (
-              <span className="inline-flex items-center gap-1 text-[10px] font-medium text-[var(--ink-muted)]">
-                <span className="text-amber-500">★</span>
-                {storeRating.average.toFixed(1)} ({storeRating.count})
-              </span>
-            )}
+            </span>
           </a>
 
           <nav
