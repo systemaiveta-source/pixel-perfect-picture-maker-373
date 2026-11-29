@@ -417,7 +417,7 @@ async function startServer() {
       const slug = String(req.params.slug || '').trim().toLowerCase();
       if (!/^[a-z0-9-]{3,60}$/.test(slug)) return res.status(404).end();
       try {
-        const supabaseUrl = (process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || 'https://uozukxwezkqpfhjlzwjz.supabase.co').replace(/\\/+$/, '');
+        const supabaseUrl = (process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || 'https://uozukxwezkqpfhjlzwjz.supabase.co').replace(/\/+$/, '');
         const publishableKey = process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY || 'sb_publishable_HMSqQOlYtofYn2LRufUrbw_iYlnrVMO';
         const query = new URLSearchParams({ select: 'id,store_name,slug,tagline,logo_url,published,status,subscription_expires_at', slug: `eq.${slug}`, published: 'eq.true', status: 'eq.active', limit: '1' });
         const response = await fetch(`${supabaseUrl}/rest/v1/stores?${query.toString()}`, { headers: { apikey: publishableKey, Authorization: `Bearer ${publishableKey}` }, signal: AbortSignal.timeout(4500) });
@@ -428,7 +428,7 @@ async function startServer() {
         const name = String(store.store_name || 'Tienda WhatsShop').trim().slice(0, 80);
         const startUrl = `/tienda/${encodeURIComponent(slug)}/`;
         const logo = String(store.logo_url || '').trim();
-        const iconUrl = logo && /^https:\\/\\//i.test(logo) ? logo : '/whatsapp-icon.svg';
+        const iconUrl = logo && /^https:\/\//i.test(logo) ? logo : '/whatsapp-icon.svg';
         const iconType = iconUrl.split('?')[0].toLowerCase().endsWith('.png') ? 'image/png' : iconUrl.split('?')[0].toLowerCase().endsWith('.webp') ? 'image/webp' : iconUrl.endsWith('.svg') ? 'image/svg+xml' : 'image/jpeg';
         res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
         res.setHeader('Content-Type', 'application/manifest+json; charset=utf-8');
