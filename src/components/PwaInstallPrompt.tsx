@@ -134,6 +134,18 @@ export function PwaInstallPrompt() {
     setShowHelp(false);
   }, [slug]);
 
+  const userAgent = navigator.userAgent || '';
+  const isAppleMobile = /iPhone|iPad|iPod/i.test(userAgent) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const isSafari = /Safari/i.test(userAgent) && !/CriOS|FxiOS|EdgiOS|OPiOS/i.test(userAgent);
+  const installInstructions = isAppleMobile
+    ? (isSafari
+      ? 'En iPhone o iPad: pulsa Compartir en Safari y selecciona “Añadir a pantalla de inicio”.'
+      : 'Para instalar en iPhone o iPad, abre este enlace en Safari, pulsa Compartir y selecciona “Añadir a pantalla de inicio”.')
+    : /Android/i.test(userAgent)
+      ? 'En Android, si no aparece la ventana automática, abre el menú ⋮ de Chrome y selecciona “Instalar aplicación” o “Añadir a pantalla de inicio”.'
+      : 'En computadora, utiliza el icono Instalar de la barra de direcciones o el menú del navegador (Chrome o Edge).';
+
   const install = async () => {
     // Never reload or redirect when the customer taps the install button.
     // The store-specific manifest must already be linked by the initial HTML.
@@ -171,60 +183,22 @@ export function PwaInstallPrompt() {
   if ((!storeRoute && !platformRoute) || (storeRoute && (!slug || !appName)) || dismissed || installed) return null;
 
   return (
-    <aside
-      aria-label={`Instalar aplicación ${appName}`}
-      className="fixed bottom-[max(0.75rem,env(safe-area-inset-bottom))] left-3 z-[100] w-[calc(100%-1.5rem)] max-w-[27rem] sm:bottom-5 sm:left-5"
-    >
+    <aside aria-label={"Instalar aplicación " + appName} className="pwa-install-card fixed bottom-[max(0.75rem,env(safe-area-inset-bottom))] left-3 right-3 z-[100] sm:bottom-5 sm:left-5 sm:right-auto">
       <div className="rounded-2xl border border-slate-200/90 bg-white/95 p-3.5 shadow-xl shadow-black/15 backdrop-blur-md dark:border-white/15 dark:bg-[#18221d]/95 dark:shadow-black/35 sm:p-4">
-        <div className="flex min-w-0 items-center gap-3 cursor-pointer" onClick={() => void install()} aria-label={`Tocar para instalar ${appName}`}>
+        <div className="pwa-install-card-main cursor-pointer" onClick={() => void install()} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); void install(); } }} role="button" tabIndex={0} aria-label={"Tocar para instalar " + appName}>
           {storeRoute && branding?.logoUrl ? (
-            <img
-              src={branding.logoUrl}
-              alt={`Logo de ${appName}`}
-              width="96"
-              height="96"
-              decoding="async"
-              className="h-12 w-12 shrink-0 rounded-xl border border-black/10 bg-white object-contain p-1"
-            />
+            <img src={branding.logoUrl} alt={"Logo de " + appName} width="96" height="96" decoding="async" className="pwa-install-store-logo" />
           ) : (
-            <div aria-hidden="true" className="h-12 w-12 shrink-0 rounded-xl bg-[#1B5E3A] text-white grid place-items-center text-lg font-bold">
-              {appName.slice(0, 1).toUpperCase()}
-            </div>
+            <img src="/whatsshop-logo.svg" alt="Logotipo oficial de WhatsShop" width="310" height="138" decoding="async" fetchPriority="high" className="pwa-install-brand-logo" />
           )}
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-bold leading-5 text-slate-900 dark:text-[#F2F5F2] sm:text-base">
-              Instala {appName}
-            </p>
-            <p className="text-[11px] leading-4 text-slate-600 dark:text-[#B7C2BA] sm:text-xs">
-              {storeRoute ? 'Instala esta tienda como una aplicación independiente' : 'Instala la aplicación principal de WhatsShop'}
-            </p>
+          <div className="pwa-install-copy min-w-0">
+            <p className="text-sm font-bold leading-5 text-slate-900 dark:text-[#F2F5F2] sm:text-base">Instala {appName}</p>
+            <p className="text-[11px] leading-4 text-slate-600 dark:text-[#B7C2BA] sm:text-xs">{storeRoute ? "Instala esta tienda como una aplicación independiente" : "Tu aplicación principal de WhatsShop"}</p>
           </div>
-          <button
-            type="button"
-            onClick={(event) => { event.stopPropagation(); void install(); }}
-            disabled={installed}
-            aria-live="polite"
-            className="min-h-11 shrink-0 rounded-xl bg-[#20a86b] px-4 text-sm font-semibold text-white transition-colors hover:bg-[#198b58] disabled:cursor-default disabled:bg-slate-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#20a86b]"
-          >
-            {installed ? 'App instalada' : 'Descargar App'}
-          </button>
-          <button
-            type="button"
-            onClick={(event) => { event.stopPropagation(); setDismissed(true); }}
-            aria-label="Cerrar aviso de instalación"
-            title="Cerrar"
-            className="flex h-9 w-8 shrink-0 items-center justify-center rounded-lg text-xl leading-none text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#20a86b] dark:text-slate-300 dark:hover:bg-white/10 dark:hover:text-white"
-          >
-            ×
-          </button>
+          <button type="button" onClick={(event) => { event.stopPropagation(); void install(); }} disabled={installed} aria-live="polite" className="pwa-install-action min-h-11 rounded-xl bg-[#20a86b] px-4 text-sm font-semibold text-white transition-colors hover:bg-[#198b58] disabled:cursor-default disabled:bg-slate-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#20a86b]">{installed ? "App instalada" : "Descargar App"}</button>
+          <button type="button" onClick={(event) => { event.stopPropagation(); setDismissed(true); }} aria-label="Cerrar aviso de instalación" title="Cerrar" className="pwa-install-close flex h-9 w-8 items-center justify-center rounded-lg text-xl leading-none text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#20a86b] dark:text-slate-300 dark:hover:bg-white/10 dark:hover:text-white">×</button>
         </div>
-        {showHelp && (
-          <p className="mt-3 border-t border-slate-200 pt-3 text-xs leading-relaxed text-slate-600 dark:border-white/10 dark:text-[#B7C2BA]">
-            {manifestMatchesCurrentApp
-              ? 'Si Chrome no muestra la instalación automática, abre el menú ⋮ y selecciona “Instalar aplicación”. En iPhone, abre el enlace en Safari, pulsa Compartir y después “Añadir a pantalla de inicio”. Puedes instalar WhatsShop y también cada tienda sin desinstalar las demás.'
-              : 'Abre directamente el enlace oficial de esta aplicación en Chrome y vuelve a tocar “Descargar App”.'}
-          </p>
-        )}
+        {showHelp && <p className="mt-3 border-t border-slate-200 pt-3 text-xs leading-relaxed text-slate-600 dark:border-white/10 dark:text-[#B7C2BA]">{manifestMatchesCurrentApp ? installInstructions : "Abre el enlace oficial de esta aplicación en un navegador compatible y vuelve a tocar “Descargar App”."}{" "}WhatsShop y cada tienda se pueden instalar por separado.</p>}
       </div>
     </aside>
   );
