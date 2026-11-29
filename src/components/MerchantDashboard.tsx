@@ -1930,7 +1930,7 @@ export function MerchantDashboard({
                               className="inline-flex items-center gap-1.5 font-medium text-[#1B5E3A] hover:underline"
                             >
                               <MessageCircle className="w-3.5 h-3.5" />
-                              <span>Enviar nuevo estado por WhatsApp</span>
+                              <span>{order.status === 'completed' ? 'Enviar enlace de calificación por WhatsApp' : 'Enviar nuevo estado por WhatsApp'}</span>
                             </a>
                           )}
                           {agentWa && assignedAgent && (
