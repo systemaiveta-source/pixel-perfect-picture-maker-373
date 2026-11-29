@@ -505,7 +505,17 @@ export function PublicStorePage({
 
       <OrderTrackerModal
         open={trackerOpen}
-        onClose={() => setTrackerOpen(false)}
+        onClose={() => {
+          setTrackerOpen(false);
+          // A tracking card opened from a shared URL is a one-time entry point.
+          // Remove its deep-link parameters when the user closes it so the PWA
+          // or browser does not reopen the same card on the next app launch.
+          const cleanUrl = new URL(window.location.href);
+          cleanUrl.searchParams.delete('pedido');
+          cleanUrl.searchParams.delete('agente');
+          cleanUrl.searchParams.delete('propietario');
+          window.history.replaceState({}, '', cleanUrl.toString());
+        }}
         config={config}
         storeSlug={bundle.store.slug}
         initialOrderId={trackerOrderId}
