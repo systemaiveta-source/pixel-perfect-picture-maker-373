@@ -361,23 +361,6 @@ export function OrderTrackerModal({
                 </div>
               </div>
 
-              {!agentActionToken && !ownerActionToken && !isStoreOwner && tracking.status !== 'completed' && tracking.status !== 'cancelled' && (
-                <section className={`p-4 border border-[var(--hairline)] bg-[var(--surface)] space-y-2 ${radius}`}>
-                  <p className="text-sm font-semibold">¿Administras esta tienda?</p>
-                  <p className="text-xs text-[var(--ink-muted)]">Inicia sesión con la cuenta propietaria. WhatsShop conservará tu sesión en este navegador y te devolverá a este pedido.</p>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const returnTo = `${window.location.pathname}${window.location.search}`;
-                      window.location.assign(`/login?returnTo=${encodeURIComponent(returnTo)}`);
-                    }}
-                    className={`w-full min-h-[42px] px-4 py-2 text-xs font-semibold bg-[var(--ink)] text-[var(--canvas)] ${radius}`}
-                  >
-                    Iniciar sesión como propietario
-                  </button>
-                </section>
-              )}
-
               {(agentActionToken || ownerActionToken || isStoreOwner) && tracking.status !== 'completed' && tracking.status !== 'cancelled' && (
                 <section className={`p-4 border border-[var(--accent)] bg-[var(--surface)] space-y-3 ${radius}`}>
                   <div>
