@@ -480,9 +480,6 @@ export function buildMetaCommerceCsv(
   products: CatalogProduct[],
   baseUrl: string
 ): string {
-  // Meta Commerce Manager product data source CSV.
-  // Export every product passed by the store dashboard, including products
-  // currently out of stock; availability tells Meta their current status.
   const header = [
     'id',
     'title',
@@ -495,7 +492,7 @@ export function buildMetaCommerceCsv(
     'brand',
   ];
 
-  const cleanBase = baseUrl.replace(/\\/+$/, '');
+  const cleanBase = (baseUrl || getEffectivePublicUrl(config)).replace(/\/+$/, '');
   const currency = config.currency === 'USD' ? 'USD' : 'NIO';
   const rows = products.map((product) => {
     const availability =
@@ -505,15 +502,12 @@ export function buildMetaCommerceCsv(
           ? 'available for order'
           : 'in stock';
 
-    const priceStr = `${Math.max(0, Number(product.price) || 0).toFixed(2)} ${currency}`;
-    const productLink = `${cleanBase}/#catalogo`;
+    const price = Number(product.price);
+    const priceStr = Math.max(0, Number.isFinite(price) ? price : 0).toFixed(2) + ' ' + currency;
+    // The public storefront reads ?producto=<id> and opens the matching product.
+    const productLink = buildSocialPreviewUrl(config, product.id);
     const rawImage = (product.imageUrl || product.galleryUrls?.[0] || '').trim();
-    let imageLink = '';
-    if (/^https?:\\/\\//i.test(rawImage)) {
-      imageLink = rawImage;
-    } else if (rawImage.startsWith('/') && cleanBase) {
-      imageLink = `${cleanBase}${rawImage}`;
-    }
+    const imageLink = toAbsoluteMediaUrl(rawImage, config);
 
     return [
       product.sku || product.id,
@@ -522,12 +516,12 @@ export function buildMetaCommerceCsv(
       availability,
       'new',
       priceStr,
-      productLink,
+      productLink || (cleanBase + '/#catalogo'),
       imageLink,
       config.storeName || 'Tienda',
     ].map((value) => escapeCsvCell(String(value ?? '')));
   });
 
-  // UTF-8 BOM helps Excel and spreadsheet importers preserve Spanish accents.
-  return '\\uFEFF' + [header, ...rows].map((row) => row.join(',')).join('\\r\\n');
+  // UTF-8 BOM and CRLF keep accents and rows compatible with spreadsheet importers.
+  return '\uFEFF' + [header, ...rows].map((row) => row.join(',')).join('\r\n');
 }
