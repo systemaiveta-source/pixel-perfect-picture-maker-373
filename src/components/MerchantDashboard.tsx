@@ -305,6 +305,17 @@ export function MerchantDashboard({
     return orderId && status && allowed.includes(status) ? { orderId, status } : null;
   });
 
+  // Consume a WhatsApp quick-action URL once. Keep the action in component state
+  // for this visit, but remove its query parameters so reopening the app/dashboard
+  // does not resurrect the same status card from browser/PWA history.
+  useEffect(() => {
+    if (!quickOrderAction) return;
+    const cleanUrl = new URL(window.location.href);
+    cleanUrl.searchParams.delete('accion');
+    cleanUrl.searchParams.delete('pedido');
+    window.history.replaceState({}, '', cleanUrl.toString());
+  }, [quickOrderAction]);
+
   const catalogProducts = useMemo(
     () => productRecords.map(recordToCatalogProduct),
     [productRecords]
