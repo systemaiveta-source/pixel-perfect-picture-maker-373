@@ -31,7 +31,9 @@ export function buildStoreAppManifest(
       `Catálogo digital de ${storeName} con pedidos por WhatsApp.`,
     lang: 'es',
     start_url: storeUrl,
-    scope: new URL('/', origin).toString(),
+    // Give every store its own isolated install scope so one shop's PWA does not
+    // open or claim another shop's catalog.
+    scope: new URL(`/tienda/${encodeURIComponent(identity.slug)}/`, origin).toString(),
     display: 'standalone',
     orientation: 'portrait-primary',
     background_color: '#FAF9F6',
