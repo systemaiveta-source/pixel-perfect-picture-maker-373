@@ -354,6 +354,7 @@ export function CartDrawer({
                         if (!method) return null;
                         return <div className="rounded-lg border border-[var(--hairline)] bg-[var(--surface-muted)] p-3 space-y-2">
                           {method.instructions && <p className="whitespace-pre-wrap text-xs text-[var(--ink-muted)]">{method.instructions}</p>}
+                          {method.checkoutUrl && /^https:\/\//i.test(method.checkoutUrl) && <a href={method.checkoutUrl} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-10 items-center justify-center rounded-lg bg-[var(--accent)] px-4 text-xs font-semibold text-[var(--accent-ink)]">Abrir pasarela y pagar</a>}
                           {method.requiresProof && <>
                             <label className="block text-xs font-semibold">Comprobante de pago (obligatorio)
                               <input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" onChange={e => setProofFile(e.target.files?.[0] || null)} className="mt-2 block w-full text-xs" />
