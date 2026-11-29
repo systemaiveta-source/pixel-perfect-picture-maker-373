@@ -52,7 +52,7 @@ export function PwaInstallPrompt() {
   const [dismissed, setDismissed] = useState(false);
   const [brandingReady, setBrandingReady] = useState(false);
 
-  const storeRoute = /^\/tienda\/[a-z0-9-]{3,60}\/?$/i.test(window.location.pathname);
+  const storeRoute = /^\/tienda\/[^/]+\/?$/i.test(window.location.pathname);
   const hasStoreBranding = Boolean(storeRoute && branding?.storeName);
 
   useEffect(() => {
