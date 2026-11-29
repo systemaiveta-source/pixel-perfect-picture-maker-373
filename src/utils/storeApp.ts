@@ -16,8 +16,11 @@ export function buildStoreAppManifest(
   origin: string,
   icons: StoreAppIcon[]
 ) {
+  // Keep start_url inside the exact store scope. A missing trailing slash here
+  // previously put start_url outside scope (which makes Chrome treat the page
+  // like a browser shortcut instead of a properly scoped store PWA).
   const storeUrl = new URL(
-    `/tienda/${encodeURIComponent(identity.slug)}`,
+    `/tienda/${encodeURIComponent(identity.slug)}/`,
     origin
   ).toString();
   const storeName = identity.storeName.trim() || 'Tienda WhatsShop';
@@ -33,7 +36,7 @@ export function buildStoreAppManifest(
     start_url: storeUrl,
     // Give every store its own isolated install scope so one shop's PWA does not
     // open or claim another shop's catalog.
-    scope: new URL(`/tienda/${encodeURIComponent(identity.slug)}/`, origin).toString(),
+    scope: storeUrl,
     display: 'standalone',
     orientation: 'portrait-primary',
     background_color: '#FAF9F6',
