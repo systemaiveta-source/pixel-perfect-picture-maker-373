@@ -899,6 +899,21 @@ export async function getOrderPaymentProofUrl(path: string): Promise<string> {
   return data.signedUrl;
 }
 
+export async function updateOrderPaymentStatusRecord(
+  orderId: string,
+  paymentStatus: 'verified' | 'rejected'
+): Promise<void> {
+  const { data, error } = await supabase
+    .from('orders')
+    .update({ payment_status: paymentStatus, updated_at: new Date().toISOString() })
+    .eq('id', sanitizeId(orderId))
+    .eq('payment_status', 'submitted')
+    .select('id')
+    .maybeSingle();
+  if (error) throw new Error(error.message);
+  if (!data) throw new Error('No se pudo actualizar el comprobante. Verifica que el pedido pertenezca a tu tienda y siga pendiente de revisión.');
+}
+
 export async function recordProductConsultation(store: StoreRecord, product: CatalogProduct, source: 'view' | 'whatsapp'): Promise<void> {
   const { error } = await supabase.from('consultations').insert({
     id: makeId('con'), store_id: store.parentStoreId || store.id, owner_uid: store.ownerUid,
