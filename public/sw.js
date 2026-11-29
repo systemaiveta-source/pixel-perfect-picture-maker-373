@@ -1,4 +1,4 @@
-const CACHE_NAME = 'whatsshop-shell-v4';
+const CACHE_NAME = 'whatsshop-shell-v5';
 const CACHE_PREFIX = 'whatsshop-shell-';
 const APP_SHELL = ['/manifest.webmanifest', '/whatsapp-icon.svg', '/whatsshop-logo.svg'];
 
@@ -27,6 +27,22 @@ self.addEventListener('fetch', (event) => {
   const request = event.request;
   const url = new URL(request.url);
   if (request.method !== 'GET' || url.origin !== self.location.origin || url.pathname.startsWith('/api/')) return;
+
+  // A real navigation fetch handler is part of Chromium's PWA installability
+  // checks. Keep HTML network-only (never cache a store's private/dynamic page),
+  // but explicitly handle document navigations through the service worker.
+  if (request.mode === 'navigate') {
+    event.respondWith(
+      fetch(request, { cache: 'no-store' }).catch(() =>
+        new Response('Sin conexión. Comprueba tu conexión e inténtalo de nuevo.', {
+          status: 503,
+          headers: { 'Content-Type': 'text/plain; charset=utf-8' },
+        })
+      )
+    );
+    return;
+  }
+
   if (APP_SHELL.includes(url.pathname)) {
     event.respondWith(
       fetch(request, { cache: 'no-store' }).then((response) => {

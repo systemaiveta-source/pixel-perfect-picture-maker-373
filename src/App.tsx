@@ -32,9 +32,21 @@ export default function App() {
   const [isAdmin, setIsAdmin] = useState(false);
 
   const navigate = useCallback((targetPath: string) => {
-    const next = normalizePath(targetPath);
+    const target = new URL(targetPath, window.location.origin);
+    const next = normalizePath(target.pathname);
+
+    // A store's install identity (name, icon and start_url) is selected by
+    // index.html from the incoming /tienda/:slug URL. Enter store routes with
+    // a document navigation so the browser loads that store's manifest before
+    // Chrome evaluates PWA installability. This happens when opening the
+    // catalog, never when the customer taps "Descargar App".
+    if (/^\/tienda\/[a-z0-9-]{3,60}$/i.test(next) && window.location.pathname !== next) {
+      window.location.assign(`${next}${target.search}${target.hash}`);
+      return;
+    }
+
     if (window.location.pathname !== next) {
-      window.history.pushState({}, '', next);
+      window.history.pushState({}, '', `${next}${target.search}${target.hash}`);
     }
     setPath(next);
     window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
