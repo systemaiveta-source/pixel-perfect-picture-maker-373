@@ -147,9 +147,21 @@ export function PwaInstallPrompt() {
       (window as InstallPromptWindow).__whatsShopInstallPrompt;
 
     if (!pending) {
-      // Browsers that do not expose beforeinstallprompt (notably iOS Safari)
-      // cannot be commanded to install by a website. Keep the user on this
-      // page and show the browser-specific, in-place guidance below.
+      // A store opened inside another installed WhatsShop PWA is already in
+      // standalone mode. Android does not expose beforeinstallprompt there.
+      // Open this store as a normal browser tab from the user's tap so Chrome
+      // can evaluate this store's own manifest and offer its install sheet.
+      const standalone = window.matchMedia('(display-mode: standalone)').matches ||
+        Boolean((navigator as Navigator & { standalone?: boolean }).standalone);
+      if (storeRoute && standalone) {
+        const opened = window.open(window.location.href, '_blank', 'noopener');
+        if (opened) {
+          setShowHelp(true);
+          return;
+        }
+      }
+      // iOS Safari and browsers without the install event cannot be commanded
+      // to install by a website. Keep the store card visible and explain why.
       setShowHelp(true);
       return;
     }
