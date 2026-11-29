@@ -434,7 +434,7 @@ export function OrderTrackerModal({
               )}
 
               {tracking.status === 'completed' && (
-                <OrderReviewForm trackingCode={activeOrderId} config={config} />
+                <OrderReviewForm trackingCode={tracking.trackingCode} config={config} />
               )}
 
               <a
