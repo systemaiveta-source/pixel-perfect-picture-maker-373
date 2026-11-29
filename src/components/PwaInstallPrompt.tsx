@@ -51,7 +51,6 @@ export function PwaInstallPrompt() {
   );
   const [installed, setInstalled] = useState(false);
   const [showHelp, setShowHelp] = useState(false);
-  const [preparing, setPreparing] = useState(false);
   const [dismissed, setDismissed] = useState(false);
 
   const slug = branding?.slug || '';
@@ -95,7 +94,6 @@ export function PwaInstallPrompt() {
       setInstallEvent(null);
       (window as InstallPromptWindow).__whatsShopInstallPrompt = undefined;
       setShowHelp(false);
-      setPreparing(false);
     };
 
     syncPrompt();
@@ -112,18 +110,13 @@ export function PwaInstallPrompt() {
   useEffect(() => {
     setDismissed(false);
     setShowHelp(false);
-    setPreparing(false);
   }, [slug]);
 
   const install = async () => {
-    // A store opened through in-app navigation can still have the previous
-    // store's manifest. Reload this exact catalog so index.html links its
-    // own Supabase-generated manifest before Chrome evaluates installation.
+    // Never reload or redirect when the customer taps the install button.
+    // The store-specific manifest must already be linked by the initial HTML.
     if (!manifestIsForThisStore) {
-      setPreparing(true);
-      const url = new URL(window.location.href);
-      url.searchParams.set('instalar', '1');
-      window.location.assign(url.toString());
+      setShowHelp(true);
       return;
     }
 
@@ -137,11 +130,10 @@ export function PwaInstallPrompt() {
     setInstallEvent(null);
     (window as InstallPromptWindow).__whatsShopInstallPrompt = undefined;
     try {
+      // Invoke the native browser prompt directly from the user's tap.
       await pending.prompt();
       const choice = await pending.userChoice;
       if (choice.outcome === 'accepted') {
-        // appinstalled is the authoritative confirmation; don't report
-        // installation as complete merely because the prompt was accepted.
         setShowHelp(false);
       } else {
         setShowHelp(true);
@@ -180,16 +172,15 @@ export function PwaInstallPrompt() {
               Instala {storeName}
             </p>
             <p className="text-[11px] leading-4 text-slate-600 dark:text-[#B7C2BA] sm:text-xs">
-              {preparing ? 'Preparando la aplicación de esta tienda…' : installEvent && manifestIsForThisStore ? 'Instalación directa en tu dispositivo' : 'Agrega esta tienda como aplicación'}
+              Descarga la aplicación de esta tienda en tu teléfono
             </p>
           </div>
           <button
             type="button"
             onClick={install}
-            disabled={preparing}
-            className="min-h-11 shrink-0 rounded-xl bg-[#20a86b] px-4 text-sm font-semibold text-white transition-colors hover:bg-[#198b58] disabled:opacity-60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#20a86b]"
+            className="min-h-11 shrink-0 rounded-xl bg-[#20a86b] px-4 text-sm font-semibold text-white transition-colors hover:bg-[#198b58] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#20a86b]"
           >
-            {preparing ? 'Preparando…' : manifestIsForThisStore && installEvent ? 'Instalar' : 'Preparar instalación'}
+            Descargar App
           </button>
           <button
             type="button"
@@ -204,8 +195,8 @@ export function PwaInstallPrompt() {
         {showHelp && (
           <p className="mt-3 border-t border-slate-200 pt-3 text-xs leading-relaxed text-slate-600 dark:border-white/10 dark:text-[#B7C2BA]">
             {manifestIsForThisStore
-              ? 'Este navegador no entregó el cuadro de instalación. En Android abre el menú ⋮ de Chrome y elige “Instalar aplicación” o “Agregar a pantalla principal”. En iPhone abre esta tienda en Safari, pulsa Compartir y después “Añadir a pantalla de inicio”.'
-              : 'Vuelve a pulsar “Preparar instalación” cuando termine de cargar la tienda.'}
+              ? 'Tu navegador no está ofreciendo la instalación automática en este momento. En Android con Chrome, abre el menú ⋮ y selecciona “Instalar aplicación”. En iPhone, abre esta tienda en Safari, pulsa Compartir y después “Añadir a pantalla de inicio”.'
+              : 'Para instalar esta tienda con su propio nombre y logotipo, abre directamente el enlace de esta tienda en Chrome y vuelve a tocar “Descargar App”.'}
           </p>
         )}
       </div>
