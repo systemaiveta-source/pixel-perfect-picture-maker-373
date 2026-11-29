@@ -58,7 +58,6 @@ export function CartDrawer({
     notes: '',
   });
   const [proofFile, setProofFile] = useState<File | null>(null);
-  });
   const [copied, setCopied] = useState(false);
   const [orderSent, setOrderSent] = useState(false);
   const [draftOrderId, setDraftOrderId] = useState<string>(() => makeId('ord'));
@@ -181,7 +180,7 @@ export function CartDrawer({
         config,
         cartItems,
         products,
-        customer,
+        checkoutCustomer,
         finalTrackingUrl
       );
 
