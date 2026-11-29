@@ -1,6 +1,8 @@
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
-import { sanitizePhoneDigits } from '../utils/catalogHelpers';
+import { buildSocialPreviewUrl, sanitizePhoneDigits } from '../utils/catalogHelpers';
+import { buildStoreAppManifest } from '../utils/storeApp';
+import type { CatalogConfig } from '../types/catalog';
 
 test('sanitizes a formatted WhatsApp number without changing its digits', () => {
   assert.equal(sanitizePhoneDigits('+505 8888-1234'), '50588881234');
@@ -11,4 +13,32 @@ test('missing phone values use the same fallback as an empty phone', () => {
   assert.equal(sanitizePhoneDigits(null), fallback);
   assert.equal(sanitizePhoneDigits(undefined), fallback);
   assert.match(fallback, /^\d+$/);
+});
+
+test('a store install manifest keeps the store identity, URL and logo icons', () => {
+  const manifest = buildStoreAppManifest(
+    { storeName: 'Lácteos de Mi Tierra', slug: 'lacteos-de-mi-tierra', tagline: 'Productos locales' },
+    'https://whatsshop.app',
+    [{ src: 'data:image/png;base64,c3RvcmUtbG9nbw==', sizes: '512x512', type: 'image/png', purpose: 'any maskable' }]
+  );
+
+  assert.equal(manifest.name, 'Lácteos de Mi Tierra');
+  assert.equal(manifest.id, 'https://whatsshop.app/tienda/lacteos-de-mi-tierra');
+  assert.equal(manifest.start_url, 'https://whatsshop.app/tienda/lacteos-de-mi-tierra');
+  assert.equal(manifest.icons[0].src, 'data:image/png;base64,c3RvcmUtbG9nbw==');
+});
+
+test('store and product share URLs keep their own public identifiers', () => {
+  const config = {
+    publicCatalogUrl: 'https://whatsshop.app/tienda/lacteos-de-mi-tierra',
+  } as CatalogConfig;
+
+  const storeUrl = new URL(buildSocialPreviewUrl(config));
+  assert.equal(storeUrl.origin, 'https://whatsshop.app');
+  assert.equal(storeUrl.pathname, '/tienda/lacteos-de-mi-tierra');
+  assert.equal(storeUrl.searchParams.has('producto'), false);
+
+  const productUrl = new URL(buildSocialPreviewUrl(config, 'producto-123'));
+  assert.equal(productUrl.pathname, '/tienda/lacteos-de-mi-tierra');
+  assert.equal(productUrl.searchParams.get('producto'), 'producto-123');
 });

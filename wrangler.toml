@@ -3,5 +3,6 @@ main = "cloudflare/whatsapp-preview-worker.js"
 compatibility_date = "2026-11-27"
 
 routes = [
-  { pattern = "whatsshop.app/tienda/*", zone_name = "whatsshop.app" }
+  { pattern = "whatsshop.app/tienda/*", zone_name = "whatsshop.app" },
+  { pattern = "www.whatsshop.app/tienda/*", zone_name = "whatsshop.app" }
 ]

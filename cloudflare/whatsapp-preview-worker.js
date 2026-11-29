@@ -31,9 +31,12 @@ export default {
     }));
 
     const headers = new Headers(response.headers);
+    // Some function gateways return a text/plain default even when the body is
+    // HTML. Social crawlers must receive the preview explicitly as UTF-8 HTML.
+    if (response.ok) headers.set("Content-Type", "text/html; charset=utf-8");
     headers.set("Cache-Control", "public, max-age=60, s-maxage=60, stale-while-revalidate=300");
     headers.set("Vary", "User-Agent");
-    headers.set("X-WhatsShop-Preview", "social-preview-v6");
+    headers.set("X-WhatsShop-Preview", "social-preview-v7");
     return new Response(response.body, {
       status: response.status,
       statusText: response.statusText,

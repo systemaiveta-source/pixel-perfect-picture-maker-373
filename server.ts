@@ -652,6 +652,10 @@ async function startServer() {
         if (imageUrl) html = replaceMeta(html, 'name', 'twitter:image', imageUrl);
         else html = html.replace(/<meta\s+name=["']twitter:image["'][^>]*>\s*/gi, '');
         html = replaceMeta(html, 'name', 'twitter:image:alt', imageAlt);
+        // The platform landing declares its own 600x315 image dimensions. Those
+        // values do not describe store logos or product photos and must not leak
+        // into their metadata after replacing og:image.
+        html = html.replace(/<meta\s+property=["']og:image:(?:width|height)["'][^>]*>\s*/gi, '');
         html = html.replace('</head>', `  <link rel="canonical" href="${escapeHtml(pageUrl)}" />\n  </head>`);
 
         res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=0, must-revalidate');

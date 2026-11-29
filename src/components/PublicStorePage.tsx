@@ -20,6 +20,7 @@ import type {
 import { toAbsoluteMediaUrl, type OrderCustomerDetails } from '../utils/catalogHelpers';
 import { CartDrawer } from './CartDrawer';
 import { OrderTrackerModal } from './OrderTrackerModal';
+import { useStoreAppBranding } from './PwaInstallPrompt';
 import { ProductModal } from './ProductModal';
 import { StorefrontView } from './StorefrontView';
 import { StoreReviewsManager } from './StoreReviewsManager';
@@ -35,6 +36,7 @@ export function PublicStorePage({
   currentUid,
   onNavigate,
 }: PublicStorePageProps) {
+  const { setBranding } = useStoreAppBranding();
   const [loading, setLoading] = useState(true);
   const [bundle, setBundle] = useState<{
     store: StoreRecord;
@@ -143,6 +145,18 @@ export function PublicStorePage({
   }, [bundle]);
 
   useEffect(() => {
+    // The slug is available before the catalog request finishes, so the generic
+    // WhatsShop install prompt never flashes while the store identity loads.
+    setBranding({
+      storeName: config?.storeName || '',
+      slug,
+      logoUrl: config?.logoUrl || '',
+      tagline: config?.tagline || '',
+    });
+    return () => setBranding(null);
+  }, [config, setBranding, slug]);
+
+  useEffect(() => {
     if (!bundle) {
       setPublicRatings({ store: { average: 0, count: 0 }, products: {} });
       return;
@@ -204,6 +218,8 @@ export function PublicStorePage({
       document.head.querySelector('meta[property="og:image"]')?.remove();
       document.head.querySelector('meta[name="twitter:image"]')?.remove();
     }
+    document.head.querySelector('meta[property="og:image:width"]')?.remove();
+    document.head.querySelector('meta[property="og:image:height"]')?.remove();
     setMeta('property', 'og:image:alt', sharedProduct ? sharedProduct.name : `Logotipo de ${config.storeName}`);
     setMeta('name', 'twitter:card', 'summary_large_image');
     setMeta('name', 'twitter:title', title);

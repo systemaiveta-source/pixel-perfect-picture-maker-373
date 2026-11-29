@@ -105,7 +105,7 @@ export function OrderReviewForm({ trackingCode, config }: OrderReviewFormProps) 
         storeComment.trim() ? `Comentario: ${storeComment.trim()}` : '',
         'Gracias.',
       ].filter(Boolean).join('\\n');
-      const phone = config.whatsappNumber.replace(/[^0-9]/g, '');
+      const phone = (config.whatsappNumber || '').replace(/[^0-9]/g, '');
       if (phone) window.location.assign(`https://wa.me/${phone}?text=${encodeURIComponent(reviewText)}`);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'No se pudo guardar tu calificación.');
