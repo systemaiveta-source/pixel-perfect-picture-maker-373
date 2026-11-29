@@ -9,7 +9,7 @@
     <meta name="apple-mobile-web-app-title" content="WhatsShop" />
     <script>
       (() => {
-        const match = window.location.pathname.match(/^\\/tienda\\/([a-z0-9-]{3,60})\\/?$/i);
+        const match = window.location.pathname.match(/^\/tienda\/([a-z0-9-]{3,60})\/?$/i);
         const manifestLink = document.createElement('link');
         manifestLink.rel = 'manifest';
         if (match) {
