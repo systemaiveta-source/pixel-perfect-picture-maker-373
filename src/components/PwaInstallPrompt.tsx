@@ -49,7 +49,17 @@ export function PwaInstallPrompt() {
   const [installEvent, setInstallEvent] = useState<InstallPromptEvent | null>(
     () => (window as InstallPromptWindow).__whatsShopInstallPrompt || null
   );
-  const [installed, setInstalled] = useState(false);
+  const [installed, setInstalled] = useState(() => {
+    const isStandalone =
+      Boolean(window.matchMedia?.('(display-mode: standalone)').matches) ||
+      Boolean((navigator as Navigator & { standalone?: boolean }).standalone);
+    if (isStandalone) return true;
+    try {
+      return window.localStorage.getItem(`whatsshop:pwa-installed:${branding?.slug || ''}`) === 'true';
+    } catch {
+      return false;
+    }
+  });
   const [showHelp, setShowHelp] = useState(false);
   const [dismissed, setDismissed] = useState(false);
 
@@ -78,6 +88,13 @@ export function PwaInstallPrompt() {
       Boolean((navigator as Navigator & { standalone?: boolean }).standalone);
 
     if (isStandalone()) setInstalled(true);
+    try {
+      if (slug && window.localStorage.getItem(`whatsshop:pwa-installed:${slug}`) === 'true') {
+        setInstalled(true);
+      }
+    } catch {
+      // Storage may be unavailable in private browsing; standalone detection still works.
+    }
 
     const syncPrompt = () => {
       const pending = (window as InstallPromptWindow).__whatsShopInstallPrompt;
@@ -91,6 +108,11 @@ export function PwaInstallPrompt() {
     };
     const handleInstalled = () => {
       setInstalled(true);
+      try {
+        if (slug) window.localStorage.setItem(`whatsshop:pwa-installed:${slug}`, 'true');
+      } catch {
+        // The install event still hides the card for the current session.
+      }
       setInstallEvent(null);
       (window as InstallPromptWindow).__whatsShopInstallPrompt = undefined;
       setShowHelp(false);
@@ -105,7 +127,7 @@ export function PwaInstallPrompt() {
       window.removeEventListener('beforeinstallprompt', handlePrompt);
       window.removeEventListener('appinstalled', handleInstalled);
     };
-  }, []);
+  }, [slug]);
 
   useEffect(() => {
     setDismissed(false);
@@ -144,7 +166,9 @@ export function PwaInstallPrompt() {
     }
   };
 
-  if (!storeRoute || !slug || !storeName || dismissed) return null;
+  // Once the browser confirms installation, remove the entire download card.
+  // Keep the installed marker per store so it does not reappear after reload.
+  if (!storeRoute || !slug || !storeName || dismissed || installed) return null;
 
   return (
     <aside
