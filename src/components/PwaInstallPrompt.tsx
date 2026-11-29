@@ -7,10 +7,6 @@ import {
   type ReactNode,
 } from 'react';
 import {
-  buildStoreAppManifest,
-  createStorePngIcons,
-  getStoreImageMime,
-  type StoreAppIcon,
 } from '../utils/storeApp';
 
 interface InstallPromptEvent extends Event {
@@ -91,63 +87,24 @@ export function PwaInstallPrompt() {
   }, [branding?.slug]);
 
   useEffect(() => {
-    const manifestLink = document.head.querySelector<HTMLLinkElement>('link[rel="manifest"]');
     const appleTitle = document.head.querySelector<HTMLMetaElement>('meta[name="apple-mobile-web-app-title"]');
     const applicationName = document.head.querySelector<HTMLMetaElement>('meta[name="application-name"]');
     const appleIcon = document.head.querySelector<HTMLLinkElement>('link[rel="apple-touch-icon"]');
     const original = {
-      manifest: manifestLink?.href || '/manifest.webmanifest',
       appleTitle: appleTitle?.content || 'WhatsShop',
       applicationName: applicationName?.content || 'WhatsShop',
       appleIcon: appleIcon?.href || '/whatsapp-icon.svg',
     };
-    let cancelled = false;
-    let manifestObjectUrl = '';
 
-    if (!hasStoreBranding || !branding) {
-      setBrandingReady(true);
-      return () => {
-        if (manifestLink) manifestLink.href = original.manifest;
-        if (appleTitle) appleTitle.content = original.appleTitle;
-        if (applicationName) applicationName.content = original.applicationName;
-        if (appleIcon) appleIcon.href = original.appleIcon;
-      };
-    }
-
-    setBrandingReady(false);
-    const configureStoreApp = async () => {
-      const logoUrl = branding.logoUrl?.trim() || '';
-      let icons: StoreAppIcon[] = logoUrl
-        ? [{ src: logoUrl, sizes: 'any', type: getStoreImageMime(logoUrl), purpose: 'any' }]
-        : [{ src: '/whatsapp-icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' }];
-
-      if (logoUrl) {
-        try {
-          icons = await createStorePngIcons(logoUrl);
-        } catch {
-          // Some third-party image hosts do not allow canvas export. The original
-          // store logo still brands the manifest and the visible install prompt.
-        }
-      }
-      if (cancelled) return;
-
-      const manifest = buildStoreAppManifest(branding, window.location.origin, icons);
-      manifestObjectUrl = URL.createObjectURL(
-        new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' })
-      );
-      if (manifestLink) manifestLink.href = manifestObjectUrl;
+    // Android receives the store manifest in the server-rendered HTML. Do not
+    // replace it later with a Blob URL after React and remote logo loading.
+    if (hasStoreBranding && branding) {
       if (appleTitle) appleTitle.content = branding.storeName;
       if (applicationName) applicationName.content = branding.storeName;
-      if (appleIcon) appleIcon.href = icons[0]?.src || logoUrl;
-      setInstallEvent(null);
-      setBrandingReady(true);
-    };
-
-    void configureStoreApp();
+      if (appleIcon && branding.logoUrl) appleIcon.href = branding.logoUrl;
+    }
+    setBrandingReady(true);
     return () => {
-      cancelled = true;
-      if (manifestObjectUrl) URL.revokeObjectURL(manifestObjectUrl);
-      if (manifestLink) manifestLink.href = original.manifest;
       if (appleTitle) appleTitle.content = original.appleTitle;
       if (applicationName) applicationName.content = original.applicationName;
       if (appleIcon) appleIcon.href = original.appleIcon;
