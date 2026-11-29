@@ -745,6 +745,26 @@ export async function saveStoreAndSettings(
   }
 }
 
+export async function saveStoreCheckoutOptions(
+  store: StoreRecord,
+  options: {
+    paymentEnabled: boolean;
+    paymentMethods: Array<{ id: string; name: string; instructions: string; requiresProof: boolean; enabled: boolean }>;
+    shippingEnabled: boolean;
+    shippingMethods: Array<{ id: string; name: string; description: string; price: number; enabled: boolean }>;
+  }
+): Promise<void> {
+  const { data, error } = await supabase.from('store_settings').update({
+    checkout_payment_enabled: options.paymentEnabled,
+    checkout_payment_methods: options.paymentMethods.slice(0, 12),
+    checkout_shipping_enabled: options.shippingEnabled,
+    checkout_shipping_methods: options.shippingMethods.slice(0, 12),
+    updated_at: new Date().toISOString(),
+  }).eq('store_id', store.id).eq('owner_uid', store.ownerUid).select('store_id').maybeSingle();
+  if (error) throw new Error(error.message);
+  if (!data) throw new Error('No se pudo guardar la configuración de pago y envío de esta tienda.');
+}
+
 export async function upsertProductRecord(store: StoreRecord, product: CatalogProduct, isNew: boolean): Promise<ProductRecord> {
   const id = sanitizeId(product.id || makeId('prod'));
   const isPublic = store.published && store.status === 'active';
