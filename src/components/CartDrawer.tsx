@@ -318,71 +318,74 @@ export function CartDrawer({
               </ul>
 
               <div className="pt-4 border-t border-[var(--hairline)] space-y-3">
-                <p className="text-xs font-semibold text-[var(--ink)]">
-                  Datos para coordinar entrega
+                <p className="text-sm font-semibold text-[var(--ink)]">
+                  Datos del cliente y opciones del pedido
                 </p>
-                <div className="space-y-2.5">
-                  <input
-                    type="text"
-                    placeholder="Tu nombre"
-                    value={customer.name}
-                    onChange={(e) => setCustomer({ ...customer, name: e.target.value })}
-                    className={`w-full px-3.5 py-2.5 text-sm bg-[var(--canvas)] border border-[var(--hairline)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)] ${radius}`}
-                  />
-                  <input
-                    type="tel"
-                    inputMode="numeric"
-                    autoComplete="tel-national"
-                    placeholder="Tu número de WhatsApp (sin código de país)"
-                    value={customer.phone}
-                    onChange={(e) => setCustomer({ ...customer, phone: e.target.value })}
-                    className={`w-full px-3.5 py-2.5 text-sm bg-[var(--canvas)] border border-[var(--hairline)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)] ${radius}`}
-                  />
-                  <input
-                    type="text"
-                    placeholder="Dirección o punto de entrega"
-                    value={customer.address}
-                    onChange={(e) => setCustomer({ ...customer, address: e.target.value })}
-                    className={`w-full px-3.5 py-2.5 text-sm bg-[var(--canvas)] border border-[var(--hairline)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)] ${radius}`}
-                  />
-                  {paymentEnabled ? (
-                    <div className="space-y-2">
-                      <select value={customer.paymentMethod} onChange={e => { setCustomer({ ...customer, paymentMethod: e.target.value }); setProofFile(null); }} aria-label="Método de pago" className={`w-full px-3.5 py-2.5 text-sm bg-[var(--canvas)] border border-[var(--hairline)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)] ${radius}`}>
+                <div className="space-y-4">
+                  <div className="space-y-1.5">
+                    <label htmlFor="checkout-customer-name" className="block text-xs font-semibold text-[var(--ink)]">Nombre completo</label>
+                    <input id="checkout-customer-name" type="text" autoComplete="name" placeholder="Escribe tu nombre y apellido" value={customer.name} onChange={(e) => setCustomer({ ...customer, name: e.target.value })} className={`w-full px-3.5 py-2.5 text-sm text-[var(--ink)] placeholder:text-[var(--ink-muted)] bg-[var(--canvas)] border border-[var(--hairline)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)] ${radius}`} />
+                  </div>
+                  <div className="space-y-1.5">
+                    <label htmlFor="checkout-customer-phone" className="block text-xs font-semibold text-[var(--ink)]">Número de WhatsApp</label>
+                    <input id="checkout-customer-phone" type="tel" inputMode="tel" autoComplete="tel" placeholder="Ej. 8888 8888" value={customer.phone} onChange={(e) => setCustomer({ ...customer, phone: e.target.value })} className={`w-full px-3.5 py-2.5 text-sm text-[var(--ink)] placeholder:text-[var(--ink-muted)] bg-[var(--canvas)] border border-[var(--hairline)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)] ${radius}`} />
+                    <p className="text-xs text-[var(--ink-muted)]">Incluye el número donde la tienda puede contactarte.</p>
+                  </div>
+                  <div className="space-y-1.5">
+                    <label htmlFor="checkout-customer-address" className="block text-xs font-semibold text-[var(--ink)]">Dirección o punto de entrega</label>
+                    <input id="checkout-customer-address" type="text" autoComplete="street-address" placeholder="Barrio, dirección o referencia para ubicarte" value={customer.address} onChange={(e) => setCustomer({ ...customer, address: e.target.value })} className={`w-full px-3.5 py-2.5 text-sm text-[var(--ink)] placeholder:text-[var(--ink-muted)] bg-[var(--canvas)] border border-[var(--hairline)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)] ${radius}`} />
+                  </div>
+                  {paymentEnabled && (
+                    <section className={`space-y-2 rounded-xl border border-[var(--hairline)] p-3 ${radius}`}>
+                      <div className="space-y-1">
+                        <label htmlFor="checkout-payment-method" className="block text-sm font-semibold text-[var(--ink)]">¿Cómo deseas pagar?</label>
+                        <p className="text-xs text-[var(--ink-muted)]">Selecciona uno de los métodos de pago disponibles en esta tienda.</p>
+                      </div>
+                      <select id="checkout-payment-method" value={customer.paymentMethod} onChange={e => { setCustomer({ ...customer, paymentMethod: e.target.value }); setProofFile(null); }} className={`w-full px-3.5 py-2.5 text-sm text-[var(--ink)] bg-[var(--canvas)] border border-[var(--hairline)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)] ${radius}`}>
                         {paymentMethods.filter(method => method.enabled).map(method => <option key={method.id} value={method.name}>{method.name}</option>)}
                       </select>
                       {(() => {
                         const method = paymentMethods.find(item => item.enabled && item.name === customer.paymentMethod);
-                        if (!method) return null;
-                        return <div className="rounded-lg border border-[var(--hairline)] bg-[var(--surface-muted)] p-3 space-y-2">
-                          {(method.bankName || method.accountNumber || method.recipientName) && <div className="space-y-1 rounded-md border border-[var(--hairline)] p-2 text-xs"><p className="font-semibold text-[var(--ink)]">Datos para realizar la transferencia</p>{method.bankName && <p>Banco: <strong>{method.bankName}</strong></p>}{method.accountNumber && <p>Número de cuenta: <strong className="select-all">{method.accountNumber}</strong></p>}{method.recipientName && <p>Destinatario: <strong>{method.recipientName}</strong></p>}</div>}
-                          {method.instructions && <p className="whitespace-pre-wrap text-xs text-[var(--ink-muted)]">{method.instructions}</p>}
+                        if (!method) return <p className="text-xs text-[var(--ink-muted)]">No hay métodos de pago activos disponibles. Contacta con la tienda.</p>;
+                        return <div className="rounded-lg border border-[var(--hairline)] bg-[var(--surface-muted)] p-3 space-y-2 text-[var(--ink)]">
+                          {(method.bankName || method.accountNumber || method.recipientName) && <div className="space-y-1 rounded-md border border-[var(--hairline)] p-2 text-xs"><p className="font-semibold text-[var(--ink)]">Datos para realizar el pago</p>{method.bankName && <p>Banco o entidad: <strong>{method.bankName}</strong></p>}{method.accountNumber && <p>Número de cuenta: <strong className="select-all">{method.accountNumber}</strong></p>}{method.recipientName && <p>Destinatario: <strong>{method.recipientName}</strong></p>}</div>}
+                          {method.instructions && <p className="whitespace-pre-wrap text-xs text-[var(--ink)]">{method.instructions}</p>}
                           {method.checkoutUrl && /^https:\/\//i.test(method.checkoutUrl) && <a href={method.checkoutUrl} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-10 items-center justify-center rounded-lg bg-[var(--accent)] px-4 text-xs font-semibold text-[var(--accent-ink)]">Abrir pasarela y pagar</a>}
                           {method.requiresProof && <>
-                            <label className="block text-xs font-semibold">Comprobante de pago (obligatorio)
-                              <input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" onChange={e => setProofFile(e.target.files?.[0] || null)} className="mt-2 block w-full text-xs" />
+                            <label className="block text-xs font-semibold text-[var(--ink)]">Comprobante de pago (obligatorio)
+                              <input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" onChange={e => setProofFile(e.target.files?.[0] || null)} className="mt-2 block w-full text-xs text-[var(--ink)] file:mr-3 file:rounded-md file:border-0 file:bg-[var(--surface)] file:px-3 file:py-2 file:text-xs file:font-semibold file:text-[var(--ink)]" />
                             </label>
-                            <p className="text-[11px] text-[var(--ink-muted)]">{proofFile ? proofFile.name : 'Adjunta una imagen o PDF de hasta 5 MB.'}</p>
+                            <p className="text-xs text-[var(--ink-muted)]">{proofFile ? `Archivo seleccionado: ${proofFile.name}` : 'Adjunta una imagen o PDF de hasta 5 MB.'}</p>
                           </>}
                         </div>;
                       })()}
-                    </div>
-                  ) : null}
-                  {shippingEnabled && (
-                    <select value={customer.shippingMethod || ''} onChange={e => setCustomer({ ...customer, shippingMethod: e.target.value })} aria-label="Método de envío" className={`w-full px-3.5 py-2.5 text-sm bg-[var(--canvas)] border border-[var(--hairline)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)] ${radius}`}>
-                      {shippingMethods.filter(method => method.enabled).map(method => <option key={method.id} value={method.name}>{method.zoneName || method.name} · {formatPrice(method.price, config.currency)}</option>)}
-                    </select>
+                    </section>
                   )}
-                  {shippingEnabled && (() => {
-                    const method = shippingMethods.find(item => item.enabled && item.name === customer.shippingMethod);
-                    return method?.description ? <p className="text-xs text-[var(--ink-muted)]">{method.description}</p> : null;
-                  })()}
-                  <textarea
-                    rows={2}
-                    placeholder="Notas adicionales (ej. horario preferido)"
-                    value={customer.notes}
-                    onChange={(e) => setCustomer({ ...customer, notes: e.target.value })}
-                    className={`w-full px-3.5 py-2.5 text-sm bg-[var(--canvas)] border border-[var(--hairline)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)] ${radius}`}
-                  />
+                  {shippingEnabled && (
+                    <section className={`space-y-2 rounded-xl border border-[var(--hairline)] p-3 ${radius}`}>
+                      <div className="space-y-1">
+                        <label htmlFor="checkout-shipping-method" className="block text-sm font-semibold text-[var(--ink)]">¿Cómo deseas recibir tu pedido?</label>
+                        <p className="text-xs text-[var(--ink-muted)]">Elige una opción de entrega. Su costo se agregará al total del pedido.</p>
+                      </div>
+                      <select id="checkout-shipping-method" value={customer.shippingMethod || ''} onChange={e => setCustomer({ ...customer, shippingMethod: e.target.value })} className={`w-full px-3.5 py-2.5 text-sm text-[var(--ink)] bg-[var(--canvas)] border border-[var(--hairline)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)] ${radius}`}>
+                        {shippingMethods.filter(method => method.enabled).map(method => <option key={method.id} value={method.name}>{method.zoneName ? `${method.name} — ${method.zoneName}` : method.name} · {formatPrice(method.price, config.currency)}</option>)}
+                      </select>
+                      {selectedShipping ? (
+                        <div className="rounded-lg bg-[var(--surface-muted)] p-3 space-y-1 text-[var(--ink)]">
+                          <p className="text-xs font-semibold text-[var(--ink)]">{selectedShipping.name}{selectedShipping.zoneName ? ` · ${selectedShipping.zoneName}` : ''}</p>
+                          {selectedShipping.description && <p className="text-xs text-[var(--ink-muted)]">{selectedShipping.description}</p>}
+                          <div className="flex items-center justify-between gap-3 border-t border-[var(--hairline)] pt-2">
+                            <span className="text-xs text-[var(--ink-muted)]">Costo de entrega</span>
+                            <strong className="text-sm tabular-nums text-[var(--ink)]">{selectedShippingFee > 0 ? formatPrice(selectedShippingFee, config.currency) : 'Sin costo adicional'}</strong>
+                          </div>
+                        </div>
+                      ) : <p className="text-xs text-[var(--ink-muted)]">No hay métodos de entrega activos disponibles.</p>}
+                    </section>
+                  )}
+                  <div className="space-y-1.5">
+                    <label htmlFor="checkout-customer-notes" className="block text-xs font-semibold text-[var(--ink)]">Indicaciones adicionales (opcional)</label>
+                    <textarea id="checkout-customer-notes" rows={2} placeholder="Ej. horario preferido, color o referencia adicional" value={customer.notes} onChange={(e) => setCustomer({ ...customer, notes: e.target.value })} className={`w-full px-3.5 py-2.5 text-sm text-[var(--ink)] placeholder:text-[var(--ink-muted)] bg-[var(--canvas)] border border-[var(--hairline)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)] ${radius}`} />
+                  </div>
                 </div>
               </div>
 
