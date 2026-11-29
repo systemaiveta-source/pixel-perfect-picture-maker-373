@@ -410,6 +410,44 @@ async function startServer() {
   if (process.env.NODE_ENV === 'production') {
     const distPath = path.resolve(__dirname, 'dist');
 
+    // Serve a store-branded SVG app icon with the uploaded logo embedded.
+    // Never advertise a JPG/WebP logo as fictitious 192px and 512px raster icons.
+    app.get('/tienda/:slug/pwa-icon.svg', async (req: Request, res: Response) => {
+      const slug = String(req.params.slug || '').trim().toLowerCase();
+      if (!/^[a-z0-9-]{3,60}$/.test(slug)) return res.status(404).end();
+      try {
+        const supabaseUrl = (process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || 'https://uozukxwezkqpfhjlzwjz.supabase.co').replace(/\/+$/, '');
+        const publishableKey = process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY || 'sb_publishable_HMSqQOlYtofYn2LRufUrbw_iYlnrVMO';
+        const query = new URLSearchParams({ select: 'logo_url,published,status,subscription_expires_at', slug: `eq.${slug}`, published: 'eq.true', status: 'eq.active', limit: '1' });
+        const response = await fetch(`${supabaseUrl}/rest/v1/stores?${query.toString()}`, { headers: { apikey: publishableKey, Authorization: `Bearer ${publishableKey}` }, signal: AbortSignal.timeout(4500) });
+        if (!response.ok) return res.status(503).end();
+        const rows = await response.json() as Array<{ logo_url?: string; published?: boolean; status?: string; subscription_expires_at?: string | null }>;
+        const store = rows[0];
+        if (!store || !store.published || store.status !== 'active' || (store.subscription_expires_at && new Date(store.subscription_expires_at).getTime() <= Date.now())) return res.status(404).end();
+
+        let embeddedImage = '';
+        const logoUrl = String(store.logo_url || '').trim();
+        if (logoUrl && /^https:\/\//i.test(logoUrl)) {
+          const logoResponse = await fetch(logoUrl, { signal: AbortSignal.timeout(4000), headers: { Accept: 'image/png,image/jpeg,image/webp,image/svg+xml' } });
+          const mime = (logoResponse.headers.get('content-type') || '').split(';')[0].toLowerCase();
+          if (logoResponse.ok && ['image/png', 'image/jpeg', 'image/webp', 'image/svg+xml'].includes(mime)) {
+            const bytes = Buffer.from(await logoResponse.arrayBuffer());
+            if (bytes.length > 0 && bytes.length <= 2 * 1024 * 1024) embeddedImage = `data:${mime};base64,${bytes.toString('base64')}`;
+          }
+        }
+        const inner = embeddedImage
+          ? `<image href="${embeddedImage}" x="48" y="48" width="416" height="416" preserveAspectRatio="xMidYMid meet"/>`
+          : '<text x="256" y="300" text-anchor="middle" font-family="Arial,sans-serif" font-size="210" font-weight="700" fill="#ffffff">W</text>';
+        res.setHeader('Content-Type', 'image/svg+xml; charset=utf-8');
+        res.setHeader('Cache-Control', 'no-store, max-age=0');
+        res.setHeader('X-Content-Type-Options', 'nosniff');
+        res.send(`<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#1B5E3A"/>${inner}</svg>`);
+      } catch (error) {
+        console.warn('Store PWA icon could not be rendered:', error);
+        res.status(503).end();
+      }
+    });
+
     // Serve a store-specific manifest in the initial HTTP response. This is
     // available before React loads, so Android Chrome never evaluates the
     // generic WhatsShop manifest while a store logo is still downloading.
@@ -427,12 +465,10 @@ async function startServer() {
         if (!store || !store.published || store.status !== 'active' || (store.subscription_expires_at && new Date(store.subscription_expires_at).getTime() <= Date.now())) return res.status(404).end();
         const name = String(store.store_name || 'Tienda WhatsShop').trim().slice(0, 80);
         const startUrl = `/tienda/${encodeURIComponent(slug)}/`;
-        const logo = String(store.logo_url || '').trim();
-        const iconUrl = logo && /^https:\/\//i.test(logo) ? logo : '/whatsapp-icon.svg';
-        const iconType = iconUrl.split('?')[0].toLowerCase().endsWith('.png') ? 'image/png' : iconUrl.split('?')[0].toLowerCase().endsWith('.webp') ? 'image/webp' : iconUrl.endsWith('.svg') ? 'image/svg+xml' : 'image/jpeg';
+        const iconUrl = `/tienda/${encodeURIComponent(slug)}/pwa-icon.svg`;
         res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
         res.setHeader('Content-Type', 'application/manifest+json; charset=utf-8');
-        res.json({ id: startUrl, name, short_name: name.slice(0, 24), description: String(store.tagline || `Catálogo digital de ${name} con pedidos por WhatsApp.`).slice(0, 200), lang: 'es', start_url: startUrl, scope: startUrl, display: 'standalone', display_override: ['standalone'], orientation: 'portrait-primary', background_color: '#FAF9F6', theme_color: '#1B5E3A', icons: [{ src: iconUrl, sizes: '192x192', type: iconType, purpose: 'any' }, { src: iconUrl, sizes: '512x512', type: iconType, purpose: 'any' }] });
+        res.json({ id: startUrl, name, short_name: name.slice(0, 24), description: String(store.tagline || `Catálogo digital de ${name} con pedidos por WhatsApp.`).slice(0, 200), lang: 'es', start_url: startUrl, scope: startUrl, display: 'standalone', display_override: ['standalone'], orientation: 'portrait-primary', background_color: '#FAF9F6', theme_color: '#1B5E3A', icons: [{ src: iconUrl, sizes: 'any', type: 'image/svg+xml', purpose: 'any' }] });
       } catch (error) {
         console.warn('Store PWA manifest could not be rendered:', error);
         res.status(503).json({ error: 'No se pudo preparar la aplicación de la tienda.' });
