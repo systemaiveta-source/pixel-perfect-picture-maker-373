@@ -42,9 +42,6 @@ export function PublicStorePage({
   const [splashVisible, setSplashVisible] = useState(true);
   const [storeLogoLoaded, setStoreLogoLoaded] = useState(false);
 
-  useEffect(() => {
-    setStoreLogoLoaded(false);
-  }, [config?.logoUrl]);
   const [bundle, setBundle] = useState<{
     store: StoreRecord;
     settings: StoreSettingsRecord;
@@ -161,6 +158,10 @@ export function PublicStorePage({
     if (!bundle) return null;
     return storeToCatalogConfig(bundle.store, bundle.settings);
   }, [bundle]);
+
+  useEffect(() => {
+    setStoreLogoLoaded(false);
+  }, [config?.logoUrl]);
 
   useEffect(() => {
     if (loading || !bundle || !config) return;
