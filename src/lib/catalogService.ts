@@ -822,7 +822,8 @@ export async function submitPublicOrder(store: StoreRecord, currency: 'NIO'|'USD
     p_currency: currency,
     p_customer: {
       name: customer.name,
-      phone: customer.phone,
+      // Accept Nicaragua's local 8-digit WhatsApp number; the country prefix is added internally.
+      phone: (() => { const digits = customer.phone.replace(/\\D/g, ''); return digits.length === 8 ? `505${digits}` : customer.phone.trim(); })(),
       address: customer.address,
       paymentMethod: customer.paymentMethod,
       notes: customer.notes,
