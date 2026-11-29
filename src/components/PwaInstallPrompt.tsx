@@ -3,6 +3,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from 'react';
@@ -59,7 +60,10 @@ export function PwaInstallPrompt() {
     }
   });
   const [showHelp, setShowHelp] = useState(false);
+  // Track which store's native install sheet was opened. Installing another
+  // same-origin store must never mark this store as installed.
   const [dismissed, setDismissed] = useState(false);
+  const installingAppKey = useRef<string | null>(null);
 
   const slug = branding?.slug || '';
   const storeRoute = /^\/tienda\/([a-z0-9-]{3,60})\/?$/i.test(window.location.pathname);
@@ -98,6 +102,7 @@ export function PwaInstallPrompt() {
       setInstallEvent(prompt);
     };
     const handleInstalled = () => {
+      if (installingAppKey.current !== appKey) return;
       setInstalled(true);
       try {
         window.localStorage.setItem(`whatsshop:pwa-installed:${appKey}`, 'true');
@@ -107,6 +112,7 @@ export function PwaInstallPrompt() {
       setInstallEvent(null);
       (window as InstallPromptWindow).__whatsShopInstallPrompt = undefined;
       setShowHelp(false);
+      installingAppKey.current = null;
     };
 
     syncPrompt();
@@ -149,16 +155,27 @@ export function PwaInstallPrompt() {
     }
 
     try {
+      installingAppKey.current = appKey;
       await pending.prompt();
       const choice = await pending.userChoice;
       setInstallEvent(null);
       (window as InstallPromptWindow).__whatsShopInstallPrompt = undefined;
       if (choice.outcome === 'accepted') {
+        // Persist only this app's installation. Other store PWAs remain
+        // independently installable and keep their own download card.
+        setInstalled(true);
+        try {
+          window.localStorage.setItem(`whatsshop:pwa-installed:${appKey}`, 'true');
+        } catch {
+          // Keep the in-memory installed state for this session.
+        }
         setShowHelp(false);
       } else {
+        installingAppKey.current = null;
         setShowHelp(true);
       }
     } catch (error) {
+      installingAppKey.current = null;
       console.error('Store PWA installation failed:', error);
       // Retain the pending event reference if the browser rejected the call;
       // never send the customer to another URL as a fallback.
