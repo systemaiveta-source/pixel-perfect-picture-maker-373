@@ -31,7 +31,7 @@ export function StoreCheckoutSettings({ store, settings, onSaved }: {
     setSaving(true);
     setMessage('');
     try {
-      const cleanPayments = payments.map(row => ({ ...row, name: row.name.trim().slice(0, 80), instructions: row.instructions.trim().slice(0, 500) }));
+      const cleanPayments = payments.map(row => ({ ...row, name: row.name.trim().slice(0, 80), instructions: row.instructions.trim().slice(0, 500), checkoutUrl: (row.checkoutUrl || '').trim().slice(0, 500) }));
       const cleanShipping = shipping.map(row => ({ ...row, name: row.name.trim().slice(0, 80), description: row.description.trim().slice(0, 240), price: Math.max(0, Number(row.price) || 0) }));
       if (paymentEnabled && (!cleanPayments.some(row => row.enabled) || cleanPayments.some(row => row.enabled && !row.name))) {
         throw new Error('Agrega al menos un método de pago activo y asígnale un nombre.');
@@ -71,13 +71,14 @@ export function StoreCheckoutSettings({ store, settings, onSaved }: {
           {payments.map(method => <div key={method.id} className="grid gap-2 rounded-lg bg-slate-50 p-3 sm:grid-cols-[1fr_1fr_auto]">
             <label className="text-xs font-medium">Nombre del método<input className={inputClass} value={method.name} onChange={e => updatePayment(method.id, { name: e.target.value })} placeholder="Ej. Transferencia bancaria" /></label>
             <label className="text-xs font-medium">Instrucciones<textarea className={inputClass} rows={2} value={method.instructions} onChange={e => updatePayment(method.id, { instructions: e.target.value })} placeholder="Banco, cuenta, titular o pasos para pagar" /></label>
+            <label className="text-xs font-medium sm:col-span-2">Enlace de pasarela / pago en línea (opcional)<input type="url" inputMode="url" className={inputClass} value={method.checkoutUrl || ''} onChange={e => updatePayment(method.id, { checkoutUrl: e.target.value })} placeholder="https://..." /></label>
             <div className="flex items-center gap-3 sm:flex-col sm:items-start">
               <label className="flex items-center gap-2 text-xs"><input type="checkbox" checked={method.requiresProof} onChange={e => updatePayment(method.id, { requiresProof: e.target.checked })} /> Solicitar comprobante</label>
               <label className="flex items-center gap-2 text-xs"><input type="checkbox" checked={method.enabled} onChange={e => updatePayment(method.id, { enabled: e.target.checked })} /> Activo</label>
               <button type="button" onClick={() => setPayments(rows => rows.filter(row => row.id !== method.id))} className="inline-flex min-h-9 items-center gap-1 text-xs text-red-700"><Trash2 size={14}/> Quitar</button>
             </div>
           </div>)}
-          <button type="button" onClick={() => setPayments(rows => [...rows, { id: makeId('pay'), name: '', instructions: '', requiresProof: true, enabled: true }])} className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-slate-300 px-3 text-sm"><Plus size={16}/> Agregar método de pago</button>
+          <button type="button" onClick={() => setPayments(rows => [...rows, { id: makeId('pay'), name: '', instructions: '', requiresProof: false, checkoutUrl: '', enabled: true }])} className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-slate-300 px-3 text-sm"><Plus size={16}/> Agregar método de pago</button>
         </>}
       </div>
 
