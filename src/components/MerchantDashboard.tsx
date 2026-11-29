@@ -33,6 +33,7 @@ import {
   createStoreAgent,
   getStoreOrdersAndAnalytics,
   getUserPaymentRequests,
+  getOrderPaymentProofUrl,
   incrementProfileStorage,
   makeId,
   PLAN_CATALOG,
@@ -1720,9 +1721,30 @@ export function MerchantDashboard({
                             )}
                           </div>
                           <p className="text-[11px] text-[#5C5B57]">
-                            {order.paymentMethod}
+                            {order.paymentMethod || 'Pago por coordinar'}
                             {order.customerAddress ? ` · Entrega: ${order.customerAddress}` : ''}
+                            {order.shippingMethod ? ` · Envío: ${order.shippingMethod}` : ''}
                           </p>
+                          {order.paymentStatus && order.paymentStatus !== 'not_required' && (
+                            <div className="flex flex-wrap items-center gap-2 text-[11px]">
+                              <span className={order.paymentStatus === 'submitted' || order.paymentStatus === 'verified' ? 'text-emerald-700' : 'text-amber-700'}>
+                                {order.paymentStatus === 'submitted' ? 'Comprobante recibido' : order.paymentStatus === 'verified' ? 'Pago verificado' : order.paymentStatus === 'rejected' ? 'Comprobante rechazado' : 'Pendiente de comprobante'}
+                              </span>
+                              {order.paymentProofPath && (
+                                <button type="button" onClick={async () => {
+                                  const popup = window.open('about:blank', '_blank');
+                                  try {
+                                    const url = await getOrderPaymentProofUrl(order.paymentProofPath!);
+                                    if (popup) popup.location.href = url;
+                                    else window.location.href = url;
+                                  } catch (error) {
+                                    popup?.close();
+                                    window.alert(error instanceof Error ? error.message : 'No se pudo abrir el comprobante.');
+                                  }
+                                }} className="font-semibold text-[#1B5E3A] underline">Ver comprobante</button>
+                              )}
+                            </div>
+                          )}
                           {assignedAgent && (
                             <p className="text-[11px] text-[#1B5E3A]">
                               Asignado a: {assignedAgent.displayName} · {assignedAgent.whatsappNumber}
