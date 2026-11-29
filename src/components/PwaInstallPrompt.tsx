@@ -162,7 +162,7 @@ export function PwaInstallPrompt() {
               Instala {appName}
             </p>
             <p className="text-[11px] leading-4 text-slate-600 dark:text-[#B7C2BA] sm:text-xs">
-              Instálala sin salir de esta tienda
+              {installEvent ? 'Instálala sin salir de esta tienda' : 'Chrome mostrará los pasos disponibles para este dispositivo'}
             </p>
           </div>
           <button
@@ -170,7 +170,7 @@ export function PwaInstallPrompt() {
             onClick={install}
             className="min-h-11 shrink-0 rounded-xl bg-[#20a86b] px-4 text-sm font-semibold text-white transition-colors hover:bg-[#198b58] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#20a86b]"
           >
-            Instalar
+            {installEvent ? 'Instalar' : 'Cómo instalar'}
           </button>
           <button
             type="button"
@@ -184,7 +184,7 @@ export function PwaInstallPrompt() {
         </div>
         {showHelp && (
           <p className="mt-3 border-t border-slate-200 pt-3 text-xs leading-relaxed text-slate-600 dark:border-white/10 dark:text-[#B7C2BA]">
-            Android: abre el menú ⋮ de Chrome y selecciona “Instalar aplicación” o “Agregar a pantalla principal”. iPhone: en Safari, toca Compartir y elige “Añadir a pantalla de inicio”. La instalación se inicia desde esta misma tienda.
+            {installEvent ? 'Pulsa Instalar para agregar esta aplicación a tu dispositivo.' : 'Si Chrome no muestra “Instalar aplicación”, actualiza Chrome y vuelve a abrir este enlace. También puedes usar ⋮ > Instalar aplicación o Agregar a pantalla principal. En iPhone: Safari > Compartir > Añadir a pantalla de inicio.'}
           </p>
         )}
       </div>
