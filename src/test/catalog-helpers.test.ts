@@ -23,22 +23,24 @@ test('a store install manifest keeps the store identity, URL and logo icons', ()
   );
 
   assert.equal(manifest.name, 'Lácteos de Mi Tierra');
-  assert.equal(manifest.id, 'https://whatsshop.app/tienda/lacteos-de-mi-tierra');
-  assert.equal(manifest.start_url, 'https://whatsshop.app/tienda/lacteos-de-mi-tierra');
+  assert.equal(manifest.id, 'https://whatsshop.app/tienda/lacteos-de-mi-tierra/');
+  assert.equal(manifest.start_url, 'https://whatsshop.app/tienda/lacteos-de-mi-tierra/');
   assert.equal(manifest.icons[0].src, 'data:image/png;base64,c3RvcmUtbG9nbw==');
 });
 
-test('store and product share URLs keep their own public identifiers', () => {
+test('store and product shares use Supabase crawler HTML with their own identifiers', () => {
   const config = {
     publicCatalogUrl: 'https://whatsshop.app/tienda/lacteos-de-mi-tierra',
   } as CatalogConfig;
 
   const storeUrl = new URL(buildSocialPreviewUrl(config));
-  assert.equal(storeUrl.origin, 'https://whatsshop.app');
-  assert.equal(storeUrl.pathname, '/tienda/lacteos-de-mi-tierra');
+  assert.equal(storeUrl.origin, 'https://uozukxwezkqpfhjlzwjz.supabase.co');
+  assert.equal(storeUrl.pathname, '/functions/v1/social-preview');
+  assert.equal(storeUrl.searchParams.get('slug'), 'lacteos-de-mi-tierra');
   assert.equal(storeUrl.searchParams.has('producto'), false);
 
   const productUrl = new URL(buildSocialPreviewUrl(config, 'producto-123'));
-  assert.equal(productUrl.pathname, '/tienda/lacteos-de-mi-tierra');
+  assert.equal(productUrl.pathname, '/functions/v1/social-preview');
+  assert.equal(productUrl.searchParams.get('slug'), 'lacteos-de-mi-tierra');
   assert.equal(productUrl.searchParams.get('producto'), 'producto-123');
 });

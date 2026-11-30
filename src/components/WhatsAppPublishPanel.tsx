@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import type { CatalogConfig, CatalogProduct } from '../types/catalog';
 import {
   buildMetaCommerceCsv,
+  buildSocialPreviewUrl,
   buildWhatsAppShareCatalogUrl,
   buildWhatsAppWelcomeSnippet,
   getEffectivePublicUrl,
@@ -23,16 +24,17 @@ export function WhatsAppPublishPanel({
   onUpdateConfig,
 }: WhatsAppPublishPanelProps) {
   const publicUrl = getEffectivePublicUrl(config);
-  const welcomeSnippet = buildWhatsAppWelcomeSnippet(config, publicUrl);
-  const shareUrl = buildWhatsAppShareCatalogUrl(config, publicUrl);
-  const facebookShareUrl = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(publicUrl)}`;
+  const shareableStoreUrl = buildSocialPreviewUrl(config);
+  const welcomeSnippet = buildWhatsAppWelcomeSnippet(config, shareableStoreUrl);
+  const shareUrl = buildWhatsAppShareCatalogUrl(config, shareableStoreUrl);
+  const facebookShareUrl = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(shareableStoreUrl)}`;
 
   const [qrDataUrl, setQrDataUrl] = useState<string>('');
   const [copiedField, setCopiedField] = useState<'url' | 'welcome' | 'instagram' | 'tiktok' | null>(null);
 
   useEffect(() => {
     let active = true;
-    QRCode.toDataURL(publicUrl, {
+    QRCode.toDataURL(shareableStoreUrl, {
       width: 440,
       margin: 2,
       color: {
@@ -50,7 +52,7 @@ export function WhatsAppPublishPanel({
     return () => {
       active = false;
     };
-  }, [publicUrl]);
+  }, [shareableStoreUrl]);
 
   const handleCopy = async (
     text: string,
@@ -110,7 +112,7 @@ export function WhatsAppPublishPanel({
             <input
               type="url"
               readOnly={readOnlyPublicUrl}
-              value={config.publicCatalogUrl ?? publicUrl}
+              value={shareableStoreUrl}
               onChange={(e) => {
                 if (!readOnlyPublicUrl) {
                   onUpdateConfig({ publicCatalogUrl: e.target.value });
@@ -120,7 +122,7 @@ export function WhatsAppPublishPanel({
             />
             <button
               type="button"
-              onClick={() => handleCopy(publicUrl, 'url')}
+              onClick={() => handleCopy(shareableStoreUrl, 'url')}
               className="min-h-[38px] px-3 py-2 inline-flex items-center gap-1.5 text-xs font-medium rounded-lg border border-black/15 hover:bg-neutral-50 shrink-0 cursor-pointer"
             >
               {copiedField === 'url' ? (
@@ -163,7 +165,7 @@ export function WhatsAppPublishPanel({
               type="button"
               onClick={() =>
                 handleCopy(
-                  `Explora nuestro catálogo actualizado y haz tu pedido por WhatsApp aquí: ${publicUrl}`,
+                  `Explora nuestro catálogo actualizado y haz tu pedido por WhatsApp aquí: ${shareableStoreUrl}`,
                   'instagram'
                 )
               }
@@ -179,7 +181,7 @@ export function WhatsAppPublishPanel({
 
             <button
               type="button"
-              onClick={() => handleCopy(publicUrl, 'tiktok')}
+              onClick={() => handleCopy(shareableStoreUrl, 'tiktok')}
               className="min-h-[40px] px-3 py-2 inline-flex items-center justify-center gap-1.5 text-xs font-medium rounded-lg border border-black/15 hover:bg-neutral-50 cursor-pointer"
             >
               {copiedField === 'tiktok' ? (

@@ -66,7 +66,7 @@ export function StoreCheckoutSettings({ store, settings, onSaved }: {
         instructions: (row.instructions || '').trim().slice(0, 500),
         checkoutUrl: (row.checkoutUrl || '').trim().slice(0, 500),
       }));
-      const cleanShipping = shipping.map(row => ({
+      const cleanShipping: StoreCheckoutShippingMethod[] = shipping.map(row => ({
         ...row,
         name: row.name.trim().slice(0, 80),
         description: (row.description || '').trim().slice(0, 240),

@@ -6,6 +6,8 @@ Plataforma multiusuario para que emprendedores y comercios creen catálogos digi
 - **GitHub:** repositorio y código fuente.
 - **Frontend:** React 19, TypeScript y Vite.
 - **Backend y datos:** Supabase (PostgreSQL, Auth, Storage y Edge Functions).
+- **Miniaturas sociales:** `social-preview` genera el HTML de cada tienda/producto para rastreadores sin JavaScript y redirige a las personas a `whatsshop.app/tienda/<slug>`.
+- **Apps instalables:** `store-pwa-manifest` genera el manifiesto independiente y los iconos PNG de 192/512 px con el logo real de cada tienda.
 - **Lovable:** constructor y alojamiento sincronizado con GitHub; los cambios de código se realizan en Git.
 
 Firebase y Cloud Firestore no forman parte de esta arquitectura.

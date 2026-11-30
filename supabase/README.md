@@ -7,7 +7,9 @@ Supabase es el único backend y base de datos de WhatsShop. GitHub conserva el c
 - URL: `https://uozukxwezkqpfhjlzwjz.supabase.co`.
 - 13 tablas inspeccionadas, con RLS habilitada.
 - Migraciones registradas hasta `20261125082004_secure_public_catalog_checkout_policies`.
-- Función Edge activa: `phone-otp`.
+- Funciones Edge: `phone-otp`, `create-device-link`, `social-preview` y `store-pwa-manifest`.
+- `social-preview` entrega Open Graph/Twitter Cards en HTML sin JavaScript y redirige a las personas a la URL pública de la tienda.
+- `store-pwa-manifest` genera el manifiesto y los iconos PNG independientes de cada tienda desde su logo público.
 - No se importaron datos de Firebase.
 
 ## Código

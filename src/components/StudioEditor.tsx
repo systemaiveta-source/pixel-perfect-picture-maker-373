@@ -42,10 +42,10 @@ import type {
   UserProfile,
 } from '../types/catalog';
 import {
+  buildSocialPreviewUrl,
   buildWhatsAppCatalogUrl,
   compressImageFile,
   formatPrice,
-  getEffectivePublicUrl,
   getStockLabel,
   parseBulkWhatsAppCatalogText,
 } from '../utils/catalogHelpers';
@@ -146,7 +146,7 @@ export function StudioEditor({
   const logoFileInputRef = useRef<HTMLInputElement>(null);
   const jsonImportInputRef = useRef<HTMLInputElement>(null);
 
-  const publicUrl = getEffectivePublicUrl(config);
+  const publicUrl = buildSocialPreviewUrl(config);
   const atProductLimit = products.length >= planLimits.maxProducts;
 
   const existingCategoryNames = useMemo(() => {

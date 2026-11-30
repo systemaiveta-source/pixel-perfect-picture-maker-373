@@ -69,6 +69,7 @@ import type {
 } from '../types/catalog';
 import {
   buildOrderTrackingUrl,
+  buildSocialPreviewUrl,
   buildWhatsAppShareCatalogUrl,
   compressImageFile,
   formatPrice,
@@ -873,13 +874,14 @@ export function MerchantDashboard({
   }
 
   const publicUrl = getEffectivePublicUrl(config);
-  const shareWhatsAppUrl = buildWhatsAppShareCatalogUrl(config, publicUrl);
-  const facebookShareUrl = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(publicUrl)}`;
+  const shareableStoreUrl = buildSocialPreviewUrl(config);
+  const shareWhatsAppUrl = buildWhatsAppShareCatalogUrl(config, shareableStoreUrl);
+  const facebookShareUrl = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(shareableStoreUrl)}`;
   const storageUsedMb = (profile.storageUsedBytes / (1024 * 1024)).toFixed(2);
 
   const handleCopyPublicUrl = async () => {
     try {
-      await navigator.clipboard.writeText(publicUrl);
+      await navigator.clipboard.writeText(shareableStoreUrl);
       setCopiedUrl(true);
       setTimeout(() => setCopiedUrl(false), 2000);
     } catch {

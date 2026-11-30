@@ -8,6 +8,7 @@ import type {
 } from '../types/catalog';
 
 export const DEFAULT_PUBLIC_APP_ORIGIN = 'https://whatsshop.app';
+export const SOCIAL_PREVIEW_FUNCTION_URL = 'https://uozukxwezkqpfhjlzwjz.supabase.co/functions/v1/social-preview';
 
 export function getShareableOrigin(): string {
   if (typeof window !== 'undefined' && window.location?.origin) {
@@ -389,16 +390,12 @@ export function buildSocialPreviewUrl(
     return DEFAULT_PUBLIC_APP_ORIGIN;
   }
 
-  // Public links always stay on the WhatsShop domain. Cloudflare serves
-  // server-rendered Open Graph metadata to social crawlers on this same path.
-  const shareUrl = new URL(`/tienda/${encodeURIComponent(slug)}`, DEFAULT_PUBLIC_APP_ORIGIN);
-  // Keep the original lookup parameters visible in the branded URL too:
-  // the path supports the storefront route, while slug/producto preserve the
-  // exact identifiers used by the social-preview Edge Function.
+  // Supabase returns crawler-ready HTML with the store/product metadata. Human
+  // visitors are redirected by that same function to the canonical WhatsShop URL.
+  // This works on the published static domain without any external proxy service.
+  const shareUrl = new URL(SOCIAL_PREVIEW_FUNCTION_URL);
   shareUrl.searchParams.set('slug', slug);
-  if (productId) {
-    shareUrl.searchParams.set('producto', productId);
-  }
+  if (productId) shareUrl.searchParams.set('producto', productId);
   return shareUrl.toString();
 }
 

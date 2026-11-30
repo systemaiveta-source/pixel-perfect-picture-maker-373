@@ -1,9 +1,8 @@
 # Tareas actuales
 
 - [x] Personalizar la instalación de cada tienda con su nombre y logo.
-- [ ] Eliminar Cloudflare, sus archivos, configuración y flujo de despliegue.
-- [ ] Servir metadatos de tienda y producto en HTML para rastreadores sin JavaScript, usando WhatsShop y Supabase.
-- [ ] Conservar y comprobar manifiestos, iconos e imágenes públicas de cada tienda.
-- [ ] Corregir los errores de compilación pendientes.
-- [ ] Probar dos tiendas y dos productos, PWA en Chrome/Android y rastreadores sin JavaScript.
-- [ ] Confirmar el estado de las URLs públicas y registrar los cambios en GitHub.
+- [x] Eliminar el antiguo proxy externo, sus archivos, configuración y flujo de despliegue.
+- [x] Servir metadatos de tienda y producto con la función Supabase `social-preview` para rastreadores sin JavaScript.
+- [x] Conservar los manifiestos e iconos PNG generados por `store-pwa-manifest`.
+- [x] Ejecutar pruebas de dos tiendas/productos, Chrome con emulación Android, tipos y compilación.
+- [ ] Publicar, confirmar las URLs públicas y registrar los cambios en GitHub.
