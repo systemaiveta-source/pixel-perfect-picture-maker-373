@@ -15,13 +15,12 @@ function absoluteImage(value: unknown): string {
     const resolved = raw.startsWith("/storage/v1/object/public/")
       ? new URL(raw, SUPABASE_URL)
       : new URL(raw, CANONICAL_ORIGIN);
-    // Older product rows may contain a broken public-domain URL such as
-    // https://whatsshop.app/storage/v1/object/public/catalog-media/...
-    // Storage objects are served by Supabase (or its configured media CDN),
-    // never by the app's HTML origin.
+    // All public catalog images are delivered through the dedicated media host.
+    // The media service proxies only the public catalog-media bucket; private
+    // payment proofs and verification documents remain inaccessible.
     if (resolved.pathname.startsWith("/storage/v1/object/public/catalog-media/")) {
       resolved.protocol = "https:";
-      resolved.host = new URL(SUPABASE_URL).host;
+      resolved.host = "media.whatsshop.app";
     }
     return resolved.protocol === "https:" ? resolved.toString() : "";
   } catch {
