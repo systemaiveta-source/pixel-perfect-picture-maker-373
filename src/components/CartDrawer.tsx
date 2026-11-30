@@ -29,7 +29,7 @@ interface CartDrawerProps {
     customer: OrderCustomerDetails,
     draftOrderId: string,
     proofFile?: File
-  ) => Promise<string | null>;
+  ) => Promise<{ trackingCode: string; paymentProofUrl?: string } | null>;
   onOpenOrderTracker?: (orderId: string) => void;
 }
 
