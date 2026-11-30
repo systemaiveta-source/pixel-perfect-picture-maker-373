@@ -13,6 +13,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { subscribeOrderTracking, updateOrderStatusByAgentToken, updateOrderStatusByOwnerToken, updateOrderStatusRecord } from '../lib/catalogService';
 import type { CatalogConfig, OrderStatus, OrderTrackingRecord } from '../types/catalog';
 import {
+  buildOrderTrackingUrl,
   formatPrice,
   getOrderStatusLabel,
   getRadiusClass,
@@ -155,12 +156,12 @@ export function OrderTrackerModal({
             ? { ...(await updateOrderStatusRecord(tracking.id, agentStatus, agentNote)), storeName: config.storeName, status: agentStatus, shippingNote: agentNote.trim().slice(0, 240) }
             : null;
       if (!result) throw new Error('No tienes permiso para actualizar este pedido.');
-      const customerTrackingUrl = new URL(window.location.href);
-      customerTrackingUrl.searchParams.delete('agente');
-      customerTrackingUrl.searchParams.delete('propietario');
+      // Always send the canonical public tracking URL with this order's ID.
+      // Never reuse the current admin/action URL, which may omit ?pedido=...
+      const customerTrackingUrl = buildOrderTrackingUrl(config, tracking.id, storeSlug);
       const message = result.status === 'completed'
-        ? `¡Hola ${result.customerName}! Tu pedido en ${result.storeName} ha sido entregado. ¡Gracias por tu compra! Puedes calificar tu experiencia aquí: ${customerTrackingUrl.toString()}`
-        : `Hola ${result.customerName}, el estado de tu pedido en ${result.storeName} cambió a: ${getOrderStatusLabel(result.status)}.${result.shippingNote ? ` Detalle: ${result.shippingNote}.` : ''} Puedes consultar el seguimiento aquí: ${customerTrackingUrl.toString()}`;
+        ? `¡Hola ${result.customerName}! Tu pedido en ${result.storeName} ha sido entregado. ¡Gracias por tu compra! Puedes calificar tu experiencia aquí: ${customerTrackingUrl}`
+        : `Hola ${result.customerName}, el estado de tu pedido en ${result.storeName} cambió a: ${getOrderStatusLabel(result.status)}.${result.shippingNote ? ` Detalle: ${result.shippingNote}.` : ''} Puedes consultar el seguimiento aquí: ${customerTrackingUrl}`;
       const phone = sanitizePhoneDigits(result.customerPhone);
       if (phone) {
         window.location.assign(`https://wa.me/${phone}?text=${encodeURIComponent(message)}`);
