@@ -78,7 +78,7 @@ type AdminTab = 'payments' | 'share' | 'users' | 'stores' | 'orders' | 'plans' |
 const ADMIN_SHARE_BASE_KEY = 'catalogo_admin_share_base_url';
 
 export function PlatformAdminPanel({ onNavigate, onSignOut }: PlatformAdminPanelProps) {
-  const [tab, setTab] = useState<AdminTab>('methods');
+  const [tab, setTab] = useState<AdminTab>('users');
   const initialTabSelectedRef = useRef(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -229,7 +229,7 @@ export function PlatformAdminPanel({ onNavigate, onSignOut }: PlatformAdminPanel
       setPaymentRequests(payments);
       if (!initialTabSelectedRef.current) {
         initialTabSelectedRef.current = true;
-        setTab('methods');
+        setTab('users');
       }
     } catch (err) {
       setError(
