@@ -87,9 +87,22 @@ export function PwaInstallPrompt() {
     try {
       installedForThisApp = window.localStorage.getItem(`whatsshop:pwa-installed:${appKey}`) === 'true';
     } catch {
-      // Storage may be unavailable in private browsing; keep the install option available.
+      // Storage may be unavailable in private browsing.
     }
-    setInstalled(installedForThisApp);
+
+    // Detect installations made before this code was added. Installed PWAs
+    // run in standalone mode (including iOS Safari's navigator.standalone),
+    // whereas an ordinary browser tab does not.
+    const standaloneQuery = window.matchMedia('(display-mode: standalone)');
+    const isStandaloneApp = () =>
+      standaloneQuery.matches ||
+      window.matchMedia('(display-mode: minimal-ui)').matches ||
+      Boolean((navigator as Navigator & { standalone?: boolean }).standalone);
+    const syncInstalledState = () => {
+      if (installedForThisApp || isStandaloneApp()) setInstalled(true);
+    };
+    setInstalled(installedForThisApp || isStandaloneApp());
+    standaloneQuery.addEventListener?.('change', syncInstalledState);
 
     const syncPrompt = () => {
       const pending = (window as InstallPromptWindow).__whatsShopInstallPrompt;
@@ -120,6 +133,7 @@ export function PwaInstallPrompt() {
     window.addEventListener('beforeinstallprompt', handlePrompt);
     window.addEventListener('appinstalled', handleInstalled);
     return () => {
+      standaloneQuery.removeEventListener?.('change', syncInstalledState);
       window.removeEventListener('whatsshop-installprompt-ready', syncPrompt);
       window.removeEventListener('beforeinstallprompt', handlePrompt);
       window.removeEventListener('appinstalled', handleInstalled);
