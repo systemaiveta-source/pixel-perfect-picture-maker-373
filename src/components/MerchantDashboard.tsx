@@ -779,13 +779,9 @@ export function MerchantDashboard({
     const targetOrder = orders.find((o) => o.id === orderId);
     const noteToSave =
       explicitNote ?? shippingNotes[orderId] ?? targetOrder?.shippingNote ?? '';
-    const shouldOpenDeliveryMessage =
-      nextStatus === 'completed' &&
-      targetOrder?.status !== 'completed' &&
-      Boolean(targetOrder?.customerPhone);
-    // Open the WhatsApp tab synchronously from the status-change gesture so
-    // mobile browsers do not block it after the asynchronous database update.
-    const whatsappWindow = shouldOpenDeliveryMessage
+    const shouldOpenCustomerMessage = Boolean(targetOrder?.customerPhone && config);
+    // Open WhatsApp synchronously from the admin gesture for every status change.
+    const whatsappWindow = shouldOpenCustomerMessage
       ? window.open('about:blank', '_blank')
       : null;
     setUpdatingOrderId(orderId);
@@ -800,13 +796,23 @@ export function MerchantDashboard({
       );
       setStatusReadyToSend((prev) => ({ ...prev, [orderId]: true }));
 
-      if (shouldOpenDeliveryMessage && targetOrder && config) {
+      if (shouldOpenCustomerMessage && targetOrder && config) {
         const trackingUrl = buildOrderTrackingUrl(config, orderId, store?.slug);
-        const message = [
-          `¡Hola ${targetOrder.customerName}! Tu pedido en ${store?.storeName || config.storeName} ha sido entregado.`,
-          `¡Gracias por tu compra! Puedes calificar tu experiencia aquí: ${trackingUrl}`,
-        ].join('\n');
-        const destination = `https://wa.me/${sanitizePhoneDigits(targetOrder.customerPhone)}?text=${encodeURIComponent(message)}`;
+        const statusLabel = getOrderStatusLabel(nextStatus);
+        const message = nextStatus === 'completed'
+          ? [
+              `¡Hola ${targetOrder.customerName}! Tu pedido #${orderId.slice(-6).toUpperCase()} en ${store?.storeName || config.storeName} ahora está: ${statusLabel}.`,
+              '¡Gracias por tu compra! Puedes consultar el seguimiento y calificar tu experiencia aquí:',
+              trackingUrl,
+            ].join('\n')
+          : [
+              `Hola ${targetOrder.customerName}, el estado de tu pedido #${orderId.slice(-6).toUpperCase()} en ${store?.storeName || config.storeName} cambió a: ${statusLabel}.`,
+              noteToSave.trim() ? `Detalle: ${noteToSave.trim()}.` : '',
+              'Consulta el estado actualizado de tu pedido aquí:',
+              trackingUrl,
+            ].filter(Boolean).join('\n');
+        const customerPhone = sanitizePhoneDigits(targetOrder.customerPhone);
+        const destination = `https://wa.me/${customerPhone}?text=${encodeURIComponent(message)}`;
         if (whatsappWindow) whatsappWindow.location.href = destination;
       } else if (whatsappWindow) {
         whatsappWindow.close();
