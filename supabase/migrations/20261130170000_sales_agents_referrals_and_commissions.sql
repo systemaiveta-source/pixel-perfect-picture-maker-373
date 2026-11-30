@@ -156,7 +156,7 @@ begin
   select * into v_account from public.sales_agent_bank_accounts where id=p_bank_account_id and agent_id=v_agent_id;
   if not found then raise exception 'Cuenta bancaria no válida'; end if;
   select coalesce(sum(commission_amount_usd),0) into v_available from public.sales_agent_commissions where agent_id=v_agent_id and status='available';
-  v_available := v_available - coalesce((select sum(amount_usd) from public.sales_agent_withdrawals where agent_id=v_agent_id and status in ('pending','approved')),0);
+  v_available := v_available - coalesce((select sum(amount_usd) from public.sales_agent_withdrawals where agent_id=v_agent_id and status in ('pending','approved','paid')),0);
   if p_amount_usd is null or p_amount_usd <= 0 or p_amount_usd > v_available then raise exception 'Saldo disponible insuficiente'; end if;
   insert into public.sales_agent_withdrawals(agent_id,bank_account_id,amount_usd,bank_name_snapshot,account_holder_snapshot,account_number_snapshot)
   values(v_agent_id,v_account.id,p_amount_usd,v_account.bank_name,v_account.account_holder,v_account.account_number)
@@ -178,11 +178,6 @@ begin
   update public.sales_agent_withdrawals set status=p_decision,admin_note=left(coalesce(p_note,''),1000),
     payment_reference=left(coalesce(p_payment_reference,''),200),
     paid_at=case when p_decision='paid' then now() else paid_at end,updated_at=now() where id=p_withdrawal_id;
-  if p_decision='paid' then
-    update public.sales_agent_commissions set status='paid',paid_at=now()
-    where agent_id=v_row.agent_id and status='available'
-      and id in (select id from public.sales_agent_commissions where agent_id=v_row.agent_id and status='available' order by created_at limit 100000);
-  end if;
 end; $$;
 
 revoke all on function public.sales_agent_apply_referral(text,text) from public;
