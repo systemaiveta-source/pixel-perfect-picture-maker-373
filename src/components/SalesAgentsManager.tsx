@@ -5,7 +5,7 @@ import { supabase } from '../lib/supabase';
 type Agent = { id: string; user_id: string; name: string; email: string; phone: string; referral_code: string; status: 'active' | 'blocked' | 'disabled' | 'deleted'; created_at: string };
 type Commission = { id: string; agent_id: string; plan: string; commission_percent: number };
 type Withdrawal = { id: string; agent_id: string; amount_usd: number; status: string; bank_name_snapshot: string; account_holder_snapshot: string; account_number_snapshot: string; created_at: string };
-const PLANS = ['starter', 'basic', 'pro', 'business', 'enterprise'];
+const PLANS = ['free', 'pro', 'business', 'enterprise'];
 
 export function SalesAgentsManager() {
   const [agents, setAgents] = useState<Agent[]>([]);
@@ -14,7 +14,7 @@ export function SalesAgentsManager() {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
-  const [rates, setRates] = useState<Record<string, number>>({ starter: 30, basic: 30, pro: 30, business: 30, enterprise: 30 });
+  const [rates, setRates] = useState<Record<string, number>>({ free: 30, pro: 30, business: 30, enterprise: 30 });
   const [createdCredential, setCreatedCredential] = useState<{ email: string; password: string; url: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
