@@ -295,7 +295,7 @@ export default function App() {
 
   if (path === '/crear' || path === '/crear/nueva') {
     if (!user || !user.email) {
-      return <PhoneAuth onSuccess={() => navigate('/crear/nueva')} onCancel={() => navigate('/')} />;
+      return <PhoneAuth onSuccess={() => navigate(`/crear/nueva${window.location.search}`)} onCancel={() => navigate('/')} />;
     }
     return (
       <OnboardingFlow
