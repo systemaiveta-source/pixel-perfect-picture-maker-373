@@ -25,6 +25,13 @@ export default defineConfig(() => {
           if (fs.existsSync(distDir) && fs.existsSync(srcAssets)) {
             fs.cpSync(srcAssets, distAssets, {recursive: true, force: true});
           }
+          // Make the service-worker script change on every production build.
+          // Browsers then detect a new deployment even when public/sw.js itself
+          // was not edited, install it, and activate it via skipWaiting().
+          const serviceWorkerPath = path.join(distDir, 'sw.js');
+          if (fs.existsSync(serviceWorkerPath)) {
+            fs.appendFileSync(serviceWorkerPath, `\n// WhatsShop build version: ${Date.now()}\n`);
+          }
         },
       },
     ],
