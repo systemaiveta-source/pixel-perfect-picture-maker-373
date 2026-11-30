@@ -325,7 +325,10 @@ export interface SubscriptionPlanConfig {
 export interface PaymentMethodConfig {
   id: string;
   name: string;
-  type: 'bank_transfer' | 'digital_wallet' | 'payment_link';
+  type: 'bank_transfer' | 'digital_wallet' | 'payment_link' | 'cryptocurrency';
+  cryptoCurrency?: string;
+  cryptoNetwork?: string;
+  walletAddress?: string;
   details: string;
   instructions: string;
   checkoutUrl: string;
