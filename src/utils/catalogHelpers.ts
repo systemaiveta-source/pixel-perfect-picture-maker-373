@@ -121,8 +121,17 @@ export function toAbsoluteMediaUrl(
   return '';
 }
 
-export function buildOrderTrackingUrl(config: CatalogConfig, orderId: string): string {
-  const base = getEffectivePublicUrl(config).split('?')[0].replace(/\/+$/, '');
+export function buildOrderTrackingUrl(
+  config: CatalogConfig,
+  orderId: string,
+  storeSlug?: string
+): string {
+  // Customer-facing order links must always resolve to the public store route.
+  // The configured catalog URL may be only the app root or a legacy preview URL.
+  const slug = (storeSlug || '').trim().toLowerCase();
+  const base = /^[a-z0-9-]{3,60}$/.test(slug)
+    ? `https://whatsshop.app/tienda/${encodeURIComponent(slug)}`
+    : getEffectivePublicUrl(config).split('?')[0].replace(/\/+$/, '');
   return `${base}?pedido=${encodeURIComponent(orderId)}`;
 }
 
