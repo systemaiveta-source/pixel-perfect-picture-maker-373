@@ -4,6 +4,7 @@ import type {
   ActivityLogRecord,
   CartItem,
   CatalogConfig,
+  CurrencyCode,
   CatalogProduct,
   CategoryRecord,
   ConsultationRecord,
@@ -380,7 +381,7 @@ export interface OnboardingPayload {
   storeName: string;
   slug: string;
   tagline: string;
-  currency: 'NIO' | 'USD';
+  currency: CurrencyCode;
   seedStarterProducts: boolean;
   plan: UserPlanId;
   durationMonths: number;
@@ -818,7 +819,7 @@ export async function deleteCategoryRecord(categoryId: string): Promise<void> {
   if (error) throw new Error(error.message);
 }
 
-export async function submitPublicOrder(store: StoreRecord, currency: 'NIO'|'USD', cartItems: CartItem[], products: CatalogProduct[], customer: OrderCustomerDetails, customOrderId?: string): Promise<string> {
+export async function submitPublicOrder(store: StoreRecord, currency: CurrencyCode, cartItems: CartItem[], products: CatalogProduct[], customer: OrderCustomerDetails, customOrderId?: string): Promise<string> {
   const orderId = customOrderId ? sanitizeId(customOrderId) : makeId('ord');
   const trackingCode = crypto.randomUUID();
   const enriched = cartItems

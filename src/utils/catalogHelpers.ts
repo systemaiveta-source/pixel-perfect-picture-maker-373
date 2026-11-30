@@ -30,16 +30,17 @@ export function sanitizePhoneDigits(phone: string | null | undefined): string {
 
 export function formatPrice(amount: number, currency: CurrencyCode): string {
   const safe = Number.isFinite(amount) ? amount : 0;
-  if (currency === 'USD') {
-    return `$ ${safe.toLocaleString('en-US', {
-      minimumFractionDigits: safe % 1 === 0 ? 0 : 2,
-      maximumFractionDigits: 2,
-    })}`;
+  const code = /^[A-Z]{3}$/.test(currency) ? currency : 'NIO';
+  try {
+    return new Intl.NumberFormat('es-NI', {
+      style: 'currency',
+      currency: code,
+      currencyDisplay: 'symbol',
+      minimumFractionDigits: 0,
+    }).format(safe);
+  } catch {
+    return `${code} ${safe.toLocaleString('es-NI', { maximumFractionDigits: 4 })}`;
   }
-  return `C$ ${safe.toLocaleString('en-US', {
-    minimumFractionDigits: safe % 1 === 0 ? 0 : 2,
-    maximumFractionDigits: 2,
-  })}`;
 }
 
 export function getRadiusClass(radius: CardRadiusId): string {
@@ -515,7 +516,7 @@ export function buildMetaCommerceCsv(
   ];
 
   const cleanBase = (baseUrl || getEffectivePublicUrl(config)).replace(/\/+$/, '');
-  const currency = config.currency === 'USD' ? 'USD' : 'NIO';
+  const currency = config.currency;
   const rows = products.map((product) => {
     const availability =
       product.stockStatus === 'out_of_stock'

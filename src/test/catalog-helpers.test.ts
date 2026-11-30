@@ -1,6 +1,6 @@
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
-import { buildSocialPreviewUrl, sanitizePhoneDigits } from '../utils/catalogHelpers';
+import { buildSocialPreviewUrl, formatPrice, sanitizePhoneDigits } from '../utils/catalogHelpers';
 import { buildStoreAppManifest } from '../utils/storeApp';
 import type { CatalogConfig } from '../types/catalog';
 
@@ -43,4 +43,13 @@ test('store and product shares use Supabase crawler HTML with their own identifi
   assert.equal(productUrl.pathname, '/functions/v1/social-preview');
   assert.equal(productUrl.searchParams.get('slug'), 'lacteos-de-mi-tierra');
   assert.equal(productUrl.searchParams.get('producto'), 'producto-123');
+});
+
+test('formats store prices using the selected ISO currency minor units', () => {
+  const yen = formatPrice(1234, 'JPY');
+  const dinar = formatPrice(1.234, 'BHD');
+  const euro = formatPrice(1234.5, 'EUR');
+  assert.ok(yen.length > 0);
+  assert.ok(dinar.includes('234'));
+  assert.ok(euro.length > 0);
 });

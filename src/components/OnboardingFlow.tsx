@@ -3,7 +3,8 @@ import type { AppUser } from '../types/auth';
 import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react';
 import { checkSlugAvailable, createAccountAndStore, slugifyStoreName, uploadValidatedImage, uploadStoreVerificationDocument, PLAN_CATALOG, getSubscriptionConfiguration } from '../lib/catalogService';
 import { SUBSCRIPTION_OPTIONS, type SubscriptionChoice } from '../lib/subscriptionPlans';
-import type { StoreRecord, UserProfile, PaymentMethodConfig, SubscriptionPlanConfig } from '../types/catalog';
+import type { StoreRecord, UserProfile, PaymentMethodConfig, SubscriptionPlanConfig, CurrencyCode } from '../types/catalog';
+import { CURRENCY_OPTIONS } from '../data/currencies';
 import { compressImageFile } from '../utils/catalogHelpers';
 
 const COUNTRY_CODES = [
@@ -30,7 +31,7 @@ export function OnboardingFlow({ user, existingProfile, onComplete, onCancel }: 
   const onboardingDraftKey = `whatsshop:onboarding-draft:${user.uid}`;
   type OnboardingDraft = {
     countryCode?: string; phoneDigits?: string; ownerName?: string; storeName?: string;
-    slug?: string; slugTouched?: boolean; tagline?: string; currency?: 'NIO' | 'USD';
+    slug?: string; slugTouched?: boolean; tagline?: string; currency?: CurrencyCode;
     logoUrl?: string; heroImageUrl?: string; seedStarterProducts?: boolean;
     selectedPlan?: SubscriptionChoice; receiptImageUrl?: string; referenceNumber?: string;
     selectedPaymentMethodId?: string; addVerification?: boolean; verificationMonths?: 1 | 12;
@@ -67,7 +68,8 @@ export function OnboardingFlow({ user, existingProfile, onComplete, onCancel }: 
   const [slugTouched, setSlugTouched] = useState(Boolean(savedOnboardingDraft.slugTouched));
   const [slugStatus, setSlugStatus] = useState<'idle' | 'checking' | 'available' | 'taken'>('idle');
   const [tagline, setTagline] = useState(savedOnboardingDraft.tagline || '');
-  const [currency, setCurrency] = useState<'NIO' | 'USD'>(savedOnboardingDraft.currency || 'NIO');
+  const [currency, setCurrency] = useState<CurrencyCode>(savedOnboardingDraft.currency || 'NIO');
+  const [currencySearch, setCurrencySearch] = useState('');
   const [logoUrl, setLogoUrl] = useState(savedOnboardingDraft.logoUrl || '');
   const [heroImageUrl, setHeroImageUrl] = useState(savedOnboardingDraft.heroImageUrl || '');
   const [seedStarterProducts, setSeedStarterProducts] = useState(Boolean(savedOnboardingDraft.seedStarterProducts));
@@ -357,7 +359,7 @@ export function OnboardingFlow({ user, existingProfile, onComplete, onCancel }: 
                 <p className={`text-[11px] ${slugStatus === 'available' ? 'text-green-700' : slugStatus === 'taken' ? 'text-red-700' : 'text-[#5C5B57]'}`}>{slugStatus === 'available' ? 'Enlace disponible' : slugStatus === 'taken' ? 'Este enlace ya está ocupado' : slugStatus === 'checking' ? 'Verificando disponibilidad…' : 'Elige un enlace fácil de recordar.'}</p>
               </div>
               <textarea value={tagline} onChange={(e) => setTagline(e.target.value)} maxLength={240} rows={2} placeholder="Describe brevemente tu negocio (opcional)" className="w-full px-3.5 py-3 rounded-lg border border-black/15 text-sm resize-y" />
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3"><label className="text-xs text-[#5C5B57]">Moneda<select value={currency} onChange={(e) => setCurrency(e.target.value as 'NIO' | 'USD')} className="mt-1 w-full min-h-[42px] px-3 rounded-lg border border-black/15 bg-white text-sm"><option value="NIO">Córdobas (C$)</option><option value="USD">Dólares (US$)</option></select></label><label className="flex items-center gap-2 text-xs text-[#5C5B57] self-end pb-3"><input type="checkbox" checked={seedStarterProducts} onChange={(e) => setSeedStarterProducts(e.target.checked)} className="accent-[#1B5E3A]" />Agregar productos de ejemplo editables</label></div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3"><label className="text-xs text-[#5C5B57]">Moneda de tu tienda<input type="search" value={currencySearch} onChange={(e) => setCurrencySearch(e.target.value)} placeholder="Buscar moneda o código (ej. euro, EUR)" className="mt-1 mb-2 w-full min-h-[42px] px-3 rounded-lg border border-black/15 bg-white text-sm" /><select value={currency} onChange={(e) => setCurrency(e.target.value)} className="w-full min-h-[42px] px-3 rounded-lg border border-black/15 bg-white text-sm">{CURRENCY_OPTIONS.filter((item) => !currencySearch.trim() || item.code.toLowerCase().includes(currencySearch.trim().toLowerCase()) || item.name.toLowerCase().includes(currencySearch.trim().toLowerCase())).map((item) => <option key={item.code} value={item.code}>{item.code} — {item.name}</option>)}</select><span className="block mt-1 text-[11px]">Los precios y pedidos de tu tienda usarán esta moneda.</span></label><label className="flex items-center gap-2 text-xs text-[#5C5B57] self-end pb-3"><input type="checkbox" checked={seedStarterProducts} onChange={(e) => setSeedStarterProducts(e.target.checked)} className="accent-[#1B5E3A]" />Agregar productos de ejemplo editables</label></div>
             </section>
             <section className="space-y-3">
               <h2 className="text-sm font-semibold">Imágenes de tu tienda (opcionales)</h2>
