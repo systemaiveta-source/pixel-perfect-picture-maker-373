@@ -99,7 +99,7 @@ export function toAbsoluteMediaUrl(
         mediaUrl.hostname.toLowerCase() === 'uozukxwezkqpfhjlzwjz.supabase.co' &&
         mediaUrl.pathname.startsWith('/storage/v1/object/public/catalog-media/')
       ) {
-        return `${DEFAULT_PUBLIC_APP_ORIGIN}${mediaUrl.pathname}${mediaUrl.search}`;
+        return mediaUrl.toString();
       }
     } catch {
       return '';
@@ -194,6 +194,9 @@ export function buildOrderSummaryText(
       ? ` — ${formatPrice(subtotal, config.currency)}`
       : '';
     lines.push(`• ${item.quantity}x ${product.name}${variantStr}${skuStr}${priceStr}`);
+    const productUrl = new URL(getEffectivePublicUrl(config));
+    productUrl.searchParams.set('producto', product.id);
+    lines.push(`  Ver artículo: ${productUrl.toString()}`);
     const imageLink = toAbsoluteMediaUrl(product.imageUrl, config);
     if (imageLink) {
       lines.push(`  Foto: ${imageLink}`);
