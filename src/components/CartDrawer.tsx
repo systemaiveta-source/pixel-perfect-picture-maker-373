@@ -154,6 +154,11 @@ export function CartDrawer({
   const handleCheckoutWhatsApp = async (event: MouseEvent<HTMLAnchorElement>) => {
     event.preventDefault();
     if (submittingOrder) return;
+    if (!customer.name.trim()) {
+      setCheckoutError('Escribe tu nombre para registrar el pedido. El número de WhatsApp es opcional.');
+      document.getElementById('checkout-customer-name')?.focus();
+      return;
+    }
 
     // Open a blank tab synchronously from the tap so the browser does not block
     // the WhatsApp handoff while the order is saved securely in Supabase.
@@ -193,6 +198,9 @@ export function CartDrawer({
       );
 
       setOrderSent(true);
+      // Vaciar el carrito solo después de guardar el pedido y completar la subida
+      // del comprobante (si corresponde). Si algo falla, se conserva intacto.
+      onClearCart();
       if (whatsappWindow) {
         whatsappWindow.location.href = finalWhatsappUrl;
       } else {
@@ -332,7 +340,7 @@ export function CartDrawer({
                 <div className="space-y-4">
                   <div className="space-y-1.5">
                     <label htmlFor="checkout-customer-name" className="block text-xs font-semibold text-[var(--ink)]">Nombre completo</label>
-                    <input id="checkout-customer-name" type="text" autoComplete="name" placeholder="Escribe tu nombre y apellido" value={customer.name} onChange={(e) => setCustomer({ ...customer, name: e.target.value })} className={`w-full px-3.5 py-2.5 text-sm text-[var(--ink)] placeholder:text-[var(--ink-muted)] bg-[var(--canvas)] border border-[var(--hairline)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)] ${radius}`} />
+                    <input id="checkout-customer-name" type="text" autoComplete="name" required maxLength={120} placeholder="Escribe tu nombre y apellido" value={customer.name} onChange={(e) => setCustomer({ ...customer, name: e.target.value })} className={`w-full px-3.5 py-2.5 text-sm text-[var(--ink)] placeholder:text-[var(--ink-muted)] bg-[var(--canvas)] border border-[var(--hairline)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)] ${radius}`} />
                   </div>
                   <div className="space-y-1.5">
                     <label htmlFor="checkout-customer-phone" className="block text-xs font-semibold text-[var(--ink)]">Número de WhatsApp</label>
