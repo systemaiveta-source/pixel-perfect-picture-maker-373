@@ -93,6 +93,17 @@ export function toAbsoluteMediaUrl(
     return '';
   }
   if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
+    try {
+      const mediaUrl = new URL(trimmed);
+      if (
+        mediaUrl.hostname.toLowerCase() === 'uozukxwezkqpfhjlzwjz.supabase.co' &&
+        mediaUrl.pathname.startsWith('/storage/v1/object/public/catalog-media/')
+      ) {
+        return `${DEFAULT_PUBLIC_APP_ORIGIN}${mediaUrl.pathname}${mediaUrl.search}`;
+      }
+    } catch {
+      return '';
+    }
     return trimmed;
   }
   if (trimmed.startsWith('/')) {
