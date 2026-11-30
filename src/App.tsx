@@ -7,6 +7,7 @@ import { MerchantDashboard } from './components/MerchantDashboard';
 import { OnboardingFlow } from './components/OnboardingFlow';
 import { PlatformAdminPanel } from './components/PlatformAdminPanel';
 import { SalesAgentDashboard } from './components/SalesAgentDashboard';
+import { SalesAgentLogin } from './components/SalesAgentLogin';
 import { AdminStoreEditor } from './components/AdminStoreEditor';
 import { PublicStorePage } from './components/PublicStorePage';
 import { OrderPaymentProofPage } from './components/OrderPaymentProofPage';
@@ -192,9 +193,12 @@ export default function App() {
 
   if (path === '/acceso-dispositivo') return <DeviceLink user={user} onBack={() => navigate(user ? '/panel' : '/login')} />;
 
-  // Private sales-agent portal. The dashboard RPC independently verifies active agent status.
+  // Private sales-agent portal: wait for session restoration, then use dedicated email/password access.
   if (path === '/agente') {
-    if (!user) return <PhoneAuth onSuccess={() => window.location.assign('/agente')} onCancel={() => navigate('/')} />;
+    if (authLoading) {
+      return <div className="min-h-screen bg-[#FAF9F6] flex items-center justify-center p-6"><p className="text-sm text-[#5C5B57]">Verificando sesión…</p></div>;
+    }
+    if (!user) return <SalesAgentLogin onSuccess={() => window.location.assign('/agente')} onCancel={() => navigate('/')} />;
     return <SalesAgentDashboard onSignOut={handleSignOut} />;
   }
 
