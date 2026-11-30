@@ -24,7 +24,17 @@ export function OrderPaymentProofPage({ orderId, trackingToken }: OrderPaymentPr
         const { data, error: invokeError } = await supabase.functions.invoke('get-order-payment-proof', {
           body: { orderId, trackingToken },
         });
-        if (invokeError) throw invokeError;
+        if (invokeError) {
+          let detail = 'No se pudo abrir el comprobante. Inténtalo nuevamente.';
+          try {
+            const response = (invokeError as { context?: Response }).context;
+            const payload = response ? await response.clone().json() : null;
+            if (typeof payload?.error === 'string') detail = payload.error;
+          } catch {
+            // Keep the safe generic message when the response body is unavailable.
+          }
+          throw new Error(detail);
+        }
         if (!data?.signedUrl) throw new Error(data?.error || 'No se encontró el comprobante de este pedido.');
         if (active) {
           setUrl(data.signedUrl);
