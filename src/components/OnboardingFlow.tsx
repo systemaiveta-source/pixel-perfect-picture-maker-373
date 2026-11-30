@@ -206,6 +206,7 @@ export function OnboardingFlow({ user, existingProfile, onComplete, onCancel }: 
         paymentMethodName: selectedPaymentMethod?.name,
         paymentMethodDetails: selectedPaymentMethod?.details,
         paymentCheckoutUrl: selectedPaymentMethod?.checkoutUrl,
+        referralCode: new URLSearchParams(window.location.search).get('ref') || '',
         logoUrl,
         heroImageUrl,
         verificationMonths: addVerification ? verificationMonths : undefined,
