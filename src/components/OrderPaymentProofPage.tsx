@@ -1,0 +1,65 @@
+import { useEffect, useState } from 'react';
+import { supabase } from '../lib/supabase';
+
+interface OrderPaymentProofPageProps {
+  orderId: string;
+  trackingToken: string;
+}
+
+export function OrderPaymentProofPage({ orderId, trackingToken }: OrderPaymentProofPageProps) {
+  const [url, setUrl] = useState('');
+  const [contentType, setContentType] = useState('');
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let active = true;
+    const loadProof = async () => {
+      if (!orderId || !trackingToken) {
+        setError('El enlace del comprobante está incompleto.');
+        setLoading(false);
+        return;
+      }
+      try {
+        const { data, error: invokeError } = await supabase.functions.invoke('get-order-payment-proof', {
+          body: { orderId, trackingToken },
+        });
+        if (invokeError) throw invokeError;
+        if (!data?.signedUrl) throw new Error(data?.error || 'No se encontró el comprobante de este pedido.');
+        if (active) {
+          setUrl(data.signedUrl);
+          setContentType(data.contentType || '');
+        }
+      } catch (err) {
+        if (active) setError(err instanceof Error ? err.message : 'No se pudo abrir el comprobante.');
+      } finally {
+        if (active) setLoading(false);
+      }
+    };
+    void loadProof();
+    return () => { active = false; };
+  }, [orderId, trackingToken]);
+
+  return (
+    <main className="min-h-screen bg-[#FAF9F6] text-[#171716] flex items-center justify-center p-4">
+      <section className="w-full max-w-2xl rounded-2xl border border-black/10 bg-white p-5 sm:p-7 shadow-sm">
+        <h1 className="text-lg font-semibold">Comprobante de pago</h1>
+        <p className="mt-1 text-sm text-[#66645F]">WhatsShop · Pedido #{orderId.slice(-6).toUpperCase()}</p>
+        {loading ? (
+          <div className="py-16 text-center text-sm text-[#66645F]">Cargando comprobante seguro…</div>
+        ) : error ? (
+          <div role="alert" className="mt-5 rounded-xl bg-red-50 p-4 text-sm text-red-800">{error}</div>
+        ) : contentType === 'application/pdf' ? (
+          <iframe title="Comprobante de pago" src={url} className="mt-5 h-[70vh] w-full rounded-lg border border-black/10" />
+        ) : (
+          <img src={url} alt="Comprobante de pago del pedido" className="mt-5 mx-auto max-h-[70vh] w-auto max-w-full rounded-lg object-contain" />
+        )}
+        {url && (
+          <a href={url} target="_blank" rel="noreferrer" className="mt-5 inline-flex min-h-11 items-center justify-center rounded-lg bg-[#1B5E3A] px-4 text-sm font-semibold text-white">
+            Abrir o descargar comprobante
+          </a>
+        )}
+      </section>
+    </main>
+  );
+}
