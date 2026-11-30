@@ -94,10 +94,21 @@ export function PwaInstallPrompt() {
     // run in standalone mode (including iOS Safari's navigator.standalone),
     // whereas an ordinary browser tab does not.
     const standaloneQuery = window.matchMedia('(display-mode: standalone)');
-    const isStandaloneApp = () =>
-      standaloneQuery.matches ||
-      window.matchMedia('(display-mode: minimal-ui)').matches ||
-      Boolean((navigator as Navigator & { standalone?: boolean }).standalone);
+    const isStandaloneApp = () => {
+      const standalone =
+        standaloneQuery.matches ||
+        window.matchMedia('(display-mode: minimal-ui)').matches ||
+        Boolean((navigator as Navigator & { standalone?: boolean }).standalone);
+      if (!standalone) return false;
+
+      // Each merchant has its own manifest id, start_url and scope. Only hide
+      // that merchant's card when the installed window is actually running
+      // inside its own /tienda/:slug/ launch route. A different installed
+      // WhatsShop app must not suppress this store's install card.
+      const currentPath = window.location.pathname.replace(/\\/+$/, '') || '/';
+      if (appKey === 'platform') return currentPath === '/' || currentPath === '/index.html';
+      return currentPath.toLowerCase() === `/tienda/${appKey.toLowerCase()}`;
+    };
     const syncInstalledState = () => {
       if (installedForThisApp || isStandaloneApp()) setInstalled(true);
     };
