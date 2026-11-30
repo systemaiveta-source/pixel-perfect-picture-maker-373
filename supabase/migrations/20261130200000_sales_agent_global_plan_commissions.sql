@@ -83,9 +83,10 @@ $old$;
 $new$;
 begin
   v_def := pg_get_functiondef('public.admin_approve_payment_request(uuid)'::regprocedure);
-  if position(v_old in v_def)=0 then
+  if position(v_old in v_def)>0 then
+    execute replace(v_def,v_old,v_new);
+  elsif position('sales_agent_default_commissions' in v_def)=0 then
     raise exception 'No se encontró el bloque esperado de cálculo de comisión.';
   end if;
-  execute replace(v_def,v_old,v_new);
 end;
 $patch$;
