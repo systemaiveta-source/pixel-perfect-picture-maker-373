@@ -105,7 +105,7 @@ export function PwaInstallPrompt() {
       // that merchant's card when the installed window is actually running
       // inside its own /tienda/:slug/ launch route. A different installed
       // WhatsShop app must not suppress this store's install card.
-      const currentPath = window.location.pathname.replace(/\\/+$/, '') || '/';
+      const currentPath = window.location.pathname.replace(/\/+$/, '') || '/';
       if (appKey === 'platform') return currentPath === '/' || currentPath === '/index.html';
       return currentPath.toLowerCase() === `/tienda/${appKey.toLowerCase()}`;
     };
