@@ -77,7 +77,7 @@ export function SalesAgentsManager() {
   };
 
   const filtered=accounts.filter(a=>`${a.owner_name} ${a.email}`.toLowerCase().includes(search.trim().toLowerCase()));
-  const linkFor=(agent:Agent)=>agent.referral_url||`${window.location.origin}/crear?ref=${agent.referral_code}`;
+  const linkFor=(agent:Agent)=>`${window.location.origin}/crear?ref=${agent.referral_code}`;
 
   return <section className="space-y-5">
     <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-base font-semibold">Promotores comerciales</h2><p className="text-xs text-[#5C5B57]">Los promotores se registran como usuarios normales. Aquí el administrador les asigna o retira el rol.</p></div><button type="button" onClick={()=>void load()} disabled={busy} className="min-h-9 rounded-lg border border-black/15 bg-white px-3 text-xs inline-flex items-center gap-2"><RefreshCw className="h-3.5 w-3.5"/>Actualizar</button></div>
