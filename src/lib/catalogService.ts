@@ -891,13 +891,9 @@ export async function uploadOrderPaymentProof(
     p_order_id: orderId, p_tracking_code: trackingCode, p_storage_path: path,
   });
   if (error) throw new Error(error.message);
-  const { data: signed, error: signedError } = await supabase.storage
-    .from('order-payment-proofs')
-    .createSignedUrl(path, 60 * 60 * 24 * 7);
-  if (signedError || !signed?.signedUrl) {
-    throw new Error(signedError?.message || 'No se pudo generar el enlace seguro del comprobante.');
-  }
-  return signed.signedUrl;
+  // Share only a compact WhatsShop URL. The tracking UUID is validated by
+  // the server-side proof endpoint before it creates a short-lived Storage URL.
+  return `${window.location.origin}/comprobante/${encodeURIComponent(orderId)}?token=${encodeURIComponent(trackingCode)}`;
 }
 
 export async function getOrderPaymentProofUrl(path: string): Promise<string> {
