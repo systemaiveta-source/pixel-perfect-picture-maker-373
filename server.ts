@@ -199,11 +199,7 @@ async function startServer() {
       return res.status(404).end();
     }
 
-    const supabaseUrl = new URL(
-      process.env.SUPABASE_URL ||
-      process.env.VITE_SUPABASE_URL ||
-      'https://uozukxwezkqpfhjlzwjz.supabase.co'
-    ).origin;
+    const supabaseUrl = 'https://uozukxwezkqpfhjlzwjz.supabase.co';
     const encodedPath = segments.map((segment) => encodeURIComponent(segment)).join('/');
     const upstreamUrl = `${supabaseUrl}/storage/v1/object/public/catalog-media/${encodedPath}`;
 
