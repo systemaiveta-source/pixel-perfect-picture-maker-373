@@ -148,6 +148,10 @@ export interface StoreAgentRecord {
 export interface StoreCheckoutPaymentMethod {
   id: string;
   name: string;
+  type?: 'bank_transfer' | 'cryptocurrency';
+  cryptoCurrency?: string;
+  cryptoNetwork?: string;
+  walletAddress?: string;
   bankName?: string;
   accountNumber?: string;
   recipientName?: string;
