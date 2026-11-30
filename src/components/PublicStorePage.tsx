@@ -381,7 +381,7 @@ export function PublicStorePage({
       customer: OrderCustomerDetails,
       draftOrderId: string,
       proofFile?: File
-    ): Promise<string | null> => {
+    ): Promise<{ trackingCode: string; paymentProofUrl?: string } | null> => {
       if (!bundle || !config) return null;
       let savedOrderId = pendingOrderTrackingCodes.current[draftOrderId];
       if (!savedOrderId) {
