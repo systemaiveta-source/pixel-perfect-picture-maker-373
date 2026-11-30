@@ -807,7 +807,13 @@ export function MerchantDashboard({
           `¡Gracias por tu compra! Puedes calificar tu experiencia aquí: ${trackingUrl}`,
         ].join('\n');
         const destination = `https://wa.me/${sanitizePhoneDigits(targetOrder.customerPhone)}?text=${encodeURIComponent(message)}`;
-        if (whatsappWindow) whatsappWindow.location.href = destination;
+        if (whatsappWindow) {
+          whatsappWindow.location.href = destination;
+        } else {
+          // If the browser/PWA blocks the new tab, open the prepared delivery
+          // message in the current tab instead of silently dropping the notice.
+          window.location.assign(destination);
+        }
       } else if (whatsappWindow) {
         whatsappWindow.close();
       }
