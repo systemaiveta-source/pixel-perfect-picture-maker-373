@@ -404,7 +404,9 @@ export function buildSocialPreviewUrl(
   // The public WhatsShop domain is served by the Node social server. Its
   // /tienda/:slug route injects store/product Open Graph metadata for crawlers
   // and serves the actual storefront to people. Keep Supabase URLs private.
-  const shareUrl = new URL(`/tienda/${encodeURIComponent(slug)}`, DEFAULT_PUBLIC_APP_ORIGIN);
+  // Social crawlers must reach the Render server, which injects per-store/product Open Graph tags.
+  // The apex domain remains the canonical public URL; media subdomain serves the preview HTML.
+  const shareUrl = new URL(`/tienda/${encodeURIComponent(slug)}`, 'https://media.whatsshop.app');
   if (productId) shareUrl.searchParams.set('producto', productId);
   return shareUrl.toString();
 }
