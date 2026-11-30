@@ -3,7 +3,6 @@ import assert from 'node:assert/strict';
 const SUPABASE_URL = 'https://uozukxwezkqpfhjlzwjz.supabase.co';
 const PUBLIC_KEY = process.env.SUPABASE_ANON_KEY || 'sb_publishable_HMSqQOlYtofYn2LRufUrbw_iYlnrVMO';
 const APP_ORIGIN = 'https://whatsshop.app';
-const PREVIEW_URL = `${SUPABASE_URL}/functions/v1/social-preview`;
 const MANIFEST_URL = `${SUPABASE_URL}/functions/v1/store-pwa-manifest`;
 const CRAWLER_UA = 'WhatsApp/2.26.0';
 
@@ -84,7 +83,7 @@ assert.notEqual(stores[0].slug, stores[1].slug);
 const iconFingerprints: string[] = [];
 for (const store of stores) {
   const canonicalStoreUrl = `${APP_ORIGIN}/tienda/${encodeURIComponent(store.slug)}`;
-  const storeShareUrl = new URL(PREVIEW_URL);
+  const storeShareUrl = new URL(`${APP_ORIGIN}/tienda/${encodeURIComponent(store.slug)}`);
   storeShareUrl.searchParams.set('slug', store.slug);
   const storeHtml = await crawlerHtml(storeShareUrl);
   assert.equal(meta(storeHtml, 'property', 'og:title'), escapeHtml(`${store.store_name} | WhatsShop`));
@@ -98,8 +97,8 @@ for (const store of stores) {
     headers: { 'user-agent': 'Mozilla/5.0 Chrome/140.0.0.0' }, redirect: 'manual',
     signal: AbortSignal.timeout(15_000),
   });
-  assert.equal(humanResponse.status, 302);
-  assert.equal(humanResponse.headers.get('location'), canonicalStoreUrl);
+  assert.equal(humanResponse.status, 200, 'human visitors must receive the storefront HTML directly');
+  assert.match(await humanResponse.text(), /<div id=\"root\"|<div id='root'/i);
 
   const manifestUrl = new URL(MANIFEST_URL);
   manifestUrl.searchParams.set('slug', store.slug);
@@ -146,7 +145,7 @@ for (const store of stores) {
   const product = products[0];
   assert.ok(product, `${store.slug} needs a public product for its share test`);
   const productImage = product.image_url || product.gallery_urls?.find(Boolean) || '';
-  const productShareUrl = new URL(PREVIEW_URL);
+  const productShareUrl = new URL(`${APP_ORIGIN}/tienda/${encodeURIComponent(store.slug)}`);
   productShareUrl.searchParams.set('slug', store.slug);
   productShareUrl.searchParams.set('producto', product.id);
   const productHtml = await crawlerHtml(productShareUrl);
