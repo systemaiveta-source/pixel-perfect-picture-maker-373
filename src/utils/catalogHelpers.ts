@@ -36,7 +36,7 @@ export function formatPrice(amount: number, currency: CurrencyCode): string {
       style: 'currency',
       currency: code,
       currencyDisplay: 'symbol',
-      maximumFractionDigits: 2,
+      minimumFractionDigits: 0,
     }).format(safe);
   } catch {
     return `${code} ${safe.toLocaleString('es', { maximumFractionDigits: 2 })}`;
