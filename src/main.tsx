@@ -38,7 +38,19 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) {
     });
 
     navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' })
-      .then((registration) => registration.update())
+      .then((registration) => {
+        // Check immediately, periodically, and whenever the installed PWA
+        // returns to the foreground. This avoids requiring users to clear cache.
+        const checkForUpdate = () => registration.update().catch((error) => {
+          console.warn('WhatsShop update check failed:', error);
+        });
+        void checkForUpdate();
+        window.setInterval(checkForUpdate, 60_000);
+        document.addEventListener('visibilitychange', () => {
+          if (document.visibilityState === 'visible') void checkForUpdate();
+        });
+        window.addEventListener('pageshow', () => void checkForUpdate());
+      })
       .catch((error) => {
         console.error('WhatsShop service worker registration failed:', error);
       });
