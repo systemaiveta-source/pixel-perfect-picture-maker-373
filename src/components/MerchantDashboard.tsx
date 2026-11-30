@@ -806,7 +806,7 @@ export function MerchantDashboard({
           `¡Hola ${targetOrder.customerName}! Tu pedido #${orderId.slice(-6).toUpperCase()} de ${store?.storeName || config.storeName} ha sido entregado.`,
           '¡Muchas gracias por tu compra! Nos gustaría conocer tu experiencia.',
           `Califica el servicio y tus productos aquí: ${trackingUrl}`,
-        ].join('\\n');
+        ].join('\n');
         const destination = `https://wa.me/${sanitizePhoneDigits(targetOrder.customerPhone)}?text=${encodeURIComponent(message)}`;
         if (whatsappWindow) whatsappWindow.location.href = destination;
       } else if (whatsappWindow) {
