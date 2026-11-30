@@ -195,9 +195,6 @@ export function buildOrderSummaryText(
       ? ` — ${formatPrice(subtotal, config.currency)}`
       : '';
     lines.push(`• ${item.quantity}x ${product.name}${variantStr}${skuStr}${priceStr}`);
-    const productUrl = new URL(getEffectivePublicUrl(config));
-    productUrl.searchParams.set('producto', product.id);
-    lines.push(`  Ver artículo: ${productUrl.toString()}`);
     const imageLink = toAbsoluteMediaUrl(product.imageUrl, config);
     if (imageLink) {
       lines.push(`  Foto: ${imageLink}`);
