@@ -1667,7 +1667,7 @@ export function MerchantDashboard({
                     order.status === 'completed' || order.status === 'cancelled';
                   const currentShippingNote =
                     shippingNotes[order.id] ?? order.shippingNote ?? '';
-                  const trackingUrl = buildOrderTrackingUrl(config, order.id);
+                  const trackingUrl = `${buildOrderTrackingUrl(config, order.id)}&calificar=1`;
                   const customerStatusMessage = order.status === 'completed'
                     ? `¡Hola ${order.customerName}! Tu pedido #${order.id.slice(-6).toUpperCase()} de ${store.storeName} ha sido entregado. ¡Muchas gracias por tu compra! Nos gustaría conocer tu experiencia. Puedes calificar el servicio y tus productos aquí: ${trackingUrl}`
                     : `Hola ${order.customerName}, tu pedido #${order.id.slice(-6).toUpperCase()} en ${store.storeName} ahora está: ${getOrderStatusLabel(order.status)}.${

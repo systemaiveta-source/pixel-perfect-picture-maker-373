@@ -865,7 +865,7 @@ export async function uploadOrderPaymentProof(
   storeId: string,
   orderId: string,
   trackingCode: string
-): Promise<void> {
+): Promise<string> {
   const extension = file.name.split('.').pop()?.toLowerCase() || '';
   const mimeByExtension: Record<string, string> = {
     jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png',
@@ -891,6 +891,13 @@ export async function uploadOrderPaymentProof(
     p_order_id: orderId, p_tracking_code: trackingCode, p_storage_path: path,
   });
   if (error) throw new Error(error.message);
+  const { data: signed, error: signedError } = await supabase.storage
+    .from('order-payment-proofs')
+    .createSignedUrl(path, 60 * 60 * 24 * 7);
+  if (signedError || !signed?.signedUrl) {
+    throw new Error(signedError?.message || 'No se pudo generar el enlace seguro del comprobante.');
+  }
+  return signed.signedUrl;
 }
 
 export async function getOrderPaymentProofUrl(path: string): Promise<string> {

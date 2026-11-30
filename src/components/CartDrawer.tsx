@@ -29,7 +29,7 @@ interface CartDrawerProps {
     customer: OrderCustomerDetails,
     draftOrderId: string,
     proofFile?: File
-  ) => Promise<string | null>;
+  ) => Promise<{ trackingCode: string; paymentProofUrl?: string } | null>;
   onOpenOrderTracker?: (orderId: string) => void;
 }
 
@@ -62,6 +62,7 @@ export function CartDrawer({
   const [orderSent, setOrderSent] = useState(false);
   const [draftOrderId, setDraftOrderId] = useState<string>(() => makeId('ord'));
   const [recordedOrderId, setRecordedOrderId] = useState<string | null>(null);
+  const [recordedPaymentProofUrl, setRecordedPaymentProofUrl] = useState<string | undefined>(undefined);
   const [submittedDraftId, setSubmittedDraftId] = useState<string | null>(null);
   const [submittingOrder, setSubmittingOrder] = useState(false);
   const [checkoutError, setCheckoutError] = useState<string | null>(null);
@@ -93,6 +94,7 @@ export function CartDrawer({
     if (cartItems.length === 0) {
       setOrderSent(false);
       setRecordedOrderId(null);
+      setRecordedPaymentProofUrl(undefined);
       setSubmittedDraftId(null);
       setCheckoutError(null);
       setDraftOrderId(makeId('ord'));
@@ -161,6 +163,7 @@ export function CartDrawer({
 
     try {
       let trackingCode = recordedOrderId;
+      let paymentProofUrl = recordedPaymentProofUrl;
       const selectedPayment = paymentMethods.find(method => method.enabled && method.name === customer.paymentMethod);
       if (paymentEnabled && !selectedPayment) throw new Error('Selecciona un método de pago válido.');
       if (selectedPayment?.requiresProof && !proofFile) throw new Error('Adjunta el comprobante de pago para continuar.');
@@ -168,9 +171,12 @@ export function CartDrawer({
         throw new Error('Selecciona un método de envío válido.');
       }
       if (onSubmitOrder && submittedDraftId !== draftOrderId) {
-        trackingCode = await onSubmitOrder(checkoutCustomer, draftOrderId, proofFile || undefined);
-        if (!trackingCode) throw new Error('No se pudo registrar el pedido. Inténtalo nuevamente.');
+        const submitted = await onSubmitOrder(checkoutCustomer, draftOrderId, proofFile || undefined);
+        if (!submitted?.trackingCode) throw new Error('No se pudo registrar el pedido. Inténtalo nuevamente.');
+        trackingCode = submitted.trackingCode;
+        paymentProofUrl = submitted.paymentProofUrl;
         setRecordedOrderId(trackingCode);
+        setRecordedPaymentProofUrl(paymentProofUrl);
         setSubmittedDraftId(draftOrderId);
       }
 
@@ -182,7 +188,8 @@ export function CartDrawer({
         cartItems,
         products,
         checkoutCustomer,
-        finalTrackingUrl
+        finalTrackingUrl,
+        paymentProofUrl
       );
 
       setOrderSent(true);
@@ -203,6 +210,7 @@ export function CartDrawer({
   const handleClear = () => {
     setOrderSent(false);
     setRecordedOrderId(null);
+    setRecordedPaymentProofUrl(undefined);
     setDraftOrderId(makeId('ord'));
     onClearCart();
   };
