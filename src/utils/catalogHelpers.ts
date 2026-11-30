@@ -162,7 +162,8 @@ export function buildOrderSummaryText(
   cartItems: CartItem[],
   products: CatalogProduct[],
   customer: OrderCustomerDetails,
-  trackingUrl?: string
+  trackingUrl?: string,
+  paymentProofUrl?: string
 ): string {
   const lines: string[] = [
     config.orderGreeting || 'Hola, te comparto mi pedido desde el catálogo web:',
@@ -208,6 +209,7 @@ export function buildOrderSummaryText(
   }
   if (customer.paymentMethod.trim()) {
     lines.push(`Pago: ${customer.paymentMethod.trim()}`);
+    if (paymentProofUrl) lines.push(`Comprobante de pago: ${paymentProofUrl}`);
   }
   if (customer.shippingMethod?.trim()) {
     lines.push(`Método de envío: ${customer.shippingMethod.trim()}`);
@@ -228,10 +230,11 @@ export function buildWhatsAppOrderUrl(
   cartItems: CartItem[],
   products: CatalogProduct[],
   customer: OrderCustomerDetails,
-  trackingUrl?: string
+  trackingUrl?: string,
+  paymentProofUrl?: string
 ): string {
   const digits = sanitizePhoneDigits(config.whatsappNumber);
-  const message = buildOrderSummaryText(config, cartItems, products, customer, trackingUrl);
+  const message = buildOrderSummaryText(config, cartItems, products, customer, trackingUrl, paymentProofUrl);
   return `https://wa.me/${digits}?text=${encodeURIComponent(message)}`;
 }
 
