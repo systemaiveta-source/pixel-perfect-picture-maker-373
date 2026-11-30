@@ -21,6 +21,7 @@ import {
   X,
 } from 'lucide-react';
 import { useMemo, useRef, useState, type ChangeEvent } from 'react';
+import { CURRENCY_OPTIONS } from '../data/currencies';
 import {
   DEFAULT_CATALOG_STATE,
   FONT_PAIRINGS,
@@ -1615,8 +1616,11 @@ export function StudioEditor({
                       }
                       className="w-full px-3.5 py-2.5 text-sm rounded-lg border border-black/15 bg-white focus:outline-none focus:ring-2 focus:ring-[#171716]"
                     >
-                      <option value="NIO">Córdoba (C$)</option>
-                      <option value="USD">Dólar ($)</option>
+                      {CURRENCY_OPTIONS.map((currency) => (
+                        <option key={currency.code} value={currency.code}>
+                          {currency.name} ({currency.code})
+                        </option>
+                      ))}
                     </select>
                   </div>
                 </div>
