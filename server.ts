@@ -194,7 +194,7 @@ async function startServer() {
       bucket !== 'catalog-media' ||
       !rawObjectPath ||
       segments.length > 12 ||
-      segments.some((segment) => !segment || segment === '.' || segment === '..' || /[\\\\\u0000-\u001f]/.test(segment))
+      segments.some((segment) => !segment || segment === '.' || segment === '..' || segment.includes(String.fromCharCode(92)) || Array.from(segment).some((character) => character.charCodeAt(0) < 32))
     ) {
       return res.status(404).end();
     }
