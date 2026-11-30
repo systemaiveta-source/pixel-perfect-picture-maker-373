@@ -401,11 +401,10 @@ export function buildSocialPreviewUrl(
     return DEFAULT_PUBLIC_APP_ORIGIN;
   }
 
-  // Supabase returns crawler-ready HTML with the store/product metadata. Human
-  // visitors are redirected by that same function to the canonical WhatsShop URL.
-  // This works on the published static domain without any external proxy service.
-  const shareUrl = new URL(SOCIAL_PREVIEW_FUNCTION_URL);
-  shareUrl.searchParams.set('slug', slug);
+  // The public WhatsShop domain is served by the Node social server. Its
+  // /tienda/:slug route injects store/product Open Graph metadata for crawlers
+  // and serves the actual storefront to people. Keep Supabase URLs private.
+  const shareUrl = new URL(`/tienda/${encodeURIComponent(slug)}`, DEFAULT_PUBLIC_APP_ORIGIN);
   if (productId) shareUrl.searchParams.set('producto', productId);
   return shareUrl.toString();
 }
