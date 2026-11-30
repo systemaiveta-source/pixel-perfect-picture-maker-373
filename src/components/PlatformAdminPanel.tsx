@@ -66,13 +66,14 @@ import {
 import type { StoreVerificationDocumentRecord } from '../lib/catalogService';
 import { supabase } from '../lib/supabase';
 import { ResilientImage } from './ResilientImage';
+import { SalesAgentsManager } from './SalesAgentsManager';
 
 interface PlatformAdminPanelProps {
   onNavigate: (path: string) => void;
   onSignOut: () => Promise<void>;
 }
 
-type AdminTab = 'payments' | 'share' | 'users' | 'stores' | 'orders' | 'plans' | 'methods' | 'logs';
+type AdminTab = 'payments' | 'share' | 'users' | 'stores' | 'orders' | 'plans' | 'methods' | 'logs' | 'agents';
 
 const ADMIN_SHARE_BASE_KEY = 'catalogo_admin_share_base_url';
 
@@ -625,6 +626,7 @@ export function PlatformAdminPanel({ onNavigate, onSignOut }: PlatformAdminPanel
                   : `Comprobantes (${paymentRequests.length})`,
             },
             { id: 'share' as AdminTab, label: 'Compartir sistema' },
+            { id: 'agents' as AdminTab, label: 'Promotores comerciales' },
             { id: 'users' as AdminTab, label: `Usuarios (${profiles.length})` },
             { id: 'stores' as AdminTab, label: `Catálogos (${stores.length})` },
             { id: 'orders' as AdminTab, label: `Pedidos (${orders.length})` },
@@ -645,6 +647,8 @@ export function PlatformAdminPanel({ onNavigate, onSignOut }: PlatformAdminPanel
             </button>
           ))}
         </div>
+
+        {tab === 'agents' && <SalesAgentsManager />}
 
         {/* SHARE PLATFORM TAB */}
         {tab === 'share' && (
