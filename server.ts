@@ -172,6 +172,93 @@ async function startServer() {
 
   app.use('/api', generalApiLimiter);
 
+
+  // -------------------------------------------------------------------------
+  // Same-origin public catalog media proxy (only the public catalog-media bucket)
+  // -------------------------------------------------------------------------
+  // Public product/store images can use https://whatsshop.app/storage/... while
+  // private order-payment-proofs remain inaccessible through this endpoint.
+  app.all('/storage/v1/object/public/:bucket/*', async (req: Request, res: Response) => {
+    if (req.method !== 'GET' && req.method !== 'HEAD') {
+      res.setHeader('Allow', 'GET, HEAD');
+      return res.status(405).end();
+    }
+
+    const bucket = String(req.params.bucket || '');
+    const rawObjectPath = String(req.params[0] || '');
+    const segments = rawObjectPath.split('/');
+
+    // Deliberately allow-list one public bucket. Never turn this into an
+    // arbitrary Storage proxy or allow private proof/document buckets.
+    if (
+      bucket !== 'catalog-media' ||
+      !rawObjectPath ||
+      segments.length > 12 ||
+      segments.some((segment) => !segment || segment === '.' || segment === '..' || /[\\\\\u0000-\u001f]/.test(segment))
+    ) {
+      return res.status(404).end();
+    }
+
+    const supabaseUrl = (
+      process.env.SUPABASE_URL ||
+      process.env.VITE_SUPABASE_URL ||
+      'https://uozukxwezkqpfhjlzwjz.supabase.co'
+    ).replace(/\\/+$/, '');
+    const encodedPath = segments.map((segment) => encodeURIComponent(segment)).join('/');
+    const upstreamUrl = `${supabaseUrl}/storage/v1/object/public/catalog-media/${encodedPath}`;
+
+    try {
+      const headers = new Headers();
+      const range = req.header('range');
+      if (range) headers.set('Range', range);
+
+      const upstream = await fetch(upstreamUrl, {
+        method: req.method,
+        headers,
+        signal: AbortSignal.timeout(15000),
+      });
+
+      if (!upstream.ok) {
+        return res.status(upstream.status === 404 ? 404 : upstream.status).end();
+      }
+
+      const contentType = (upstream.headers.get('content-type') || '').split(';')[0].toLowerCase();
+      const allowedTypes = new Set([
+        'image/jpeg', 'image/png', 'image/webp', 'image/gif',
+        'image/avif', 'image/svg+xml',
+      ]);
+      if (!allowedTypes.has(contentType)) return res.status(415).end();
+
+      const contentLength = Number(upstream.headers.get('content-length') || 0);
+      if (contentLength > 20 * 1024 * 1024) return res.status(413).end();
+
+      res.status(upstream.status);
+      res.setHeader('Content-Type', contentType);
+      res.setHeader('X-Content-Type-Options', 'nosniff');
+      res.setHeader('Content-Disposition', 'inline');
+      res.setHeader('Cache-Control', 'public, max-age=86400, stale-while-revalidate=604800');
+      res.setHeader('Accept-Ranges', upstream.headers.get('accept-ranges') || 'bytes');
+      const etag = upstream.headers.get('etag');
+      const lastModified = upstream.headers.get('last-modified');
+      const responseLength = upstream.headers.get('content-length');
+      const contentRange = upstream.headers.get('content-range');
+      if (etag) res.setHeader('ETag', etag);
+      if (lastModified) res.setHeader('Last-Modified', lastModified);
+      if (responseLength) res.setHeader('Content-Length', responseLength);
+      if (contentRange) res.setHeader('Content-Range', contentRange);
+
+      if (req.method === 'HEAD' || !upstream.body) return res.end();
+
+      const bytes = Buffer.from(await upstream.arrayBuffer());
+      if (bytes.length > 20 * 1024 * 1024) return res.status(413).end();
+      return res.end(bytes);
+    } catch (error) {
+      console.warn('Public catalog media proxy failed:', error);
+      if (!res.headersSent) return res.status(502).end();
+      return res.end();
+    }
+  });
+
   app.get('/api/health', (_req, res) => {
     res.json({ ok: true });
   });
