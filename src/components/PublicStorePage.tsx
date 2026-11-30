@@ -397,7 +397,11 @@ export function PublicStorePage({
       }
       let paymentProofUrl: string | undefined;
       if (proofFile) {
-        paymentProofUrl = await uploadOrderPaymentProof(proofFile, bundle.store.id, draftOrderId, savedOrderId);
+        // Los pedidos de tiendas-agente se guardan bajo la tienda principal.
+        // La ruta del comprobante debe usar ese mismo store_id para coincidir
+        // con la política RLS de Storage y con attach_public_order_payment_proof.
+        const orderStoreId = bundle.store.parentStoreId || bundle.store.id;
+        paymentProofUrl = await uploadOrderPaymentProof(proofFile, orderStoreId, draftOrderId, savedOrderId);
       }
       setRecentOrderIds((prev) => {
         const next = [savedOrderId, ...prev.filter((id) => id !== savedOrderId)].slice(
