@@ -89,7 +89,7 @@ export function OnboardingFlow({ user, existingProfile, onComplete, onCancel }: 
   const selectedPaymentMethod = paymentMethods.find((method) => method.id === selectedPaymentMethodId && method.enabled && (selectedOption.isTrial ? (addVerification && method.verification) : (method.subscriptions && (!addVerification || method.verification))));
 
   const copyPaymentDetails = async () => {
-    const accountDetails = selectedPaymentMethod?.details?.trim();
+    const accountDetails = (selectedPaymentMethod?.walletAddress || selectedPaymentMethod?.details || '').trim();
     if (!accountDetails) return;
     try {
       await navigator.clipboard.writeText(accountDetails);
@@ -328,7 +328,14 @@ export function OnboardingFlow({ user, existingProfile, onComplete, onCancel }: 
                       {paymentMethods.filter((method) => method.enabled && (method.subscriptions || (selectedOption.isTrial && addVerification && method.verification))).map((method) => <option key={method.id} value={method.id}>{method.name}</option>)}
                     </select>
                     {selectedPaymentMethod ? <>
-                      {selectedPaymentMethod.details && <div className="flex flex-col sm:flex-row sm:items-center gap-2 rounded-lg border border-black/10 bg-[#FAF9F6] p-3"><p className="min-w-0 flex-1 break-words text-sm font-semibold text-[#171716]">{selectedPaymentMethod.details}</p><button type="button" onClick={copyPaymentDetails} className="inline-flex min-h-[38px] shrink-0 items-center justify-center gap-2 rounded-lg border border-[#1B5E3A]/25 bg-white px-3 py-2 text-xs font-semibold text-[#1B5E3A]"><Copy className="h-4 w-4" />{paymentDetailsCopied ? 'Copiado' : 'Copiar número de cuenta'}</button></div>}
+                      {selectedPaymentMethod.type === 'cryptocurrency' ? <>
+                        <div className="space-y-2 rounded-lg border border-black/10 bg-[#FAF9F6] p-3">
+                          <p className="text-xs font-semibold text-[#171716]">Datos para pagar con criptomoneda</p>
+                          {selectedPaymentMethod.cryptoCurrency && <p className="text-xs text-[#5C5B57]">Moneda: <strong className="text-[#171716]">{selectedPaymentMethod.cryptoCurrency}</strong></p>}
+                          {selectedPaymentMethod.cryptoNetwork && <p className="text-xs text-[#5C5B57]">Red: <strong className="text-[#171716]">{selectedPaymentMethod.cryptoNetwork}</strong></p>}
+                          {selectedPaymentMethod.walletAddress && <div className="space-y-2"><p className="break-all text-xs font-semibold text-[#171716]">{selectedPaymentMethod.walletAddress}</p><button type="button" onClick={copyPaymentDetails} className="inline-flex min-h-[38px] items-center justify-center gap-2 rounded-lg border border-[#1B5E3A]/25 bg-white px-3 py-2 text-xs font-semibold text-[#1B5E3A]"><Copy className="h-4 w-4" />{paymentDetailsCopied ? 'Copiado' : 'Copiar dirección wallet'}</button></div>}
+                        </div>
+                      </> : selectedPaymentMethod.details && <div className="flex flex-col sm:flex-row sm:items-center gap-2 rounded-lg border border-black/10 bg-[#FAF9F6] p-3"><p className="min-w-0 flex-1 break-words text-sm font-semibold text-[#171716]">{selectedPaymentMethod.details}</p><button type="button" onClick={copyPaymentDetails} className="inline-flex min-h-[38px] shrink-0 items-center justify-center gap-2 rounded-lg border border-[#1B5E3A]/25 bg-white px-3 py-2 text-xs font-semibold text-[#1B5E3A]"><Copy className="h-4 w-4" />{paymentDetailsCopied ? 'Copiado' : 'Copiar número de cuenta'}</button></div>}
                       {selectedPaymentMethod.instructions && <p className="text-xs text-[#5C5B57]">{selectedPaymentMethod.instructions}</p>}
                       {selectedPaymentMethod.checkoutUrl && <a href={selectedPaymentMethod.checkoutUrl} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-[36px] items-center rounded-lg bg-[#171716] px-3 py-2 text-xs font-medium text-white">Abrir pasarela de pago</a>}
                     </> : <p className="text-xs text-red-700">El administrador aún no ha configurado métodos de pago.</p>}
