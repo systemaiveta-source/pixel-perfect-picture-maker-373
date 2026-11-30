@@ -1091,7 +1091,7 @@ export function StudioEditor({
                   <div className="grid grid-cols-2 gap-3">
                     <div>
                       <label className="block text-xs font-medium text-neutral-700 mb-1">
-                        Precio ({config.currency === 'USD' ? '$' : 'C$'})
+                        Precio ({config.currency})
                       </label>
                       <input
                         type="number"
