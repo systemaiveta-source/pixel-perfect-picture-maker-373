@@ -11,6 +11,8 @@ export function OrderPaymentProofPage({ orderId, trackingToken }: OrderPaymentPr
   const [contentType, setContentType] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
+  const [downloading, setDownloading] = useState(false);
+  const [downloadError, setDownloadError] = useState('');
 
   useEffect(() => {
     let active = true;
@@ -65,9 +67,41 @@ export function OrderPaymentProofPage({ orderId, trackingToken }: OrderPaymentPr
           <img src={url} alt="Comprobante de pago del pedido" className="mt-5 mx-auto max-h-[70vh] w-auto max-w-full rounded-lg object-contain" />
         )}
         {url && (
-          <a href={url} target="_blank" rel="noreferrer" className="mt-5 inline-flex min-h-11 items-center justify-center rounded-lg bg-[#1B5E3A] px-4 text-sm font-semibold text-white">
-            Abrir o descargar comprobante
-          </a>
+          <div className="mt-5 space-y-2">
+            <button
+              type="button"
+              disabled={downloading}
+              onClick={async () => {
+                setDownloading(true);
+                setDownloadError('');
+                try {
+                  const response = await fetch(url);
+                  if (!response.ok) throw new Error('No se pudo descargar el archivo. Vuelve a abrir el enlace del comprobante.');
+                  const blob = await response.blob();
+                  const objectUrl = URL.createObjectURL(blob);
+                  const anchor = document.createElement('a');
+                  anchor.href = objectUrl;
+                  anchor.download = `comprobante-${orderId}.${contentType === 'application/pdf' ? 'pdf' : contentType === 'image/png' ? 'png' : contentType === 'image/webp' ? 'webp' : 'jpg'}`;
+                  anchor.style.display = 'none';
+                  document.body.appendChild(anchor);
+                  anchor.click();
+                  anchor.remove();
+                  window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1500);
+                } catch (err) {
+                  setDownloadError(err instanceof Error ? err.message : 'No se pudo descargar el comprobante.');
+                } finally {
+                  setDownloading(false);
+                }
+              }}
+              className="inline-flex min-h-11 items-center justify-center rounded-lg bg-[#1B5E3A] px-4 text-sm font-semibold text-white disabled:opacity-60"
+            >
+              {downloading ? 'Descargando…' : 'Descargar comprobante'}
+            </button>
+            <a href={url} target="_blank" rel="noreferrer" className="ml-3 inline-flex min-h-11 items-center text-sm font-semibold text-[#1B5E3A] underline">
+              Abrir archivo
+            </a>
+            {downloadError && <p role="alert" className="text-sm text-red-700">{downloadError}</p>}
+          </div>
         )}
       </section>
     </main>

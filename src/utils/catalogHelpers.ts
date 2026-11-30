@@ -95,11 +95,12 @@ export function toAbsoluteMediaUrl(
   if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
     try {
       const mediaUrl = new URL(trimmed);
-      if (
-        mediaUrl.hostname.toLowerCase() === 'uozukxwezkqpfhjlzwjz.supabase.co' &&
-        mediaUrl.pathname.startsWith('/storage/v1/object/public/catalog-media/')
-      ) {
-        return `${DEFAULT_PUBLIC_APP_ORIGIN}${mediaUrl.pathname}${mediaUrl.search}`;
+      if (mediaUrl.pathname.startsWith('/storage/v1/object/public/catalog-media/')) {
+        // Normalize legacy rows that accidentally saved the app domain as the
+        // storage host. Public catalog objects live on the Supabase Storage host.
+        mediaUrl.protocol = 'https:';
+        mediaUrl.host = 'uozukxwezkqpfhjlzwjz.supabase.co';
+        return mediaUrl.toString();
       }
     } catch {
       return '';
@@ -194,6 +195,9 @@ export function buildOrderSummaryText(
       ? ` — ${formatPrice(subtotal, config.currency)}`
       : '';
     lines.push(`• ${item.quantity}x ${product.name}${variantStr}${skuStr}${priceStr}`);
+    const productUrl = new URL(getEffectivePublicUrl(config));
+    productUrl.searchParams.set('producto', product.id);
+    lines.push(`  Ver artículo: ${productUrl.toString()}`);
     const imageLink = toAbsoluteMediaUrl(product.imageUrl, config);
     if (imageLink) {
       lines.push(`  Foto: ${imageLink}`);

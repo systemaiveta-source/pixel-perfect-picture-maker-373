@@ -15,6 +15,14 @@ function absoluteImage(value: unknown): string {
     const resolved = raw.startsWith("/storage/v1/object/public/")
       ? new URL(raw, SUPABASE_URL)
       : new URL(raw, CANONICAL_ORIGIN);
+    // Older product rows may contain a broken public-domain URL such as
+    // https://whatsshop.app/storage/v1/object/public/catalog-media/...
+    // Storage objects are served by Supabase (or its configured media CDN),
+    // never by the app's HTML origin.
+    if (resolved.pathname.startsWith("/storage/v1/object/public/catalog-media/")) {
+      resolved.protocol = "https:";
+      resolved.host = new URL(SUPABASE_URL).host;
+    }
     return resolved.protocol === "https:" ? resolved.toString() : "";
   } catch {
     return "";
