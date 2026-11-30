@@ -613,7 +613,7 @@ async function startServer() {
         const escapeHtml = (value: string) =>
           value.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
         const storeName = String(store.store_name || 'Tienda WhatsShop').trim().slice(0, 80);
-        const basePageUrl = `https://${req.get('host')}/tienda/${encodeURIComponent(slug)}`;
+        const basePageUrl = `https://whatsshop.app/tienda/${encodeURIComponent(slug)}`;
         const catalogStoreId = String(store.parent_store_id || store.id || '');
         // Accept the canonical Spanish parameter and common aliases used by shared links.
         const productId = String(req.query.producto || req.query.product || req.query.productId || '').trim();
@@ -708,7 +708,7 @@ async function startServer() {
               mediaUrl.hostname.toLowerCase() === 'uozukxwezkqpfhjlzwjz.supabase.co' &&
               mediaUrl.pathname.startsWith('/storage/v1/object/public/catalog-media/')
             ) {
-              imageUrl = `https://${req.get('host')}${mediaUrl.pathname}${mediaUrl.search}`;
+              imageUrl = `https://media.whatsshop.app${mediaUrl.pathname}${mediaUrl.search}`;
             }
           } catch {
             imageUrl = '';
@@ -718,7 +718,7 @@ async function startServer() {
           imageUrl = `https://raw.githubusercontent.com/systemaiveta-source/pixel-perfect-picture-maker-373/main${imageUrl}`;
         } else if (imageUrl && !/^https?:\/\//i.test(imageUrl)) {
           // Storage records may contain root-relative or path-relative URLs.
-          imageUrl = new URL(imageUrl, `https://${req.get('host')}/`).toString();
+          imageUrl = new URL(imageUrl, 'https://media.whatsshop.app/').toString();
         }
         // Redirect old public media paths to the canonical WhatsShop host.
         if (imageUrl) {
@@ -734,7 +734,7 @@ async function startServer() {
               (parsedImageUrl.pathname.startsWith('/product-images/') ||
                 parsedImageUrl.pathname.startsWith('/uploads/'))
             ) {
-              imageUrl = `https://${req.get('host')}${parsedImageUrl.pathname}${parsedImageUrl.search}`;
+              imageUrl = `https://media.whatsshop.app${parsedImageUrl.pathname}${parsedImageUrl.search}`;
             } else if (parsedImageUrl.protocol !== 'https:' && parsedImageUrl.protocol !== 'http:') {
               imageUrl = '';
             }
@@ -756,7 +756,7 @@ async function startServer() {
 
         // Set the favicon for the exact shared URL as well as its Open Graph image.
         // Store links use the store logo; product links use that product's photo.
-        const faviconUrl = imageUrl || `https://${req.get('host')}/favicon.svg`;
+        const faviconUrl = imageUrl || 'https://media.whatsshop.app/favicon.svg';
         const replaceFavicon = (document: string, href: string, mime: string) => {
           const escapedHref = escapeHtml(href);
           const iconLinks = [
