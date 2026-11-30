@@ -40,16 +40,24 @@ Deno.serve(async (req) => {
   const { data: userData, error: userError } = await caller.auth.getUser();
   if (userError || !userData.user) return json({ error: "Sesión inválida" }, 401);
 
-  const admin = createClient(supabaseUrl, serviceRoleKey, {
-    auth: { persistSession: false, autoRefreshToken: false },
-  });
-  const { data: role, error: roleError } = await admin
+  // Read the caller's own role with the verified JWT. RLS explicitly permits
+  // authenticated users to read their own user_roles row. Keep service-role
+  // privileges exclusively for the privileged account/database writes below.
+  const { data: role, error: roleError } = await caller
     .from("user_roles")
     .select("role")
     .eq("user_id", userData.user.id)
     .in("role", ["admin", "super_admin"])
     .maybeSingle();
-  if (roleError || !role) return json({ error: "Solo el administrador general puede crear agentes" }, 403);
+  if (roleError) {
+    console.error("admin-create-sales-agent role lookup failed:", roleError.message);
+    return json({ error: "No se pudo verificar el rol del administrador" }, 500);
+  }
+  if (!role) return json({ error: "Solo el administrador general puede crear agentes" }, 403);
+
+  const admin = createClient(supabaseUrl, serviceRoleKey, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
 
   let payload: { name?: string; email?: string; phone?: string; commissions?: Record<string, number> };
   try {
