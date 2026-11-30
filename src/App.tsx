@@ -7,7 +7,6 @@ import { MerchantDashboard } from './components/MerchantDashboard';
 import { OnboardingFlow } from './components/OnboardingFlow';
 import { PlatformAdminPanel } from './components/PlatformAdminPanel';
 import { SalesAgentDashboard } from './components/SalesAgentDashboard';
-import { SalesAgentLogin } from './components/SalesAgentLogin';
 import { AdminStoreEditor } from './components/AdminStoreEditor';
 import { PublicStorePage } from './components/PublicStorePage';
 import { OrderPaymentProofPage } from './components/OrderPaymentProofPage';
@@ -33,6 +32,7 @@ export default function App() {
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [stores, setStores] = useState<StoreRecord[]>([]);
   const [isAdmin, setIsAdmin] = useState(false);
+  const [isSalesAgent, setIsSalesAgent] = useState(false);
 
   const navigate = useCallback((targetPath: string) => {
     const target = new URL(targetPath, window.location.origin);
@@ -68,6 +68,7 @@ export default function App() {
       setProfile(null);
       setStores([]);
       setIsAdmin(false);
+      setIsSalesAgent(false);
       return;
     }
 
@@ -92,6 +93,13 @@ export default function App() {
       }
     } catch {
       setIsAdmin(false);
+    }
+
+    try {
+      const { data: agentRole, error: agentRoleError } = await supabase.rpc('is_sales_agent');
+      setIsSalesAgent(!agentRoleError && agentRole === true);
+    } catch {
+      setIsSalesAgent(false);
     }
 
     try {
@@ -162,6 +170,12 @@ export default function App() {
     }
   }, [path, user, authLoading, accountLoading, stores.length, navigate]);
 
+  useEffect(() => {
+    if (user && isSalesAgent && !isAdmin && !authLoading && !accountLoading && path !== '/agente') {
+      navigate('/agente');
+    }
+  }, [user, isSalesAgent, isAdmin, authLoading, accountLoading, path, navigate]);
+
   const handleSignIn = useCallback(async () => {
     navigate('/login');
   }, [navigate]);
@@ -171,6 +185,7 @@ export default function App() {
     setProfile(null);
     setStores([]);
     setIsAdmin(false);
+    setIsSalesAgent(false);
     if (
       path === '/panel' ||
       path.startsWith('/panel/') ||
@@ -193,12 +208,13 @@ export default function App() {
 
   if (path === '/acceso-dispositivo') return <DeviceLink user={user} onBack={() => navigate(user ? '/panel' : '/login')} />;
 
-  // Private sales-agent portal: wait for session restoration, then use dedicated email/password access.
+  // Promoter portal uses the same normal email/password account as every WhatsShop user.
   if (path === '/agente') {
-    if (authLoading) {
+    if (authLoading || (user && accountLoading)) {
       return <div className="min-h-screen bg-[#FAF9F6] flex items-center justify-center p-6"><p className="text-sm text-[#5C5B57]">Verificando sesión…</p></div>;
     }
-    if (!user) return <SalesAgentLogin onSuccess={() => window.location.assign('/agente')} onCancel={() => navigate('/')} />;
+    if (!user) return <PhoneAuth onSuccess={() => window.location.assign('/agente')} onCancel={() => navigate('/')} />;
+    if (!isSalesAgent) return <div className="min-h-screen bg-[#FAF9F6] flex items-center justify-center p-6"><section className="max-w-md w-full rounded-xl bg-white border border-black/10 p-6 space-y-3"><h1 className="text-lg font-semibold">Acceso de promotor</h1><p className="text-sm text-[#5C5B57]">Esta cuenta todavía no tiene el rol de promotor comercial. El administrador general debe asignarlo desde el panel de usuarios.</p><button type="button" onClick={() => navigate('/')} className="rounded-lg border px-4 py-2 text-sm">Volver al inicio</button></section></div>;
     return <SalesAgentDashboard onSignOut={handleSignOut} />;
   }
 
