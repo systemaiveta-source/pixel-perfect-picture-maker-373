@@ -18,9 +18,10 @@ export function SalesAgentDashboard({ onSignOut }: { onSignOut: () => Promise<vo
  useEffect(()=>{void load();},[load]);
  const addBank=async(e:FormEvent)=>{e.preventDefault();if(!data)return;setBusy(true);try{const {error}=await supabase.from('sales_agent_bank_accounts').insert({agent_id:data.agent.id,bank_name:bank,account_holder:holder,account_number:account,currency});if(error)throw error;setBank('');setHolder('');setAccount('');await load();}catch(e){setError(e instanceof Error?e.message:'No se pudo guardar la cuenta bancaria.');}finally{setBusy(false);}};
  const withdraw=async(e:FormEvent)=>{e.preventDefault();const selected=data?.bank_accounts[0];if(!selected){setError('Primero registra una cuenta bancaria.');return;}setBusy(true);try{const {error}=await supabase.rpc('sales_agent_request_withdrawal',{p_bank_account_id:selected.id,p_amount_usd:Number(amount)});if(error)throw error;setAmount('');await load();}catch(e){setError(e instanceof Error?e.message:'No se pudo solicitar el retiro.');}finally{setBusy(false);}};
- const total=(data?.commissions||[]).reduce((s,c)=>s+Number(c.commission_amount_usd||0),0);
+ const total=(data?.commissions||[]).filter(c=>c.status!=='reversed').reduce((s,c)=>s+Number(c.commission_amount_usd||0),0);
+ const availableCommission=(data?.commissions||[]).filter(c=>c.status==='available').reduce((s,c)=>s+Number(c.commission_amount_usd||0),0);
  const reserved=(data?.withdrawals||[]).filter(w=>['pending','approved','paid'].includes(w.status)).reduce((s,w)=>s+Number(w.amount_usd||0),0);
- const available=Math.max(0,total-reserved);
+ const available=Math.max(0,availableCommission-reserved);
  const url=data?window.location.origin+'/crear?ref='+encodeURIComponent(data.agent.referral_code):'';
  if(error&&!data)return <main className="min-h-screen bg-[#FAF9F6] p-5 flex items-center justify-center"><section className="max-w-md w-full rounded-xl bg-white border border-black/10 p-6 space-y-3"><h1 className="text-lg font-semibold">Acceso de promotor</h1><p className="text-sm text-red-700">{error}</p><button onClick={()=>void onSignOut()} className="rounded-lg border px-4 py-2 text-sm">Cerrar sesión</button></section></main>;
  return <main className="min-h-screen bg-[#FAF9F6] text-[#171716] p-4 sm:p-7"><div className="max-w-5xl mx-auto space-y-5">
