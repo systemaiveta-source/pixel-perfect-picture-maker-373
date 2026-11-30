@@ -50,8 +50,18 @@ export function SalesAgentsManager() {
       const { data, error } = await supabase.functions.invoke('admin-create-sales-agent', {
         body: { name, email, phone, commissions: rates },
       });
-      if (error) throw error;
+      if (error) {
+        const context = (error as { context?: Response }).context;
+        if (context) {
+          const payload = await context.clone().json().catch(() => null) as { error?: string } | null;
+          if (payload?.error) throw new Error(payload.error);
+        }
+        throw error;
+      }
       if (data?.error) throw new Error(data.error);
+      if (!data?.agent || typeof data?.temporary_password !== 'string' || !data.temporary_password) {
+        throw new Error('El servidor no confirmó la creación del promotor. Actualiza la lista antes de volver a intentarlo.');
+      }
       setCreatedCredential({ email: data.agent.email, password: data.temporary_password, url: data.referral_url });
       setName(''); setEmail(''); setPhone('');
       await load();
