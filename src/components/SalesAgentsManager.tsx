@@ -71,9 +71,11 @@ export function SalesAgentsManager() {
         body: { agent_id: agent.id, new_password: chosen || undefined },
       });
       if (error) throw error;
-      if (data?.error) throw new Error(data.error);
+      if (data?.success !== true || typeof data?.temporary_password !== 'string' || !data.temporary_password) {
+        throw new Error(data?.error || 'Supabase no confirmó el cambio de contraseña.');
+      }
       setResetCredential({ email: agent.email, password: data.temporary_password });
-      setMessage(`Contraseña actualizada para ${agent.name}. Copia la nueva contraseña; no se vuelve a mostrar.`);
+      setMessage(`Supabase confirmó que la contraseña se actualizó para ${agent.name}. Copia y entrega la nueva contraseña al promotor.`);
     } catch (e) {
       setMessage(e instanceof Error ? e.message : 'No se pudo cambiar la contraseña.');
     } finally { setBusy(false); }
