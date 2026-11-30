@@ -395,8 +395,9 @@ export function PublicStorePage({
         );
         pendingOrderTrackingCodes.current[draftOrderId] = savedOrderId;
       }
+      let paymentProofUrl: string | undefined;
       if (proofFile) {
-        await uploadOrderPaymentProof(proofFile, bundle.store.id, draftOrderId, savedOrderId);
+        paymentProofUrl = await uploadOrderPaymentProof(proofFile, bundle.store.id, draftOrderId, savedOrderId);
       }
       setRecentOrderIds((prev) => {
         const next = [savedOrderId, ...prev.filter((id) => id !== savedOrderId)].slice(
@@ -411,7 +412,7 @@ export function PublicStorePage({
         return next;
       });
       setTrackerOrderId(savedOrderId);
-      return savedOrderId;
+      return { trackingCode: savedOrderId, paymentProofUrl };
     },
     [bundle, config, cartItems, ordersStorageKey]
   );
