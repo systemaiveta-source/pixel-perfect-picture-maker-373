@@ -8,6 +8,7 @@ import { OnboardingFlow } from './components/OnboardingFlow';
 import { PlatformAdminPanel } from './components/PlatformAdminPanel';
 import { AdminStoreEditor } from './components/AdminStoreEditor';
 import { PublicStorePage } from './components/PublicStorePage';
+import { OrderPaymentProofPage } from './components/OrderPaymentProofPage';
 import { getProfile, getUserStores } from './lib/catalogService';
 import { supabase } from './lib/supabase';
 import type { AppUser } from './types/auth';
@@ -189,6 +190,13 @@ export default function App() {
   );
 
   if (path === '/acceso-dispositivo') return <DeviceLink user={user} onBack={() => navigate(user ? '/panel' : '/login')} />;
+
+  // Private payment proof view: short public URL, authorized by the order tracking token.
+  const proofMatch = path.match(/^\\/comprobante\\/(ord-[a-z0-9-]{6,100})$/i);
+  if (proofMatch) {
+    const trackingToken = new URLSearchParams(window.location.search).get('token') || '';
+    return <OrderPaymentProofPage orderId={proofMatch[1]} trackingToken={trackingToken} />;
+  }
 
   // Route 1: Public isolated store page (/tienda/:slug)
   const storeMatch = path.match(/^\/tienda\/([a-z0-9\-]{3,60})$/i);
