@@ -396,6 +396,7 @@ export interface OnboardingPayload {
   paymentMethodName?: string;
   paymentMethodDetails?: string;
   paymentCheckoutUrl?: string;
+  referralCode?: string;
 }
 
 export async function createAccountAndStore(payload: OnboardingPayload): Promise<StoreRecord> {
@@ -611,6 +612,16 @@ export async function createAccountAndStore(payload: OnboardingPayload): Promise
     }
     await logSensitiveAction('SUBMIT_VERIFICATION_REQUEST', 'payment_request', cleanSlug,
       `Complemento de insignia azul solicitado por ${verificationAmount} USD durante ${payload.verificationMonths} mes(es).`);
+  }
+
+  if (payload.referralCode?.trim()) {
+    const { error: referralError } = await supabase.rpc('sales_agent_apply_referral', {
+      p_store_id: cleanSlug,
+      p_referral_code: payload.referralCode.trim().toUpperCase(),
+    });
+    if (referralError) {
+      console.warn('WhatsShop referral attribution was not applied:', referralError.message);
+    }
   }
 
   return store;

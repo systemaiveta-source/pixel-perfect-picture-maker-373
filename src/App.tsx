@@ -6,6 +6,7 @@ import { LandingPage } from './components/LandingPage';
 import { MerchantDashboard } from './components/MerchantDashboard';
 import { OnboardingFlow } from './components/OnboardingFlow';
 import { PlatformAdminPanel } from './components/PlatformAdminPanel';
+import { SalesAgentDashboard } from './components/SalesAgentDashboard';
 import { AdminStoreEditor } from './components/AdminStoreEditor';
 import { PublicStorePage } from './components/PublicStorePage';
 import { OrderPaymentProofPage } from './components/OrderPaymentProofPage';
@@ -191,6 +192,12 @@ export default function App() {
 
   if (path === '/acceso-dispositivo') return <DeviceLink user={user} onBack={() => navigate(user ? '/panel' : '/login')} />;
 
+  // Private sales-agent portal. The dashboard RPC independently verifies active agent status.
+  if (path === '/agente') {
+    if (!user) return <PhoneAuth onSuccess={() => window.location.assign('/agente')} onCancel={() => navigate('/')} />;
+    return <SalesAgentDashboard onSignOut={handleSignOut} />;
+  }
+
   // Private payment proof view: short public URL, authorized by the order tracking token.
   const proofMatch = path.match(/^\/comprobante\/(ord-[a-z0-9-]{6,100})$/i);
   if (proofMatch) {
@@ -232,7 +239,7 @@ export default function App() {
         authLoading={authLoading} onSignIn={handleSignIn} onSignOut={handleSignOut} onNavigate={navigate} />;
     }
     const returnTo = new URLSearchParams(window.location.search).get('returnTo') || '/';
-    const safeReturnTo = returnTo.startsWith('/tienda/') && !returnTo.startsWith('//') ? returnTo : '/';
+    const safeReturnTo = (returnTo === '/agente' || (returnTo.startsWith('/tienda/') && !returnTo.startsWith('//'))) ? returnTo : '/';
     return <PhoneAuth onSuccess={() => window.location.assign(safeReturnTo)} onCancel={() => navigate('/')} />;
   }
 
@@ -288,7 +295,7 @@ export default function App() {
 
   if (path === '/crear' || path === '/crear/nueva') {
     if (!user || !user.email) {
-      return <PhoneAuth onSuccess={() => navigate('/crear/nueva')} onCancel={() => navigate('/')} />;
+      return <PhoneAuth onSuccess={() => navigate(`/crear/nueva${window.location.search}`)} onCancel={() => navigate('/')} />;
     }
     return (
       <OnboardingFlow
