@@ -803,9 +803,8 @@ export function MerchantDashboard({
       if (shouldOpenDeliveryMessage && targetOrder && config) {
         const trackingUrl = buildOrderTrackingUrl(config, orderId, store?.slug);
         const message = [
-          `¡Hola ${targetOrder.customerName}! Tu pedido #${orderId.slice(-6).toUpperCase()} de ${store?.storeName || config.storeName} ha sido entregado.`,
-          '¡Muchas gracias por tu compra! Nos gustaría conocer tu experiencia.',
-          `Califica el servicio y tus productos aquí: ${trackingUrl}`,
+          `¡Hola ${targetOrder.customerName}! Tu pedido en ${store?.storeName || config.storeName} ha sido entregado.`,
+          `¡Gracias por tu compra! Puedes calificar tu experiencia aquí: ${trackingUrl}`,
         ].join('\n');
         const destination = `https://wa.me/${sanitizePhoneDigits(targetOrder.customerPhone)}?text=${encodeURIComponent(message)}`;
         if (whatsappWindow) whatsappWindow.location.href = destination;
@@ -1696,7 +1695,7 @@ export function MerchantDashboard({
                     shippingNotes[order.id] ?? order.shippingNote ?? '';
                   const trackingUrl = buildOrderTrackingUrl(config, order.id, store.slug);
                   const customerStatusMessage = order.status === 'completed'
-                    ? `¡Hola ${order.customerName}! Tu pedido #${order.id.slice(-6).toUpperCase()} de ${store.storeName} ha sido entregado. ¡Muchas gracias por tu compra! Nos gustaría conocer tu experiencia. Puedes calificar el servicio y tus productos aquí: ${trackingUrl}`
+                    ? `¡Hola ${order.customerName}! Tu pedido en ${store.storeName} ha sido entregado. ¡Gracias por tu compra! Puedes calificar tu experiencia aquí: ${trackingUrl}`
                     : `Hola ${order.customerName}, tu pedido #${order.id.slice(-6).toUpperCase()} en ${store.storeName} ahora está: ${getOrderStatusLabel(order.status)}.${
                         currentShippingNote ? ` Detalle: ${currentShippingNote}.` : ''
                       } Puedes consultar el estado aquí: ${trackingUrl}`;
