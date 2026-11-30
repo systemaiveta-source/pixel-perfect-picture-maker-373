@@ -63,7 +63,7 @@ Deno.serve(async (req) => {
   const name = (payload.name ?? "").trim().slice(0, 120);
   const email = (payload.email ?? "").trim().toLowerCase().slice(0, 200);
   const phone = (payload.phone ?? "").trim().slice(0, 30);
-  if (name.length < 2 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !phone) {
+  if (name.length < 2 || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email) || !phone) {
     return json({ error: "Nombre, correo válido y teléfono son obligatorios" }, 400);
   }
   const commissions = payload.commissions ?? {};
@@ -73,6 +73,19 @@ Deno.serve(async (req) => {
     }
   }
 
+  const { data: existingAgent, error: existingAgentError } = await admin
+    .from("sales_agents")
+    .select("id")
+    .eq("email", email)
+    .maybeSingle();
+  if (existingAgentError) return json({ error: "No se pudo comprobar si el correo ya está asignado a un promotor." }, 500);
+  if (existingAgent) {
+    return json({
+      code: "SALES_AGENT_EMAIL_EXISTS",
+      error: "Este correo ya está registrado como promotor. No crees otra cuenta; usa «Cambiar / restablecer contraseña» en su ficha.",
+    }, 409);
+  }
+
   const temporaryPassword = randomToken(18);
   const { data: created, error: createError } = await admin.auth.admin.createUser({
     email,
@@ -80,11 +93,19 @@ Deno.serve(async (req) => {
     email_confirm: true,
     user_metadata: { full_name: name, account_type: "sales_agent" },
   });
-  if (createError || !created.user) return json({ error: createError?.message ?? "No se pudo crear la cuenta" }, 400);
+  if (createError || !created.user) {
+    if (createError?.code === "email_exists" || createError?.message?.toLowerCase().includes("already registered")) {
+      return json({
+        code: "AUTH_EMAIL_EXISTS",
+        error: "Este correo ya tiene una cuenta en WhatsShop. Para evitar duplicar o vincular una cuenta ajena, usa otro correo para este promotor.",
+      }, 409);
+    }
+    return json({ error: createError?.message ?? "No se pudo crear la cuenta del promotor." }, 400);
+  }
 
   const referralCode = "WS" + Array.from(crypto.getRandomValues(new Uint8Array(6)))
     .map((byte) => "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[byte % 32]).join("");
-  const referralUrl = `${Deno.env.get("PUBLIC_APP_URL") ?? "https://whatsshop.lovable.app"}/crear?ref=${referralCode}`;
+  const referralUrl = `${Deno.env.get("PUBLIC_APP_URL") ?? "https://whatsshop.app"}/crear?ref=${referralCode}`;
   const { data: agent, error: agentError } = await admin
     .from("sales_agents")
     .insert({
@@ -101,7 +122,7 @@ Deno.serve(async (req) => {
 
   if (agentError || !agent) {
     await admin.auth.admin.deleteUser(created.user.id);
-    return json({ error: agentError?.message ?? "No se pudo registrar el agente" }, 500);
+    return json({ error: agentError?.message ?? "No se pudo registrar el promotor." }, 500);
   }
 
   const commissionRows = Object.entries(commissions).map(([plan, commission_percent]) => ({
@@ -122,6 +143,6 @@ Deno.serve(async (req) => {
     agent,
     temporary_password: temporaryPassword,
     referral_url: referralUrl,
-    message: "Entrega esta contraseña temporal al agente. No volverá a mostrarse.",
+    message: "Entrega esta contraseña temporal al promotor. No volverá a mostrarse.",
   }, 201);
 });
