@@ -95,10 +95,11 @@ export function toAbsoluteMediaUrl(
   if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
     try {
       const mediaUrl = new URL(trimmed);
-      if (
-        mediaUrl.hostname.toLowerCase() === 'uozukxwezkqpfhjlzwjz.supabase.co' &&
-        mediaUrl.pathname.startsWith('/storage/v1/object/public/catalog-media/')
-      ) {
+      if (mediaUrl.pathname.startsWith('/storage/v1/object/public/catalog-media/')) {
+        // Normalize legacy rows that accidentally saved the app domain as the
+        // storage host. Public catalog objects live on the Supabase Storage host.
+        mediaUrl.protocol = 'https:';
+        mediaUrl.host = 'uozukxwezkqpfhjlzwjz.supabase.co';
         return mediaUrl.toString();
       }
     } catch {
