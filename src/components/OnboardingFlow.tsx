@@ -6,6 +6,7 @@ import { SUBSCRIPTION_OPTIONS, type SubscriptionChoice } from '../lib/subscripti
 import type { StoreRecord, UserProfile, PaymentMethodConfig, SubscriptionPlanConfig, CurrencyCode } from '../types/catalog';
 import { CURRENCY_OPTIONS } from '../data/currencies';
 import { compressImageFile } from '../utils/catalogHelpers';
+import { supabase } from '../lib/supabase';
 
 const COUNTRY_CODES = [
   { code: '+505', label: 'Nicaragua (+505)' }, { code: '+506', label: 'Costa Rica (+506)' },
@@ -26,6 +27,9 @@ interface OnboardingFlowProps {
 }
 
 export function OnboardingFlow({ user, existingProfile, onComplete, onCancel }: OnboardingFlowProps) {
+  const referralCode = new URLSearchParams(window.location.search).get('ref')?.trim().toUpperCase() || '';
+  const [promoterReferral, setPromoterReferral] = useState<{ name: string; code: string } | null>(null);
+  const [referralStatus, setReferralStatus] = useState<'none' | 'loading' | 'valid' | 'invalid'>('none');
   // Preserve the new-store checkout when mobile browsers suspend/remount the page
   // while the native document picker is open. Only paths and form values are saved.
   const onboardingDraftKey = `whatsshop:onboarding-draft:${user.uid}`;
@@ -101,6 +105,34 @@ export function OnboardingFlow({ user, existingProfile, onComplete, onCancel }: 
   const configuredPlan = subscriptionPlans.find((plan) => plan.durationMonths === selectedOption.durationMonths && plan.enabled);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    if (!referralCode) {
+      setPromoterReferral(null);
+      setReferralStatus('none');
+      return () => { active = false; };
+    }
+    setReferralStatus('loading');
+    supabase.rpc('get_public_sales_agent_referral', { p_referral_code: referralCode })
+      .then(({ data, error: lookupError }) => {
+        if (!active) return;
+        const row = Array.isArray(data) ? data[0] : data;
+        if (lookupError || !row?.is_valid || !row?.promoter_name) {
+          setPromoterReferral(null);
+          setReferralStatus('invalid');
+          return;
+        }
+        setPromoterReferral({ name: String(row.promoter_name), code: String(row.referral_code || referralCode) });
+        setReferralStatus('valid');
+      })
+      .catch(() => {
+        if (!active) return;
+        setPromoterReferral(null);
+        setReferralStatus('invalid');
+      });
+    return () => { active = false; };
+  }, [referralCode]);
 
   useEffect(() => {
     persistOnboardingDraft();
@@ -183,6 +215,11 @@ export function OnboardingFlow({ user, existingProfile, onComplete, onCancel }: 
     if ((!selectedOption.isTrial || addVerification) && !selectedPaymentMethod) { setError('No hay un método de pago disponible para este pago. Contacta al administrador.'); return; }
     if (addVerification && (!identityDocumentPath || !businessDocumentPath)) { setError('Para verificar la tienda debes adjuntar el documento de identidad y el registro comercial.'); return; }
 
+    if (referralCode && referralStatus !== 'valid') {
+      setError(referralStatus === 'loading' ? 'Estamos verificando el enlace del promotor. Espera un momento.' : 'El enlace de referido no es válido o el promotor está inactivo. Verifica la URL antes de registrar la tienda.');
+      return;
+    }
+
     setSubmitting(true);
     try {
       const store = await createAccountAndStore({
@@ -206,7 +243,7 @@ export function OnboardingFlow({ user, existingProfile, onComplete, onCancel }: 
         paymentMethodName: selectedPaymentMethod?.name,
         paymentMethodDetails: selectedPaymentMethod?.details,
         paymentCheckoutUrl: selectedPaymentMethod?.checkoutUrl,
-        referralCode: new URLSearchParams(window.location.search).get('ref') || '',
+        referralCode,
         logoUrl,
         heroImageUrl,
         verificationMonths: addVerification ? verificationMonths : undefined,
@@ -236,6 +273,17 @@ export function OnboardingFlow({ user, existingProfile, onComplete, onCancel }: 
             <p className="text-sm text-[#5C5B57]">Elige tu suscripción o comienza con 8 días de prueba gratuita. Los planes pagados se activan después de verificar el comprobante.</p>
           </div>
           {error && <div className="p-3.5 rounded-lg bg-red-50 border border-red-200 text-xs text-red-800">{error}</div>}
+          {referralCode && (
+            <section aria-live="polite" className={`rounded-xl border p-4 space-y-1 ${referralStatus === 'valid' ? 'border-emerald-300 bg-emerald-50' : referralStatus === 'invalid' ? 'border-red-300 bg-red-50' : 'border-amber-300 bg-amber-50'}`}>
+              <div className="flex items-center gap-2">
+                <ShieldCheck className={`h-5 w-5 shrink-0 ${referralStatus === 'valid' ? 'text-emerald-700' : referralStatus === 'invalid' ? 'text-red-700' : 'text-amber-700'}`} />
+                <p className="text-sm font-semibold">{referralStatus === 'valid' ? 'Promotor que te invitó' : referralStatus === 'loading' ? 'Verificando enlace de promotor…' : 'No se pudo verificar el promotor'}</p>
+              </div>
+              {referralStatus === 'valid' && promoterReferral && <><p className="text-sm font-semibold text-emerald-900">{promoterReferral.name}</p><p className="text-xs text-emerald-800">Código de referido: {promoterReferral.code}</p><p className="text-xs text-emerald-800">Este es el enlace de referido asociado a tu registro.</p></>}
+              {referralStatus === 'invalid' && <p className="text-xs text-red-800">El enlace puede estar incorrecto o el promotor no está activo. No continúes con este enlace; solicita el URL correcto.</p>}
+              {referralStatus === 'loading' && <p className="text-xs text-amber-800">Estamos confirmando que el enlace pertenece a un promotor activo.</p>}
+            </section>
+          )}
           <form onSubmit={handleSubmit} className="space-y-5">
             <section className="p-4 rounded-xl bg-[#FAF9F6] border border-black/10 space-y-3">
               <h2 className="text-sm font-semibold flex items-center gap-2"><MessageCircle className="w-4 h-4 text-[#1B5E3A]" />Tu número de WhatsApp</h2>
