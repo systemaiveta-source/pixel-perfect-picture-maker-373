@@ -40,16 +40,18 @@ Deno.serve(async (req) => {
   const { data: userData, error: userError } = await caller.auth.getUser();
   if (userError || !userData.user) return json({ error: "Sesión inválida" }, 401);
 
-  const admin = createClient(supabaseUrl, serviceRoleKey, {
-    auth: { persistSession: false, autoRefreshToken: false },
-  });
-  const { data: role, error: roleError } = await admin
+  const { data: role, error: roleError } = await caller
     .from("user_roles")
     .select("role")
     .eq("user_id", userData.user.id)
     .in("role", ["admin", "super_admin"])
     .maybeSingle();
-  if (roleError || !role) return json({ error: "Solo el administrador general puede crear agentes" }, 403);
+  if (roleError) return json({ error: "No se pudo verificar el rol del administrador" }, 500);
+  if (!role) return json({ error: "Solo el administrador general puede crear agentes" }, 403);
+
+  const admin = createClient(supabaseUrl, serviceRoleKey, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
 
   let payload: { name?: string; email?: string; phone?: string; commissions?: Record<string, number> };
   try {
@@ -82,6 +84,7 @@ Deno.serve(async (req) => {
 
   const referralCode = "WS" + Array.from(crypto.getRandomValues(new Uint8Array(6)))
     .map((byte) => "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[byte % 32]).join("");
+  const referralUrl = `${Deno.env.get("PUBLIC_APP_URL") ?? "https://whatsshop.lovable.app"}/crear?ref=${referralCode}`;
   const { data: agent, error: agentError } = await admin
     .from("sales_agents")
     .insert({
@@ -90,6 +93,7 @@ Deno.serve(async (req) => {
       email,
       phone,
       referral_code: referralCode,
+      referral_url: referralUrl,
       created_by: userData.user.id,
     })
     .select("id,name,email,phone,referral_code,status")
@@ -117,7 +121,7 @@ Deno.serve(async (req) => {
   return json({
     agent,
     temporary_password: temporaryPassword,
-    referral_url: `${Deno.env.get("PUBLIC_APP_URL") ?? "https://whatsshop.lovable.app"}/crear?ref=${referralCode}`,
+    referral_url: referralUrl,
     message: "Entrega esta contraseña temporal al agente. No volverá a mostrarse.",
   }, 201);
 });
