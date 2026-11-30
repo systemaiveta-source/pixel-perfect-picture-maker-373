@@ -32,14 +32,14 @@ export function formatPrice(amount: number, currency: CurrencyCode): string {
   const safe = Number.isFinite(amount) ? amount : 0;
   const code = /^[A-Z]{3}$/.test(currency) ? currency : 'NIO';
   try {
-    return new Intl.NumberFormat('es', {
+    return new Intl.NumberFormat('es-NI', {
       style: 'currency',
       currency: code,
       currencyDisplay: 'symbol',
       minimumFractionDigits: 0,
     }).format(safe);
   } catch {
-    return `${code} ${safe.toLocaleString('es', { maximumFractionDigits: 2 })}`;
+    return `${code} ${safe.toLocaleString('es-NI', { maximumFractionDigits: 4 })}`;
   }
 }
 
