@@ -60,6 +60,10 @@ export function StoreCheckoutSettings({ store, settings, onSaved }: {
       const cleanPayments = payments.map(row => ({
         ...row,
         name: row.name.trim().slice(0, 80),
+        type: row.type || 'bank_transfer',
+        cryptoCurrency: (row.cryptoCurrency || '').trim().toUpperCase().slice(0, 20),
+        cryptoNetwork: (row.cryptoNetwork || '').trim().slice(0, 40),
+        walletAddress: (row.walletAddress || '').trim().slice(0, 200),
         bankName: (row.bankName || '').trim().slice(0, 100),
         accountNumber: (row.accountNumber || '').trim().slice(0, 80),
         recipientName: (row.recipientName || '').trim().slice(0, 120),
@@ -115,10 +119,17 @@ export function StoreCheckoutSettings({ store, settings, onSaved }: {
           {payments.map((method, index) => <article key={method.id} className="space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-slate-700 dark:bg-slate-800 sm:p-4">
             <div className="flex items-center justify-between gap-2"><strong className="text-sm text-slate-800 dark:text-slate-100">Método de pago {index + 1}</strong><button type="button" onClick={() => setPayments(rows => rows.filter(row => row.id !== method.id))} className="inline-flex min-h-9 items-center gap-1 rounded-lg px-2 text-xs font-semibold text-red-700 hover:bg-red-50"><Trash2 size={14}/> Eliminar</button></div>
             <div className="grid gap-3 sm:grid-cols-2">
-              <label className={labelClass}>Nombre del método<input className={inputClass} value={method.name} onChange={e => updatePayment(method.id,{name:e.target.value})} placeholder="Ej. Transferencia bancaria"/></label>
-              <label className={labelClass}>Banco o entidad<input className={inputClass} value={method.bankName || ''} onChange={e => updatePayment(method.id,{bankName:e.target.value})} placeholder="Ej. LAFISE, BAC, Banpro"/></label>
-              <label className={labelClass}>Número de cuenta<input className={inputClass} value={method.accountNumber || ''} onChange={e => updatePayment(method.id,{accountNumber:e.target.value})} placeholder="Número de cuenta"/></label>
-              <label className={labelClass}>Destinatario / titular<input className={inputClass} value={method.recipientName || ''} onChange={e => updatePayment(method.id,{recipientName:e.target.value})} placeholder="Nombre del titular de la cuenta"/></label>
+              <label className={labelClass}>Nombre del método<input className={inputClass} value={method.name} onChange={e => updatePayment(method.id,{name:e.target.value})} placeholder="Ej. USDT por TRC20"/></label>
+              <label className={labelClass}>Tipo de pago<select className={inputClass} value={method.type || 'bank_transfer'} onChange={e => updatePayment(method.id,{type:e.target.value as StoreCheckoutPaymentMethod['type']})}><option value="bank_transfer">Transferencia bancaria</option><option value="cryptocurrency">Criptomoneda</option></select></label>
+              {(method.type || 'bank_transfer') === 'cryptocurrency' ? <>
+                <label className={labelClass}>Criptomoneda<input className={inputClass} value={method.cryptoCurrency || ''} onChange={e => updatePayment(method.id,{cryptoCurrency:e.target.value.toUpperCase()})} placeholder="USDT, BTC, ETH"/></label>
+                <label className={labelClass}>Red / blockchain<input className={inputClass} value={method.cryptoNetwork || ''} onChange={e => updatePayment(method.id,{cryptoNetwork:e.target.value})} placeholder="TRC20, ERC20, BEP20"/></label>
+                <label className={labelClass + ' sm:col-span-2'}>Dirección pública de wallet<input className={inputClass} value={method.walletAddress || ''} onChange={e => updatePayment(method.id,{walletAddress:e.target.value})} placeholder="Dirección para recibir pagos"/></label>
+              </> : <>
+                <label className={labelClass}>Banco o entidad<input className={inputClass} value={method.bankName || ''} onChange={e => updatePayment(method.id,{bankName:e.target.value})} placeholder="Ej. LAFISE, BAC, Banpro"/></label>
+                <label className={labelClass}>Número de cuenta<input className={inputClass} value={method.accountNumber || ''} onChange={e => updatePayment(method.id,{accountNumber:e.target.value})} placeholder="Número de cuenta"/></label>
+                <label className={labelClass}>Destinatario / titular<input className={inputClass} value={method.recipientName || ''} onChange={e => updatePayment(method.id,{recipientName:e.target.value})} placeholder="Nombre del titular de la cuenta"/></label>
+              </>}
               <label className={labelClass + ' sm:col-span-2'}>Instrucciones para el cliente<textarea className={inputClass} rows={2} value={method.instructions || ''} onChange={e => updatePayment(method.id,{instructions:e.target.value})} placeholder="Indica cómo realizar el pago y qué referencia debe enviar."/></label>
               <label className={labelClass + ' sm:col-span-2'}>Enlace de pago en línea (opcional)<input type="url" inputMode="url" className={inputClass} value={method.checkoutUrl || ''} onChange={e => updatePayment(method.id,{checkoutUrl:e.target.value})} placeholder="https://..."/></label>
             </div>
@@ -127,7 +138,7 @@ export function StoreCheckoutSettings({ store, settings, onSaved }: {
               <label className="flex min-h-9 items-center gap-2 text-xs font-medium text-slate-700"><input type="checkbox" checked={method.enabled} onChange={e=>updatePayment(method.id,{enabled:e.target.checked})}/> Método activo</label>
             </div>
           </article>)}
-          <button type="button" onClick={() => setPayments(rows => [...rows,{id:makeId('pay'),name:'',bankName:'',accountNumber:'',recipientName:'',instructions:'',checkoutUrl:'',requiresProof:false,enabled:true}])} className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-emerald-700 px-4 text-sm font-semibold text-emerald-800 hover:bg-emerald-50"><Plus size={16}/> Agregar método de pago</button>
+          <button type="button" onClick={() => setPayments(rows => [...rows,{id:makeId('pay'),name:'',type:'bank_transfer',bankName:'',accountNumber:'',recipientName:'',cryptoCurrency:'',cryptoNetwork:'',walletAddress:'',instructions:'',checkoutUrl:'',requiresProof:false,enabled:true}])} className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-emerald-700 px-4 text-sm font-semibold text-emerald-800 hover:bg-emerald-50"><Plus size={16}/> Agregar método de pago</button>
         </>}
       </section>
 
