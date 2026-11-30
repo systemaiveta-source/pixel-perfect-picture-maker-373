@@ -3,7 +3,6 @@ import { Copy, RefreshCw, UserCheck, UserMinus, Link as LinkIcon } from 'lucide-
 import { supabase } from '../lib/supabase';
 
 type Agent = { id:string; user_id:string; name:string; email:string; phone:string; referral_code:string; referral_url:string|null; status:'active'|'blocked'|'disabled'|'deleted'; created_at:string };
-type Commission = { id:string; agent_id:string; plan:string; commission_percent:number };
 type Withdrawal = { id:string; agent_id:string; amount_usd:number; status:string; bank_name_snapshot:string; account_holder_snapshot:string; account_number_snapshot:string; created_at:string };
 type Account = { uid:string; email:string; owner_name:string; whatsapp_number:string|null };
 const PLANS = ['free','pro','business','enterprise'];
@@ -11,24 +10,24 @@ const PLANS = ['free','pro','business','enterprise'];
 export function SalesAgentsManager() {
   const [agents,setAgents]=useState<Agent[]>([]);
   const [accounts,setAccounts]=useState<Account[]>([]);
-  const [commissions,setCommissions]=useState<Commission[]>([]);
   const [withdrawals,setWithdrawals]=useState<Withdrawal[]>([]);
   const [search,setSearch]=useState('');
-  const [rates,setRates]=useState<Record<string,number>>({});
+  const [globalRates,setGlobalRates]=useState<Record<string,number>>({free:30,pro:30,business:30,enterprise:30});
   const [busy,setBusy]=useState(false);
   const [message,setMessage]=useState('');
 
   const load=useCallback(async()=>{
     setBusy(true);setMessage('');
     try {
-      const [a,u,c,w]=await Promise.all([
+      const [a,u,w,g]=await Promise.all([
         supabase.from('sales_agents').select('id,user_id,name,email,phone,referral_code,referral_url,status,created_at').order('created_at',{ascending:false}),
         supabase.from('profiles').select('uid,email,owner_name,whatsapp_number').order('created_at',{ascending:false}),
-        supabase.from('sales_agent_plan_commissions').select('id,agent_id,plan,commission_percent'),
         supabase.from('sales_agent_withdrawals').select('id,agent_id,amount_usd,status,bank_name_snapshot,account_holder_snapshot,account_number_snapshot,created_at').order('created_at',{ascending:false}),
+        supabase.from('sales_agent_default_commissions').select('plan,commission_percent'),
       ]);
-      if(a.error) throw a.error;if(u.error) throw u.error;if(c.error) throw c.error;if(w.error) throw w.error;
-      setAgents((a.data||[]) as Agent[]);setAccounts((u.data||[]) as Account[]);setCommissions((c.data||[]) as Commission[]);setWithdrawals((w.data||[]) as Withdrawal[]);
+      if(a.error) throw a.error;if(u.error) throw u.error;if(w.error) throw w.error;if(g.error) throw g.error;
+      setAgents((a.data||[]) as Agent[]);setAccounts((u.data||[]) as Account[]);setWithdrawals((w.data||[]) as Withdrawal[]);
+      setGlobalRates({free:30,pro:30,business:30,enterprise:30,...Object.fromEntries((g.data||[]).map(row=>[row.plan,Number(row.commission_percent)]))});
     } catch(e) {setMessage(e instanceof Error?e.message:'No se pudo cargar la gestión de promotores.');}
     finally{setBusy(false);}
   },[]);
@@ -55,13 +54,18 @@ export function SalesAgentsManager() {
     finally{setBusy(false);}
   };
 
-  const saveRates=async(agent:Agent)=>{
-    setBusy(true);
+  const saveGlobalRates=async()=>{
+    setBusy(true);setMessage('');
     try{
-      const rows=PLANS.map(plan=>({agent_id:agent.id,plan,commission_percent:Number(rates[`${agent.id}:${plan}`]??commissions.find(c=>c.agent_id===agent.id&&c.plan===plan)?.commission_percent??30)}));
-      const {error}=await supabase.from('sales_agent_plan_commissions').upsert(rows,{onConflict:'agent_id,plan'});
-      if(error) throw error;setMessage(`Comisiones guardadas para ${agent.name}.`);await load();
-    }catch(e){setMessage(e instanceof Error?e.message:'No se pudieron guardar las comisiones.');}
+      const normalized=Object.fromEntries(PLANS.map(plan=>[plan,Number(globalRates[plan])]));
+      if(PLANS.some(plan=>!Number.isFinite(normalized[plan])||normalized[plan]<0||normalized[plan]>100)){
+        throw new Error('Cada comisión debe estar entre 0% y 100%.');
+      }
+      const {error}=await supabase.rpc('admin_save_sales_agent_default_commissions',{p_rates:normalized});
+      if(error) throw error;
+      setMessage('Porcentajes generales guardados. Se aplicarán a las próximas membresías aprobadas.');
+      await load();
+    }catch(e){setMessage(e instanceof Error?e.message:'No se pudieron guardar las comisiones generales.');}
     finally{setBusy(false);}
   };
 
@@ -82,6 +86,13 @@ export function SalesAgentsManager() {
   return <section className="space-y-5">
     <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-base font-semibold">Promotores comerciales</h2><p className="text-xs text-[#5C5B57]">Los promotores se registran como usuarios normales. Aquí el administrador les asigna o retira el rol.</p></div><button type="button" onClick={()=>void load()} disabled={busy} className="min-h-9 rounded-lg border border-black/15 bg-white px-3 text-xs inline-flex items-center gap-2"><RefreshCw className="h-3.5 w-3.5"/>Actualizar</button></div>
     {message&&<p role="status" className="rounded-lg border border-black/10 bg-white p-3 text-xs">{message}</p>}
+    <section className="rounded-xl border border-emerald-800/20 bg-white p-4 space-y-3">
+      <div><h3 className="text-sm font-semibold">Comisiones generales por plan</h3><p className="mt-1 text-xs text-[#5C5B57]">Estos porcentajes se aplican a todos los promotores cuando el administrador general confirma el pago de una membresía. Puedes cambiarlos cuando quieras; no alteran comisiones ya generadas.</p></div>
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        {PLANS.map((plan,index)=>{const price=['$1','$5','$10','$20'][index];return <label key={plan} className="text-xs capitalize"><span className="font-medium">{plan} · {price}</span><span className="mt-1 flex items-center gap-1"><input type="number" min="0" max="100" step="0.01" value={globalRates[plan]??30} disabled={busy} onChange={e=>setGlobalRates(current=>({...current,[plan]:Number(e.target.value)}))} className="w-full min-w-0 rounded-lg border border-black/15 px-3 py-2 text-sm"/><span>%</span></span></label>})}
+      </div>
+      <button type="button" disabled={busy} onClick={()=>void saveGlobalRates()} className="min-h-10 rounded-lg bg-[#1B5E3A] px-4 py-2 text-xs font-semibold text-white disabled:opacity-50">Guardar porcentajes generales</button>
+    </section>
     <section className="rounded-xl border border-black/10 bg-white p-4 space-y-3">
       <h3 className="text-sm font-semibold">Asignar rol a una cuenta registrada</h3>
       <input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Buscar usuario por nombre o correo" className="w-full rounded-lg border border-black/15 px-3 py-2 text-sm"/>
@@ -105,8 +116,7 @@ export function SalesAgentsManager() {
           <select aria-label={`Estado de ${agent.name}`} value={agent.status} disabled={busy} onChange={e=>void changeStatus(agent,e.target.value as Agent['status'])} className="rounded-lg border border-black/15 bg-white px-2 py-2 text-xs"><option value="active">Activo</option><option value="blocked">Bloqueado</option><option value="disabled">Desactivado</option><option value="deleted">Archivado</option></select>
         </div>
         <div className="rounded-lg bg-[#F7F7F5] p-3 space-y-2"><p className="text-xs font-semibold inline-flex items-center gap-2"><LinkIcon className="h-3.5 w-3.5"/>Enlace exclusivo</p><p className="break-all text-xs">{linkFor(agent)}</p><button type="button" onClick={()=>void navigator.clipboard.writeText(linkFor(agent))} className="inline-flex items-center gap-2 rounded border border-black/15 bg-white px-3 py-2 text-xs"><Copy className="h-3.5 w-3.5"/>Copiar enlace</button></div>
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">{PLANS.map(plan=>{const current=commissions.find(c=>c.agent_id===agent.id&&c.plan===plan)?.commission_percent??30;return <label key={plan} className="text-[11px] capitalize">{plan}<span className="flex items-center gap-1 mt-1"><input type="number" min="0" max="100" step="0.01" value={rates[`${agent.id}:${plan}`]??current} onChange={e=>setRates(s=>({...s,[`${agent.id}:${plan}`]:Number(e.target.value)}))} className="w-full min-w-0 rounded border border-black/15 px-2 py-2 text-xs"/><span>%</span></span></label>})}</div>
-        <button type="button" disabled={busy} onClick={()=>void saveRates(agent)} className="rounded-lg border border-black/15 px-3 py-2 text-xs">Guardar comisiones por plan</button>
+        <p className="text-xs text-[#5C5B57]">Comisiones aplicadas según la configuración general por plan indicada arriba.</p>
       </article>)}
     </section>
     <section className="rounded-xl border border-black/10 bg-white p-4 space-y-3"><h3 className="text-sm font-semibold">Solicitudes de retiro ({withdrawals.length})</h3>
