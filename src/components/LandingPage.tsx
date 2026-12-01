@@ -11,6 +11,7 @@ import {
 import { supabase } from '../lib/supabase';
 import type { StoreRecord, UserProfile } from '../types/catalog';
 import { ResilientImage } from './ResilientImage';
+import { AdvertisingBannerCarousel } from './AdvertisingComponents';
 import { STORE_CATEGORIES, getStoreCategoryLabel } from '../data/storeCategories';
 
 interface LandingPageProps {
@@ -187,6 +188,8 @@ export function LandingPage({
             </div>
           </div>
         </section>
+
+        <AdvertisingBannerCarousel placement="homepage" />
 
         <section className="pb-8 sm:pb-10">
           <div className="mb-4 flex items-center justify-between"><div><h2 className="text-lg font-extrabold tracking-tight text-[#252D26] sm:text-xl">Explora por categoría de comercio</h2><p className="mt-1 text-xs text-[#818981]">Encuentra negocios según el tipo de comercio</p></div><button type="button" onClick={() => { setMarketplaceCategory('Todo'); setShowFavorites(false); scrollTo('productos'); }} className="text-xs font-bold text-[#267A45]">Ver productos</button></div>
