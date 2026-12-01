@@ -107,22 +107,21 @@ export function LandingPage({
   const countryStoreIds = useMemo(() => new Set(directory.filter((store) => countryFilter === 'all' || String(store.countryCode || '').toUpperCase() === countryFilter).map((store) => store.id)), [directory, countryFilter]);
 
   const term = marketplaceQuery.trim().toLocaleLowerCase();
+  const distanceToBuyer = (store: StoreRecord) => {
+    if (!buyerCoordinates || store.latitude == null || store.longitude == null) return Number.POSITIVE_INFINITY;
+    const radians = (degrees: number) => degrees * Math.PI / 180;
+    const dLat = radians(store.latitude - buyerCoordinates.latitude);
+    const dLon = radians(store.longitude - buyerCoordinates.longitude);
+    const a = Math.sin(dLat / 2) ** 2 + Math.cos(radians(buyerCoordinates.latitude)) * Math.cos(radians(store.latitude)) * Math.sin(dLon / 2) ** 2;
+    return 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  };
   const matchingStores = useMemo(() => {
     const filtered = directory.filter((store) =>
       (countryFilter === 'all' || String(store.countryCode || '').toUpperCase() === countryFilter) &&
       (!term || [store.storeName, store.tagline, store.slug, store.storeAddress, store.city, store.region]
         .some((value) => String(value || '').toLocaleLowerCase().includes(term)))
     );
-    if (!buyerCoordinates) return filtered;
-    const distanceKm = (store: StoreRecord) => {
-      if (store.latitude == null || store.longitude == null) return Number.POSITIVE_INFINITY;
-      const radians = (degrees: number) => degrees * Math.PI / 180;
-      const dLat = radians(store.latitude - buyerCoordinates.latitude);
-      const dLon = radians(store.longitude - buyerCoordinates.longitude);
-      const a = Math.sin(dLat / 2) ** 2 + Math.cos(radians(buyerCoordinates.latitude)) * Math.cos(radians(store.latitude)) * Math.sin(dLon / 2) ** 2;
-      return 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-    };
-    return [...filtered].sort((a, b) => distanceKm(a) - distanceKm(b));
+    return buyerCoordinates ? [...filtered].sort((a, b) => distanceToBuyer(a) - distanceToBuyer(b)) : filtered;
   }, [directory, term, countryFilter, buyerCoordinates]);
 
   const matchingProducts = useMemo(() => marketplaceProducts.filter((product) =>
@@ -154,10 +153,12 @@ export function LandingPage({
       current.push(store);
       grouped.set(category, current);
     });
-    return Array.from(grouped.entries()).sort(([a], [b]) =>
-      categoryLabel(a).localeCompare(categoryLabel(b), 'es')
+    return Array.from(grouped.entries()).sort(([a, storesA], [b, storesB]) =>
+      buyerCoordinates
+        ? distanceToBuyer(storesA[0]) - distanceToBuyer(storesB[0])
+        : categoryLabel(a).localeCompare(categoryLabel(b), 'es')
     );
-  }, [matchingStores]);
+  }, [matchingStores, buyerCoordinates]);
 
   const storeById = useMemo(() => new Map(directory.map((store) => [store.id, store])), [directory]);
 
@@ -304,7 +305,7 @@ export function LandingPage({
                 <div ref={(node) => { carouselRefs.current[carouselId] = node; }} className="flex snap-x snap-mandatory gap-3 overflow-x-auto pb-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                   {visibleStores.map((store) => <a key={store.id} href={`/tienda/${store.slug}/`} className="group flex min-h-[112px] w-[270px] shrink-0 snap-start items-center gap-3 rounded-2xl border border-[#E7EAE5] bg-white p-3.5 text-left transition hover:-translate-y-0.5 hover:border-[#C9D9C8] hover:shadow-[0_8px_24px_rgba(25,48,28,0.07)] sm:w-[300px]">
                     {store.logoUrl ? <ResilientImage src={store.logoUrl} alt={`Logo de ${store.storeName}`} fallbackTitle={store.storeName} className="h-[76px] w-[76px] shrink-0 rounded-xl bg-[#F3F5F1] object-contain p-1" /> : <span className="grid h-[76px] w-[76px] shrink-0 place-items-center rounded-xl bg-[#EEF4EB] text-[#267A45]"><Store className="h-8 w-8" /></span>}
-                    <span className="min-w-0 flex-1"><span className="block truncate text-sm font-extrabold text-[#273128]">{store.storeName}</span><span className="mt-1 block text-[10px] font-bold uppercase tracking-wide text-[#267A45]">{categoryLabel(store.storeCategory || 'tienda')}</span><span className="mt-1 block line-clamp-2 text-xs leading-5 text-[#7B847C]">{[store.storeAddress, store.city, store.region].filter(Boolean).join(', ') || store.tagline || 'Descubre su catálogo y realiza tu pedido.'}</span><span className="mt-2 inline-flex items-center gap-1 text-[11px] font-bold text-[#267A45]">Ver comercio <ArrowRight className="h-3 w-3 transition group-hover:translate-x-0.5" /></span></span>
+                    <span className="min-w-0 flex-1"><span className="block truncate text-sm font-extrabold text-[#273128]">{store.storeName}</span><span className="mt-1 block text-[10px] font-bold uppercase tracking-wide text-[#267A45]">{categoryLabel(store.storeCategory || 'tienda')}</span><span className="mt-1 block line-clamp-2 text-xs leading-5 text-[#7B847C]">{[store.storeAddress, store.city, store.region].filter(Boolean).join(', ') || store.tagline || 'Descubre su catálogo y realiza tu pedido.'}</span>{buyerCoordinates && Number.isFinite(distanceToBuyer(store)) && <span className="mt-1 block text-[10px] font-semibold text-[#267A45]">A {distanceToBuyer(store).toFixed(1)} km de ti</span>}<span className="mt-2 inline-flex items-center gap-1 text-[11px] font-bold text-[#267A45]">Ver comercio <ArrowRight className="h-3 w-3 transition group-hover:translate-x-0.5" /></span></span>
                   </a>)}
                 </div>
               </section>;
