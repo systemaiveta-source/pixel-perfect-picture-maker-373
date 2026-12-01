@@ -278,7 +278,8 @@ export function MerchantDashboard({
         setOrderItems(analytics.orderItems);
         setConsultations(analytics.consultations);
         setPlatformPlans(plans);
-        const availableSubscriptionOptions = (plans.subscriptionPlans || []).filter((option) => option.enabled);
+        const planOrder = ['free', 'pro', 'business', 'enterprise'];
+        const availableSubscriptionOptions = (plans.subscriptionPlans || []).filter((option) => option.enabled && planOrder.indexOf(option.plan) >= planOrder.indexOf(bundle.store.plan));
         setSelectedSubscriptionOptionId((current) => availableSubscriptionOptions.some((option) => option.id === current) ? current : (availableSubscriptionOptions[0]?.id || ''));
         const availableSubscriptionMethods = (plans.paymentMethods || []).filter((method) => method.enabled && method.subscriptions);
         setSubscriptionPaymentMethodId((current) => availableSubscriptionMethods.some((method) => method.id === current) ? current : (availableSubscriptionMethods[0]?.id || ''));
