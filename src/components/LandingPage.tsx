@@ -41,6 +41,7 @@ export function LandingPage({
   const [directory, setDirectory] = useState<StoreRecord[]>([]);
   const [marketplaceProducts, setMarketplaceProducts] = useState<PublicMarketplaceProduct[]>([]);
   const [marketplaceQuery, setMarketplaceQuery] = useState('');
+  const [countryFilter, setCountryFilter] = useState('all');
   const [marketplaceCategory, setMarketplaceCategory] = useState('Todo');
   const [favorites, setFavorites] = useState<string[]>([]);
   const [showFavorites, setShowFavorites] = useState(false);
@@ -93,19 +94,27 @@ export function LandingPage({
 
   const categoryLabel = (value: string) => getStoreCategoryLabel(value);
   const categories = useMemo(() => ['Todo', ...STORE_CATEGORIES.map((category) => category.id)], []);
+  const availableCountries = useMemo(() => Array.from(new Set(directory.map((store) => String(store.countryCode || '').trim().toUpperCase()).filter(Boolean))).sort(), [directory]);
+  const countryLabel = (code: string) => {
+    if (!code || code === 'all') return 'Todos los países';
+    try { return new Intl.DisplayNames(['es'], { type: 'region' }).of(code) || code; } catch { return code; }
+  };
+  const countryStoreIds = useMemo(() => new Set(directory.filter((store) => countryFilter === 'all' || String(store.countryCode || '').toUpperCase() === countryFilter).map((store) => store.id)), [directory, countryFilter]);
 
   const term = marketplaceQuery.trim().toLocaleLowerCase();
   const matchingStores = useMemo(() => directory.filter((store) =>
-    !term || [store.storeName, store.tagline, store.slug]
-      .some((value) => String(value || '').toLocaleLowerCase().includes(term))
-  ), [directory, term]);
+    (countryFilter === 'all' || String(store.countryCode || '').toUpperCase() === countryFilter) &&
+    (!term || [store.storeName, store.tagline, store.slug]
+      .some((value) => String(value || '').toLocaleLowerCase().includes(term)))
+  ), [directory, term, countryFilter]);
 
   const matchingProducts = useMemo(() => marketplaceProducts.filter((product) =>
+    (countryFilter === 'all' || countryStoreIds.has(product.storeId)) &&
     (!term || [product.name, product.category, product.description, product.storeName]
       .some((value) => String(value || '').toLocaleLowerCase().includes(term))) &&
     (marketplaceCategory === 'Todo' || (product.storeCategory || 'tienda') === marketplaceCategory) &&
     (!showFavorites || favorites.includes(product.id))
-  ), [marketplaceProducts, term, marketplaceCategory, showFavorites, favorites]);
+  ), [marketplaceProducts, term, marketplaceCategory, showFavorites, favorites, countryFilter, countryStoreIds]);
 
   const storeCategoryGroups = useMemo(() => {
     const grouped = new Map<string, PublicMarketplaceProduct[]>();
@@ -198,30 +207,33 @@ export function LandingPage({
 
   return (
     <div className="landing-page min-h-screen w-full max-w-full overflow-x-clip bg-[#F7F7F5] pb-20 text-[#20251F] md:pb-0">
-      <header className="landing-header sticky top-0 z-40 border-b border-emerald-950/20 bg-[#004B3C] text-white shadow-[0_2px_18px_rgba(0,0,0,0.12)]">
-        <div className="landing-header-inner mx-auto flex min-h-[64px] w-full max-w-[1600px] items-center justify-between gap-3 px-3 py-2 sm:min-h-[68px] sm:gap-5 sm:px-5 lg:px-8">
-          <button type="button" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })} aria-label="WhatsShop, inicio" className="shrink-0">
+      <header className="landing-header sticky top-0 z-40 border-b border-emerald-950/20 bg-[#004B3C] text-white shadow-[0_3px_20px_rgba(0,0,0,0.14)]">
+        <div className="landing-header-inner landing-header-grid mx-auto grid w-full max-w-[1600px] items-center gap-3 px-4 py-2 sm:px-6 lg:px-9">
+          <button type="button" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })} aria-label="WhatsShop, inicio" className="landing-brand shrink-0 justify-self-start">
             <img src="/whatsshop-logo.svg" alt="WhatsShop" decoding="async" fetchPriority="high" className="whatsshop-brand-logo block w-auto object-contain" />
           </button>
-          <label className="hidden min-w-0 max-w-[560px] flex-1 items-center gap-3 rounded-full border border-white/35 bg-white px-4 py-2.5 shadow-inner transition focus-within:ring-4 focus-within:ring-white/20 md:flex">
+          <label className="landing-main-search hidden min-w-0 w-full max-w-[620px] items-center gap-3 justify-self-center rounded-full border border-white/50 bg-white px-5 py-3 shadow-[0_5px_18px_rgba(0,0,0,.13)] transition focus-within:ring-4 focus-within:ring-white/20 md:flex">
             <Search className="h-5 w-5 shrink-0 text-[#267A45]" />
-            <input value={marketplaceQuery} onChange={(event) => setMarketplaceQuery(event.target.value)} onFocus={() => setShowFavorites(false)} placeholder="Buscar comercios o productos..." aria-label="Buscar productos y comercios" className="min-w-0 flex-1 border-0 bg-transparent text-sm text-[#202820] outline-none placeholder:text-[#8A928B]" />
+            <input value={marketplaceQuery} onChange={(event) => setMarketplaceQuery(event.target.value)} onFocus={() => setShowFavorites(false)} placeholder="Buscar tiendas, productos o comercios..." aria-label="Buscar tiendas, productos o comercios" className="min-w-0 flex-1 border-0 bg-transparent text-sm font-medium text-[#202820] outline-none placeholder:text-[#8A928B]" />
             {marketplaceQuery && <button type="button" onClick={() => setMarketplaceQuery('')} aria-label="Limpiar búsqueda" className="rounded-full p-1 text-[#7B847C] hover:bg-[#F1F4EF]"><X className="h-4 w-4" /></button>}
-            <button type="button" onClick={() => scrollTo('comercios')} aria-label="Buscar" className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[#267A45] text-white"><Search className="h-4 w-4" /></button>
+            <button type="button" onClick={() => scrollTo('comercios')} aria-label="Buscar" className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#267A45] text-white shadow-sm transition hover:bg-[#1E6639]"><Search className="h-4 w-4" /></button>
           </label>
-          <nav className="landing-nav hidden items-center gap-6 text-sm font-semibold text-white/90 md:flex">
-            
-            <button type="button" onClick={() => scrollTo('comercios')} className="hover:text-[#267A45]">Comercios</button>
-            {isAdmin && <button type="button" onClick={() => onNavigate('/admin')} className="text-[#267A45]">Administración</button>}
-          </nav>
-          <div className="landing-header-actions flex shrink-0 items-center gap-1.5 sm:gap-2">
-            <button type="button" onClick={shareWhatsShop} aria-label="Compartir WhatsShop" className="inline-flex h-9 items-center gap-1.5 rounded-full border border-white/35 px-2.5 text-[11px] font-bold text-white transition hover:bg-white/10 sm:h-10 sm:gap-2 sm:px-3 sm:text-xs">
-              <Share2 className="h-4 w-4" /><span className="hidden sm:inline">Compartir</span>
+          <div className="landing-header-actions flex min-w-0 shrink-0 items-center justify-self-end gap-2">
+            <button type="button" onClick={shareWhatsShop} aria-label="Compartir WhatsShop" className="inline-flex h-10 items-center gap-2 rounded-full border border-white/40 px-3 text-xs font-bold text-white transition hover:bg-white/10">
+              <Share2 className="h-4 w-4" /><span className="hidden lg:inline">Compartir</span>
             </button>
-            {user ? <>
-              <button type="button" onClick={openAccount} className="inline-flex h-9 items-center gap-1.5 rounded-full bg-white px-2.5 text-[11px] font-bold text-[#004B3C] transition hover:bg-emerald-50 sm:h-10 sm:gap-2 sm:px-4 sm:text-xs"><LayoutDashboard className="h-4 w-4" /><span className="hidden sm:inline">Mi cuenta</span></button>
-              <button type="button" onClick={onSignOut} aria-label="Cerrar sesión" className="grid h-10 w-10 place-items-center rounded-full border border-black/10 text-[#555D56] hover:bg-[#F4F5F2]"><LogOut className="h-4 w-4" /></button>
-            </> : <button type="button" disabled={authLoading} onClick={() => onNavigate('/login')} className="inline-flex h-9 items-center gap-1.5 rounded-full bg-white px-2.5 text-[11px] font-bold text-[#004B3C] transition hover:bg-emerald-50 disabled:opacity-50 sm:h-10 sm:gap-2 sm:px-4 sm:text-xs"><LogIn className="h-4 w-4" /><span>Entrar</span></button>}
+            <label className="landing-country-search flex h-10 min-w-0 items-center gap-2 rounded-full border border-white/50 bg-white px-3 text-[#174D39] shadow-sm transition focus-within:ring-4 focus-within:ring-white/20">
+              <MapPin className="h-4 w-4 shrink-0 text-[#267A45]" />
+              <select value={countryFilter} onChange={(event) => setCountryFilter(event.target.value)} aria-label="Buscar tiendas por país" className="min-w-0 max-w-[150px] cursor-pointer border-0 bg-transparent text-xs font-bold text-[#174D39] outline-none sm:max-w-[175px]">
+                <option value="all">Tiendas por país</option>
+                {availableCountries.map((code) => <option key={code} value={code}>{countryLabel(code)}</option>)}
+              </select>
+            </label>
+            {user && <>
+              <button type="button" onClick={openAccount} className="inline-flex h-10 items-center gap-1.5 rounded-full bg-white px-3 text-xs font-bold text-[#004B3C] transition hover:bg-emerald-50"><LayoutDashboard className="h-4 w-4" /><span className="hidden xl:inline">Mi cuenta</span></button>
+              <button type="button" onClick={onSignOut} aria-label="Cerrar sesión" className="grid h-10 w-10 place-items-center rounded-full border border-white/35 text-white transition hover:bg-white/10"><LogOut className="h-4 w-4" /></button>
+            </>}
+            {isAdmin && <button type="button" onClick={() => onNavigate('/admin')} className="hidden rounded-full border border-white/35 px-3 py-2 text-xs font-bold text-white hover:bg-white/10 xl:inline-flex">Administración</button>}
           </div>
         </div>
       </header>
