@@ -1674,6 +1674,7 @@ export function PlatformAdminPanel({ onNavigate, onSignOut }: PlatformAdminPanel
         {/* ADVERTISING PRICING TAB */}
         {tab === 'advertising' && (
           <form onSubmit={handleSavePlans} className="max-w-4xl space-y-5 rounded-xl border border-black/10 bg-white p-5 sm:p-6">
+            <AdvertisingAdminManager />
             <div>
               <h2 className="text-base font-semibold">Tarifas de publicidad</h2>
               <p className="mt-1 text-xs text-[#5C5B57]">El administrador general puede modificar estos precios cuando lo necesite. Los nuevos importes se aplicarán a las nuevas solicitudes de anuncios; las campañas ya pagadas conservarán el precio contratado.</p>
