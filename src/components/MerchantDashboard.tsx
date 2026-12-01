@@ -49,6 +49,7 @@ import {
   issueAgentOrderActionToken,
   issueOwnerOrderActionToken,
   subscribeStoreOrders,
+  subscribeStoreMembership,
   uploadValidatedImage,
   upsertProductRecord,
 } from '../lib/catalogService';
@@ -277,6 +278,8 @@ export function MerchantDashboard({
         setOrderItems(analytics.orderItems);
         setConsultations(analytics.consultations);
         setPlatformPlans(plans);
+        const availableSubscriptionOptions = (plans.subscriptionPlans || []).filter((option) => option.enabled);
+        setSelectedSubscriptionOptionId((current) => availableSubscriptionOptions.some((option) => option.id === current) ? current : (availableSubscriptionOptions[0]?.id || ''));
         const availableSubscriptionMethods = (plans.paymentMethods || []).filter((method) => method.enabled && method.subscriptions);
         setSubscriptionPaymentMethodId((current) => availableSubscriptionMethods.some((method) => method.id === current) ? current : (availableSubscriptionMethods[0]?.id || ''));
         const availableVerificationMethods = (plans.paymentMethods || []).filter((method) => method.enabled && method.verification);
@@ -306,6 +309,12 @@ export function MerchantDashboard({
       setConsultations(analytics.consultations);
     }, isAdmin);
   }, [store?.id, profile.uid, isAdmin]);
+
+  // Reflect plan approvals and membership requests immediately in every open dashboard/PWA.
+  useEffect(() => {
+    if (!store?.id || !store.slug) return;
+    return subscribeStoreMembership(store.id, () => { void loadStoreData(store.slug); });
+  }, [store?.id, store?.slug, loadStoreData]);
 
   const activeOrderCount = useMemo(
     () => orders.filter((order) => order.status !== 'completed' && order.status !== 'cancelled').length,
@@ -1270,7 +1279,7 @@ export function MerchantDashboard({
             <div><h2 className="text-xl font-semibold">Planes y membresía</h2><p className="mt-1 text-sm text-[#5C5B57]">Tu plan actual: <strong>{PLAN_CATALOG[store.plan]?.name || store.plan}</strong>. Tu tienda conserva sus productos, pedidos, agentes y enlace. El cambio se activa al aprobar el pago.</p></div>
             {paymentRequests.some((request) => request.requestType === 'subscription' && request.status === 'pending') ? <p className="rounded-lg bg-amber-50 p-4 text-sm text-amber-900">Tu comprobante está pendiente de revisión del administrador general. El plan se actualizará automáticamente al aprobarse.</p> : <>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-                {(platformPlans?.subscriptionPlans || []).filter((option) => option.enabled).map((option) => <button key={option.id} type="button" onClick={() => setSelectedSubscriptionOptionId(option.id)} className={'rounded-lg border p-4 text-left ' + (selectedSubscriptionOptionId === option.id ? 'border-[#1B5E3A] bg-[#1B5E3A]/5' : 'border-black/10')}><strong className="block">{option.label}</strong><span className="block text-lg font-semibold">{PLAN_CATALOG[option.plan]?.name || option.plan}</span><span className="block text-xl">{option.priceUsd} USD</span><span className="block text-xs text-[#5C5B57]">{option.durationMonths} meses</span><span className="mt-2 block text-xs">{(PLAN_CATALOG[option.plan]?.features || []).join(' · ')}</span></button>)}
+                {(platformPlans?.subscriptionPlans || []).filter((option) => option.enabled && ['free', 'pro', 'business', 'enterprise'].indexOf(option.plan) >= ['free', 'pro', 'business', 'enterprise'].indexOf(store.plan)).map((option) => <button key={option.id} type="button" onClick={() => setSelectedSubscriptionOptionId(option.id)} className={'rounded-lg border p-4 text-left ' + (selectedSubscriptionOptionId === option.id ? 'border-[#1B5E3A] bg-[#1B5E3A]/5' : 'border-black/10')}><strong className="block">{option.label}</strong><span className="block text-lg font-semibold">{PLAN_CATALOG[option.plan]?.name || option.plan}</span><span className="block text-xl">{option.priceUsd} USD</span><span className="block text-xs text-[#5C5B57]">{option.durationMonths} meses</span><span className="mt-2 block text-xs">{(PLAN_CATALOG[option.plan]?.features || []).join(' · ')}</span></button>)}
               </div>
               <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
                 <div className="space-y-2 rounded-lg border border-black/10 p-4"><label className="block text-sm font-medium">Método de pago</label><select value={subscriptionPaymentMethodId} onChange={(event) => setSubscriptionPaymentMethodId(event.target.value)} className="min-h-11 w-full rounded-lg border border-black/15 px-3">{(platformPlans?.paymentMethods || []).filter((method) => method.enabled && method.subscriptions).map((method) => <option key={method.id} value={method.id}>{method.name}</option>)}</select>{(platformPlans?.paymentMethods || []).filter((method) => method.id === subscriptionPaymentMethodId && method.enabled && method.subscriptions).map((method) => <div key={method.id} className="rounded bg-[#F7F7F4] p-3 text-xs"><p>{method.details}</p><p className="mt-1">{method.instructions}</p>{method.checkoutUrl && <a href={method.checkoutUrl} target="_blank" rel="noreferrer" className="text-[#1B5E3A] underline">Abrir enlace de pago</a>}</div>)}</div>
