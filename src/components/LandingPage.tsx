@@ -145,6 +145,7 @@ export function LandingPage({
     if (event.pointerType !== 'mouse' || event.button !== 0) return;
     const element = categoryStripRef.current;
     if (!element) return;
+    event.preventDefault();
     categoryDragRef.current = { active: true, startX: event.clientX, startScrollLeft: element.scrollLeft, moved: false };
     element.setPointerCapture(event.pointerId);
   };
@@ -157,6 +158,16 @@ export function LandingPage({
     if (drag.moved) element.scrollLeft = drag.startScrollLeft - delta;
   };
   const stopCategoryDrag = () => { categoryDragRef.current.active = false; };
+  const handleCategoryWheel = (event: React.WheelEvent<HTMLDivElement>) => {
+    const element = categoryStripRef.current;
+    if (!element) return;
+    const horizontalIntent = Math.abs(event.deltaX) > Math.abs(event.deltaY);
+    if (event.shiftKey || !horizontalIntent) {
+      if (element.scrollWidth <= element.clientWidth) return;
+      event.preventDefault();
+      element.scrollLeft += event.shiftKey && horizontalIntent ? event.deltaX : event.deltaY;
+    }
+  };
   const preventCategoryClickAfterDrag = (event: MouseEvent<HTMLDivElement>) => {
     if (!categoryDragRef.current.moved) return;
     event.preventDefault();
@@ -188,7 +199,7 @@ export function LandingPage({
   return (
     <div className="landing-page min-h-screen w-full max-w-full overflow-x-clip bg-[#F7F7F5] pb-20 text-[#20251F] md:pb-0">
       <header className="landing-header sticky top-0 z-40 border-b border-emerald-950/20 bg-[#004B3C] text-white shadow-[0_2px_18px_rgba(0,0,0,0.12)]">
-        <div className="landing-header-inner mx-auto flex min-h-[60px] max-w-[1440px] items-center justify-between gap-2 px-3 sm:min-h-[68px] sm:gap-3 sm:px-6 lg:px-10">
+        <div className="landing-header-inner mx-auto flex min-h-[54px] max-w-[1440px] items-center justify-between gap-2 px-3 py-1 sm:min-h-[58px] sm:gap-3 sm:px-5 lg:px-7">
           <button type="button" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })} aria-label="WhatsShop, inicio" className="shrink-0">
             <img src="/whatsshop-logo.svg" alt="WhatsShop" decoding="async" fetchPriority="high" className="whatsshop-brand-logo block w-auto object-contain" />
           </button>
@@ -226,14 +237,14 @@ export function LandingPage({
 
         <section className="pb-5 pt-2 sm:pb-7">
           <div className="relative min-w-0 px-0 sm:px-10">
-            <button type="button" aria-label="Categorías anteriores" onClick={() => categoryStripRef.current?.scrollBy({ left: -520, behavior: 'smooth' })} className="absolute left-0 top-1/2 z-10 hidden h-9 w-9 -translate-y-1/2 place-items-center rounded-full border border-[#DDE5DA] bg-white text-[#267A45] shadow-md transition hover:bg-[#EDF5EA] lg:grid"><ChevronLeft className="h-5 w-5" /></button>
-            <div ref={categoryStripRef} onPointerDown={startCategoryDrag} onPointerMove={moveCategoryDrag} onPointerUp={stopCategoryDrag} onPointerCancel={stopCategoryDrag} onClickCapture={preventCategoryClickAfterDrag} className="flex gap-2.5 overflow-x-auto scroll-smooth pb-2 cursor-grab select-none touch-pan-x active:cursor-grabbing [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            <button type="button" aria-label="Categorías anteriores" onClick={() => categoryStripRef.current?.scrollBy({ left: -520, behavior: 'smooth' })} className="absolute left-0 top-1/2 z-10 hidden h-9 w-9 -translate-y-1/2 place-items-center rounded-full border border-[#DDE5DA] bg-white text-[#267A45] shadow-md transition hover:bg-[#EDF5EA] md:grid"><ChevronLeft className="h-5 w-5" /></button>
+            <div ref={categoryStripRef} onPointerDown={startCategoryDrag} onPointerMove={moveCategoryDrag} onPointerUp={stopCategoryDrag} onPointerCancel={stopCategoryDrag} onLostPointerCapture={stopCategoryDrag} onWheel={handleCategoryWheel} onClickCapture={preventCategoryClickAfterDrag} className="flex gap-2.5 overflow-x-auto overscroll-x-contain scroll-smooth pb-2 cursor-grab select-none touch-pan-x active:cursor-grabbing [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {STORE_CATEGORIES.map((category) => <a key={category.id} href={`/categoria/${category.id}`} className="flex w-[112px] shrink-0 flex-col items-center justify-center gap-2 rounded-2xl border border-[#E0E4F0] bg-white px-3 py-3 text-center shadow-sm transition hover:-translate-y-0.5 hover:border-[#267A45] hover:shadow-md sm:w-[124px]">
               <span className="grid h-10 w-10 place-items-center rounded-xl bg-[#F0F2FA] text-2xl">{category.emoji}</span>
               <span className="line-clamp-2 text-[11px] font-extrabold leading-tight text-[#202820]">{category.label}</span>
             </a>)}
             </div>
-            <button type="button" aria-label="Siguientes categorías" onClick={() => categoryStripRef.current?.scrollBy({ left: 520, behavior: 'smooth' })} className="absolute right-0 top-1/2 z-10 hidden h-9 w-9 -translate-y-1/2 place-items-center rounded-full border border-[#DDE5DA] bg-white text-[#267A45] shadow-md transition hover:bg-[#EDF5EA] lg:grid"><ChevronRight className="h-5 w-5" /></button>
+            <button type="button" aria-label="Siguientes categorías" onClick={() => categoryStripRef.current?.scrollBy({ left: 520, behavior: 'smooth' })} className="absolute right-0 top-1/2 z-10 hidden h-9 w-9 -translate-y-1/2 place-items-center rounded-full border border-[#DDE5DA] bg-white text-[#267A45] shadow-md transition hover:bg-[#EDF5EA] md:grid"><ChevronRight className="h-5 w-5" /></button>
           </div>
         </section>
 
@@ -281,7 +292,7 @@ export function LandingPage({
                   <div className="min-w-0"><h3 className="truncate text-base font-extrabold text-[#273128] sm:text-lg">{categoryLabel(category)}</h3><p className="mt-0.5 text-[11px] text-[#858D85]">{products.length} {products.length === 1 ? 'artículo' : 'artículos'}</p></div>
                   <button type="button" onClick={() => onNavigate(`/categoria/${category}`)} className="shrink-0 text-xs font-bold text-[#267A45] hover:underline">Ver categoría</button>
                 </div>
-                <div className="relative min-w-0"><button type="button" aria-label={`Desplazar productos de ${categoryLabel(category)} a la izquierda`} onClick={() => carouselRefs.current[category]?.scrollBy({ left: -720, behavior: 'smooth' })} className="absolute -left-4 top-1/2 z-10 hidden h-10 w-10 -translate-y-1/2 place-items-center rounded-full border border-[#E1E7DF] bg-white text-[#267A45] shadow-md transition hover:bg-[#EDF5EA] lg:grid"><ChevronLeft className="h-5 w-5" /></button><div ref={(node) => { carouselRefs.current[category] = node; }} className="flex snap-x snap-mandatory gap-3 overflow-x-auto pb-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                <div className="relative min-w-0"><button type="button" aria-label={`Desplazar productos de ${categoryLabel(category)} a la izquierda`} onClick={() => carouselRefs.current[category]?.scrollBy({ left: -720, behavior: 'smooth' })} className="absolute -left-4 top-1/2 z-10 hidden h-10 w-10 -translate-y-1/2 place-items-center rounded-full border border-[#E1E7DF] bg-white text-[#267A45] shadow-md transition hover:bg-[#EDF5EA] md:grid"><ChevronLeft className="h-5 w-5" /></button><div ref={(node) => { carouselRefs.current[category] = node; }} className="flex snap-x snap-mandatory gap-3 overflow-x-auto pb-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                   {products.map((product) => {
                     const store = storeById.get(product.storeId);
                     return <article key={product.id} className="group w-[172px] shrink-0 snap-start overflow-hidden rounded-2xl border border-[#E7EAE5] bg-white transition hover:-translate-y-0.5 hover:shadow-[0_10px_28px_rgba(25,48,28,0.08)] sm:w-[205px]">
@@ -301,7 +312,7 @@ export function LandingPage({
                       </button>
                     </article>;
                   })}
-                </div><button type="button" aria-label={`Desplazar productos de ${categoryLabel(category)} a la derecha`} onClick={() => carouselRefs.current[category]?.scrollBy({ left: 720, behavior: 'smooth' })} className="absolute -right-4 top-1/2 z-10 hidden h-10 w-10 -translate-y-1/2 place-items-center rounded-full border border-[#E1E7DF] bg-white text-[#267A45] shadow-md transition hover:bg-[#EDF5EA] lg:grid"><ChevronRight className="h-5 w-5" /></button></div>
+                </div><button type="button" aria-label={`Desplazar productos de ${categoryLabel(category)} a la derecha`} onClick={() => carouselRefs.current[category]?.scrollBy({ left: 720, behavior: 'smooth' })} className="absolute -right-4 top-1/2 z-10 hidden h-10 w-10 -translate-y-1/2 place-items-center rounded-full border border-[#E1E7DF] bg-white text-[#267A45] shadow-md transition hover:bg-[#EDF5EA] md:grid"><ChevronRight className="h-5 w-5" /></button></div>
               </section>
             ))}
           </div> : <div className="rounded-2xl border border-dashed border-[#DCE5D9] bg-white p-9 text-center"><ShoppingBag className="mx-auto h-8 w-8 text-[#A2B3A0]" /><p className="mt-3 text-sm font-semibold text-[#536257]">{showFavorites ? 'Aún no has guardado favoritos.' : 'No hay productos que coincidan con tu búsqueda.'}</p><p className="mt-1 text-xs text-[#8A938B]">{showFavorites ? 'Toca el corazón de un producto para guardarlo.' : 'Prueba con otra búsqueda o categoría.'}</p></div>}
