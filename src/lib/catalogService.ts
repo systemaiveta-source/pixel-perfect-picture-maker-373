@@ -695,12 +695,13 @@ export interface PublicMarketplaceProduct {
   imageUrl: string;
   price: number;
   currency: string;
+  consultationsCount: number;
 }
 
 export async function getPublicMarketplaceProducts(storeIds: string[]): Promise<PublicMarketplaceProduct[]> {
   if (!storeIds.length) return [];
   const [{ data, error }, { data: storeRows }, { data: settingsRows }] = await Promise.all([
-    supabase.from('products').select('id,store_id,name,category,description,image_url,price')
+    supabase.from('products').select('id,store_id,name,category,description,image_url,price,consultations_count')
       .in('store_id', storeIds).eq('is_public', true).neq('stock_status', 'out_of_stock')
       .order('created_at', { ascending: false }).limit(1000),
     supabase.from('stores').select('id,store_name,slug,store_category,logo_url,plan').in('id', storeIds),
@@ -726,6 +727,7 @@ export async function getPublicMarketplaceProducts(storeIds: string[]): Promise<
       name: String(row.name || ''), category: String(row.category || ''),
       description: String(row.description || ''), imageUrl: String(row.image_url || ''),
       price: Number(row.price || 0), currency: currencyByStore.get(String(row.store_id)) || 'NIO',
+      consultationsCount: Number(row.consultations_count || 0),
     }];
   });
 }
