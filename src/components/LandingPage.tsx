@@ -142,7 +142,7 @@ export function LandingPage({
 
   return (
     <div className="landing-page min-h-screen bg-[#F7F7F5] pb-20 text-[#20251F] md:pb-0">
-      <header className="landing-header sticky top-0 z-40 border-b border-black/[0.06] bg-white/95 shadow-[0_2px_18px_rgba(0,0,0,0.035)] backdrop-blur-xl">
+      <header className="landing-header sticky top-0 z-40 border-b border-emerald-950/20 bg-[#004B3C] text-white shadow-[0_2px_18px_rgba(0,0,0,0.12)]">
         <div className="landing-header-inner mx-auto flex min-h-[68px] max-w-[1440px] items-center justify-between gap-3 px-4 sm:px-6 lg:px-10">
           <button type="button" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })} aria-label="WhatsShop, inicio" className="shrink-0">
             <img src="/whatsshop-logo.svg" alt="WhatsShop" decoding="async" fetchPriority="high" className="whatsshop-brand-logo block w-auto object-contain" />
@@ -152,52 +152,47 @@ export function LandingPage({
             <span className="min-w-0"><span className="block text-[10px] font-medium uppercase tracking-wide text-[#858B83]">Descubre comercios</span><span className="block truncate text-xs font-bold text-[#29332B]">Explorar WhatsShop</span></span>
             <ChevronRight className="h-4 w-4 text-[#858B83]" />
           </button>
-          <nav className="landing-nav hidden items-center gap-6 text-sm font-semibold text-[#515A52] md:flex">
+          <nav className="landing-nav hidden items-center gap-6 text-sm font-semibold text-white/90 md:flex">
             <button type="button" onClick={() => scrollTo('descubrir')} className="hover:text-[#267A45]">Inicio</button>
             <button type="button" onClick={() => scrollTo('comercios')} className="hover:text-[#267A45]">Comercios</button>
             {isAdmin && <button type="button" onClick={() => onNavigate('/admin')} className="text-[#267A45]">Administración</button>}
           </nav>
           <div className="landing-header-actions flex shrink-0 items-center gap-2">
             {user ? <>
-              <button type="button" onClick={openAccount} className="inline-flex min-h-10 items-center gap-2 rounded-full bg-[#202820] px-4 text-xs font-bold text-white transition hover:bg-[#267A45]"><LayoutDashboard className="h-4 w-4" /><span className="hidden sm:inline">Mi cuenta</span></button>
+              <button type="button" onClick={openAccount} className="inline-flex min-h-10 items-center gap-2 rounded-full bg-white px-4 text-xs font-bold text-[#004B3C] transition hover:bg-emerald-50"><LayoutDashboard className="h-4 w-4" /><span className="hidden sm:inline">Mi cuenta</span></button>
               <button type="button" onClick={onSignOut} aria-label="Cerrar sesión" className="grid h-10 w-10 place-items-center rounded-full border border-black/10 text-[#555D56] hover:bg-[#F4F5F2]"><LogOut className="h-4 w-4" /></button>
-            </> : <button type="button" disabled={authLoading} onClick={() => onNavigate('/login')} className="inline-flex min-h-10 items-center gap-2 rounded-full bg-[#202820] px-4 text-xs font-bold text-white transition hover:bg-[#267A45] disabled:opacity-50"><LogIn className="h-4 w-4" /><span>Entrar</span></button>}
+            </> : <button type="button" disabled={authLoading} onClick={() => onNavigate('/login')} className="inline-flex min-h-10 items-center gap-2 rounded-full bg-white px-4 text-xs font-bold text-[#004B3C] transition hover:bg-emerald-50 disabled:opacity-50"><LogIn className="h-4 w-4" /><span>Entrar</span></button>}
           </div>
         </div>
       </header>
 
       <main className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-10">
-        <section id="descubrir" className="scroll-mt-24 pb-7 pt-7 sm:pb-10 sm:pt-10">
-          <div className="grid gap-6 lg:grid-cols-[1fr_0.78fr] lg:items-center">
-            <div className="max-w-3xl">
-              <p className="mb-3 text-xs font-extrabold uppercase tracking-[0.16em] text-[#267A45]">WHATSShop · COMPRAS A TU MANERA</p>
-              <h1 className="max-w-3xl text-[2.45rem] font-extrabold leading-[1.04] tracking-[-0.055em] text-[#202820] sm:text-5xl lg:text-[3.65rem]">¿Qué te gustaría <span className="text-[#267A45]">encontrar hoy?</span></h1>
-              <p className="mt-4 max-w-xl text-sm leading-6 text-[#6E766F] sm:text-base">Descubre comercios, explora productos y haz tus pedidos directamente desde WhatsShop.</p>
-              <label className="mt-6 flex min-h-[58px] max-w-2xl items-center gap-3 rounded-2xl border border-[#E2E6E0] bg-white px-4 shadow-[0_8px_28px_rgba(28,48,31,0.08)] transition focus-within:border-[#267A45] focus-within:ring-4 focus-within:ring-[#267A45]/10">
-                <Search className="h-5 w-5 shrink-0 text-[#267A45]" />
-                <input value={marketplaceQuery} onChange={(event) => setMarketplaceQuery(event.target.value)} onFocus={() => setShowFavorites(false)} placeholder="Buscar comida, productos o comercios..." aria-label="Buscar productos y comercios" className="min-w-0 flex-1 border-0 bg-transparent text-sm text-[#202820] outline-none placeholder:text-[#9AA19A]" />
-                {marketplaceQuery && <button type="button" onClick={() => setMarketplaceQuery('')} aria-label="Limpiar búsqueda" className="rounded-full p-1 text-[#7B847C] hover:bg-[#F1F4EF]"><X className="h-4 w-4" /></button>}
-              </label>
-              <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-[#788078]"><span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-[#37A45A]" /> Comercios públicos</span><span>•</span><span>Productos disponibles</span><span>•</span><span>Pedidos directos</span></div>
-            </div>
-            <div className="relative hidden min-h-[245px] overflow-hidden rounded-[28px] bg-[#E8F0E5] p-7 lg:flex lg:items-end">
-              <div className="absolute -right-10 -top-14 h-64 w-64 rounded-full bg-[#C8E2C5]" />
-              <div className="absolute right-14 top-9 h-36 w-36 rounded-full border-[18px] border-white/70" />
-              <div className="relative max-w-xs"><span className="mb-3 inline-flex rounded-full bg-white/80 px-3 py-1 text-[10px] font-extrabold uppercase tracking-wider text-[#267A45]">Todo en un solo lugar</span><h2 className="text-3xl font-extrabold leading-tight tracking-tight text-[#203B27]">Encuentra. Elige. Pide.</h2><p className="mt-2 text-sm leading-5 text-[#5F7563]">Tu próxima compra empieza aquí.</p></div>
-              <ShoppingBag className="absolute bottom-7 right-8 h-24 w-24 -rotate-12 text-[#267A45]/25" />
-            </div>
-          </div>
+        <section id="descubrir" className="scroll-mt-24 pb-3 pt-4 sm:pb-4">
+          <label className="mx-auto flex min-h-[50px] max-w-3xl items-center gap-3 rounded-2xl border border-[#E2E6E0] bg-white px-4 shadow-[0_5px_22px_rgba(28,48,31,0.08)] transition focus-within:border-[#267A45] focus-within:ring-4 focus-within:ring-[#267A45]/10">
+            <Search className="h-5 w-5 shrink-0 text-[#267A45]" />
+            <input value={marketplaceQuery} onChange={(event) => setMarketplaceQuery(event.target.value)} onFocus={() => setShowFavorites(false)} placeholder="Buscar tiendas o productos..." aria-label="Buscar productos y comercios" className="min-w-0 flex-1 border-0 bg-transparent text-sm text-[#202820] outline-none placeholder:text-[#9AA19A]" />
+            {marketplaceQuery && <button type="button" onClick={() => setMarketplaceQuery('')} aria-label="Limpiar búsqueda" className="rounded-full p-1 text-[#7B847C] hover:bg-[#F1F4EF]"><X className="h-4 w-4" /></button>}
+          </label>
         </section>
-
         <AdvertisingBannerCarousel placement="homepage" />
 
-        <section className="pb-8 sm:pb-10">
-          <div className="mb-4 flex items-center justify-between"><div><h2 className="text-lg font-extrabold tracking-tight text-[#252D26] sm:text-xl">Explora por categoría de comercio</h2><p className="mt-1 text-xs text-[#818981]">Encuentra negocios según el tipo de comercio</p></div><button type="button" onClick={() => { setMarketplaceCategory('Todo'); setShowFavorites(false); scrollTo('productos'); }} className="text-xs font-bold text-[#267A45]">Ver productos</button></div>
-          <div className="flex gap-2 overflow-x-auto pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-            {categories.map((category, index) => <button key={category} type="button" onClick={() => { if (category !== 'Todo') { onNavigate(`/categoria/${category}`); return; } setMarketplaceCategory('Todo'); setShowFavorites(false); scrollTo('productos'); }} className={`shrink-0 rounded-full border px-4 py-2.5 text-xs font-bold transition ${marketplaceCategory === category && !showFavorites ? 'border-[#267A45] bg-[#267A45] text-white shadow-sm' : 'border-[#E3E8E1] bg-white text-[#535D54] hover:border-[#267A45] hover:text-[#267A45]'}`}><span className="mr-1.5">{['✦', '🍽️', '🛒', '💊', '📚', '👕', '📱'][index % 7]}</span>{category === 'Todo' ? 'Todos' : `${STORE_CATEGORIES.find((item) => item.id === category)?.emoji || '🏪'} ${categoryLabel(category)}`}</button>)}
+        <section className="pb-5 pt-2 sm:pb-7">
+          <div className="flex gap-2.5 overflow-x-auto pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            {STORE_CATEGORIES.map((category) => <button key={category.id} type="button" onClick={() => onNavigate(`/categoria/${category.id}`)} className="flex w-[112px] shrink-0 flex-col items-center justify-center gap-2 rounded-2xl border border-[#E0E4F0] bg-white px-3 py-3 text-center shadow-sm transition hover:-translate-y-0.5 hover:border-[#267A45] hover:shadow-md sm:w-[124px]">
+              <span className="grid h-10 w-10 place-items-center rounded-xl bg-[#F0F2FA] text-2xl">{category.emoji}</span>
+              <span className="line-clamp-2 text-[11px] font-extrabold leading-tight text-[#202820]">{category.label}</span>
+            </button>)}
           </div>
         </section>
-
+        <section className="space-y-5 pb-8">
+          {STORE_CATEGORIES.map((category) => <section key={category.id} aria-label={`Promociones de ${category.label}`} className="min-w-0">
+            <div className="mb-1 flex items-center justify-between gap-3">
+              <h2 className="flex min-w-0 items-center gap-2 text-lg font-extrabold tracking-tight text-[#202820] sm:text-xl"><span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-[#F0EAFB] text-xl">{category.emoji}</span><span className="truncate">{category.label}</span></h2>
+              <button type="button" onClick={() => onNavigate(`/categoria/${category.id}`)} className="shrink-0 text-xs font-extrabold text-[#159447] hover:underline">Ver más <ChevronRight className="inline h-4 w-4" /></button>
+            </div>
+            <AdvertisingBannerCarousel placement="category" categoryId={category.id} />
+          </section>)}
+        </section>
         <section id="comercios" className="scroll-mt-24 pb-9 sm:pb-12">
           <div className="mb-4 flex items-end justify-between gap-3">
             <div><h2 className="text-xl font-extrabold tracking-tight text-[#252D26] sm:text-2xl">Comercios para descubrir</h2><p className="mt-1 text-xs text-[#818981]">Explora tiendas por tipo de comercio</p></div>
