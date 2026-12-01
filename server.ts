@@ -874,4 +874,7 @@ async function startServer() {
   });
 }
 
-startServer();
+startServer().catch((error: unknown) => {
+  console.error('WhatsShop server startup failed:', error);
+  process.exit(1);
+});
