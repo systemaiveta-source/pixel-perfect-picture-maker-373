@@ -2302,7 +2302,7 @@ html.dark #root {
 /* Dark mode contrast fixes for hard-coded light marketplace and dashboard surfaces. */
 html.dark .landing-page { background: #101714 !important; color: #eef4ef !important; }
 html.dark .landing-page [class*="bg-white"] { background-color: #18221d !important; }
-html.dark .landing-page [class*="bg-[#F"] { background-color: #202c25 !important; }
+html.dark .landing-page [class*="bg-[#"] { background-color: #202c25 !important; }
 html.dark .landing-page [class*="border-[#E"] { border-color: rgba(226,239,229,.18) !important; }
 html.dark .landing-page [class*="text-[#"] { color: #c3cec5 !important; }
 html.dark .landing-page [class*="text-[#267A45]"] { color: #7bd69a !important; }
@@ -2332,3 +2332,14 @@ html.dark .merchant-dashboard-shell input::placeholder,
 html.dark .studio-editor-shell input::placeholder,
 html.dark .merchant-dashboard-shell textarea::placeholder,
 html.dark .studio-editor-shell textarea::placeholder { color: #aab7ad !important; }
+
+html.dark .landing-page button:not([class*="bg-[#267A45]"]),
+html.dark .merchant-dashboard-shell button,
+html.dark .studio-editor-shell button {
+  border-color: rgba(226,239,229,.2);
+}
+html.dark .landing-page button:focus-visible,
+html.dark .merchant-dashboard-shell button:focus-visible,
+html.dark .studio-editor-shell button:focus-visible {
+  outline: 2px solid #7bd69a; outline-offset: 2px;
+}
