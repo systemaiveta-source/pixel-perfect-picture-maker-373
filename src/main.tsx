@@ -65,43 +65,18 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) {
         void registration.update().catch((error) => {
           console.warn('WhatsShop initial update check failed:', error);
         });
-        let deploymentReloadStarted = false;
-        const checkForDeployment = async () => {
-          if (deploymentReloadStarted || document.visibilityState === 'hidden') return;
-          try {
-            const response = await fetch('/version.json?check=' + Date.now(), {
-              cache: 'no-store',
-              credentials: 'same-origin',
-              headers: { 'Cache-Control': 'no-cache' },
-            });
-            if (!response.ok) return;
-            const deployed = await response.json() as { buildId?: string };
-            if (deployed.buildId && deployed.buildId !== __WHATSSHOP_BUILD_ID__) {
-              deploymentReloadStarted = true;
-              // Reload from the current production HTML automatically. Supabase
-              // keeps the signed-in session; customers never clear cache or log in again.
-              window.location.reload();
-            }
-          } catch (error) {
-            console.warn('WhatsShop deployment version check failed:', error);
-          }
-        };
         const intervalId = window.setInterval(checkForUpdate, 20_000);
-        const deploymentIntervalId = window.setInterval(() => void checkForDeployment(), 20_000);
         const handleVisibility = () => {
           if (document.visibilityState === 'visible') {
             checkForUpdate();
-            void checkForDeployment();
           }
         };
         const handleFocus = () => {
           checkForUpdate();
-          void checkForDeployment();
         };
         const handleOnline = () => {
           checkForUpdate();
-          void checkForDeployment();
-        };
+          };
         document.addEventListener('visibilitychange', handleVisibility);
         window.addEventListener('pageshow', handleFocus);
         window.addEventListener('focus', handleFocus);
@@ -109,7 +84,6 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) {
         void checkForDeployment();
         window.addEventListener('pagehide', () => {
           window.clearInterval(intervalId);
-          window.clearInterval(deploymentIntervalId);
           document.removeEventListener('visibilitychange', handleVisibility);
           window.removeEventListener('pageshow', handleFocus);
           window.removeEventListener('focus', handleFocus);
@@ -122,6 +96,45 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) {
       });
   });
 }
+
+// Poll the production build marker in every browser, including browsers
+// without service-worker support. Open tabs and installed PWAs refresh themselves
+// after deployment without clearing storage or signing users out.
+window.addEventListener('load', () => {
+  let reloadStarted = false;
+  const checkProductionBuild = async () => {
+    if (reloadStarted || document.visibilityState === 'hidden') return;
+    try {
+      const response = await fetch('/version.json?check=' + Date.now(), {
+        cache: 'no-store',
+        credentials: 'same-origin',
+        headers: { 'Cache-Control': 'no-cache' },
+      });
+      if (!response.ok) return;
+      const deployed = await response.json() as { buildId?: string };
+      if (deployed.buildId && deployed.buildId !== __WHATSSHOP_BUILD_ID__) {
+        reloadStarted = true;
+        window.location.reload();
+      }
+    } catch (error) {
+      console.warn('WhatsShop production version check failed:', error);
+    }
+  };
+  const intervalId = window.setInterval(() => void checkProductionBuild(), 20_000);
+  const onResume = () => void checkProductionBuild();
+  document.addEventListener('visibilitychange', onResume);
+  window.addEventListener('pageshow', onResume);
+  window.addEventListener('focus', onResume);
+  window.addEventListener('online', onResume);
+  void checkProductionBuild();
+  window.addEventListener('pagehide', () => {
+    window.clearInterval(intervalId);
+    document.removeEventListener('visibilitychange', onResume);
+    window.removeEventListener('pageshow', onResume);
+    window.removeEventListener('focus', onResume);
+    window.removeEventListener('online', onResume);
+  }, { once: true });
+});
 
 createRoot(document.getElementById('root')!).render(
   <ErrorBoundary>
