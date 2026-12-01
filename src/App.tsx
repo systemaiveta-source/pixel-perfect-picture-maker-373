@@ -3,6 +3,7 @@ import { PhoneAuth } from './components/PhoneAuth';
 import { AdminEmailAccess } from './components/AdminEmailAccess';
 import { DeviceLink } from './components/DeviceLink';
 import { LandingPage } from './components/LandingPage';
+import { CategoryDirectoryPage } from './components/CategoryDirectoryPage';
 import { MerchantDashboard } from './components/MerchantDashboard';
 import { OnboardingFlow } from './components/OnboardingFlow';
 import { PlatformAdminPanel } from './components/PlatformAdminPanel';
@@ -223,6 +224,12 @@ export default function App() {
   if (proofMatch) {
     const trackingToken = new URLSearchParams(window.location.search).get('token') || '';
     return <OrderPaymentProofPage orderId={proofMatch[1]} trackingToken={trackingToken} />;
+  }
+
+  // Category storefront: independent directory for each business type.
+  const categoryMatch = path.match(/^\/categoria\/([a-z0-9-]{2,60})$/i);
+  if (categoryMatch) {
+    return <CategoryDirectoryPage categoryId={categoryMatch[1].toLowerCase()} onNavigate={navigate} />;
   }
 
   // Route 1: Public isolated store page (/tienda/:slug)
