@@ -71,7 +71,7 @@ export const PLAN_CATALOG: Record<
   },
   pro: {
     id: 'pro',
-    name: 'Plan Oro',
+    name: 'Plan Pro',
     priceUsd: 15,
     maxImagesPerProduct: 3,
     maxAgents: 2,
@@ -130,7 +130,7 @@ export const DEFAULT_PLATFORM_PLANS: PlatformSettingsRecord = {
   subscriptionPlans: [
     { id: 'trial-month', label: 'Mes de prueba', durationMonths: 1, priceUsd: 1, annualDiscountPercent: 0, description: 'Primer mes de prueba por $1', features: ['Acceso durante 30 días', 'Hasta 25 productos', 'Catálogo digital y pedidos por WhatsApp'], plan: 'free', enabled: true },
     { id: 'initial', label: 'Inicial', durationMonths: 1, priceUsd: 10, annualDiscountPercent: 20, description: 'Para comenzar a vender con tu propio catálogo.', features: PLAN_CATALOG.free.features, plan: 'free', enabled: true },
-    { id: 'gold', label: 'Oro', durationMonths: 1, priceUsd: 15, annualDiscountPercent: 20, description: 'Para comercios en crecimiento.', features: PLAN_CATALOG.pro.features, plan: 'pro', enabled: true },
+    { id: 'gold', label: 'Pro', durationMonths: 1, priceUsd: 15, annualDiscountPercent: 20, description: 'Para comercios en crecimiento.', features: PLAN_CATALOG.pro.features, plan: 'pro', enabled: true },
     { id: 'business', label: 'Empresarial', durationMonths: 1, priceUsd: 20, annualDiscountPercent: 20, description: 'Para equipos y negocios con inventario amplio.', features: PLAN_CATALOG.business.features, plan: 'business', enabled: true },
     { id: 'corporate', label: 'Corporativo', durationMonths: 1, priceUsd: 35, annualDiscountPercent: 20, description: 'Para operaciones con múltiples agentes y tiendas.', features: PLAN_CATALOG.enterprise.features, plan: 'enterprise', enabled: true },
   ],
