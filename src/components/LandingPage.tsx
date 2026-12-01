@@ -199,15 +199,16 @@ export function LandingPage({
   return (
     <div className="landing-page min-h-screen w-full max-w-full overflow-x-clip bg-[#F7F7F5] pb-20 text-[#20251F] md:pb-0">
       <header className="landing-header sticky top-0 z-40 border-b border-emerald-950/20 bg-[#004B3C] text-white shadow-[0_2px_18px_rgba(0,0,0,0.12)]">
-        <div className="landing-header-inner mx-auto flex min-h-[54px] max-w-[1440px] items-center justify-between gap-2 px-3 py-1 sm:min-h-[58px] sm:gap-3 sm:px-5 lg:px-7">
+        <div className="landing-header-inner mx-auto flex min-h-[64px] w-full max-w-[1600px] items-center justify-between gap-3 px-3 py-2 sm:min-h-[68px] sm:gap-5 sm:px-5 lg:px-8">
           <button type="button" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })} aria-label="WhatsShop, inicio" className="shrink-0">
             <img src="/whatsshop-logo.svg" alt="WhatsShop" decoding="async" fetchPriority="high" className="whatsshop-brand-logo block w-auto object-contain" />
           </button>
-          <button type="button" onClick={() => scrollTo('descubrir')} className="landing-discovery hidden min-w-0 items-center gap-2 rounded-xl bg-[#F5F6F3] px-3 py-2 text-left sm:flex">
-            <MapPin className="h-4 w-4 shrink-0 text-[#267A45]" />
-            <span className="min-w-0"><span className="block text-[10px] font-medium uppercase tracking-wide text-[#858B83]">Descubre comercios</span><span className="block truncate text-xs font-bold text-[#29332B]">Explorar WhatsShop</span></span>
-            <ChevronRight className="h-4 w-4 text-[#858B83]" />
-          </button>
+          <label className="hidden min-w-0 max-w-[560px] flex-1 items-center gap-3 rounded-full border border-white/35 bg-white px-4 py-2.5 shadow-inner transition focus-within:ring-4 focus-within:ring-white/20 md:flex">
+            <Search className="h-5 w-5 shrink-0 text-[#267A45]" />
+            <input value={marketplaceQuery} onChange={(event) => setMarketplaceQuery(event.target.value)} onFocus={() => setShowFavorites(false)} placeholder="Buscar comercios o productos..." aria-label="Buscar productos y comercios" className="min-w-0 flex-1 border-0 bg-transparent text-sm text-[#202820] outline-none placeholder:text-[#8A928B]" />
+            {marketplaceQuery && <button type="button" onClick={() => setMarketplaceQuery('')} aria-label="Limpiar búsqueda" className="rounded-full p-1 text-[#7B847C] hover:bg-[#F1F4EF]"><X className="h-4 w-4" /></button>}
+            <button type="button" onClick={() => scrollTo('comercios')} aria-label="Buscar" className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[#267A45] text-white"><Search className="h-4 w-4" /></button>
+          </label>
           <nav className="landing-nav hidden items-center gap-6 text-sm font-semibold text-white/90 md:flex">
             
             <button type="button" onClick={() => scrollTo('comercios')} className="hover:text-[#267A45]">Comercios</button>
@@ -226,10 +227,10 @@ export function LandingPage({
       </header>
 
       <main className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-10">
-        <section id="descubrir" className="scroll-mt-24 pb-3 pt-4 sm:pb-4">
-          <label className="mx-auto flex min-h-[50px] max-w-3xl items-center gap-3 rounded-2xl border border-[#E2E6E0] bg-white px-4 shadow-[0_5px_22px_rgba(28,48,31,0.08)] transition focus-within:border-[#267A45] focus-within:ring-4 focus-within:ring-[#267A45]/10">
+        <section id="descubrir" className="scroll-mt-24 pb-3 pt-3 sm:pb-4 md:hidden">
+          <label className="mx-auto flex min-h-[48px] max-w-3xl items-center gap-3 rounded-full border border-[#E2E6E0] bg-white px-4 shadow-[0_5px_22px_rgba(28,48,31,0.08)] transition focus-within:border-[#267A45] focus-within:ring-4 focus-within:ring-[#267A45]/10">
             <Search className="h-5 w-5 shrink-0 text-[#267A45]" />
-            <input value={marketplaceQuery} onChange={(event) => setMarketplaceQuery(event.target.value)} onFocus={() => setShowFavorites(false)} placeholder="Buscar tiendas o productos..." aria-label="Buscar productos y comercios" className="min-w-0 flex-1 border-0 bg-transparent text-sm text-[#202820] outline-none placeholder:text-[#9AA19A]" />
+            <input value={marketplaceQuery} onChange={(event) => setMarketplaceQuery(event.target.value)} onFocus={() => setShowFavorites(false)} placeholder="Buscar comercios o productos..." aria-label="Buscar productos y comercios" className="min-w-0 flex-1 border-0 bg-transparent text-sm text-[#202820] outline-none placeholder:text-[#9AA19A]" />
             {marketplaceQuery && <button type="button" onClick={() => setMarketplaceQuery('')} aria-label="Limpiar búsqueda" className="rounded-full p-1 text-[#7B847C] hover:bg-[#F1F4EF]"><X className="h-4 w-4" /></button>}
           </label>
         </section>
@@ -237,14 +238,14 @@ export function LandingPage({
 
         <section className="pb-5 pt-2 sm:pb-7">
           <div className="relative min-w-0 px-0 sm:px-10">
-            <button type="button" aria-label="Categorías anteriores" onClick={() => categoryStripRef.current?.scrollBy({ left: -520, behavior: 'smooth' })} className="absolute left-0 top-1/2 z-10 hidden h-9 w-9 -translate-y-1/2 place-items-center rounded-full border border-[#DDE5DA] bg-white text-[#267A45] shadow-md transition hover:bg-[#EDF5EA] md:grid"><ChevronLeft className="h-5 w-5" /></button>
+            <button type="button" aria-label="Categorías anteriores" onClick={() => { const el = categoryStripRef.current; if (el) el.scrollBy({ left: -Math.max(320, el.clientWidth * 0.8), behavior: 'smooth' }); }} className="absolute left-0 top-1/2 z-10 hidden h-9 w-9 -translate-y-1/2 place-items-center rounded-full border border-[#DDE5DA] bg-white text-[#267A45] shadow-md transition hover:bg-[#EDF5EA] md:grid"><ChevronLeft className="h-5 w-5" /></button>
             <div ref={categoryStripRef} onPointerDown={startCategoryDrag} onPointerMove={moveCategoryDrag} onPointerUp={stopCategoryDrag} onPointerCancel={stopCategoryDrag} onLostPointerCapture={stopCategoryDrag} onWheel={handleCategoryWheel} onClickCapture={preventCategoryClickAfterDrag} className="flex gap-2.5 overflow-x-auto overscroll-x-contain scroll-smooth pb-2 cursor-grab select-none touch-pan-x active:cursor-grabbing [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {STORE_CATEGORIES.map((category) => <a key={category.id} href={`/categoria/${category.id}`} className="flex w-[112px] shrink-0 flex-col items-center justify-center gap-2 rounded-2xl border border-[#E0E4F0] bg-white px-3 py-3 text-center shadow-sm transition hover:-translate-y-0.5 hover:border-[#267A45] hover:shadow-md sm:w-[124px]">
               <span className="grid h-10 w-10 place-items-center rounded-xl bg-[#F0F2FA] text-2xl">{category.emoji}</span>
               <span className="line-clamp-2 text-[11px] font-extrabold leading-tight text-[#202820]">{category.label}</span>
             </a>)}
             </div>
-            <button type="button" aria-label="Siguientes categorías" onClick={() => categoryStripRef.current?.scrollBy({ left: 520, behavior: 'smooth' })} className="absolute right-0 top-1/2 z-10 hidden h-9 w-9 -translate-y-1/2 place-items-center rounded-full border border-[#DDE5DA] bg-white text-[#267A45] shadow-md transition hover:bg-[#EDF5EA] md:grid"><ChevronRight className="h-5 w-5" /></button>
+            <button type="button" aria-label="Siguientes categorías" onClick={() => { const el = categoryStripRef.current; if (el) el.scrollBy({ left: Math.max(320, el.clientWidth * 0.8), behavior: 'smooth' }); }} className="absolute right-0 top-1/2 z-10 hidden h-9 w-9 -translate-y-1/2 place-items-center rounded-full border border-[#DDE5DA] bg-white text-[#267A45] shadow-md transition hover:bg-[#EDF5EA] md:grid"><ChevronRight className="h-5 w-5" /></button>
           </div>
         </section>
 
