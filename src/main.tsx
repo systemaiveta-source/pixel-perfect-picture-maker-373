@@ -28,12 +28,12 @@ window.addEventListener('appinstalled', () => {
 
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    // A newly activated worker controls every open tab/PWA window. Reload each
-    // existing client exactly once so it starts using the newly deployed bundle.
-    const hadController = Boolean(navigator.serviceWorker.controller);
+    // A newly activated worker controls every open tab/PWA window. Reload once
+    // after every controller change, including tabs that were opened before the
+    // very first worker installed. This also refreshes long-lived installed PWAs.
     let refreshing = false;
     const handleControllerChange = () => {
-      if (!hadController || refreshing) return;
+      if (refreshing) return;
       refreshing = true;
       window.location.reload();
     };
@@ -41,6 +41,18 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) {
 
     navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' })
       .then((registration) => {
+        // Recover any worker that was left waiting by an older app version.
+        // New workers also call skipWaiting() from their install event.
+        registration.waiting?.postMessage({ type: 'WHATSSHOP_SKIP_WAITING' });
+        registration.addEventListener('updatefound', () => {
+          const installing = registration?.installing;
+          if (!installing) return;
+          installing.addEventListener('statechange', () => {
+            if (installing.state === 'installed') {
+              registration?.waiting?.postMessage({ type: 'WHATSSHOP_SKIP_WAITING' });
+            }
+          });
+        });
         // Deployments change the worker file on every production build. Check
         // on startup, periodically, and whenever a suspended mobile PWA resumes.
         const checkForUpdate = () => {
