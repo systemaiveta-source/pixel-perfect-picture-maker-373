@@ -57,7 +57,7 @@ export const PLAN_CATALOG: Record<
   free: {
     id: 'free',
     name: 'Plan Inicial',
-    priceUsd: 1,
+    priceUsd: 10,
     maxImagesPerProduct: 2,
     maxAgents: 1,
     description: 'Ideal para emprender con tu primer catálogo y recibir pedidos por WhatsApp.',
@@ -71,8 +71,8 @@ export const PLAN_CATALOG: Record<
   },
   pro: {
     id: 'pro',
-    name: 'Plan Pro',
-    priceUsd: 5,
+    name: 'Plan Oro',
+    priceUsd: 15,
     maxImagesPerProduct: 3,
     maxAgents: 2,
     description: 'Para comercios en crecimiento con mayor inventario y múltiples catálogos.',
@@ -86,8 +86,8 @@ export const PLAN_CATALOG: Record<
   },
   business: {
     id: 'business',
-    name: 'Plan Empresas',
-    priceUsd: 10,
+    name: 'Plan Empresarial',
+    priceUsd: 20,
     maxImagesPerProduct: 5,
     maxAgents: 5,
     description: 'Para distribuidoras y marcas con catálogos extensos y exportación Meta.',
@@ -102,7 +102,7 @@ export const PLAN_CATALOG: Record<
   enterprise: {
     id: 'enterprise',
     name: 'Plan Corporativo',
-    priceUsd: 20,
+    priceUsd: 35,
     maxImagesPerProduct: 8,
     maxAgents: 10,
     description: 'Para operaciones con varios vendedores y un inventario centralizado.',
@@ -128,10 +128,11 @@ export const DEFAULT_PLATFORM_PLANS: PlatformSettingsRecord = {
   enterpriseMaxProducts: 5000,
   enterpriseMaxStorageMb: 2048,
   subscriptionPlans: [
-    { id: 'monthly', label: 'Mensual', durationMonths: 1, priceUsd: 1, plan: 'free', enabled: true },
-    { id: 'quarterly', label: 'Trimestral', durationMonths: 3, priceUsd: 5, plan: 'pro', enabled: true },
-    { id: 'semiannual', label: 'Semestral', durationMonths: 6, priceUsd: 10, plan: 'business', enabled: true },
-    { id: 'annual', label: 'Anual', durationMonths: 12, priceUsd: 20, plan: 'enterprise', enabled: true },
+    { id: 'trial-month', label: 'Mes de prueba', durationMonths: 1, priceUsd: 1, annualDiscountPercent: 0, description: 'Primer mes de prueba por $1', plan: 'free', enabled: true },
+    { id: 'initial', label: 'Inicial', durationMonths: 1, priceUsd: 10, annualDiscountPercent: 20, plan: 'free', enabled: true },
+    { id: 'gold', label: 'Oro', durationMonths: 1, priceUsd: 15, annualDiscountPercent: 20, plan: 'pro', enabled: true },
+    { id: 'business', label: 'Empresarial', durationMonths: 1, priceUsd: 20, annualDiscountPercent: 20, plan: 'business', enabled: true },
+    { id: 'corporate', label: 'Corporativo', durationMonths: 1, priceUsd: 35, annualDiscountPercent: 20, plan: 'enterprise', enabled: true },
   ],
   advertisingPricing: {
     category: { day: 5, week: 15, month: 25 },
@@ -403,6 +404,13 @@ export interface OnboardingPayload {
   paymentMethodDetails?: string;
   paymentCheckoutUrl?: string;
   referralCode?: string;
+  subscriptionPlanId?: string;
+  annualBilling?: boolean;
+  storeAddress?: string;
+  city?: string;
+  region?: string;
+  latitude?: number | null;
+  longitude?: number | null;
 }
 
 export async function createAccountAndStore(payload: OnboardingPayload): Promise<StoreRecord> {
@@ -418,6 +426,11 @@ export async function createAccountAndStore(payload: OnboardingPayload): Promise
   if (payload.isTrial && payload.durationMonths !== 0) {
     throw new Error('La prueba gratuita debe tener duración de 8 días.');
   }
+  if (!payload.storeAddress?.trim() || !payload.city?.trim()) {
+    throw new Error('Ingresa la dirección exacta y la ciudad donde está ubicado tu comercio.');
+  }
+  if (payload.latitude != null && (payload.latitude < -90 || payload.latitude > 90)) throw new Error('La latitud de la ubicación no es válida.');
+  if (payload.longitude != null && (payload.longitude < -180 || payload.longitude > 180)) throw new Error('La longitud de la ubicación no es válida.');
   if (payload.verificationMonths && (
     !payload.receiptImageUrl
     || !payload.verificationDocuments
@@ -467,6 +480,8 @@ export async function createAccountAndStore(payload: OnboardingPayload): Promise
     whatsappNumber: payload.whatsappNumber.trim().slice(0, 25),
     tagline: (payload.tagline.trim() || 'Explora nuestros productos y realiza tu pedido directo por WhatsApp.').slice(0, 240),
     storeCategory: payload.storeCategory || 'tienda',
+    storeAddress: payload.storeAddress.trim(), city: payload.city.trim(), region: (payload.region || '').trim(),
+    latitude: payload.latitude ?? null, longitude: payload.longitude ?? null,
     logoUrl: (payload.logoUrl || '').trim().slice(0, 500),
     published: isPublished,
     status: isPublished ? 'active' : 'pending_approval',
@@ -479,7 +494,7 @@ export async function createAccountAndStore(payload: OnboardingPayload): Promise
   const storeRow = {
     id: cleanSlug, owner_uid: payload.uid, store_name: safeStoreName, slug: cleanSlug,
     country_code: profileRow.country_code, whatsapp_number: profileRow.whatsapp_number,
-    tagline: store.tagline, store_category: store.storeCategory, logo_url: store.logoUrl, published: isPublished,
+    tagline: store.tagline, store_category: store.storeCategory, store_address: store.storeAddress, city: store.city, region: store.region, latitude: store.latitude, longitude: store.longitude, logo_url: store.logoUrl, published: isPublished,
     status: store.status, plan: store.plan, products_count: starterProducts.length, orders_count: 0,
     subscription_expires_at: expiresAt, is_trial: payload.isTrial,
   };
@@ -553,10 +568,11 @@ export async function createAccountAndStore(payload: OnboardingPayload): Promise
   }
 
   if (!payload.isTrial) {
-    const amountByTerm: Record<number, number> = { 1: 1, 3: 5, 6: 10, 12: 20 };
     const paymentConfig = await getSubscriptionConfiguration();
-    const selectedSubscription = paymentConfig.subscriptionPlans.find((item) => item.durationMonths === payload.durationMonths && item.enabled);
-    const amountUsd = selectedSubscription?.priceUsd ?? amountByTerm[payload.durationMonths];
+    const selectedSubscription = paymentConfig.subscriptionPlans.find((item) => item.id === payload.subscriptionPlanId && item.enabled);
+    const amountUsd = selectedSubscription
+      ? (payload.annualBilling ? selectedSubscription.priceUsd * 12 * (1 - (selectedSubscription.annualDiscountPercent ?? 20) / 100) : selectedSubscription.priceUsd)
+      : undefined;
     if (!amountUsd || !Number.isFinite(amountUsd) || amountUsd <= 0) {
       await supabase.from('stores').delete().eq('id', cleanSlug);
       throw new Error('La duración seleccionada no es válida.');
@@ -585,7 +601,7 @@ export async function createAccountAndStore(payload: OnboardingPayload): Promise
       throw new Error(paymentError.message);
     }
     await logSensitiveAction('SUBMIT_PAYMENT', 'payment_request', cleanSlug,
-      `Comprobante recibido para ${payload.durationMonths} meses por $${amountUsd} USD.`);
+      `Comprobante recibido para ${payload.durationMonths} meses por ${amountUsd} USD (${payload.annualBilling ? 'anual' : 'mensual'}).`);
   } else {
     await logSensitiveAction('START_FREE_TRIAL', 'store', cleanSlug,
       `Prueba gratuita de 8 días iniciada para ${safeStoreName}.`);
