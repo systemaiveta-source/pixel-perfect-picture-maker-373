@@ -87,9 +87,9 @@ export function LandingPage({
   const categoryLabel = (value: string) => storeCategoryLabels[value] || 'Tiendas';
   const categories = useMemo(() => [
     'Todo',
-    ...Array.from(new Set(directory.map((store) => store.storeCategory || 'tienda')))
-      .sort((a, b) => categoryLabel(a).localeCompare(categoryLabel(b), 'es')),
-  ], [directory]);
+    ...Array.from(new Set(marketplaceProducts.map((product) => product.category.trim()).filter(Boolean)))
+      .sort((a, b) => a.localeCompare(b, 'es')),
+  ], [marketplaceProducts]);
 
   const term = marketplaceQuery.trim().toLocaleLowerCase();
   const matchingStores = useMemo(() => directory.filter((store) =>
@@ -100,9 +100,22 @@ export function LandingPage({
   const matchingProducts = useMemo(() => marketplaceProducts.filter((product) =>
     (!term || [product.name, product.category, product.description, product.storeName]
       .some((value) => String(value || '').toLocaleLowerCase().includes(term))) &&
-    (marketplaceCategory === 'Todo' || product.storeCategory === marketplaceCategory) &&
+    (marketplaceCategory === 'Todo' || product.category === marketplaceCategory) &&
     (!showFavorites || favorites.includes(product.id))
   ), [marketplaceProducts, term, marketplaceCategory, showFavorites, favorites]);
+
+  const productCategoryGroups = useMemo(() => {
+    const grouped = new Map<string, PublicMarketplaceProduct[]>();
+    matchingProducts.forEach((product) => {
+      const category = product.category.trim() || 'Otros artículos';
+      const current = grouped.get(category) || [];
+      current.push(product);
+      grouped.set(category, current);
+    });
+    return Array.from(grouped.entries()).sort(([a], [b]) => a.localeCompare(b, 'es'));
+  }, [matchingProducts]);
+
+  const storeById = useMemo(() => new Map(directory.map((store) => [store.id, store])), [directory]);
 
   const toggleFavorite = (id: string) => {
     setFavorites((current) => current.includes(id) ? current.filter((item) => item !== id) : [...current, id]);
@@ -163,7 +176,7 @@ export function LandingPage({
         <section className="pb-8 sm:pb-10">
           <div className="mb-4 flex items-center justify-between"><div><h2 className="text-lg font-extrabold tracking-tight text-[#252D26] sm:text-xl">Explora por categoría</h2><p className="mt-1 text-xs text-[#818981]">Encuentra rápidamente lo que necesitas</p></div><button type="button" onClick={() => { setMarketplaceCategory('Todo'); setShowFavorites(false); scrollTo('productos'); }} className="text-xs font-bold text-[#267A45]">Ver todo</button></div>
           <div className="flex gap-2 overflow-x-auto pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-            {categories.map((category, index) => <button key={category} type="button" onClick={() => { setMarketplaceCategory(category); setShowFavorites(false); scrollTo('productos'); }} className={`shrink-0 rounded-full border px-4 py-2.5 text-xs font-bold transition ${marketplaceCategory === category && !showFavorites ? 'border-[#267A45] bg-[#267A45] text-white shadow-sm' : 'border-[#E3E8E1] bg-white text-[#535D54] hover:border-[#267A45] hover:text-[#267A45]'}`}><span className="mr-1.5">{['✦', '🍽️', '🛒', '💊', '📚', '👕', '📱'][index % 7]}</span>{category === 'Todo' ? 'Todas' : categoryLabel(category)}</button>)}
+            {categories.map((category, index) => <button key={category} type="button" onClick={() => { setMarketplaceCategory(category); setShowFavorites(false); scrollTo('productos'); }} className={`shrink-0 rounded-full border px-4 py-2.5 text-xs font-bold transition ${marketplaceCategory === category && !showFavorites ? 'border-[#267A45] bg-[#267A45] text-white shadow-sm' : 'border-[#E3E8E1] bg-white text-[#535D54] hover:border-[#267A45] hover:text-[#267A45]'}`}><span className="mr-1.5">{['✦', '🍽️', '🛒', '💊', '📚', '👕', '📱'][index % 7]}</span>{category === 'Todo' ? 'Todas' : category}</button>)}
           </div>
         </section>
 
@@ -178,12 +191,44 @@ export function LandingPage({
         </section>
 
         <section id="productos" className="scroll-mt-24 pb-12 sm:pb-16">
-          <div className="mb-4 flex flex-wrap items-end justify-between gap-3"><div><p className="mb-1 text-[10px] font-extrabold uppercase tracking-[0.15em] text-[#267A45]">SELECCIÓN WHATSShop</p><h2 className="text-xl font-extrabold tracking-tight text-[#252D26] sm:text-2xl">{showFavorites ? 'Tus favoritos' : 'Productos que te pueden gustar'}</h2><p className="mt-1 text-xs text-[#818981]">Productos publicados por los comercios</p></div><button type="button" onClick={() => setShowFavorites((value) => !value)} className={`inline-flex min-h-10 items-center gap-2 rounded-full border px-4 text-xs font-bold transition ${showFavorites ? 'border-[#267A45] bg-[#EAF3E8] text-[#267A45]' : 'border-[#E3E8E1] bg-white text-[#626B63] hover:border-[#267A45]'}`}><Heart className={`h-4 w-4 ${showFavorites ? 'fill-current' : ''}`} />Favoritos</button></div>
-          {matchingProducts.length ? <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
-            {matchingProducts.slice(0, 20).map((product) => <article key={product.id} className="group overflow-hidden rounded-2xl border border-[#E7EAE5] bg-white transition hover:-translate-y-0.5 hover:shadow-[0_10px_28px_rgba(25,48,28,0.08)]">
-              <div className="relative"><button type="button" onClick={() => onNavigate(`/tienda/${product.storeSlug}`)} aria-label={`Ver ${product.name}`} className="block w-full text-left">{product.imageUrl ? <ResilientImage src={product.imageUrl} alt={product.name} fallbackTitle={product.name} className="aspect-square w-full bg-[#F1F3EF] object-cover transition duration-300 group-hover:scale-[1.02]" /> : <div className="flex aspect-square items-center justify-center bg-[#F0F4ED] text-4xl">🛍️</div>}</button><button type="button" onClick={() => toggleFavorite(product.id)} aria-label={favorites.includes(product.id) ? 'Quitar de favoritos' : 'Agregar a favoritos'} className="absolute right-2 top-2 grid h-9 w-9 place-items-center rounded-full bg-white/95 text-[#606B61] shadow-sm transition hover:text-[#D94C4C]"><Heart className={`h-4 w-4 ${favorites.includes(product.id) ? 'fill-[#E65B5B] text-[#E65B5B]' : ''}`} /></button></div>
-              <button type="button" onClick={() => onNavigate(`/tienda/${product.storeSlug}`)} className="block w-full p-3 text-left"><span className="block truncate text-sm font-bold text-[#293229]">{product.name}</span><span className="mt-1 block truncate text-[11px] text-[#858D85]">{product.storeName} · {categoryLabel(product.storeCategory || 'tienda')}</span><span className="mt-2 block text-sm font-extrabold text-[#267A45]">{money(product.price, product.currency)}</span></button>
-            </article>)}
+          <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <p className="mb-1 text-[10px] font-extrabold uppercase tracking-[0.15em] text-[#267A45]">SELECCIÓN WHATSShop</p>
+              <h2 className="text-xl font-extrabold tracking-tight text-[#252D26] sm:text-2xl">{showFavorites ? 'Tus favoritos' : 'Descubre productos por categoría'}</h2>
+              <p className="mt-1 text-xs text-[#818981]">Artículos de todos los comercios, organizados para que encuentres más rápido lo que buscas</p>
+            </div>
+            <button type="button" onClick={() => setShowFavorites((value) => !value)} className={`inline-flex min-h-10 items-center gap-2 rounded-full border px-4 text-xs font-bold transition ${showFavorites ? 'border-[#267A45] bg-[#EAF3E8] text-[#267A45]' : 'border-[#E3E8E1] bg-white text-[#626B63] hover:border-[#267A45]'}`}><Heart className={`h-4 w-4 ${showFavorites ? 'fill-current' : ''}`} />Favoritos</button>
+          </div>
+          {productCategoryGroups.length ? <div className="space-y-8">
+            {productCategoryGroups.map(([category, products]) => (
+              <section key={category} aria-label={`Productos de ${category}`} className="min-w-0">
+                <div className="mb-3 flex items-center justify-between gap-3">
+                  <div className="min-w-0"><h3 className="truncate text-base font-extrabold text-[#273128] sm:text-lg">{category}</h3><p className="mt-0.5 text-[11px] text-[#858D85]">{products.length} {products.length === 1 ? 'artículo' : 'artículos'}</p></div>
+                  <button type="button" onClick={() => { setMarketplaceCategory(category); setShowFavorites(false); }} className="shrink-0 text-xs font-bold text-[#267A45] hover:underline">Ver categoría</button>
+                </div>
+                <div className="flex snap-x snap-mandatory gap-3 overflow-x-auto pb-3 [scrollbar-width:thin]">
+                  {products.map((product) => {
+                    const store = storeById.get(product.storeId);
+                    return <article key={product.id} className="group w-[172px] shrink-0 snap-start overflow-hidden rounded-2xl border border-[#E7EAE5] bg-white transition hover:-translate-y-0.5 hover:shadow-[0_10px_28px_rgba(25,48,28,0.08)] sm:w-[205px]">
+                      <div className="relative">
+                        <button type="button" onClick={() => onNavigate(`/tienda/${product.storeSlug}`)} aria-label={`Ver ${product.name}`} className="block w-full text-left">
+                          {product.imageUrl ? <ResilientImage src={product.imageUrl} alt={product.name} fallbackTitle={product.name} className="aspect-square w-full bg-[#F1F3EF] object-cover transition duration-300 group-hover:scale-[1.02]" /> : <div className="flex aspect-square w-full items-center justify-center bg-[#F0F4ED] text-4xl">🛍️</div>}
+                        </button>
+                        <button type="button" onClick={() => toggleFavorite(product.id)} aria-label={favorites.includes(product.id) ? 'Quitar de favoritos' : 'Agregar a favoritos'} className="absolute right-2 top-2 grid h-8 w-8 place-items-center rounded-full bg-white/95 text-[#606B61] shadow-sm transition hover:text-[#D94C4C]"><Heart className={`h-4 w-4 ${favorites.includes(product.id) ? 'fill-[#E65B5B] text-[#E65B5B]' : ''}`} /></button>
+                      </div>
+                      <button type="button" onClick={() => onNavigate(`/tienda/${product.storeSlug}`)} className="block w-full p-3 text-left">
+                        <span className="mb-2 flex min-w-0 items-center gap-2">
+                          {store?.logoUrl ? <ResilientImage src={store.logoUrl} alt={`Logo de ${product.storeName}`} fallbackTitle={product.storeName} className="h-7 w-7 shrink-0 rounded-full border border-[#E8ECE6] bg-white object-contain p-0.5" /> : <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-[#EEF4EB] text-[#267A45]"><Store className="h-3.5 w-3.5" /></span>}
+                          <span className="min-w-0 truncate text-[10px] font-bold text-[#69736A]">{product.storeName}</span>
+                        </span>
+                        <span className="block min-h-10 line-clamp-2 text-sm font-bold leading-5 text-[#293229]">{product.name}</span>
+                        <span className="mt-2 block text-sm font-extrabold text-[#267A45]">{money(product.price, product.currency)}</span>
+                      </button>
+                    </article>;
+                  })}
+                </div>
+              </section>
+            ))}
           </div> : <div className="rounded-2xl border border-dashed border-[#DCE5D9] bg-white p-9 text-center"><ShoppingBag className="mx-auto h-8 w-8 text-[#A2B3A0]" /><p className="mt-3 text-sm font-semibold text-[#536257]">{showFavorites ? 'Aún no has guardado favoritos.' : 'No hay productos que coincidan con tu búsqueda.'}</p><p className="mt-1 text-xs text-[#8A938B]">{showFavorites ? 'Toca el corazón de un producto para guardarlo.' : 'Prueba con otra búsqueda o categoría.'}</p></div>}
         </section>
 

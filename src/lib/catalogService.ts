@@ -683,6 +683,7 @@ export interface PublicMarketplaceProduct {
   storeName: string;
   storeSlug: string;
   storeCategory: string;
+  storeLogoUrl: string;
   name: string;
   category: string;
   description: string;
@@ -697,19 +698,19 @@ export async function getPublicMarketplaceProducts(storeIds: string[]): Promise<
     supabase.from('products').select('id,store_id,name,category,description,image_url,price')
       .in('store_id', storeIds).eq('is_public', true).neq('stock_status', 'out_of_stock')
       .order('created_at', { ascending: false }).limit(300),
-    supabase.from('stores').select('id,store_name,slug,store_category').in('id', storeIds),
+    supabase.from('stores').select('id,store_name,slug,store_category,logo_url').in('id', storeIds),
     supabase.from('store_settings').select('store_id,currency').in('store_id', storeIds),
   ]);
   if (error) throw new Error(error.message);
   const storeById = new Map((storeRows || []).map((row) => [String(row.id), {
-    name: String(row.store_name || ''), slug: String(row.slug || ''), category: String(row.store_category || 'tienda'),
+    name: String(row.store_name || ''), slug: String(row.slug || ''), category: String(row.store_category || 'tienda'), logoUrl: String(row.logo_url || ''),
   }]));
   const currencyByStore = new Map((settingsRows || []).map((row) => [String(row.store_id), String(row.currency || 'NIO')]));
   return (data || []).flatMap((row) => {
     const store = storeById.get(String(row.store_id));
     if (!store) return [];
     return [{
-      id: String(row.id), storeId: String(row.store_id), storeName: store.name, storeSlug: store.slug, storeCategory: store.category,
+      id: String(row.id), storeId: String(row.store_id), storeName: store.name, storeSlug: store.slug, storeCategory: store.category, storeLogoUrl: store.logoUrl,
       name: String(row.name || ''), category: String(row.category || ''),
       description: String(row.description || ''), imageUrl: String(row.image_url || ''),
       price: Number(row.price || 0), currency: currencyByStore.get(String(row.store_id)) || 'NIO',
