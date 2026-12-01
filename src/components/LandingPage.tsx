@@ -3,7 +3,7 @@ import {
   LogIn, LogOut, MapPin, Plus, Search, ShoppingBag, Smartphone, Store, UserRound, Share2, X,
 } from 'lucide-react';
 import type { AppUser } from '../types/auth';
-import { useEffect, useMemo, useRef, useState, type PointerEvent, type MouseEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type PointerEvent, type MouseEvent, type WheelEvent } from 'react';
 import {
   getPublicStoresDirectory, getPublicMarketplaceProducts,
   type PublicMarketplaceProduct,
@@ -158,7 +158,7 @@ export function LandingPage({
     if (drag.moved) element.scrollLeft = drag.startScrollLeft - delta;
   };
   const stopCategoryDrag = () => { categoryDragRef.current.active = false; };
-  const handleCategoryWheel = (event: React.WheelEvent<HTMLDivElement>) => {
+  const handleCategoryWheel = (event: WheelEvent<HTMLDivElement>) => {
     const element = categoryStripRef.current;
     if (!element) return;
     const horizontalIntent = Math.abs(event.deltaX) > Math.abs(event.deltaY);
