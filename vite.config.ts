@@ -4,8 +4,13 @@ import fs from 'fs';
 import path from 'path';
 import {defineConfig} from 'vite';
 
+const whatsShopBuildId = Date.now().toString(36);
+
 export default defineConfig(() => {
   return {
+    define: {
+      __WHATSSHOP_BUILD_ID__: JSON.stringify(whatsShopBuildId),
+    },
     plugins: [
       react(),
       tailwindcss(),
@@ -30,8 +35,16 @@ export default defineConfig(() => {
           // was not edited, install it, and activate it via skipWaiting().
           const serviceWorkerPath = path.join(distDir, 'sw.js');
           if (fs.existsSync(serviceWorkerPath)) {
-            fs.appendFileSync(serviceWorkerPath, `\n// WhatsShop build version: ${Date.now()}\n`);
+            fs.appendFileSync(serviceWorkerPath, `\n// WhatsShop build version: ${whatsShopBuildId}\n`);
           }
+          // Every deployment publishes an uncached build marker. Already-open
+          // tabs poll this endpoint and reload themselves as soon as production
+          // changes, even if a browser delays the service-worker update check.
+          fs.writeFileSync(
+            path.join(distDir, 'version.json'),
+            JSON.stringify({ buildId: whatsShopBuildId, builtAt: new Date().toISOString() }) + '\n',
+            'utf8'
+          );
         },
       },
     ],

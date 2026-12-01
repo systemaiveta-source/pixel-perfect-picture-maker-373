@@ -837,7 +837,7 @@ async function startServer() {
         const fileName = path.basename(filePath).toLowerCase();
         // HTML, the service worker and the web manifest must always be revalidated
         // after a deployment. Vite's fingerprinted assets remain cacheable.
-        if (fileName === 'index.html' || fileName === 'sw.js' || fileName === 'manifest.webmanifest') {
+        if (fileName === 'index.html' || fileName === 'sw.js' || fileName === 'manifest.webmanifest' || fileName === 'version.json') {
           res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate, max-age=0');
           res.setHeader('Pragma', 'no-cache');
           res.setHeader('Expires', '0');
