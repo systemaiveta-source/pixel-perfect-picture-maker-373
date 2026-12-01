@@ -70,6 +70,7 @@ import { supabase } from '../lib/supabase';
 import { ResilientImage } from './ResilientImage';
 import { SalesAgentsManager } from './SalesAgentsManager';
 import { StoreMembershipGrant } from './StoreMembershipGrant';
+import { AdvertisingAdminManager } from './AdvertisingComponents';
 
 interface PlatformAdminPanelProps {
   onNavigate: (path: string) => void;
