@@ -166,7 +166,7 @@ export function LandingPage({
     const element = categoryStripRef.current;
     if (!drag.active || !element) return;
     const delta = event.clientX - drag.startX;
-    if (Math.abs(delta) > 4) drag.moved = true;
+    if (Math.abs(delta) > 8) drag.moved = true;
     if (drag.moved) element.scrollLeft = drag.startScrollLeft - delta;
   };
   const stopCategoryDrag = () => { categoryDragRef.current.active = false; };
@@ -253,10 +253,10 @@ export function LandingPage({
           <div className="relative min-w-0 px-0 sm:px-10">
             <button type="button" aria-label="Categorías anteriores" onClick={() => { const el = categoryStripRef.current; if (el) el.scrollBy({ left: -Math.max(320, el.clientWidth * 0.8), behavior: 'smooth' }); }} className="absolute left-0 top-1/2 z-10 hidden h-9 w-9 -translate-y-1/2 place-items-center rounded-full border border-[#DDE5DA] bg-white text-[#267A45] shadow-md transition hover:bg-[#EDF5EA] md:grid"><ChevronLeft className="h-5 w-5" /></button>
             <div ref={categoryStripRef} onPointerDown={startCategoryDrag} onPointerMove={moveCategoryDrag} onPointerUp={stopCategoryDrag} onPointerCancel={stopCategoryDrag} onLostPointerCapture={stopCategoryDrag} onWheel={handleCategoryWheel} onClickCapture={preventCategoryClickAfterDrag} className="flex gap-2.5 overflow-x-auto overscroll-x-contain scroll-smooth pb-2 cursor-grab select-none touch-pan-x active:cursor-grabbing [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-            {STORE_CATEGORIES.map((category) => <a key={category.id} href={`/categoria/${category.id}`} className="flex w-[112px] shrink-0 flex-col items-center justify-center gap-2 rounded-2xl border border-[#E0E4F0] bg-white px-3 py-3 text-center shadow-sm transition hover:-translate-y-0.5 hover:border-[#267A45] hover:shadow-md sm:w-[124px]">
+            {STORE_CATEGORIES.map((category) => <button key={category.id} type="button" onClick={() => onNavigate(`/categoria/${category.id}`)} aria-label={`Explorar categoría ${category.label}`} className="flex w-[112px] shrink-0 cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border border-[#E0E4F0] bg-white px-3 py-3 text-center shadow-sm transition hover:-translate-y-0.5 hover:border-[#267A45] hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#267A45] sm:w-[124px]">
               <span className="grid h-10 w-10 place-items-center rounded-xl bg-[#F0F2FA] text-2xl">{category.emoji}</span>
               <span className="line-clamp-2 text-[11px] font-extrabold leading-tight text-[#202820]">{category.label}</span>
-            </a>)}
+            </button>)}
             </div>
             <button type="button" aria-label="Siguientes categorías" onClick={() => { const el = categoryStripRef.current; if (el) el.scrollBy({ left: Math.max(320, el.clientWidth * 0.8), behavior: 'smooth' }); }} className="absolute right-0 top-1/2 z-10 hidden h-9 w-9 -translate-y-1/2 place-items-center rounded-full border border-[#DDE5DA] bg-white text-[#267A45] shadow-md transition hover:bg-[#EDF5EA] md:grid"><ChevronRight className="h-5 w-5" /></button>
           </div>
@@ -338,7 +338,45 @@ export function LandingPage({
         </section>}
       </main>
 
-      <footer className="border-t border-[#E5E9E3] bg-white px-4 py-7 text-center text-xs text-[#899189]"><span className="font-extrabold text-[#354237]">WhatsShop</span><span className="mx-2">·</span>Comercios y productos en un solo lugar</footer>
+      <footer className="relative overflow-hidden border-t border-[#DCE7DD] bg-gradient-to-br from-[#063F34] via-[#075442] to-[#0B6848] px-5 pb-8 pt-10 text-white sm:px-8 sm:pt-12">
+        <div className="pointer-events-none absolute -right-20 -top-24 h-64 w-64 rounded-full bg-emerald-300/10 blur-3xl" />
+        <div className="pointer-events-none absolute -bottom-24 left-1/4 h-52 w-52 rounded-full bg-lime-200/10 blur-3xl" />
+        <div className="relative mx-auto grid max-w-[1320px] gap-9 sm:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr_1.2fr]">
+          <div className="space-y-4">
+            <button type="button" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })} aria-label="Volver al inicio de WhatsShop" className="inline-flex items-center rounded-xl bg-white/10 px-3 py-2 ring-1 ring-white/15 transition hover:bg-white/15">
+              <img src="/whatsshop-logo.svg" alt="WhatsShop" className="h-9 w-auto max-w-[150px] object-contain" loading="lazy" />
+            </button>
+            <p className="max-w-sm text-sm leading-6 text-emerald-50/80">Descubre comercios, explora productos y encuentra todo lo que necesitas en un solo lugar.</p>
+            <button type="button" onClick={() => onNavigate('/crear/nueva')} className="inline-flex min-h-10 items-center gap-2 rounded-full bg-white px-4 text-xs font-extrabold text-[#075442] shadow-lg transition hover:-translate-y-0.5 hover:bg-emerald-50">Publica tu comercio <ArrowRight className="h-4 w-4" /></button>
+          </div>
+          <div>
+            <h2 className="mb-4 text-xs font-extrabold uppercase tracking-[.18em] text-emerald-100">Explorar</h2>
+            <div className="flex flex-col items-start gap-3 text-sm text-white/80">
+              <button type="button" onClick={() => scrollTo('comercios')} className="transition hover:translate-x-1 hover:text-white">Comercios</button>
+              <button type="button" onClick={() => scrollTo('productos')} className="transition hover:translate-x-1 hover:text-white">Productos</button>
+              <button type="button" onClick={() => onNavigate('/categoria/tienda')} className="transition hover:translate-x-1 hover:text-white">Tiendas y variedades</button>
+              <button type="button" onClick={() => onNavigate('/categoria/restaurante')} className="transition hover:translate-x-1 hover:text-white">Restaurantes</button>
+            </div>
+          </div>
+          <div>
+            <h2 className="mb-4 text-xs font-extrabold uppercase tracking-[.18em] text-emerald-100">Tu cuenta</h2>
+            <div className="flex flex-col items-start gap-3 text-sm text-white/80">
+              <button type="button" onClick={openAccount} className="transition hover:translate-x-1 hover:text-white">{user ? 'Mi cuenta' : 'Entrar'}</button>
+              <button type="button" onClick={() => onNavigate('/crear/nueva')} className="transition hover:translate-x-1 hover:text-white">Crear mi comercio</button>
+              <button type="button" onClick={shareWhatsShop} className="transition hover:translate-x-1 hover:text-white">Compartir WhatsShop</button>
+            </div>
+          </div>
+          <div className="rounded-2xl border border-white/15 bg-white/[0.07] p-4 backdrop-blur-sm">
+            <p className="text-sm font-extrabold">Tu próximo cliente puede estar aquí.</p>
+            <p className="mt-2 text-xs leading-5 text-emerald-50/75">Haz que más personas descubran tu catálogo y tus productos.</p>
+            <button type="button" onClick={() => onNavigate('/crear/nueva')} className="mt-4 inline-flex items-center gap-2 text-xs font-extrabold text-lime-200 transition hover:gap-3">Comenzar ahora <ArrowRight className="h-4 w-4" /></button>
+          </div>
+        </div>
+        <div className="relative mx-auto mt-9 flex max-w-[1320px] flex-col items-center justify-between gap-3 border-t border-white/15 pt-5 text-center text-[11px] text-emerald-50/65 sm:flex-row sm:text-left">
+          <span>© {new Date().getFullYear()} WhatsShop. Todos los derechos reservados.</span>
+          <button type="button" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })} className="inline-flex items-center gap-2 rounded-full border border-white/20 px-3 py-2 font-bold text-white/85 transition hover:bg-white/10 hover:text-white">Volver arriba ↑</button>
+        </div>
+      </footer>
 
       <nav aria-label="Navegación inferior" className="fixed inset-x-0 bottom-0 z-50 grid grid-cols-4 border-t border-black/[0.07] bg-white/95 px-2 pb-[max(8px,env(safe-area-inset-bottom))] pt-2 backdrop-blur-xl md:hidden">
         <button type="button" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })} className="flex min-h-12 flex-col items-center justify-center gap-1 text-[#267A45]"><Home className="h-5 w-5" /><span className="text-[10px] font-bold">Inicio</span></button>
