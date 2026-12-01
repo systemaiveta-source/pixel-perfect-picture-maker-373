@@ -129,10 +129,10 @@ export function LandingPage({
               Cómo funciona
             </a>
             <a
-              href="#tiendas"
+              href="#buscar-comercios"
               className="hover:text-[#171716] transition-colors whitespace-nowrap shrink-0"
             >
-              Catálogos activos
+              Comercios
             </a>
             <a
               href="#planes"
@@ -256,7 +256,7 @@ export function LandingPage({
                 </button>
 
                 <a
-                  href="#tiendas"
+                  href="#buscar-comercios"
                   className="min-h-[52px] px-6 py-3.5 inline-flex items-center gap-2 text-sm font-semibold rounded-full border border-black/10 bg-white text-[#171716] hover:bg-neutral-50 transition-colors"
                 >
                   <span>Ver catálogos de ejemplo</span>
@@ -302,6 +302,53 @@ export function LandingPage({
                 </div>
               </div>
             </div>
+          </div>
+        </section>
+
+        {/* Public marketplace search: discover merchants and products from the homepage */}
+        <section id="buscar-comercios" className="border-t border-[#E6EAE3] bg-[#F6F8F4] py-14 sm:py-20">
+          <div className="mx-auto max-w-7xl space-y-8 px-4 sm:px-6 lg:px-8">
+            <div className="max-w-3xl space-y-3">
+              <p className="text-xs font-extrabold uppercase tracking-[0.16em] text-[#2E7D46]">Marketplace WhatsShop</p>
+              <h2 className="font-display text-3xl font-extrabold tracking-tight text-[#172B1D] sm:text-4xl">Descubre comercios y encuentra lo que buscas</h2>
+              <p className="text-sm leading-relaxed text-[#647067]">Explora negocios activos y busca productos de distintas tiendas desde un solo lugar.</p>
+              <label className="flex min-h-[58px] items-center gap-3 rounded-2xl border border-[#DCE5D9] bg-white px-4 shadow-sm focus-within:border-[#287A45] focus-within:ring-2 focus-within:ring-[#287A45]/10">
+                <Search className="h-5 w-5 shrink-0 text-[#287A45]" />
+                <input value={marketplaceQuery} onChange={(event) => setMarketplaceQuery(event.target.value)} placeholder="¿Qué buscas? Tienda, producto o categoría..." aria-label="Buscar comercios y productos" className="h-full min-w-0 flex-1 border-0 bg-transparent text-sm text-[#172B1D] outline-none placeholder:text-[#8A958B]" />
+                {marketplaceQuery && <button type="button" onClick={() => setMarketplaceQuery('')} className="rounded-full px-3 py-1 text-xs font-semibold text-[#287A45] hover:bg-[#EEF5EB]">Limpiar</button>}
+              </label>
+            </div>
+            {(() => {
+              const categories = ['Todas', ...Array.from(new Set(marketplaceProducts.map((product) => product.category).filter(Boolean))).sort((a, b) => a.localeCompare(b))];
+              const term = marketplaceQuery.trim().toLocaleLowerCase();
+              const matchingStores = directory.filter((store) => !term || [store.storeName, store.tagline, store.slug].some((value) => String(value || '').toLocaleLowerCase().includes(term)));
+              const matchingProducts = marketplaceProducts.filter((product) => (!term || [product.name, product.category, product.description, product.storeName].some((value) => String(value || '').toLocaleLowerCase().includes(term))) && (marketplaceCategory === 'Todas' || product.category === marketplaceCategory));
+              return (
+                <div className="space-y-8">
+                  <div className="flex flex-wrap gap-2" aria-label="Filtrar productos por categoría">
+                    {categories.map((category) => <button key={category} type="button" onClick={() => setMarketplaceCategory(category)} className={`rounded-full px-4 py-2 text-xs font-semibold transition ${marketplaceCategory === category ? 'bg-[#1B5E3A] text-white' : 'border border-[#DCE5D9] bg-white text-[#536257] hover:border-[#1B5E3A]'}`}>{category}</button>)}
+                  </div>
+                  <div className="space-y-4">
+                    <div className="flex items-end justify-between gap-3"><div><h3 className="text-xl font-bold text-[#172B1D]">Comercios</h3><p className="text-xs text-[#647067]">Tiendas públicas y activas</p></div><span className="text-xs font-semibold text-[#647067]">{matchingStores.length} resultados</span></div>
+                    {matchingStores.length ? <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                      {matchingStores.map((store) => <button key={store.id} type="button" onClick={() => onNavigate(`/tienda/${store.slug}`)} className="flex min-h-[112px] items-center gap-4 rounded-2xl border border-[#E4EAE1] bg-white p-4 text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
+                        {store.logoUrl ? <ResilientImage src={store.logoUrl} alt={`Logo de ${store.storeName}`} fallbackTitle={store.storeName} className="h-16 w-16 shrink-0 rounded-xl border border-black/5 bg-[#F8FAF6] object-contain p-1" /> : <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl bg-[#EEF5EB] text-[#287A45]"><Store className="h-7 w-7" /></span>}
+                        <span className="min-w-0 flex-1"><span className="block truncate font-bold text-[#172B1D]">{store.storeName}</span><span className="mt-1 block line-clamp-2 text-xs leading-relaxed text-[#647067]">{store.tagline || 'Explora su catálogo'}</span><span className="mt-2 inline-flex items-center gap-1 text-xs font-bold text-[#287A45]">Ver tienda <ArrowRight className="h-3 w-3" /></span></span>
+                      </button>)}
+                    </div> : <p className="rounded-xl border border-dashed border-[#DCE5D9] bg-white p-6 text-center text-sm text-[#647067]">No encontramos comercios con esa búsqueda.</p>}
+                  </div>
+                  <div className="space-y-4">
+                    <div className="flex items-end justify-between gap-3"><div><h3 className="text-xl font-bold text-[#172B1D]">Productos</h3><p className="text-xs text-[#647067]">Productos publicados por los comercios</p></div><span className="text-xs font-semibold text-[#647067]">{matchingProducts.length} resultados</span></div>
+                    {matchingProducts.length ? <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+                      {matchingProducts.slice(0, 24).map((product) => <button key={product.id} type="button" onClick={() => onNavigate(`/tienda/${product.storeSlug}`)} className="overflow-hidden rounded-2xl border border-[#E4EAE1] bg-white text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
+                        {product.imageUrl ? <ResilientImage src={product.imageUrl} alt={product.name} fallbackTitle={product.name} className="aspect-square w-full bg-[#F5F7F3] object-cover" /> : <div className="flex aspect-square items-center justify-center bg-[#F0F5ED] text-3xl">🛍️</div>}
+                        <span className="block space-y-1 p-3"><span className="block line-clamp-1 text-sm font-bold text-[#172B1D]">{product.name}</span><span className="block line-clamp-1 text-[11px] text-[#647067]">{product.storeName} · {product.category || 'General'}</span><span className="block text-sm font-extrabold text-[#287A45]">{new Intl.NumberFormat('es-NI', { style: 'currency', currency: product.currency || 'NIO', maximumFractionDigits: 2 }).format(product.price)}</span></span>
+                      </button>)}
+                    </div> : <p className="rounded-xl border border-dashed border-[#DCE5D9] bg-white p-6 text-center text-sm text-[#647067]">Aún no hay productos públicos que coincidan con tu búsqueda.</p>}
+                  </div>
+                </div>
+              );
+            })()}
           </div>
         </section>
 
@@ -512,53 +559,6 @@ export function LandingPage({
                 );
               })}
             </div>
-          </div>
-        </section>
-
-        {/* Public marketplace search: discover merchants and products from the homepage */}
-        <section id="buscar-comercios" className="border-t border-[#E6EAE3] bg-[#F6F8F4] py-14 sm:py-20">
-          <div className="mx-auto max-w-7xl space-y-8 px-4 sm:px-6 lg:px-8">
-            <div className="max-w-3xl space-y-3">
-              <p className="text-xs font-extrabold uppercase tracking-[0.16em] text-[#2E7D46]">Marketplace WhatsShop</p>
-              <h2 className="font-display text-3xl font-extrabold tracking-tight text-[#172B1D] sm:text-4xl">Descubre comercios y encuentra lo que buscas</h2>
-              <p className="text-sm leading-relaxed text-[#647067]">Explora negocios activos y busca productos de distintas tiendas desde un solo lugar.</p>
-              <label className="flex min-h-[58px] items-center gap-3 rounded-2xl border border-[#DCE5D9] bg-white px-4 shadow-sm focus-within:border-[#287A45] focus-within:ring-2 focus-within:ring-[#287A45]/10">
-                <Search className="h-5 w-5 shrink-0 text-[#287A45]" />
-                <input value={marketplaceQuery} onChange={(event) => setMarketplaceQuery(event.target.value)} placeholder="¿Qué buscas? Tienda, producto o categoría..." aria-label="Buscar comercios y productos" className="h-full min-w-0 flex-1 border-0 bg-transparent text-sm text-[#172B1D] outline-none placeholder:text-[#8A958B]" />
-                {marketplaceQuery && <button type="button" onClick={() => setMarketplaceQuery('')} className="rounded-full px-3 py-1 text-xs font-semibold text-[#287A45] hover:bg-[#EEF5EB]">Limpiar</button>}
-              </label>
-            </div>
-            {(() => {
-              const categories = ['Todas', ...Array.from(new Set(marketplaceProducts.map((product) => product.category).filter(Boolean))).sort((a, b) => a.localeCompare(b))];
-              const term = marketplaceQuery.trim().toLocaleLowerCase();
-              const matchingStores = directory.filter((store) => !term || [store.storeName, store.tagline, store.slug].some((value) => String(value || '').toLocaleLowerCase().includes(term)));
-              const matchingProducts = marketplaceProducts.filter((product) => (!term || [product.name, product.category, product.description, product.storeName].some((value) => String(value || '').toLocaleLowerCase().includes(term))) && (marketplaceCategory === 'Todas' || product.category === marketplaceCategory));
-              return (
-                <div className="space-y-8">
-                  <div className="flex flex-wrap gap-2" aria-label="Filtrar productos por categoría">
-                    {categories.map((category) => <button key={category} type="button" onClick={() => setMarketplaceCategory(category)} className={`rounded-full px-4 py-2 text-xs font-semibold transition ${marketplaceCategory === category ? 'bg-[#1B5E3A] text-white' : 'border border-[#DCE5D9] bg-white text-[#536257] hover:border-[#1B5E3A]'}`}>{category}</button>)}
-                  </div>
-                  <div className="space-y-4">
-                    <div className="flex items-end justify-between gap-3"><div><h3 className="text-xl font-bold text-[#172B1D]">Comercios</h3><p className="text-xs text-[#647067]">Tiendas públicas y activas</p></div><span className="text-xs font-semibold text-[#647067]">{matchingStores.length} resultados</span></div>
-                    {matchingStores.length ? <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                      {matchingStores.map((store) => <button key={store.id} type="button" onClick={() => onNavigate(`/tienda/${store.slug}`)} className="flex min-h-[112px] items-center gap-4 rounded-2xl border border-[#E4EAE1] bg-white p-4 text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
-                        {store.logoUrl ? <ResilientImage src={store.logoUrl} alt={`Logo de ${store.storeName}`} fallbackTitle={store.storeName} className="h-16 w-16 shrink-0 rounded-xl border border-black/5 bg-[#F8FAF6] object-contain p-1" /> : <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl bg-[#EEF5EB] text-[#287A45]"><Store className="h-7 w-7" /></span>}
-                        <span className="min-w-0 flex-1"><span className="block truncate font-bold text-[#172B1D]">{store.storeName}</span><span className="mt-1 block line-clamp-2 text-xs leading-relaxed text-[#647067]">{store.tagline || 'Explora su catálogo'}</span><span className="mt-2 inline-flex items-center gap-1 text-xs font-bold text-[#287A45]">Ver tienda <ArrowRight className="h-3 w-3" /></span></span>
-                      </button>)}
-                    </div> : <p className="rounded-xl border border-dashed border-[#DCE5D9] bg-white p-6 text-center text-sm text-[#647067]">No encontramos comercios con esa búsqueda.</p>}
-                  </div>
-                  <div className="space-y-4">
-                    <div className="flex items-end justify-between gap-3"><div><h3 className="text-xl font-bold text-[#172B1D]">Productos</h3><p className="text-xs text-[#647067]">Productos publicados por los comercios</p></div><span className="text-xs font-semibold text-[#647067]">{matchingProducts.length} resultados</span></div>
-                    {matchingProducts.length ? <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-                      {matchingProducts.slice(0, 24).map((product) => <button key={product.id} type="button" onClick={() => onNavigate(`/tienda/${product.storeSlug}`)} className="overflow-hidden rounded-2xl border border-[#E4EAE1] bg-white text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
-                        {product.imageUrl ? <ResilientImage src={product.imageUrl} alt={product.name} fallbackTitle={product.name} className="aspect-square w-full bg-[#F5F7F3] object-cover" /> : <div className="flex aspect-square items-center justify-center bg-[#F0F5ED] text-3xl">🛍️</div>}
-                        <span className="block space-y-1 p-3"><span className="block line-clamp-1 text-sm font-bold text-[#172B1D]">{product.name}</span><span className="block line-clamp-1 text-[11px] text-[#647067]">{product.storeName} · {product.category || 'General'}</span><span className="block text-sm font-extrabold text-[#287A45]">{new Intl.NumberFormat('es-NI', { style: 'currency', currency: product.currency || 'NIO', maximumFractionDigits: 2 }).format(product.price)}</span></span>
-                      </button>)}
-                    </div> : <p className="rounded-xl border border-dashed border-[#DCE5D9] bg-white p-6 text-center text-sm text-[#647067]">Aún no hay productos públicos que coincidan con tu búsqueda.</p>}
-                  </div>
-                </div>
-              );
-            })()}
           </div>
         </section>
 
