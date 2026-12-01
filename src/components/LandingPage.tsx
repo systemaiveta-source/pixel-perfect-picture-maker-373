@@ -222,7 +222,7 @@ export function LandingPage({
             {marketplaceQuery && <button type="button" onClick={() => setMarketplaceQuery('')} aria-label="Limpiar búsqueda" className="rounded-full p-1 text-[#7B847C] hover:bg-[#F1F4EF]"><X className="h-4 w-4" /></button>}
           </label>
         </section>
-        <AdvertisingBannerCarousel placement="homepage" />
+        <AdvertisingBannerCarousel placement="homepage" onExplore={() => scrollTo('comercios')} />
 
         <section className="pb-5 pt-2 sm:pb-7">
           <div className="relative min-w-0 px-0 sm:px-10">
