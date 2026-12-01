@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, ArrowRight, Search, Store, Moon, Sun } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Search, Store } from 'lucide-react';
 import { getPublicStoresDirectory } from '../lib/catalogService';
 import type { StoreRecord } from '../types/catalog';
 import { STORE_CATEGORIES, getStoreCategoryLabel } from '../data/storeCategories';
@@ -16,24 +16,7 @@ export function CategoryDirectoryPage({ categoryId, onNavigate }: CategoryDirect
   const [query, setQuery] = useState('');
   const [visibleCount, setVisibleCount] = useState(20);
   const [loading, setLoading] = useState(true);
-  const [darkMode, setDarkMode] = useState(() => document.documentElement.classList.contains('dark'));
   const category = STORE_CATEGORIES.find((item) => item.id === categoryId);
-  useEffect(() => {
-    const root = document.documentElement;
-    const savedTheme = window.localStorage.getItem('whatsshop-theme');
-    const enabled = savedTheme ? savedTheme === 'dark' : root.classList.contains('dark');
-    root.classList.toggle('dark', enabled);
-    setDarkMode(enabled);
-    const syncTheme = () => setDarkMode(root.classList.contains('dark'));
-    window.addEventListener('storage', syncTheme);
-    return () => window.removeEventListener('storage', syncTheme);
-  }, []);
-  const toggleTheme = () => {
-    const next = !document.documentElement.classList.contains('dark');
-    document.documentElement.classList.toggle('dark', next);
-    window.localStorage.setItem('whatsshop-theme', next ? 'dark' : 'light');
-    setDarkMode(next);
-  };
   useEffect(() => {
     let active = true;
     const load = async () => {
@@ -62,7 +45,7 @@ export function CategoryDirectoryPage({ categoryId, onNavigate }: CategoryDirect
     <header className="sticky top-0 z-30 border-b border-black/5 bg-white/95 px-4 py-3 backdrop-blur">
       <div className="mx-auto flex max-w-6xl items-center gap-3">
         <button onClick={() => onNavigate('/')} aria-label="Volver" className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-[#E3E8E1]"><ArrowLeft className="h-5 w-5"/></button>
-        <div className="min-w-0 flex-1"><p className="text-[10px] font-bold uppercase tracking-widest text-[#267A45]">Explorar categoría</p><h1 className="truncate text-lg font-extrabold">{category.emoji} {category.label}</h1></div><button type="button" onClick={toggleTheme} aria-label={darkMode ? "Activar modo claro" : "Activar modo oscuro"} aria-pressed={darkMode} className="inline-flex h-10 shrink-0 items-center gap-2 rounded-full border border-[#E3E8E1] bg-white px-3 text-xs font-bold text-[#273128] shadow-sm"><span className="grid h-6 w-6 place-items-center rounded-full bg-[#EAF2E7] text-[#267A45]">{darkMode ? <Sun className="h-4 w-4"/> : <Moon className="h-4 w-4"/>}</span><span className="hidden sm:inline">{darkMode ? "Modo claro" : "Modo oscuro"}</span></button>
+        <div className="min-w-0 flex-1"><p className="text-[10px] font-bold uppercase tracking-widest text-[#267A45]">Explorar categoría</p><h1 className="truncate text-lg font-extrabold">{category.emoji} {category.label}</h1></div>
       </div>
     </header>
     <div className="mx-auto max-w-6xl px-4 sm:px-6">
