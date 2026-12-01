@@ -7,6 +7,7 @@ import type { StoreRecord, UserProfile, PaymentMethodConfig, SubscriptionPlanCon
 import { CURRENCY_OPTIONS } from '../data/currencies';
 import { compressImageFile } from '../utils/catalogHelpers';
 import { supabase } from '../lib/supabase';
+import { STORE_CATEGORIES } from '../data/storeCategories';
 
 const COUNTRY_CODES = [
   { code: '+505', label: 'Nicaragua (+505)' }, { code: '+506', label: 'Costa Rica (+506)' },
@@ -411,7 +412,7 @@ export function OnboardingFlow({ user, existingProfile, onComplete, onCancel }: 
               <h2 className="text-sm font-semibold">Datos del negocio</h2>
               <input required minLength={2} value={ownerName} onChange={(e) => setOwnerName(e.target.value)} placeholder="Nombre del propietario" className="w-full min-h-[44px] px-3.5 rounded-lg border border-black/15 text-sm" />
               <input required minLength={2} value={storeName} onChange={(e) => setStoreName(e.target.value)} placeholder="Nombre de tu tienda o negocio" className="w-full min-h-[44px] px-3.5 rounded-lg border border-black/15 text-sm" />
-              <div className="space-y-1"><label className="text-xs font-medium text-[#5C5B57]">Tipo de comercio</label><select value={storeCategory} onChange={(e) => setStoreCategory(e.target.value)} className="w-full min-h-[44px] px-3.5 rounded-lg border border-black/15 bg-white text-sm"><option value="tienda">Tienda</option><option value="restaurante">Restaurante</option><option value="farmacia">Farmacia</option><option value="supermercado">Supermercado</option><option value="libreria">Librería</option><option value="ropa">Ropa y accesorios</option><option value="tecnologia">Tecnología</option><option value="belleza">Belleza y cuidado personal</option><option value="hogar">Hogar</option><option value="otros">Otros</option></select></div>
+              <div className="space-y-1"><label className="text-xs font-medium text-[#5C5B57]">Categoría principal del comercio</label><select required value={storeCategory} onChange={(e) => setStoreCategory(e.target.value)} className="w-full min-h-[44px] px-3.5 rounded-lg border border-black/15 bg-white text-sm"><option value="" disabled>Selecciona el tipo de negocio</option>{STORE_CATEGORIES.map((category) => <option key={category.id} value={category.id}>{category.emoji} {category.label}</option>)}</select><p className="text-[11px] text-[#777F78]">Esta categoría determinará en qué sección de WhatsShop aparecerá tu comercio.</p></div>
               <div className="space-y-1">
                 <label className="text-xs font-medium text-[#5C5B57]">Enlace personalizado</label>
                 <div className="flex items-center gap-2"><span className="text-xs text-[#5C5B57]">/tienda/</span><input required value={slug} onChange={(e) => { setSlug(e.target.value); setSlugTouched(true); }} placeholder="mi-negocio" className="flex-1 min-w-0 min-h-[42px] px-3 rounded-lg border border-black/15 text-sm" /></div>
