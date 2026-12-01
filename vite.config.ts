@@ -42,7 +42,7 @@ export default defineConfig(() => {
           // changes, even if a browser delays the service-worker update check.
           fs.writeFileSync(
             path.join(distDir, 'version.json'),
-            JSON.stringify({ buildId: whatsShopBuildId, builtAt: new Date().toISOString() }) + '\\n',
+            JSON.stringify({ buildId: whatsShopBuildId, builtAt: new Date().toISOString() }) + '\n',
             'utf8'
           );
         },
