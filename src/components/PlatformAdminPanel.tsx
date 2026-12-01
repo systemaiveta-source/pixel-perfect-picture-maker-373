@@ -69,6 +69,7 @@ import type { StoreVerificationDocumentRecord } from '../lib/catalogService';
 import { supabase } from '../lib/supabase';
 import { ResilientImage } from './ResilientImage';
 import { SalesAgentsManager } from './SalesAgentsManager';
+import { StoreMembershipGrant } from './StoreMembershipGrant';
 
 interface PlatformAdminPanelProps {
   onNavigate: (path: string) => void;
@@ -1115,6 +1116,7 @@ export function PlatformAdminPanel({ onNavigate, onSignOut }: PlatformAdminPanel
                   <th className="py-2.5 px-4 font-medium">Tienda</th>
                   <th className="py-2.5 px-4 font-medium">WhatsApp</th>
                   <th className="py-2.5 px-4 font-medium">Plan</th>
+                  <th className="py-2.5 px-4 font-medium">Membresía manual</th>
                   <th className="py-2.5 px-4 font-medium text-right">Uso MB</th>
                   <th className="py-2.5 px-4 font-medium">Registro</th>
                   <th className="py-2.5 px-4 font-medium">Estado</th>
@@ -1227,18 +1229,19 @@ export function PlatformAdminPanel({ onNavigate, onSignOut }: PlatformAdminPanel
                     <td className="py-3 px-4 font-mono-num">{s.whatsappNumber}</td>
                     <td className="py-3 px-4 text-right tabular-nums">{s.productsCount}</td>
                     <td className="py-3 px-4">
-                      <select
-                        value={s.plan}
-                        onChange={(e) =>
-                          handleStoreUpdate(s, s.status, e.target.value as UserPlanId)
-                        }
-                        aria-label={`Plan de ${s.storeName}`}
-                        className="px-2 py-1 text-xs rounded border border-black/15 bg-white"
-                      >
-                        <option value="free">Free</option>
-                        <option value="pro">Pro</option>
-                        <option value="business">Business</option>
-                      </select>
+                      <span className="font-semibold">{PLAN_CATALOG[s.plan]?.name || s.plan}</span>
+                      <p className="mt-1 text-[10px] text-[#5C5B57]">{s.subscriptionExpiresAt ? `Vence: ${new Date(s.subscriptionExpiresAt).toLocaleDateString('es-NI')}` : 'Sin vencimiento registrado'}</p>
+                    </td>
+                    <td className="py-3 px-4 min-w-[220px]">
+                      <StoreMembershipGrant
+                        key={s.id}
+                        store={s}
+                        availablePlans={subscriptionPlans}
+                        onGranted={() => {
+                          setFeedback(`Membresía guardada para ${s.storeName}.`);
+                          void loadOverview(false);
+                        }}
+                      />
                     </td>
                     <td className="py-3 px-4">
                       {s.status === 'pending_approval'

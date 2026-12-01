@@ -124,6 +124,7 @@ export interface StoreRecord {
   status: StoreStatus;
   suspensionMessage?: string;
   plan: UserPlanId;
+  subscriptionExpiresAt?: string | null;
   isVerified?: boolean;
   verificationExpiresAt?: string | null;
   isTrial?: boolean;

@@ -84,6 +84,7 @@ import { ResilientImage } from './ResilientImage';
 import { StudioEditor, type StudioTab } from './StudioEditor';
 import { StoreCheckoutSettings } from './StoreCheckoutSettings';
 import { STORE_CATEGORIES } from '../data/storeCategories';
+import { StoreMembershipStatus } from './StoreMembershipStatus';
 
 interface MerchantDashboardProps {
   profile: UserProfile;
@@ -1313,6 +1314,7 @@ export function MerchantDashboard({
         {section === 'membership' && store && (
           <section className="space-y-5 rounded-xl border border-black/10 bg-white p-5">
             <div><h2 className="text-xl font-semibold">Planes y membresía</h2><p className="mt-1 text-sm text-[#5C5B57]">Tu plan actual: <strong>{PLAN_CATALOG[store.plan]?.name || store.plan}</strong>. Tu tienda conserva sus productos, pedidos, agentes y enlace. El cambio se activa al aprobar el pago.</p></div>
+            <StoreMembershipStatus store={store} />
             {paymentRequests.some((request) => request.requestType === 'subscription' && request.status === 'pending') ? <p className="rounded-lg bg-amber-50 p-4 text-sm text-amber-900">Tu comprobante está pendiente de revisión del administrador general. El plan se actualizará automáticamente al aprobarse.</p> : <>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
                 {(platformPlans?.subscriptionPlans || []).filter((option) => option.enabled && ['free', 'pro', 'business', 'enterprise'].indexOf(option.plan) >= ['free', 'pro', 'business', 'enterprise'].indexOf(store.plan)).map((option) => <button key={option.id} type="button" onClick={() => setSelectedSubscriptionOptionId(option.id)} className={'rounded-lg border p-4 text-left ' + (selectedSubscriptionOptionId === option.id ? 'border-[#1B5E3A] bg-[#1B5E3A]/5' : 'border-black/10')}><strong className="block">{option.label}</strong><span className="block text-lg font-semibold">{PLAN_CATALOG[option.plan]?.name || option.plan}</span><span className="block text-xl">{option.priceUsd} USD</span><span className="block text-xs text-[#5C5B57]">{option.durationMonths} meses</span><span className="mt-2 block text-xs">{(PLAN_CATALOG[option.plan]?.features || []).join(' · ')}</span></button>)}
