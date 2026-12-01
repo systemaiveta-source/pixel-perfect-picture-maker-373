@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" role="img" aria-labelledby="title desc">
+<title id="title">WhatsShop — Descubre tiendas y productos</title>
+<desc id="desc">Logotipo oficial de WhatsShop sobre fondo verde oscuro.</desc>
+<rect width="1200" height="630" fill="#073b22"/>
+<svg x="42" y="48" width="1116" height="496" viewBox="0 0 1536 683" preserveAspectRatio="xMidYMid meet">
+<title id="title">WhatsShop</title>
+<desc id="desc">Logotipo oficial de WhatsShop: burbuja verde de conversación con bolsa blanca y nombre Whats en blanco y Shop en verde.</desc>
+<defs>
+ <linearGradient id="green" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#16c65a"/><stop offset=".55" stop-color="#08a943"/><stop offset="1" stop-color="#087b35"/></linearGradient>
+ <linearGradient id="rim" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e6fff0"/><stop offset=".5" stop-color="#8cdaa8"/><stop offset="1" stop-color="#d5ffe3"/></linearGradient>
+ <filter id="shadow" x="-20%" y="-20%" width="145%" height="150%"><feGaussianBlur in="SourceAlpha" stdDeviation="10"/><feOffset dy="10"/><feComponentTransfer><feFuncA type="linear" slope=".28"/></feComponentTransfer><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+</defs>
+<g filter="url(#shadow)">
+ <path d="M335 28C164 28 28 161 28 326c0 108 59 203 148 258l-62 89 190-73c10 1 20 2 31 2 170 0 307-124 307-276S505 28 335 28Z" fill="url(#rim)" stroke="#9ce4b3" stroke-width="10"/>
+ <path d="M335 61C184 61 64 178 64 326c0 94 51 177 130 223l-42 61 151-59c11 1 21 2 32 2 149 0 271-101 271-227S484 61 335 61Z" fill="url(#green)" stroke="#15994a" stroke-width="7"/>
+ <path d="M247 270v-66c0-49 39-88 88-88s88 39 88 88v66" fill="none" stroke="#fff" stroke-width="24" stroke-linecap="round"/>
+ <path d="M174 278c0-12 10-22 22-22h278c12 0 22 10 22 22l18 183c3 27-15 48-43 48H199c-28 0-46-21-43-48Z" fill="#fff"/>
+ <path d="M235 291c0 51 41 92 92 92s92-41 92-92" fill="none" stroke="#087b35" stroke-width="19" stroke-linecap="round"/>
+</g>
+<text x="690" y="423" font-family="Arial Black, Inter, Montserrat, Arial, sans-serif" font-size="184" font-weight="900" letter-spacing="-9" textLength="820" lengthAdjust="spacingAndGlyphs"><tspan fill="#fff">Whats</tspan><tspan fill="#08c653">Shop</tspan></text>
+</svg>
+</svg>
