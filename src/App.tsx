@@ -154,8 +154,10 @@ export default function App() {
   }, [refreshAccount]);
 
   useEffect(() => {
-    // Returning store owners should land in their existing dashboard, not be asked to create another store.
-    if (path === '/crear' && user && !authLoading && !accountLoading && stores.length > 0) {
+    // Referral URLs may be opened by an existing customer. After authentication
+    // and account loading, existing store owners must return to their dashboard
+    // instead of being sent into a second-store registration flow.
+    if ((path === '/crear' || path === '/crear/nueva') && user && !authLoading && !accountLoading && stores.length > 0) {
       navigate('/panel');
     }
   }, [path, user, authLoading, accountLoading, stores.length, navigate]);
