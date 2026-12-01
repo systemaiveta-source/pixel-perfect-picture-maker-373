@@ -72,24 +72,27 @@ export function AdvertisingBannerCarousel({ placement, categoryId }: { placement
   const next = () => setIndex((current) => (current + 1) % slideCount);
   return <section aria-label={placement === 'homepage' ? 'Promociones de WhatsShop' : `Promociones de ${categoryLabel}`} className="relative my-5 overflow-hidden rounded-2xl border border-black/10 bg-white shadow-sm">
     <div className="relative min-h-[150px] sm:min-h-[190px]">
-      {campaigns.length >= 3 ? campaigns.map((campaign, slideIndex) => {
+      {campaigns.map((campaign, slideIndex) => {
         const imageUrl = supabase.storage.from('advertising-banners').getPublicUrl(campaign.image_path).data.publicUrl;
         return <a key={campaign.id} href={campaign.target_url || '#'} target={campaign.target_url ? '_blank' : undefined} rel="noopener noreferrer"
-          onClick={(event) => { if (!campaign.target_url) event.preventDefault(); }}
-          aria-hidden={slideIndex !== index} className={`absolute inset-0 flex items-center justify-center bg-[#eef2ec] p-2 transition-transform duration-700 ease-in-out ${slideIndex === index ? 'translate-x-0 opacity-100' : slideIndex < index ? '-translate-x-full opacity-0' : 'translate-x-full opacity-0'}`}>
+          onClick={(event) => { if (!campaign.target_url) event.preventDefault(); }} aria-hidden={slideIndex !== index}
+          className={`absolute inset-0 flex items-center justify-center bg-[#eef2ec] p-2 transition-transform duration-700 ease-in-out ${slideIndex === index ? 'translate-x-0 opacity-100' : slideIndex < index ? '-translate-x-full opacity-0' : 'translate-x-full opacity-0'}`}>
           <img src={imageUrl} alt="Publicidad patrocinada" className="h-full max-h-[250px] w-full object-contain" />
         </a>;
-      }) : fallbackSlides.map((slide, slideIndex) => <div key={slide.title}
-        aria-hidden={slideIndex !== index}
-        className={`absolute inset-0 flex items-center justify-between gap-3 bg-gradient-to-r ${slide.tone} px-5 py-6 text-white transition-transform duration-700 ease-in-out sm:px-10 ${slideIndex === index ? 'translate-x-0 opacity-100' : slideIndex < index ? '-translate-x-full opacity-0' : 'translate-x-full opacity-0'}`}>
-        <div className="min-w-0 max-w-2xl">
-          <span className="mb-2 inline-flex rounded-full bg-white/15 px-3 py-1 text-[10px] font-extrabold uppercase tracking-[0.16em]">WhatsShop · {placement === 'homepage' ? 'Marketplace' : categoryLabel}</span>
-          <h2 className="text-xl font-black leading-tight sm:text-3xl">{slide.title}</h2>
-          <p className="mt-2 max-w-xl text-xs text-white/85 sm:text-sm">{slide.subtitle}</p>
-          <span className={`mt-4 inline-flex rounded-full px-4 py-2 text-xs font-extrabold ${slide.accent}`}>{slide.action} →</span>
-        </div>
-        <div className="grid h-20 w-20 shrink-0 place-items-center rounded-[1.7rem] border border-white/25 bg-white/15 text-5xl shadow-xl sm:h-32 sm:w-32 sm:text-7xl">{categoryEmoji}</div>
-      </div>)}
+      })}
+      {fallbackSlides.slice(0, Math.max(0, 3 - campaigns.length)).map((slide, fallbackIndex) => {
+        const slideIndex = campaigns.length + fallbackIndex;
+        return <div key={slide.title} aria-hidden={slideIndex !== index}
+          className={`absolute inset-0 flex items-center justify-between gap-3 bg-gradient-to-r ${slide.tone} px-5 py-6 text-white transition-transform duration-700 ease-in-out sm:px-10 ${slideIndex === index ? 'translate-x-0 opacity-100' : slideIndex < index ? '-translate-x-full opacity-0' : 'translate-x-full opacity-0'}`}>
+          <div className="min-w-0 max-w-2xl">
+            <span className="mb-2 inline-flex rounded-full bg-white/15 px-3 py-1 text-[10px] font-extrabold uppercase tracking-[0.16em]">WhatsShop · {placement === 'homepage' ? 'Marketplace' : categoryLabel}</span>
+            <h2 className="text-xl font-black leading-tight sm:text-3xl">{slide.title}</h2>
+            <p className="mt-2 max-w-xl text-xs text-white/85 sm:text-sm">{slide.subtitle}</p>
+            <span className={`mt-4 inline-flex rounded-full px-4 py-2 text-xs font-extrabold ${slide.accent}`}>{slide.action} →</span>
+          </div>
+          <div className="grid h-20 w-20 shrink-0 place-items-center rounded-[1.7rem] border border-white/25 bg-white/15 text-5xl shadow-xl sm:h-32 sm:w-32 sm:text-7xl">{categoryEmoji}</div>
+        </div>;
+      })}
       <button type="button" onClick={previous} aria-label="Promoción anterior" className="absolute left-2 top-1/2 z-10 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-full bg-white/90 text-lg font-bold text-emerald-950 shadow">‹</button>
       <button type="button" onClick={next} aria-label="Promoción siguiente" className="absolute right-2 top-1/2 z-10 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-full bg-white/90 text-lg font-bold text-emerald-950 shadow">›</button>
     </div>
