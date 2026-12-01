@@ -190,7 +190,7 @@ export function LandingPage({
           <div className="landing-hero-grid max-w-[1400px] mx-auto grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16 items-center">
             <div className="landing-hero-copy lg:col-span-6 space-y-7">
               <p className="text-xs font-medium text-[#5C5B57]">
-                Plataforma multiusuario · Enlace único para cada negocio · Pedidos directos a tu WhatsApp
+                Tu negocio, listo para vender online
               </p>
 
               <h1 className="font-display text-[2.8rem] sm:text-6xl lg:text-[5rem] font-extrabold tracking-[-0.055em] leading-[0.98] text-balance text-[#172B1D]">
@@ -277,6 +277,45 @@ export function LandingPage({
                   </span>
                 </div>
               </div>
+            </div>
+          </div>
+        </section>
+
+        {/* Shopping-style value proposition */}
+        <section className="bg-white py-14 sm:py-20">
+          <div className="mx-auto max-w-[1400px] px-4 sm:px-6 lg:px-10">
+            <div className="mb-9 flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
+              <div className="max-w-2xl">
+                <p className="mb-3 text-xs font-extrabold uppercase tracking-[0.16em] text-[#2E7D46]">Una tienda que trabaja contigo</p>
+                <h2 className="font-display text-3xl font-extrabold tracking-tight text-[#172B1D] sm:text-4xl">Todo lo que tu negocio necesita para vender mejor</h2>
+              </div>
+              <p className="max-w-md text-sm leading-relaxed text-[#647067]">Una experiencia clara para tus clientes y herramientas sencillas para que administres tu negocio desde el celular.</p>
+            </div>
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+              <article className="group rounded-[1.75rem] bg-[#F2F6EF] p-7 transition-all hover:-translate-y-1 hover:shadow-xl">
+                <div className="mb-8 flex h-14 w-14 items-center justify-center rounded-2xl bg-white text-3xl shadow-sm">🛍️</div>
+                <h3 className="mb-2 text-xl font-bold text-[#172B1D]">Tu catálogo, a tu manera</h3>
+                <p className="text-sm leading-relaxed text-[#647067]">Publica fotos, precios, variantes y categorías en una tienda con la identidad de tu marca.</p>
+              </article>
+              <article className="group rounded-[1.75rem] bg-[#FFF5E9] p-7 transition-all hover:-translate-y-1 hover:shadow-xl">
+                <div className="mb-8 flex h-14 w-14 items-center justify-center rounded-2xl bg-white text-3xl shadow-sm">🧺</div>
+                <h3 className="mb-2 text-xl font-bold text-[#172B1D]">Compra fácil y rápida</h3>
+                <p className="text-sm leading-relaxed text-[#647067]">Tus clientes exploran productos, agregan al carrito y revisan su pedido antes de enviarlo.</p>
+              </article>
+              <article className="group rounded-[1.75rem] bg-[#EDF4F8] p-7 transition-all hover:-translate-y-1 hover:shadow-xl">
+                <div className="mb-8 flex h-14 w-14 items-center justify-center rounded-2xl bg-white text-3xl shadow-sm">💬</div>
+                <h3 className="mb-2 text-xl font-bold text-[#172B1D]">Pedidos directo a WhatsApp</h3>
+                <p className="text-sm leading-relaxed text-[#647067]">Recibe la solicitud del cliente en tu WhatsApp y continúa la atención sin intermediarios.</p>
+              </article>
+            </div>
+            <div className="mt-7 flex flex-col items-center justify-between gap-4 rounded-[1.75rem] bg-[#172B1D] px-7 py-7 text-white sm:flex-row sm:px-10">
+              <div>
+                <p className="text-lg font-bold">Tu próximo cliente puede estar a un clic.</p>
+                <p className="mt-1 text-sm text-white/70">Crea tu catálogo y empieza a compartirlo hoy.</p>
+              </div>
+              <button type="button" onClick={handlePrimaryCta} className="inline-flex min-h-[48px] items-center justify-center rounded-full bg-[#C8F169] px-7 py-3 text-sm font-extrabold text-[#172B1D] transition hover:bg-[#D8FA8C]">
+                Crear mi tienda <ArrowRight className="ml-2 h-4 w-4" />
+              </button>
             </div>
           </div>
         </section>
@@ -382,7 +421,7 @@ export function LandingPage({
           <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-10 space-y-12">
             <div className="max-w-2xl space-y-2">
               <h2 className="font-display text-2xl sm:text-3xl font-semibold tracking-tight text-balance">
-                Publica tu catálogo en tres pasos simples
+                De una idea a tu tienda online en minutos
               </h2>
               <p className="text-sm text-[#5C5B57]">
                 Diseñado para emprendedores, comercios locales y marcas que atienden pedidos desde el teléfono.
