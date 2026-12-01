@@ -1118,6 +1118,22 @@ export async function requestSubscriptionUpgrade(profile: UserProfile, store: St
   return fromSupabaseRow<PaymentRequestRecord>(data);
 }
 
+export function subscribeStoreMembership(storeId: string, onChange: () => void): () => void {
+  let active = true;
+  const channel = supabase.channel('store-membership-' + storeId)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'stores', filter: 'id=eq.' + storeId }, () => {
+      if (active) onChange();
+    })
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'payment_requests', filter: 'store_id=eq.' + storeId }, () => {
+      if (active) onChange();
+    })
+    .subscribe();
+  return () => {
+    active = false;
+    void supabase.removeChannel(channel);
+  };
+}
+
 export async function getPlatformAdminOverview(): Promise<{
   profiles: UserProfile[]; stores: StoreRecord[]; logs: ActivityLogRecord[]; plans: PlatformSettingsRecord;
 }> {
