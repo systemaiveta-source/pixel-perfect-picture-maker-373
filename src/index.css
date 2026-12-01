@@ -2369,3 +2369,66 @@ html.dark .studio-editor-shell button:focus-visible {
     max-height: 7rem;
   }
 }
+
+
+/* Category directory: full-page dark theme with accessible contrast in every section. */
+.category-directory {
+  min-height: 100vh;
+  background: #f7f7f5;
+  color: #20251f;
+  transition: background-color 180ms ease, color 180ms ease;
+}
+html.dark .category-directory {
+  background: #101714 !important;
+  color: #eef4ef !important;
+}
+html.dark .category-directory header {
+  background: rgba(24, 34, 29, .97) !important;
+  border-color: rgba(226, 239, 229, .16) !important;
+  color: #f2f7f3 !important;
+}
+html.dark .category-directory section.rounded-3xl {
+  background: #1b2921 !important;
+  border: 1px solid rgba(226, 239, 229, .12);
+}
+html.dark .category-directory [class*="bg-white"] {
+  background-color: #1b2720 !important;
+}
+html.dark .category-directory [class*="bg-[#EAF2E7]"],
+html.dark .category-directory [class*="bg-[#EEF4EB]"],
+html.dark .category-directory [class*="bg-[#F2F5F0]"] {
+  background-color: #24352a !important;
+}
+html.dark .category-directory [class*="text-[#20251F]"],
+html.dark .category-directory [class*="text-[#273128]"],
+html.dark .category-directory [class*="text-[#202820]"],
+html.dark .category-directory [class*="text-[#526052]"],
+html.dark .category-directory h1,
+html.dark .category-directory h2,
+html.dark .category-directory h3,
+html.dark .category-directory a,
+html.dark .category-directory button {
+  color: #edf5ef;
+}
+html.dark .category-directory [class*="text-[#647365]"],
+html.dark .category-directory [class*="text-[#7A847A]"],
+html.dark .category-directory [class*="text-[#778078]"] {
+  color: #b7c6ba !important;
+}
+html.dark .category-directory [class*="text-[#267A45]"],
+html.dark .category-directory svg {
+  color: #80d99c;
+}
+html.dark .category-directory [class*="border-[#"] {
+  border-color: rgba(226, 239, 229, .18) !important;
+}
+html.dark .category-directory input {
+  background: transparent !important;
+  color: #f2f7f3 !important;
+}
+html.dark .category-directory input::placeholder {
+  color: #aab9ad !important;
+}
+html.dark .category-directory button[aria-pressed="true"] {
+  background: #24352a !important;
+}
