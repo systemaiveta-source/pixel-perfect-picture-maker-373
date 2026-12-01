@@ -1,8 +1,8 @@
-import { useCallback, useEffect, useMemo, useState, type ChangeEvent } from 'react';
-import { CheckCircle2, Clock3, ExternalLink, ImagePlus, Loader2, Megaphone, RefreshCw, Upload, XCircle } from 'lucide-react';
+import { useCallback, useEffect, useState } from 'react';
+import { CheckCircle2, ExternalLink, ImagePlus, Loader2, Megaphone, RefreshCw, Upload, XCircle } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import type { AdvertisingPricingConfig, StoreRecord } from '../types/catalog';
-import { STORE_CATEGORIES, getStoreCategoryLabel } from '../data/storeCategories';
+import { getStoreCategoryLabel } from '../data/storeCategories';
 import { ResilientImage } from './ResilientImage';
 
 type Placement = 'category' | 'homepage';
