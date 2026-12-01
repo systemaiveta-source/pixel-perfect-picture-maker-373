@@ -1,4 +1,4 @@
-const CACHE_NAME = 'whatsshop-shell-v7';
+const CACHE_NAME = 'whatsshop-shell-v8';
 const CACHE_PREFIX = 'whatsshop-shell-';
 const APP_SHELL = ['/manifest.webmanifest', '/whatsapp-icon.svg', '/whatsshop-logo.svg'];
 
@@ -15,7 +15,7 @@ self.addEventListener('install', (event) => {
         // must never prevent the new worker from activating.
       }
     }));
-    await self.skipWaiting();
+    // Existing users choose when to activate the downloaded version from the in-app update prompt.
   })());
 });
 
@@ -88,4 +88,9 @@ self.addEventListener('notificationclick', (event) => {
     if (existing) return existing.navigate(target.href).then(() => existing.focus());
     return self.clients.openWindow(target.href);
   }));
+});
+
+// Activate only after the user taps “Actualizar aplicación”.
+self.addEventListener('message', (event) => {
+  if (event.data?.type === 'WHATSSHOP_SKIP_WAITING') self.skipWaiting();
 });

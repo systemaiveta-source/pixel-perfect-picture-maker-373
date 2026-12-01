@@ -3,6 +3,7 @@ import App from './App.tsx';
 import { PwaInstallPrompt, StoreAppBrandingProvider } from './components/PwaInstallPrompt';
 import { ThemeToggle } from './components/ThemeToggle';
 import { ErrorBoundary } from './components/ErrorBoundary.tsx';
+import { UpdateAvailable } from './components/UpdateAvailable';
 import './index.css';
 
 // Capture Chrome's install event before React mounts. The browser can emit
@@ -82,6 +83,7 @@ createRoot(document.getElementById('root')!).render(
       <App />
       <PwaInstallPrompt />
       <ThemeToggle />
+      <UpdateAvailable />
     </StoreAppBrandingProvider>
   </ErrorBoundary>
 );

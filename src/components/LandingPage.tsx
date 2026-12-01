@@ -1,9 +1,9 @@
 import {
-  ArrowRight, ChevronRight, ClipboardList, Compass, Heart, Home, LayoutDashboard,
+  ArrowRight, ChevronLeft, ChevronRight, ClipboardList, Compass, Heart, Home, LayoutDashboard,
   LogIn, LogOut, MapPin, Plus, Search, ShoppingBag, Smartphone, Store, UserRound, X,
 } from 'lucide-react';
 import type { AppUser } from '../types/auth';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   getPublicStoresDirectory, getPublicMarketplaceProducts,
   type PublicMarketplaceProduct,
@@ -45,6 +45,7 @@ export function LandingPage({
   const [showFavorites, setShowFavorites] = useState(false);
   const [loadingDir, setLoadingDir] = useState(true);
   const [showAllStores, setShowAllStores] = useState(false);
+  const carouselRefs = useRef<Record<string, HTMLDivElement | null>>({});
 
   useEffect(() => {
     let active = true;
@@ -210,7 +211,7 @@ export function LandingPage({
                   <div className="min-w-0"><h3 className="truncate text-base font-extrabold text-[#273128] sm:text-lg">{categoryLabel(category)}</h3><p className="mt-0.5 text-[11px] text-[#858D85]">{products.length} {products.length === 1 ? 'artículo' : 'artículos'}</p></div>
                   <button type="button" onClick={() => { setMarketplaceCategory(category); setShowFavorites(false); }} className="shrink-0 text-xs font-bold text-[#267A45] hover:underline">Ver categoría</button>
                 </div>
-                <div className="flex snap-x snap-mandatory gap-3 overflow-x-auto pb-3 [scrollbar-width:thin]">
+                <div className="relative min-w-0"><button type="button" aria-label={`Desplazar productos de ${categoryLabel(category)} a la izquierda`} onClick={() => carouselRefs.current[category]?.scrollBy({ left: -720, behavior: 'smooth' })} className="absolute -left-4 top-1/2 z-10 hidden h-10 w-10 -translate-y-1/2 place-items-center rounded-full border border-[#E1E7DF] bg-white text-[#267A45] shadow-md transition hover:bg-[#EDF5EA] lg:grid"><ChevronLeft className="h-5 w-5" /></button><div ref={(node) => { carouselRefs.current[category] = node; }} className="flex snap-x snap-mandatory gap-3 overflow-x-auto pb-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                   {products.map((product) => {
                     const store = storeById.get(product.storeId);
                     return <article key={product.id} className="group w-[172px] shrink-0 snap-start overflow-hidden rounded-2xl border border-[#E7EAE5] bg-white transition hover:-translate-y-0.5 hover:shadow-[0_10px_28px_rgba(25,48,28,0.08)] sm:w-[205px]">
@@ -230,7 +231,7 @@ export function LandingPage({
                       </button>
                     </article>;
                   })}
-                </div>
+                </div><button type="button" aria-label={`Desplazar productos de ${categoryLabel(category)} a la derecha`} onClick={() => carouselRefs.current[category]?.scrollBy({ left: 720, behavior: 'smooth' })} className="absolute -right-4 top-1/2 z-10 hidden h-10 w-10 -translate-y-1/2 place-items-center rounded-full border border-[#E1E7DF] bg-white text-[#267A45] shadow-md transition hover:bg-[#EDF5EA] lg:grid"><ChevronRight className="h-5 w-5" /></button></div>
               </section>
             ))}
           </div> : <div className="rounded-2xl border border-dashed border-[#DCE5D9] bg-white p-9 text-center"><ShoppingBag className="mx-auto h-8 w-8 text-[#A2B3A0]" /><p className="mt-3 text-sm font-semibold text-[#536257]">{showFavorites ? 'Aún no has guardado favoritos.' : 'No hay productos que coincidan con tu búsqueda.'}</p><p className="mt-1 text-xs text-[#8A938B]">{showFavorites ? 'Toca el corazón de un producto para guardarlo.' : 'Prueba con otra búsqueda o categoría.'}</p></div>}
