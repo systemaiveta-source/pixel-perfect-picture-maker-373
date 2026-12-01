@@ -100,6 +100,7 @@ export interface UserProfile {
   email: string;
   ownerName: string;
   countryCode: string;
+  storeCountryCode?: string;
   whatsappNumber: string;
   whatsappVerified: boolean;
   plan: UserPlanId;
