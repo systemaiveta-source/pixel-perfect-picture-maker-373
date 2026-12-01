@@ -666,11 +666,53 @@ export async function createStoreAgent(
 }
 
 export async function getPublicStoresDirectory(): Promise<StoreRecord[]> {
-  const { data, error } = await supabase.from('stores').select('*').eq('published', true).eq('status', 'active').or(`subscription_expires_at.is.null,subscription_expires_at.gt.${new Date().toISOString()}`).order('created_at', { ascending: false }).limit(12);
+  const now = new Date().toISOString();
+  const { data, error } = await supabase.from('stores').select('*')
+    .eq('published', true).eq('status', 'active')
+    .or(`subscription_expires_at.is.null,subscription_expires_at.gt.${now}`)
+    .order('created_at', { ascending: false }).limit(500);
   if (error) throw new Error(error.message);
   return (data || []).map((row) => fromSupabaseRow<StoreRecord>(row));
 }
 
+export interface PublicMarketplaceProduct {
+  id: string;
+  storeId: string;
+  storeName: string;
+  storeSlug: string;
+  name: string;
+  category: string;
+  description: string;
+  imageUrl: string;
+  price: number;
+  currency: string;
+}
+
+export async function getPublicMarketplaceProducts(storeIds: string[]): Promise<PublicMarketplaceProduct[]> {
+  if (!storeIds.length) return [];
+  const [{ data, error }, { data: storeRows }, { data: settingsRows }] = await Promise.all([
+    supabase.from('products').select('id,store_id,name,category,description,image_url,price')
+      .in('store_id', storeIds).eq('is_public', true).neq('stock_status', 'out_of_stock')
+      .order('created_at', { ascending: false }).limit(300),
+    supabase.from('stores').select('id,store_name,slug').in('id', storeIds),
+    supabase.from('store_settings').select('store_id,currency').in('store_id', storeIds),
+  ]);
+  if (error) throw new Error(error.message);
+  const storeById = new Map((storeRows || []).map((row) => [String(row.id), {
+    name: String(row.store_name || ''), slug: String(row.slug || ''),
+  }]));
+  const currencyByStore = new Map((settingsRows || []).map((row) => [String(row.store_id), String(row.currency || 'NIO')]));
+  return (data || []).flatMap((row) => {
+    const store = storeById.get(String(row.store_id));
+    if (!store) return [];
+    return [{
+      id: String(row.id), storeId: String(row.store_id), storeName: store.name, storeSlug: store.slug,
+      name: String(row.name || ''), category: String(row.category || ''),
+      description: String(row.description || ''), imageUrl: String(row.image_url || ''),
+      price: Number(row.price || 0), currency: currencyByStore.get(String(row.store_id)) || 'NIO',
+    }];
+  });
+}
 export async function getStoreBundle(
   slug: string,
   publicOnly: boolean
