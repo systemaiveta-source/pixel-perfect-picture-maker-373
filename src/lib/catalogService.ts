@@ -128,11 +128,11 @@ export const DEFAULT_PLATFORM_PLANS: PlatformSettingsRecord = {
   enterpriseMaxProducts: 5000,
   enterpriseMaxStorageMb: 2048,
   subscriptionPlans: [
-    { id: 'trial-month', label: 'Mes de prueba', durationMonths: 1, priceUsd: 1, annualDiscountPercent: 0, description: 'Primer mes de prueba por $1', plan: 'free', enabled: true },
-    { id: 'initial', label: 'Inicial', durationMonths: 1, priceUsd: 10, annualDiscountPercent: 20, plan: 'free', enabled: true },
-    { id: 'gold', label: 'Oro', durationMonths: 1, priceUsd: 15, annualDiscountPercent: 20, plan: 'pro', enabled: true },
-    { id: 'business', label: 'Empresarial', durationMonths: 1, priceUsd: 20, annualDiscountPercent: 20, plan: 'business', enabled: true },
-    { id: 'corporate', label: 'Corporativo', durationMonths: 1, priceUsd: 35, annualDiscountPercent: 20, plan: 'enterprise', enabled: true },
+    { id: 'trial-month', label: 'Mes de prueba', durationMonths: 1, priceUsd: 1, annualDiscountPercent: 0, description: 'Primer mes de prueba por $1', features: ['Acceso durante 30 días', 'Hasta 25 productos', 'Catálogo digital y pedidos por WhatsApp'], plan: 'free', enabled: true },
+    { id: 'initial', label: 'Inicial', durationMonths: 1, priceUsd: 10, annualDiscountPercent: 20, description: 'Para comenzar a vender con tu propio catálogo.', features: PLAN_CATALOG.free.features, plan: 'free', enabled: true },
+    { id: 'gold', label: 'Oro', durationMonths: 1, priceUsd: 15, annualDiscountPercent: 20, description: 'Para comercios en crecimiento.', features: PLAN_CATALOG.pro.features, plan: 'pro', enabled: true },
+    { id: 'business', label: 'Empresarial', durationMonths: 1, priceUsd: 20, annualDiscountPercent: 20, description: 'Para equipos y negocios con inventario amplio.', features: PLAN_CATALOG.business.features, plan: 'business', enabled: true },
+    { id: 'corporate', label: 'Corporativo', durationMonths: 1, priceUsd: 35, annualDiscountPercent: 20, description: 'Para operaciones con múltiples agentes y tiendas.', features: PLAN_CATALOG.enterprise.features, plan: 'enterprise', enabled: true },
   ],
   advertisingPricing: {
     category: { day: 5, week: 15, month: 25 },
