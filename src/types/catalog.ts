@@ -126,6 +126,10 @@ export interface StoreRecord {
   suspensionMessage?: string;
   plan: UserPlanId;
   subscriptionExpiresAt?: string | null;
+  membershipStatus?: 'active' | 'removed' | 'blocked' | 'suspended' | null;
+  membershipReason?: string | null;
+  membershipAssignedAt?: string | null;
+  membershipSource?: string | null;
   isVerified?: boolean;
   verificationExpiresAt?: string | null;
   isTrial?: boolean;
