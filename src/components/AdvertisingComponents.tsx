@@ -62,7 +62,7 @@ export function AdvertisingBannerCarousel({ placement, categoryId }: { placement
       .subscribe();
     return () => { window.clearInterval(timer); void supabase.removeChannel(channel); };
   }, [load, placement, categoryId]);
-  const slideCount = campaigns.length || fallbackSlides.length;
+  const slideCount = Math.max(3, campaigns.length);
   useEffect(() => {
     setIndex(0);
     const timer = window.setInterval(() => setIndex((current) => (current + 1) % slideCount), 5000);
@@ -72,7 +72,7 @@ export function AdvertisingBannerCarousel({ placement, categoryId }: { placement
   const next = () => setIndex((current) => (current + 1) % slideCount);
   return <section aria-label={placement === 'homepage' ? 'Promociones de WhatsShop' : `Promociones de ${categoryLabel}`} className="relative my-5 overflow-hidden rounded-2xl border border-black/10 bg-white shadow-sm">
     <div className="relative min-h-[150px] sm:min-h-[190px]">
-      {campaigns.length ? campaigns.map((campaign, slideIndex) => {
+      {campaigns.length >= 3 ? campaigns.map((campaign, slideIndex) => {
         const imageUrl = supabase.storage.from('advertising-banners').getPublicUrl(campaign.image_path).data.publicUrl;
         return <a key={campaign.id} href={campaign.target_url || '#'} target={campaign.target_url ? '_blank' : undefined} rel="noopener noreferrer"
           onClick={(event) => { if (!campaign.target_url) event.preventDefault(); }}
