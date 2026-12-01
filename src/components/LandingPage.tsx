@@ -438,7 +438,7 @@ export function LandingPage({
         </div>
         <div className="relative mx-auto mt-9 flex max-w-[1320px] flex-col items-center justify-between gap-3 border-t border-white/15 pt-5 text-center text-[11px] text-emerald-50/65 sm:flex-row sm:text-left">
           <span>© {new Date().getFullYear()} WhatsShop. Todos los derechos reservados.</span>
-          <div className="flex flex-wrap items-center justify-center gap-4"><a href="https://whatsshop.app/web" target="_blank" rel="noopener noreferrer" className="font-semibold text-white/85 underline decoration-white/40 underline-offset-4 transition hover:text-white">Página oficial de WhatsShop</a><button type="button" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })} className="inline-flex items-center gap-2 rounded-full border border-white/20 px-3 py-2 font-bold text-white/85 transition hover:bg-white/10 hover:text-white">Volver arriba ↑</button></div>
+          <div className="flex flex-wrap items-center justify-center gap-4"><a href="/web" className="font-semibold text-white/85 underline decoration-white/40 underline-offset-4 transition hover:text-white">Página oficial de WhatsShop</a><button type="button" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })} className="inline-flex items-center gap-2 rounded-full border border-white/20 px-3 py-2 font-bold text-white/85 transition hover:bg-white/10 hover:text-white">Volver arriba ↑</button></div>
         </div>
       </footer>
 
