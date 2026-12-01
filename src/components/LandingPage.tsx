@@ -239,11 +239,18 @@ export function LandingPage({
       </header>
 
       <main className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-10">
-        <section id="descubrir" className="scroll-mt-24 pb-3 pt-3 sm:pb-4 md:hidden">
+        <section id="descubrir" className="scroll-mt-24 space-y-2 pb-3 pt-3 sm:pb-4 md:hidden">
           <label className="mx-auto flex min-h-[48px] max-w-3xl items-center gap-3 rounded-full border border-[#E2E6E0] bg-white px-4 shadow-[0_5px_22px_rgba(28,48,31,0.08)] transition focus-within:border-[#267A45] focus-within:ring-4 focus-within:ring-[#267A45]/10">
             <Search className="h-5 w-5 shrink-0 text-[#267A45]" />
-            <input value={marketplaceQuery} onChange={(event) => setMarketplaceQuery(event.target.value)} onFocus={() => setShowFavorites(false)} placeholder="Buscar comercios o productos..." aria-label="Buscar productos y comercios" className="min-w-0 flex-1 border-0 bg-transparent text-sm text-[#202820] outline-none placeholder:text-[#9AA19A]" />
+            <input value={marketplaceQuery} onChange={(event) => setMarketplaceQuery(event.target.value)} onFocus={() => setShowFavorites(false)} placeholder="Buscar tiendas o productos..." aria-label="Buscar productos y comercios" className="min-w-0 flex-1 border-0 bg-transparent text-sm text-[#202820] outline-none placeholder:text-[#9AA19A]" />
             {marketplaceQuery && <button type="button" onClick={() => setMarketplaceQuery('')} aria-label="Limpiar búsqueda" className="rounded-full p-1 text-[#7B847C] hover:bg-[#F1F4EF]"><X className="h-4 w-4" /></button>}
+          </label>
+          <label className="landing-country-search-mobile mx-auto flex min-h-[42px] max-w-3xl items-center gap-2 rounded-full border border-[#E2E6E0] bg-white px-4 shadow-sm">
+            <MapPin className="h-4 w-4 shrink-0 text-[#267A45]" />
+            <select value={countryFilter} onChange={(event) => setCountryFilter(event.target.value)} aria-label="Buscar tiendas por país" className="min-w-0 flex-1 border-0 bg-transparent text-xs font-bold text-[#31543B] outline-none">
+              <option value="all">Ver tiendas de todos los países</option>
+              {availableCountries.map((code) => <option key={code} value={code}>{countryLabel(code)}</option>)}
+            </select>
           </label>
         </section>
         <AdvertisingBannerCarousel placement="homepage" onExplore={() => scrollTo('comercios')} />
