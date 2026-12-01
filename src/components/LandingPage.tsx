@@ -96,7 +96,7 @@ export function LandingPage({
 
           <nav
             aria-label="Navegación principal"
-            className="landing-nav hidden md:flex items-center gap-7 text-sm font-medium text-[#5C5B57]"
+            className="landing-nav flex flex-wrap items-center justify-center md:justify-start gap-3 md:gap-7 text-xs md:text-sm font-medium text-[#5C5B57]"
           >
             <a
               href="#como-funciona"
@@ -422,9 +422,9 @@ export function LandingPage({
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-7">
             <div className="max-w-2xl space-y-2">
               <h2 className="font-display text-2xl sm:text-3xl font-semibold tracking-tight">Planes de suscripción</h2>
-              <p className="text-sm text-[#5C5B57]">Cada opción muestra su duración, límite de productos, almacenamiento y cantidad de agentes de WhatsApp incluidos.</p>
+              <p className="text-sm text-[#5C5B57]">Elige la duración que mejor se adapte a tu negocio. Tu tienda conserva sus productos, pedidos, agentes y enlace público al cambiar de membresía.</p>
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
               {Object.entries(SUBSCRIPTION_OPTIONS).map(([key, option]) => {
                 const plan = PLAN_CATALOG[option.plan];
                 return (
