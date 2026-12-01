@@ -2432,3 +2432,13 @@ html.dark .category-directory input::placeholder {
 html.dark .category-directory button[aria-pressed="true"] {
   background: #24352a !important;
 }
+
+html.dark .category-directory a[class*="bg-[#267A45]"],
+html.dark .category-directory button[class*="bg-[#267A45]"] {
+  background-color: #267a45 !important;
+  color: #ffffff !important;
+}
+html.dark .category-directory button[aria-label="Activar modo claro"],
+html.dark .category-directory button[aria-label="Activar modo oscuro"] {
+  color: #edf5ef !important;
+}
