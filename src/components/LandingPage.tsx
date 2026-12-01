@@ -130,22 +130,22 @@ export function LandingPage({
 
   return (
     <div className="landing-page min-h-screen bg-[#F7F7F5] pb-20 text-[#20251F] md:pb-0">
-      <header className="sticky top-0 z-40 border-b border-black/[0.06] bg-white/95 shadow-[0_2px_18px_rgba(0,0,0,0.035)] backdrop-blur-xl">
-        <div className="mx-auto flex min-h-[68px] max-w-[1440px] items-center justify-between gap-3 px-4 sm:px-6 lg:px-10">
+      <header className="landing-header sticky top-0 z-40 border-b border-black/[0.06] bg-white/95 shadow-[0_2px_18px_rgba(0,0,0,0.035)] backdrop-blur-xl">
+        <div className="landing-header-inner mx-auto flex min-h-[68px] max-w-[1440px] items-center justify-between gap-3 px-4 sm:px-6 lg:px-10">
           <button type="button" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })} aria-label="WhatsShop, inicio" className="shrink-0">
             <img src="/whatsshop-logo.svg" alt="WhatsShop" decoding="async" fetchPriority="high" className="whatsshop-brand-logo block w-auto object-contain" />
           </button>
-          <button type="button" onClick={() => scrollTo('descubrir')} className="hidden min-w-0 items-center gap-2 rounded-xl bg-[#F5F6F3] px-3 py-2 text-left sm:flex">
+          <button type="button" onClick={() => scrollTo('descubrir')} className="landing-discovery hidden min-w-0 items-center gap-2 rounded-xl bg-[#F5F6F3] px-3 py-2 text-left sm:flex">
             <MapPin className="h-4 w-4 shrink-0 text-[#267A45]" />
             <span className="min-w-0"><span className="block text-[10px] font-medium uppercase tracking-wide text-[#858B83]">Descubre comercios</span><span className="block truncate text-xs font-bold text-[#29332B]">Explorar WhatsShop</span></span>
             <ChevronRight className="h-4 w-4 text-[#858B83]" />
           </button>
-          <nav className="hidden items-center gap-6 text-sm font-semibold text-[#515A52] md:flex">
+          <nav className="landing-nav hidden items-center gap-6 text-sm font-semibold text-[#515A52] md:flex">
             <button type="button" onClick={() => scrollTo('descubrir')} className="hover:text-[#267A45]">Inicio</button>
             <button type="button" onClick={() => scrollTo('comercios')} className="hover:text-[#267A45]">Comercios</button>
             {isAdmin && <button type="button" onClick={() => onNavigate('/admin')} className="text-[#267A45]">Administración</button>}
           </nav>
-          <div className="flex shrink-0 items-center gap-2">
+          <div className="landing-header-actions flex shrink-0 items-center gap-2">
             {user ? <>
               <button type="button" onClick={openAccount} className="inline-flex min-h-10 items-center gap-2 rounded-full bg-[#202820] px-4 text-xs font-bold text-white transition hover:bg-[#267A45]"><LayoutDashboard className="h-4 w-4" /><span className="hidden sm:inline">Mi cuenta</span></button>
               <button type="button" onClick={onSignOut} aria-label="Cerrar sesión" className="grid h-10 w-10 place-items-center rounded-full border border-black/10 text-[#555D56] hover:bg-[#F4F5F2]"><LogOut className="h-4 w-4" /></button>
