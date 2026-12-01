@@ -42,16 +42,9 @@ export default function App() {
     const target = new URL(targetPath, window.location.origin);
     const next = normalizePath(target.pathname);
 
-    // A store's install identity (name, icon and start_url) is selected by
-    // index.html from the incoming /tienda/:slug URL. Enter store routes with
-    // a document navigation so the browser loads that store's manifest before
-    // Chrome evaluates PWA installability. This happens when opening the
-    // catalog, never when the customer taps "Descargar App".
-    if (/^\/tienda\/[a-z0-9-]{3,60}$/i.test(next) && window.location.pathname !== next) {
-      window.location.assign(`${next}${target.search}${target.hash}`);
-      return;
-    }
-
+    // Storefronts share the installed WhatsShop PWA origin and root scope.
+    // Keep store-to-store navigation in this SPA so Android stays in the app
+    // window instead of opening a browser document navigation.
     if (window.location.pathname !== next) {
       window.history.pushState({}, '', `${next}${target.search}${target.hash}`);
     }
