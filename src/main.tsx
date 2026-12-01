@@ -27,29 +27,48 @@ window.addEventListener('appinstalled', () => {
 
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    // When an already-controlled page receives the newly deployed worker,
-    // reload once so the user immediately runs the new application bundle.
+    // A newly activated worker controls every open tab/PWA window. Reload each
+    // existing client exactly once so it starts using the newly deployed bundle.
     const hadController = Boolean(navigator.serviceWorker.controller);
     let refreshing = false;
-    navigator.serviceWorker.addEventListener('controllerchange', () => {
+    const handleControllerChange = () => {
       if (!hadController || refreshing) return;
       refreshing = true;
       window.location.reload();
-    });
+    };
+    navigator.serviceWorker.addEventListener('controllerchange', handleControllerChange);
 
     navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' })
       .then((registration) => {
-        // Check immediately, periodically, and whenever the installed PWA
-        // returns to the foreground. This avoids requiring users to clear cache.
-        const checkForUpdate = () => registration.update().catch((error) => {
-          console.warn('WhatsShop update check failed:', error);
+        // Deployments change the worker file on every production build. Check
+        // on startup, periodically, and whenever a suspended mobile PWA resumes.
+        const checkForUpdate = () => {
+          if (document.visibilityState === 'hidden') return;
+          void registration.update().catch((error) => {
+            console.warn('WhatsShop update check failed:', error);
+          });
+        };
+        void registration.update().catch((error) => {
+          console.warn('WhatsShop initial update check failed:', error);
         });
-        void checkForUpdate();
-        window.setInterval(checkForUpdate, 60_000);
-        document.addEventListener('visibilitychange', () => {
-          if (document.visibilityState === 'visible') void checkForUpdate();
-        });
-        window.addEventListener('pageshow', () => void checkForUpdate());
+        const intervalId = window.setInterval(checkForUpdate, 30_000);
+        const handleVisibility = () => {
+          if (document.visibilityState === 'visible') checkForUpdate();
+        };
+        const handleFocus = () => checkForUpdate();
+        const handleOnline = () => checkForUpdate();
+        document.addEventListener('visibilitychange', handleVisibility);
+        window.addEventListener('pageshow', handleFocus);
+        window.addEventListener('focus', handleFocus);
+        window.addEventListener('online', handleOnline);
+        window.addEventListener('pagehide', () => {
+          window.clearInterval(intervalId);
+          document.removeEventListener('visibilitychange', handleVisibility);
+          window.removeEventListener('pageshow', handleFocus);
+          window.removeEventListener('focus', handleFocus);
+          window.removeEventListener('online', handleOnline);
+          navigator.serviceWorker.removeEventListener('controllerchange', handleControllerChange);
+        }, { once: true });
       })
       .catch((error) => {
         console.error('WhatsShop service worker registration failed:', error);
