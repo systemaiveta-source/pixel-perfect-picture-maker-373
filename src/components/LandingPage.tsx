@@ -5,6 +5,7 @@ import {
   LogOut,
   Plus,
   Store,
+  Smartphone,
   Search,
 } from 'lucide-react';
 import type { AppUser } from '../types/auth';
