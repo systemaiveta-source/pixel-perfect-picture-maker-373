@@ -3,7 +3,7 @@ import {
   LogIn, LogOut, MapPin, Plus, Search, ShoppingBag, Smartphone, Store, UserRound, Share2, X,
 } from 'lucide-react';
 import type { AppUser } from '../types/auth';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type PointerEvent, type MouseEvent } from 'react';
 import {
   getPublicStoresDirectory, getPublicMarketplaceProducts,
   type PublicMarketplaceProduct,
@@ -141,7 +141,7 @@ export function LandingPage({
 
   const openAccount = () => onNavigate(user ? '/panel' : '/login');
   const scrollTo = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  const startCategoryDrag = (event: React.PointerEvent<HTMLDivElement>) => {
+  const startCategoryDrag = (event: PointerEvent<HTMLDivElement>) => {
     if (event.pointerType !== 'mouse' || event.button !== 0) return;
     const element = categoryStripRef.current;
     if (!element) return;
@@ -157,7 +157,7 @@ export function LandingPage({
     if (drag.moved) element.scrollLeft = drag.startScrollLeft - delta;
   };
   const stopCategoryDrag = () => { categoryDragRef.current.active = false; };
-  const preventCategoryClickAfterDrag = (event: React.MouseEvent<HTMLDivElement>) => {
+  const preventCategoryClickAfterDrag = (event: MouseEvent<HTMLDivElement>) => {
     if (!categoryDragRef.current.moved) return;
     event.preventDefault();
     event.stopPropagation();
