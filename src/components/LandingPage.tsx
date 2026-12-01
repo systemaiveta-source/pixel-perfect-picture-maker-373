@@ -81,10 +81,10 @@ export function LandingPage({
   };
 
   return (
-    <div className="landing-page min-h-screen bg-white text-[#171716]">
+    <div className="landing-page min-h-screen bg-[#F6F7F3] text-[#17231B]">
       {/* Top Bar Contract: strictly 3 zones separated by gap-8 */}
-      <header className="landing-header border-b border-black/5 bg-white/95 backdrop-blur-xl sticky top-0 z-50 shadow-[0_2px_18px_rgba(0,0,0,0.04)]">
-        <div className="landing-header-inner max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 min-h-0 md:min-h-24 py-3 md:py-4 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3 md:gap-8">
+      <header className="landing-header border-b border-[#E7EBE4] bg-white/95 backdrop-blur-xl sticky top-0 z-50 shadow-[0_4px_24px_rgba(18,45,27,0.06)]">
+        <div className="landing-header-inner max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-10 min-h-[76px] py-3 flex flex-row items-center justify-between gap-3">
           <button
             type="button"
             onClick={() => onNavigate('/')}
@@ -96,7 +96,7 @@ export function LandingPage({
 
           <nav
             aria-label="Navegación principal"
-            className="landing-nav flex flex-wrap items-center justify-center md:justify-start gap-3 md:gap-7 text-xs md:text-sm font-medium text-[#5C5B57]"
+            className="landing-nav hidden md:flex flex-wrap items-center justify-center gap-7 text-sm font-semibold text-[#536257]"
           >
             <a
               href="#como-funciona"
@@ -186,18 +186,18 @@ export function LandingPage({
 
       <main>
         {/* Hero Split */}
-        <section className="landing-hero max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14 lg:py-20">
-          <div className="landing-hero-grid grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
-            <div className="landing-hero-copy lg:col-span-6 space-y-6">
+        <section className="landing-hero relative overflow-hidden bg-[#F0F5ED] px-4 sm:px-6 lg:px-10 py-10 sm:py-16 lg:py-24">
+          <div className="landing-hero-grid max-w-[1400px] mx-auto grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16 items-center">
+            <div className="landing-hero-copy lg:col-span-6 space-y-7">
               <p className="text-xs font-medium text-[#5C5B57]">
                 Plataforma multiusuario · Enlace único para cada negocio · Pedidos directos a tu WhatsApp
               </p>
 
-              <h1 className="font-display text-[2.65rem] sm:text-6xl lg:text-[4.25rem] font-bold tracking-[-0.045em] leading-[1.02] text-balance">
-                Tu tienda online. Tus productos. Más pedidos por WhatsApp.
+              <h1 className="font-display text-[2.8rem] sm:text-6xl lg:text-[5rem] font-extrabold tracking-[-0.055em] leading-[0.98] text-balance text-[#172B1D]">
+                Haz que cada producto encuentre a su próximo cliente.
               </h1>
 
-              <p className="text-base sm:text-lg leading-relaxed text-[#5C5B57] max-w-[54ch]">
+              <p className="text-base sm:text-lg leading-relaxed text-[#536257] max-w-[52ch]">
                 Convierte tus productos en un catálogo profesional, muestra lo que vendes y permite que tus clientes armen su pedido desde cualquier teléfono. Comparte tu tienda en redes sociales y recibe el pedido directo en tu WhatsApp.{' '}
                 <span className="font-mono-num text-[#171716]">/tienda/tu-negocio</span> en WhatsApp, Instagram, Facebook y TikTok.
               </p>
@@ -255,8 +255,8 @@ export function LandingPage({
               </div>
             </div>
 
-            <div className="landing-hero-visual lg:col-span-6 lg:translate-y-2">
-              <div className="overflow-hidden rounded-[2rem] border border-black/5 bg-white shadow-[0_28px_80px_rgba(20,60,35,0.16)]">
+            <div className="landing-hero-visual lg:col-span-6 lg:translate-y-1">
+              <div className="overflow-hidden rounded-[2rem] border-[8px] border-white bg-white shadow-[0_35px_90px_rgba(20,60,35,0.22)]">
                 <ResilientImage
                   src="/src/assets/images/hero_catalog_showcase_1795556693694.jpg"
                   alt="Vista de catálogo digital para WhatsApp"
@@ -379,7 +379,7 @@ export function LandingPage({
           id="como-funciona"
           className="border-t border-black/10 bg-white py-14"
         >
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
+          <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-10 space-y-12">
             <div className="max-w-2xl space-y-2">
               <h2 className="font-display text-2xl sm:text-3xl font-semibold tracking-tight text-balance">
                 Publica tu catálogo en tres pasos simples
@@ -390,7 +390,7 @@ export function LandingPage({
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-              <div className="p-7 rounded-[1.5rem] border border-black/5 bg-white shadow-[0_10px_35px_rgba(0,0,0,0.04)] space-y-3">
+              <div className="p-8 rounded-[1.75rem] border border-[#E8EDE5] bg-[#F8FAF6] shadow-[0_12px_35px_rgba(20,50,25,0.06)] space-y-4 hover:-translate-y-1 transition-transform">
                 <ShieldCheck className="w-6 h-6 text-[#1B5E3A]" />
                 <h3 className="text-base font-semibold">1. Agrega tu WhatsApp</h3>
                 <p className="text-xs leading-relaxed text-[#5C5B57]">
@@ -398,7 +398,7 @@ export function LandingPage({
                 </p>
               </div>
 
-              <div className="p-6 rounded-xl border border-black/10 bg-[#FAF9F6] space-y-3">
+              <div className="p-8 rounded-[1.75rem] border border-[#E8EDE5] bg-[#F8FAF6] shadow-[0_12px_35px_rgba(20,50,25,0.06)] space-y-4 hover:-translate-y-1 transition-transform">
                 <Layers className="w-6 h-6 text-[#1B5E3A]" />
                 <h3 className="text-base font-semibold">2. Sube fotos y personaliza</h3>
                 <p className="text-xs leading-relaxed text-[#5C5B57]">
@@ -418,7 +418,7 @@ export function LandingPage({
         </section>
 
         {/* Subscription plans and included benefits */}
-        <section id="planes" className="py-14 border-t border-black/10 bg-[#FAF9F6]">
+        <section id="planes" className="py-16 sm:py-24 border-t border-[#E6EAE3] bg-[#F3F6F0]">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-7">
             <div className="max-w-2xl space-y-2">
               <h2 className="font-display text-2xl sm:text-3xl font-semibold tracking-tight">Planes de suscripción</h2>
@@ -453,7 +453,7 @@ export function LandingPage({
         </section>
 
         {/* Published Stores Directory */}
-        <section id="tiendas" className="py-14 border-t border-black/10">
+        <section id="tiendas" className="py-16 sm:py-24 border-t border-[#E6EAE3] bg-white">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
               <div className="space-y-1.5">
@@ -565,15 +565,15 @@ export function LandingPage({
 
       </main>
 
-      <footer className="landing-footer border-t border-black/10 bg-[#FAF9F6] py-8">
+      <footer className="landing-footer border-t border-[#DDE5DA] bg-[#172B1D] text-white py-10">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs text-[#5C5B57]">
-          <span>WhatsShop · Tu tienda digital</span>
+          <span className="font-semibold text-white">WhatsShop <span className="font-normal text-white/60">· Tu tienda digital</span></span>
           <div className="flex flex-wrap items-center gap-4">
             {user && (
               <button
                 type="button"
                 onClick={() => onNavigate('/panel')}
-                className="font-medium text-[#171716] hover:underline cursor-pointer"
+                className="font-medium text-white hover:underline cursor-pointer"
               >
                 Mi Panel
               </button>
@@ -582,7 +582,7 @@ export function LandingPage({
               <button
                 type="button"
                 onClick={() => onNavigate('/admin')}
-                className="font-medium text-[#1B5E3A] hover:underline cursor-pointer"
+                className="font-medium text-[#A9D6A9] hover:underline cursor-pointer"
               >
                 Panel General
               </button>
@@ -590,7 +590,7 @@ export function LandingPage({
             <a
               href="/"
               aria-label="Conocer WhatsShop"
-              className="font-medium text-[#5C5B57] hover:text-[#171716] hover:underline"
+              className="font-medium text-white/70 hover:text-white hover:underline"
             >
               Powered by <span className="font-semibold">WhatsShop</span>
             </a>
