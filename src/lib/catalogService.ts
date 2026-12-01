@@ -381,6 +381,7 @@ export interface OnboardingPayload {
   storeName: string;
   slug: string;
   tagline: string;
+  storeCategory: string;
   currency: CurrencyCode;
   seedStarterProducts: boolean;
   plan: UserPlanId;
@@ -460,6 +461,7 @@ export async function createAccountAndStore(payload: OnboardingPayload): Promise
     countryCode: payload.countryCode.trim().slice(0, 10),
     whatsappNumber: payload.whatsappNumber.trim().slice(0, 25),
     tagline: (payload.tagline.trim() || 'Explora nuestros productos y realiza tu pedido directo por WhatsApp.').slice(0, 240),
+    storeCategory: payload.storeCategory || 'tienda',
     logoUrl: (payload.logoUrl || '').trim().slice(0, 500),
     published: isPublished,
     status: isPublished ? 'active' : 'pending_approval',
@@ -472,7 +474,7 @@ export async function createAccountAndStore(payload: OnboardingPayload): Promise
   const storeRow = {
     id: cleanSlug, owner_uid: payload.uid, store_name: safeStoreName, slug: cleanSlug,
     country_code: profileRow.country_code, whatsapp_number: profileRow.whatsapp_number,
-    tagline: store.tagline, logo_url: store.logoUrl, published: isPublished,
+    tagline: store.tagline, store_category: store.storeCategory, logo_url: store.logoUrl, published: isPublished,
     status: store.status, plan: store.plan, products_count: starterProducts.length, orders_count: 0,
     subscription_expires_at: expiresAt, is_trial: payload.isTrial,
   };
@@ -680,6 +682,7 @@ export interface PublicMarketplaceProduct {
   storeId: string;
   storeName: string;
   storeSlug: string;
+  storeCategory: string;
   name: string;
   category: string;
   description: string;
@@ -694,19 +697,19 @@ export async function getPublicMarketplaceProducts(storeIds: string[]): Promise<
     supabase.from('products').select('id,store_id,name,category,description,image_url,price')
       .in('store_id', storeIds).eq('is_public', true).neq('stock_status', 'out_of_stock')
       .order('created_at', { ascending: false }).limit(300),
-    supabase.from('stores').select('id,store_name,slug').in('id', storeIds),
+    supabase.from('stores').select('id,store_name,slug,store_category').in('id', storeIds),
     supabase.from('store_settings').select('store_id,currency').in('store_id', storeIds),
   ]);
   if (error) throw new Error(error.message);
   const storeById = new Map((storeRows || []).map((row) => [String(row.id), {
-    name: String(row.store_name || ''), slug: String(row.slug || ''),
+    name: String(row.store_name || ''), slug: String(row.slug || ''), category: String(row.store_category || 'tienda'),
   }]));
   const currencyByStore = new Map((settingsRows || []).map((row) => [String(row.store_id), String(row.currency || 'NIO')]));
   return (data || []).flatMap((row) => {
     const store = storeById.get(String(row.store_id));
     if (!store) return [];
     return [{
-      id: String(row.id), storeId: String(row.store_id), storeName: store.name, storeSlug: store.slug,
+      id: String(row.id), storeId: String(row.store_id), storeName: store.name, storeSlug: store.slug, storeCategory: store.category,
       name: String(row.name || ''), category: String(row.category || ''),
       description: String(row.description || ''), imageUrl: String(row.image_url || ''),
       price: Number(row.price || 0), currency: currencyByStore.get(String(row.store_id)) || 'NIO',
@@ -820,11 +823,16 @@ export async function saveStoreCheckoutOptions(
 }
 
 export async function upsertProductRecord(store: StoreRecord, product: CatalogProduct, isNew: boolean): Promise<ProductRecord> {
+  const requestedCategory = product.category.trim();
+  const { data: storeCategories, error: categoriesError } = await supabase.from('categories').select('name').eq('store_id', store.id);
+  if (categoriesError) throw new Error(categoriesError.message);
+  const canonicalCategory = (storeCategories || []).find((item) => String(item.name || '').trim().toLocaleLowerCase() === requestedCategory.toLocaleLowerCase());
+  if (!canonicalCategory) throw new Error('Primero crea la categoría del artículo en Administrar categorías.');
   const id = sanitizeId(product.id || makeId('prod'));
   const isPublic = store.published && store.status === 'active';
   const payload: ProductRecord = {
     id, storeId: store.id, ownerUid: store.ownerUid, isPublic,
-    name: product.name.trim().slice(0,120), category: (product.category.trim() || 'General').slice(0,60),
+    name: product.name.trim().slice(0,120), category: String(canonicalCategory.name).trim().slice(0,60),
     price: Number.isFinite(product.price) ? Math.max(0,product.price) : 0,
     compareAtPrice: product.compareAtPrice && product.compareAtPrice > 0 ? product.compareAtPrice : 0,
     description: product.description.trim().slice(0,1200), imageUrl: product.imageUrl.slice(0,500),
@@ -857,17 +865,34 @@ export async function deleteProductRecord(productId: string): Promise<void> {
 }
 
 export async function saveCategoryRecord(store: StoreRecord, name: string, sortOrder: number, existingId?: string): Promise<CategoryRecord> {
+  const cleanName = name.trim().slice(0, 60);
+  if (!cleanName) throw new Error('Escribe el nombre de la categoría.');
+  const { data: currentCategories, error: lookupError } = await supabase.from('categories').select('id,name').eq('store_id', store.id);
+  if (lookupError) throw new Error(lookupError.message);
+  const duplicate = (currentCategories || []).some((item) => String(item.id) !== String(existingId || '') && String(item.name || '').trim().toLocaleLowerCase() === cleanName.toLocaleLowerCase());
+  if (duplicate) throw new Error('Ya existe una categoría con ese nombre en tu catálogo.');
   const id = sanitizeId(existingId || makeId('cat'));
   const isPublic = store.published && store.status === 'active';
-  const row = { id, store_id: store.id, owner_uid: store.ownerUid, is_public: isPublic, name: name.trim().slice(0,60), sort_order: sortOrder };
+  const row = { id, store_id: store.id, owner_uid: store.ownerUid, is_public: isPublic, name: cleanName, sort_order: sortOrder };
+  const previousName = (currentCategories || []).find((item) => String(item.id) === String(existingId || ''))?.name as string | undefined;
   const { error } = existingId
     ? await supabase.from('categories').update({name:row.name,sort_order:sortOrder,is_public:isPublic}).eq('id',id).eq('store_id',store.id)
     : await supabase.from('categories').insert(row);
   if (error) throw new Error(error.message);
+  if (existingId && previousName && previousName !== row.name) {
+    const { error: productsError } = await supabase.from('products').update({ category: row.name }).eq('store_id', store.id).eq('category', previousName);
+    if (productsError) throw new Error(productsError.message);
+  }
   return { id, storeId:store.id, ownerUid:store.ownerUid, isPublic, name:row.name, sortOrder };
 }
 
 export async function deleteCategoryRecord(categoryId: string): Promise<void> {
+  const { data: category, error: categoryError } = await supabase.from('categories').select('store_id,name').eq('id', categoryId).maybeSingle();
+  if (categoryError) throw new Error(categoryError.message);
+  if (!category) return;
+  const { count, error: productsError } = await supabase.from('products').select('id', { count: 'exact', head: true }).eq('store_id', category.store_id).eq('category', category.name);
+  if (productsError) throw new Error(productsError.message);
+  if ((count || 0) > 0) throw new Error('No puedes eliminar esta categoría porque tiene artículos. Edita la categoría o mueve primero esos artículos a otra.');
   const { error } = await supabase.from('categories').delete().eq('id', categoryId);
   if (error) throw new Error(error.message);
 }

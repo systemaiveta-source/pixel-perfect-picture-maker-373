@@ -237,8 +237,8 @@ export function PwaInstallPrompt() {
   if ((!storeRoute && !platformRoute) || (storeRoute && !slug) || dismissed || installed) return null;
 
   return (
-    <aside aria-label={"Instalar aplicación " + appName} className="pwa-install-card fixed bottom-[max(0.75rem,env(safe-area-inset-bottom))] left-3 right-3 z-[100] sm:bottom-5 sm:left-5 sm:right-auto">
-      <div className="rounded-2xl border border-slate-200/90 bg-white/95 p-3.5 shadow-xl shadow-black/15 backdrop-blur-md dark:border-white/15 dark:bg-[#18221d]/95 dark:shadow-black/35 sm:p-4">
+    <aside aria-label={"Instalar aplicación " + appName} className="pwa-install-card fixed bottom-20 right-3 left-auto z-[45] w-[min(15rem,calc(100vw-1.5rem))] sm:bottom-20 sm:right-5 sm:left-auto">
+      <div className="rounded-xl border border-slate-200/90 bg-white/95 p-2 shadow-lg shadow-black/15 backdrop-blur-md dark:border-white/15 dark:bg-[#18221d]/95 dark:shadow-black/35">
         <div className="pwa-install-card-main cursor-pointer" onClick={() => void install()} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); void install(); } }} role="button" tabIndex={0} aria-label={"Tocar para instalar " + appName}>
           {storeRoute ? (
             <img src={branding?.logoUrl || storeInstallIcon} alt={"Logo de " + appName} width="96" height="96" decoding="async" className="pwa-install-store-logo" />
@@ -249,7 +249,7 @@ export function PwaInstallPrompt() {
             <p className="text-sm font-bold leading-5 text-slate-900 dark:text-[#F2F5F2] sm:text-base">Instala {appName}</p>
             <p className="text-[11px] leading-4 text-slate-600 dark:text-[#B7C2BA] sm:text-xs">{storeRoute ? "Instala esta tienda como una aplicación independiente" : "Tu aplicación principal de WhatsShop"}</p>
           </div>
-          <button type="button" onClick={(event) => { event.stopPropagation(); void install(); }} disabled={installed} aria-live="polite" className="pwa-install-action min-h-11 rounded-xl bg-[#20a86b] px-4 text-sm font-semibold text-white transition-colors hover:bg-[#198b58] disabled:cursor-default disabled:bg-slate-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#20a86b]">{installed ? "App instalada" : "Descargar App"}</button>
+          <button type="button" onClick={(event) => { event.stopPropagation(); void install(); }} disabled={installed} aria-live="polite" className="pwa-install-action min-h-8 rounded-lg bg-[#20a86b] px-2 text-xs font-semibold text-white transition-colors hover:bg-[#198b58] disabled:cursor-default disabled:bg-slate-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#20a86b]">{installed ? "App instalada" : "Descargar App"}</button>
           <button type="button" onClick={(event) => { event.stopPropagation(); setDismissed(true); }} aria-label="Cerrar aviso de instalación" title="Cerrar" className="pwa-install-close flex h-9 w-8 items-center justify-center rounded-lg text-xl leading-none text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#20a86b] dark:text-slate-300 dark:hover:bg-white/10 dark:hover:text-white">×</button>
         </div>
         {showHelp && <p className="mt-3 border-t border-slate-200 pt-3 text-xs leading-relaxed text-slate-600 dark:border-white/10 dark:text-[#B7C2BA]">{installInstructions}</p>}

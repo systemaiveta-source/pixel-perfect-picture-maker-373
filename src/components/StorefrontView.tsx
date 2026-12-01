@@ -76,18 +76,16 @@ export function StorefrontView({
   }, [products, config.showOutOfStock]);
 
   const categories = useMemo(() => {
-    const set = new Set<string>();
-    if (categoryNames) {
-      for (const c of categoryNames) {
-        if (c.trim()) set.add(c.trim());
-      }
+    const unique = new Map<string, string>();
+    const sourceNames = categoryNames && categoryNames.length
+      ? categoryNames
+      : visibleProducts.map((product) => product.category);
+    for (const rawName of sourceNames) {
+      const name = String(rawName || '').trim();
+      const key = name.toLocaleLowerCase();
+      if (name && !unique.has(key)) unique.set(key, name);
     }
-    for (const product of visibleProducts) {
-      if (product.category.trim()) {
-        set.add(product.category.trim());
-      }
-    }
-    return ['Todos', ...Array.from(set)];
+    return ['Todos', ...Array.from(unique.values())];
   }, [visibleProducts, categoryNames]);
 
   const filteredProducts = useMemo(() => {

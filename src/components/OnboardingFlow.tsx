@@ -35,7 +35,7 @@ export function OnboardingFlow({ user, existingProfile, onComplete, onCancel }: 
   const onboardingDraftKey = `whatsshop:onboarding-draft:${user.uid}`;
   type OnboardingDraft = {
     countryCode?: string; phoneDigits?: string; ownerName?: string; storeName?: string;
-    slug?: string; slugTouched?: boolean; tagline?: string; currency?: CurrencyCode;
+    slug?: string; slugTouched?: boolean; tagline?: string; storeCategory?: string; currency?: CurrencyCode;
     logoUrl?: string; heroImageUrl?: string; seedStarterProducts?: boolean;
     selectedPlan?: SubscriptionChoice; receiptImageUrl?: string; referenceNumber?: string;
     selectedPaymentMethodId?: string; addVerification?: boolean; verificationMonths?: 1 | 12;
@@ -50,7 +50,7 @@ export function OnboardingFlow({ user, existingProfile, onComplete, onCancel }: 
   const persistOnboardingDraft = (overrides: Partial<OnboardingDraft> = {}) => {
     try {
       window.localStorage.setItem(onboardingDraftKey, JSON.stringify({
-        countryCode, phoneDigits, ownerName, storeName, slug, slugTouched, tagline, currency,
+        countryCode, phoneDigits, ownerName, storeName, slug, slugTouched, tagline, storeCategory, currency,
         logoUrl, heroImageUrl, seedStarterProducts, selectedPlan, receiptImageUrl, referenceNumber,
         selectedPaymentMethodId, addVerification, verificationMonths,
         identityDocumentPath: overrides.identityDocumentPath ?? identityDocumentPath,
@@ -72,6 +72,7 @@ export function OnboardingFlow({ user, existingProfile, onComplete, onCancel }: 
   const [slugTouched, setSlugTouched] = useState(Boolean(savedOnboardingDraft.slugTouched));
   const [slugStatus, setSlugStatus] = useState<'idle' | 'checking' | 'available' | 'taken'>('idle');
   const [tagline, setTagline] = useState(savedOnboardingDraft.tagline || '');
+  const [storeCategory, setStoreCategory] = useState(savedOnboardingDraft.storeCategory || 'tienda');
   const [currency, setCurrency] = useState<CurrencyCode>(savedOnboardingDraft.currency || 'NIO');
   const [currencySearch, setCurrencySearch] = useState('');
   const [logoUrl, setLogoUrl] = useState(savedOnboardingDraft.logoUrl || '');
@@ -136,7 +137,7 @@ export function OnboardingFlow({ user, existingProfile, onComplete, onCancel }: 
 
   useEffect(() => {
     persistOnboardingDraft();
-  }, [onboardingDraftKey, countryCode, phoneDigits, ownerName, storeName, slug, slugTouched, tagline, currency, logoUrl, heroImageUrl, seedStarterProducts, selectedPlan, receiptImageUrl, referenceNumber, selectedPaymentMethodId, addVerification, verificationMonths, identityDocumentPath, businessDocumentPath]);
+  }, [onboardingDraftKey, countryCode, phoneDigits, ownerName, storeName, slug, slugTouched, tagline, storeCategory, currency, logoUrl, heroImageUrl, seedStarterProducts, selectedPlan, receiptImageUrl, referenceNumber, selectedPaymentMethodId, addVerification, verificationMonths, identityDocumentPath, businessDocumentPath]);
 
   useEffect(() => {
     let active = true;
@@ -232,6 +233,7 @@ export function OnboardingFlow({ user, existingProfile, onComplete, onCancel }: 
         storeName: storeName.trim(),
         slug: cleanSlug,
         tagline: tagline.trim(),
+        storeCategory,
         currency,
         seedStarterProducts,
         plan: selectedOption.plan,
@@ -409,6 +411,7 @@ export function OnboardingFlow({ user, existingProfile, onComplete, onCancel }: 
               <h2 className="text-sm font-semibold">Datos del negocio</h2>
               <input required minLength={2} value={ownerName} onChange={(e) => setOwnerName(e.target.value)} placeholder="Nombre del propietario" className="w-full min-h-[44px] px-3.5 rounded-lg border border-black/15 text-sm" />
               <input required minLength={2} value={storeName} onChange={(e) => setStoreName(e.target.value)} placeholder="Nombre de tu tienda o negocio" className="w-full min-h-[44px] px-3.5 rounded-lg border border-black/15 text-sm" />
+              <div className="space-y-1"><label className="text-xs font-medium text-[#5C5B57]">Tipo de comercio</label><select value={storeCategory} onChange={(e) => setStoreCategory(e.target.value)} className="w-full min-h-[44px] px-3.5 rounded-lg border border-black/15 bg-white text-sm"><option value="tienda">Tienda</option><option value="restaurante">Restaurante</option><option value="farmacia">Farmacia</option><option value="supermercado">Supermercado</option><option value="libreria">Librería</option><option value="ropa">Ropa y accesorios</option><option value="tecnologia">Tecnología</option><option value="belleza">Belleza y cuidado personal</option><option value="hogar">Hogar</option><option value="otros">Otros</option></select></div>
               <div className="space-y-1">
                 <label className="text-xs font-medium text-[#5C5B57]">Enlace personalizado</label>
                 <div className="flex items-center gap-2"><span className="text-xs text-[#5C5B57]">/tienda/</span><input required value={slug} onChange={(e) => { setSlug(e.target.value); setSlugTouched(true); }} placeholder="mi-negocio" className="flex-1 min-w-0 min-h-[42px] px-3 rounded-lg border border-black/15 text-sm" /></div>
