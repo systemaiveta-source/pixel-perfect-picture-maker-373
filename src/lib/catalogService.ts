@@ -133,6 +133,10 @@ export const DEFAULT_PLATFORM_PLANS: PlatformSettingsRecord = {
     { id: 'semiannual', label: 'Semestral', durationMonths: 6, priceUsd: 10, plan: 'business', enabled: true },
     { id: 'annual', label: 'Anual', durationMonths: 12, priceUsd: 20, plan: 'enterprise', enabled: true },
   ],
+  advertisingPricing: {
+    category: { day: 5, week: 15, month: 25 },
+    homepage: { day: 10, week: 20, month: 50 },
+  },
   paymentMethods: [
     { id: 'lafise-transfer', name: 'Transferencia LAFISE', type: 'bank_transfer', details: 'Cuenta 133223229', instructions: 'Realiza la transferencia y adjunta el comprobante.', checkoutUrl: '', enabled: true, subscriptions: true, verification: true },
   ],
@@ -1161,6 +1165,7 @@ export async function savePlatformSettings(settings: Omit<PlatformSettingsRecord
     enterprise_max_storage_mb: settings.enterpriseMaxStorageMb ?? 2048,
     subscription_plans: settings.subscriptionPlans ?? DEFAULT_PLATFORM_PLANS.subscriptionPlans,
     payment_methods: settings.paymentMethods ?? DEFAULT_PLATFORM_PLANS.paymentMethods,
+    advertising_pricing: settings.advertisingPricing ?? DEFAULT_PLATFORM_PLANS.advertisingPricing,
   }});
   if (error) throw new Error(error.message);
   await logSensitiveAction('UPDATE_PLATFORM_PLANS_AND_PAYMENTS','platform_settings','plans','Límites, precios, duraciones y métodos de pago actualizados');
