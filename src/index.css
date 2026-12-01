@@ -2954,3 +2954,46 @@ html.dark .category-directory button[aria-label="Activar modo oscuro"] {
     transform: translateY(2px) !important;
   }
 }
+
+/* Final responsive polish: prevent landing navigation labels from escaping their buttons. */
+.landing-page .landing-header-grid .landing-enter-button,
+.landing-page .landing-header-grid .landing-share-button {
+  box-sizing: border-box !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  overflow: hidden !important;
+  flex: 0 1 auto !important;
+}
+.landing-page .landing-header-grid .landing-enter-button > span,
+.landing-page .landing-header-grid .landing-share-button > span {
+  display: block !important;
+  min-width: 0 !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+}
+.landing-page .landing-header-grid .landing-enter-button > svg,
+.landing-page .landing-header-grid .landing-share-button > svg {
+  flex: 0 0 auto !important;
+}
+@media (max-width: 420px) {
+  .landing-page > .landing-header > .landing-header-inner.landing-header-grid .landing-header-actions {
+    max-width: 100% !important;
+    gap: .3rem !important;
+  }
+  .landing-page > .landing-header > .landing-header-inner.landing-header-grid .landing-enter-button {
+    max-width: 5.1rem !important;
+    padding-inline: .45rem !important;
+  }
+  .landing-page > .landing-header > .landing-header-inner.landing-header-grid .landing-share-button {
+    max-width: 6.1rem !important;
+    padding-inline: .45rem !important;
+  }
+}
+/* Product discovery cards: make merchant identity a clear, premium visual element. */
+#productos article > button:last-child > span:first-child {
+  min-height: 3.75rem;
+}
+#productos article > button:last-child > span:first-child img {
+  object-position: center;
+}
