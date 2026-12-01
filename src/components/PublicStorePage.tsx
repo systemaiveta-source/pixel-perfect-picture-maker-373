@@ -527,6 +527,15 @@ export function PublicStorePage({
 
   return (
     <>
+      <div className="sticky top-0 z-30 border-b border-black/[0.06] bg-white/95 px-4 py-2 shadow-sm backdrop-blur">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-3">
+          <button type="button" onClick={() => onNavigate('/')} className="inline-flex min-h-10 items-center gap-2 rounded-full border border-[#DDE5DA] bg-white px-4 text-xs font-bold text-[#267A45] transition hover:border-[#267A45] hover:bg-[#F2F7F0]">
+            <ArrowLeft className="h-4 w-4" />
+            <span>Volver a WhatsShop</span>
+          </button>
+          <span className="min-w-0 truncate text-xs font-semibold text-[#69736A]">{config.storeName}</span>
+        </div>
+      </div>
       {isOwner && (
         <div className="bg-[#171716] text-white px-4 py-2 text-xs">
           <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
