@@ -1,11 +1,20 @@
-const CACHE_NAME = 'whatsshop-shell-v6';
+const CACHE_NAME = 'whatsshop-shell-v7';
 const CACHE_PREFIX = 'whatsshop-shell-';
 const APP_SHELL = ['/manifest.webmanifest', '/whatsapp-icon.svg', '/whatsshop-logo.svg'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil((async () => {
+    // Do not let one missing optional icon block a complete application update.
     const cache = await caches.open(CACHE_NAME);
-    await cache.addAll(APP_SHELL);
+    await Promise.all(APP_SHELL.map(async (path) => {
+      try {
+        const response = await fetch(path, { cache: 'no-store' });
+        if (response.ok) await cache.put(path, response);
+      } catch {
+        // The app shell remains network-first; a failed optional cache fill
+        // must never prevent the new worker from activating.
+      }
+    }));
     await self.skipWaiting();
   })());
 });
@@ -22,21 +31,19 @@ self.addEventListener('activate', (event) => {
 });
 
 // Never cache HTML, navigation responses, API responses or private store data.
-// Fingerprinted Vite assets are safely cached by the browser using server headers.
+// Fingerprinted Vite assets are immutable; other public files are revalidated by
+// the server. This worker intentionally does not serve old application bundles.
 self.addEventListener('fetch', (event) => {
   const request = event.request;
   const url = new URL(request.url);
   if (request.method !== 'GET' || url.origin !== self.location.origin || url.pathname.startsWith('/api/')) return;
 
-  // A real navigation fetch handler is part of Chromium's PWA installability
-  // checks. Keep HTML network-only (never cache a store's private/dynamic page),
-  // but explicitly handle document navigations through the service worker.
   if (request.mode === 'navigate') {
     event.respondWith(
       fetch(request, { cache: 'no-store' }).catch(() =>
         new Response('Sin conexión. Comprueba tu conexión e inténtalo de nuevo.', {
           status: 503,
-          headers: { 'Content-Type': 'text/plain; charset=utf-8' },
+          headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' },
         })
       )
     );

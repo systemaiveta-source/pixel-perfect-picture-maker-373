@@ -822,7 +822,7 @@ async function startServer() {
         html = html.replace(/<meta\s+property=["']og:image:(?:width|height)["'][^>]*>\s*/gi, '');
         html = html.replace('</head>', `  <link rel="canonical" href="${escapeHtml(pageUrl)}" />\n  </head>`);
 
-        res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=0, must-revalidate');
+        res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate, max-age=0');
         res.setHeader('Vary', 'Accept-Encoding');
         res.type('html').send(html);
       } catch (error) {
@@ -842,7 +842,12 @@ async function startServer() {
           res.setHeader('Expires', '0');
           res.setHeader('Surrogate-Control', 'no-store');
         } else if (filePath.includes(`${path.sep}assets${path.sep}`)) {
+          // Vite assets include content hashes in their filenames and are immutable.
           res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+        } else {
+          // Every other public file (logos, icons, images, robots.txt, etc.) must
+          // revalidate so replacing a file never requires users to clear browser/PWA cache.
+          res.setHeader('Cache-Control', 'no-cache, must-revalidate');
         }
       },
     }));
