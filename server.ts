@@ -144,6 +144,7 @@ function detectSafeImageFormat(
 }
 
 async function startServer() {
+  console.log('WhatsShop startup: initializing Express');
   const app = express();
   const portArgumentIndex = process.argv.indexOf('--port');
   const argumentPort = portArgumentIndex >= 0 ? process.argv[portArgumentIndex + 1] : undefined;
@@ -869,6 +870,7 @@ async function startServer() {
     app.use(vite.middlewares);
   }
 
+  console.log('WhatsShop startup: routes configured, binding port', PORT);
   app.listen(PORT, '0.0.0.0', () => {
     console.log(`Catalog platform server listening on http://0.0.0.0:${PORT}`);
   });
