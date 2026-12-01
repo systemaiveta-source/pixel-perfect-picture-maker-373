@@ -33,6 +33,7 @@ import {
   adminToggleProfileStatus,
   adminToggleStoreStatus,
   adminToggleStoreVisibility,
+  adminUpdateStoreCategory,
   DEFAULT_PLATFORM_PLANS,
   getAllPaymentRequestsForAdmin,
   getAllPlatformOrdersForAdmin,
@@ -43,6 +44,7 @@ import {
   getSubscriptionConfiguration,
   updateOrderStatusRecord,
 } from '../lib/catalogService';
+import { STORE_CATEGORIES } from '../data/storeCategories';
 import type {
   ActivityLogRecord,
   OrderItemRecord,
@@ -361,6 +363,21 @@ export function PlatformAdminPanel({ onNavigate, onSignOut }: PlatformAdminPanel
       setFeedback(
         err instanceof Error ? err.message : 'Error al actualizar catálogo.'
       );
+    }
+  };
+
+  const handleStoreCategoryChange = async (store: StoreRecord, nextCategory: string) => {
+    const previousCategory = store.storeCategory || 'tienda';
+    if (nextCategory === previousCategory) return;
+    setFeedback(null);
+    try {
+      await adminUpdateStoreCategory(store, nextCategory);
+      setStores((current) => current.map((item) =>
+        item.id === store.id ? { ...item, storeCategory: nextCategory } : item
+      ));
+      setFeedback(`Categoría de ${store.storeName} actualizada. El cambio se sincroniza con el escaparate y las apps.`);
+    } catch (err) {
+      setFeedback(err instanceof Error ? err.message : 'No se pudo actualizar la categoría del comercio.');
     }
   };
 
@@ -1178,6 +1195,7 @@ export function PlatformAdminPanel({ onNavigate, onSignOut }: PlatformAdminPanel
               <thead>
                 <tr className="border-b border-black/10 text-[#5C5B57]">
                   <th className="py-2.5 pr-4 font-medium">Catálogo / Enlace</th>
+                  <th className="py-2.5 px-4 font-medium">Categoría del comercio</th>
                   <th className="py-2.5 px-4 font-medium">WhatsApp</th>
                   <th className="py-2.5 px-4 font-medium text-right">Productos</th>
                   <th className="py-2.5 px-4 font-medium">Plan</th>
@@ -1193,6 +1211,18 @@ export function PlatformAdminPanel({ onNavigate, onSignOut }: PlatformAdminPanel
                       <p className="text-[11px] font-mono-num text-[#5C5B57]">
                         /tienda/{s.slug}
                       </p>
+                    </td>
+                    <td className="py-3 px-4">
+                      <select
+                        value={s.storeCategory || 'tienda'}
+                        onChange={(e) => void handleStoreCategoryChange(s, e.target.value)}
+                        aria-label={`Categoría del comercio ${s.storeName}`}
+                        className="max-w-[220px] min-h-[34px] rounded-lg border border-black/15 bg-white px-2 py-1 text-xs"
+                      >
+                        {STORE_CATEGORIES.map((category) => (
+                          <option key={category.id} value={category.id}>{category.emoji} {category.label}</option>
+                        ))}
+                      </select>
                     </td>
                     <td className="py-3 px-4 font-mono-num">{s.whatsappNumber}</td>
                     <td className="py-3 px-4 text-right tabular-nums">{s.productsCount}</td>
