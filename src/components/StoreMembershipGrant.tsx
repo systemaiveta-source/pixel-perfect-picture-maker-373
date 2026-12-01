@@ -48,9 +48,10 @@ export function StoreMembershipGrant({ store, availablePlans, onGranted }: Store
       <select value={plan} onChange={(event) => setPlan(event.target.value as UserPlanId)}
         aria-label={`Membresía para ${store.storeName}`}
         className="min-h-8 w-full rounded-md border border-black/15 bg-white px-2 text-[11px]">
-        {PLAN_OPTIONS.map((item) => (
-          <option key={item.id} value={item.id}>{item.label}{configuredPlans.has(item.id) ? '' : ' · manual'}</option>
-        ))}
+        {PLAN_OPTIONS.map((item) => {
+          const configured = availablePlans.find((option) => option.enabled && option.id !== 'trial-month' && option.plan === item.id);
+          return <option key={item.id} value={item.id}>{configured ? configured.label + ' ($' + configured.priceUsd + '/mes)' : item.label + ' · manual'}</option>;
+        })}
       </select>
       <div className="flex gap-1.5">
         <select value={months} onChange={(event) => setMonths(Number(event.target.value))}
