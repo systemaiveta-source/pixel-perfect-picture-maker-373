@@ -32,6 +32,19 @@ const durationLabel = (unit: DurationUnit, count: number) => `${count} ${unit ==
 export function AdvertisingBannerCarousel({ placement, categoryId }: { placement: Placement; categoryId?: string }) {
   const [campaigns, setCampaigns] = useState<Campaign[]>([]);
   const [index, setIndex] = useState(0);
+  const categoryLabel = placement === 'homepage' ? 'WhatsShop' : getStoreCategoryLabel(categoryId);
+  const categoryEmoji = placement === 'homepage' ? '🛍️' : ({
+    restaurante: '🍽️', supermercado: '🛒', farmacia: '💊', ropa: '👕', tecnologia: '📱',
+    belleza: '💄', hogar: '🛋️', libreria: '📚', ferreteria: '🧰', mascotas: '🐾',
+    panaderia: '🥐', carniceria: '🥩', 'frutas-verduras': '🥑', bebidas: '🥤',
+    deportes: '⚽', jugueteria: '🧸', floreria: '💐', hoteles: '🏨', transporte: '🚚',
+    clinicas: '🩺', opticas: '👓', lavanderia: '🧺', artesanias: '🧵',
+  } as Record<string, string>)[categoryId || ''] || '🏪';
+  const fallbackSlides = [
+    { title: placement === 'homepage' ? 'Todo lo que buscas, en un solo lugar' : `Descubre ${categoryLabel}`, subtitle: 'Explora comercios y encuentra lo que necesitas', action: 'Descubre en WhatsShop', tone: 'from-emerald-950 via-emerald-800 to-green-600', accent: 'bg-lime-300 text-emerald-950' },
+    { title: placement === 'homepage' ? 'Compra fácil. Compra local.' : `Ofertas y novedades de ${categoryLabel}`, subtitle: 'Conecta directamente con tus comercios favoritos', action: 'Ver comercios', tone: 'from-slate-950 via-teal-900 to-cyan-700', accent: 'bg-white text-teal-950' },
+    { title: placement === 'homepage' ? 'Tu próxima compra empieza aquí' : `Lo mejor de ${categoryLabel} está aquí`, subtitle: 'Busca, compara y haz tu pedido directamente', action: 'Explorar ahora', tone: 'from-orange-950 via-orange-700 to-amber-500', accent: 'bg-white text-orange-950' },
+  ];
   const load = useCallback(async () => {
     let query = supabase.from('advertising_campaigns').select('*')
       .eq('placement', placement).eq('approval_status', 'approved').eq('payment_status', 'verified')
@@ -49,21 +62,41 @@ export function AdvertisingBannerCarousel({ placement, categoryId }: { placement
       .subscribe();
     return () => { window.clearInterval(timer); void supabase.removeChannel(channel); };
   }, [load, placement, categoryId]);
+  const slideCount = campaigns.length || fallbackSlides.length;
   useEffect(() => {
-    if (campaigns.length < 2) return;
-    const timer = window.setInterval(() => setIndex((current) => (current + 1) % campaigns.length), 6000);
+    setIndex(0);
+    const timer = window.setInterval(() => setIndex((current) => (current + 1) % slideCount), 5000);
     return () => window.clearInterval(timer);
-  }, [campaigns.length]);
-  if (!campaigns.length) return null;
-  const active = campaigns[index % campaigns.length];
-  const imageUrl = supabase.storage.from('advertising-banners').getPublicUrl(active.image_path).data.publicUrl;
-  return <section aria-label="Publicidad patrocinada" className="relative my-5 overflow-hidden rounded-2xl border border-black/10 bg-white shadow-sm">
-    <a href={active.target_url || '#'} target={active.target_url ? '_blank' : undefined} rel="noopener noreferrer" onClick={(event) => { if (!active.target_url) event.preventDefault(); }} className="block">
-      <div className="relative aspect-[16/5] min-h-[112px] max-h-[250px] w-full bg-[#F2F4EF]">
-        <ResilientImage src={imageUrl} alt="Publicidad patrocinada" className="h-full w-full object-cover" fallbackTitle="Publicidad WhatsShop" />
-      </div>
-    </a>
-    <div className="flex items-center justify-between px-3 py-2 text-[10px] text-[#687168]"><span className="font-bold uppercase tracking-wider">Publicidad</span><span>{campaigns.length > 1 ? `${index + 1} / ${campaigns.length}` : 'Anuncio patrocinado'}</span></div>
+  }, [slideCount, placement, categoryId]);
+  const previous = () => setIndex((current) => (current - 1 + slideCount) % slideCount);
+  const next = () => setIndex((current) => (current + 1) % slideCount);
+  return <section aria-label={placement === 'homepage' ? 'Promociones de WhatsShop' : `Promociones de ${categoryLabel}`} className="relative my-5 overflow-hidden rounded-2xl border border-black/10 bg-white shadow-sm">
+    <div className="relative min-h-[150px] sm:min-h-[190px]">
+      {campaigns.length ? campaigns.map((campaign, slideIndex) => {
+        const imageUrl = supabase.storage.from('advertising-banners').getPublicUrl(campaign.image_path).data.publicUrl;
+        return <a key={campaign.id} href={campaign.target_url || '#'} target={campaign.target_url ? '_blank' : undefined} rel="noopener noreferrer"
+          onClick={(event) => { if (!campaign.target_url) event.preventDefault(); }}
+          aria-hidden={slideIndex !== index} className={`absolute inset-0 flex items-center justify-center bg-[#eef2ec] p-2 transition-transform duration-700 ease-in-out ${slideIndex === index ? 'translate-x-0 opacity-100' : slideIndex < index ? '-translate-x-full opacity-0' : 'translate-x-full opacity-0'}`}>
+          <img src={imageUrl} alt="Publicidad patrocinada" className="h-full max-h-[250px] w-full object-contain" />
+        </a>;
+      }) : fallbackSlides.map((slide, slideIndex) => <div key={slide.title}
+        aria-hidden={slideIndex !== index}
+        className={`absolute inset-0 flex items-center justify-between gap-3 bg-gradient-to-r ${slide.tone} px-5 py-6 text-white transition-transform duration-700 ease-in-out sm:px-10 ${slideIndex === index ? 'translate-x-0 opacity-100' : slideIndex < index ? '-translate-x-full opacity-0' : 'translate-x-full opacity-0'}`}>
+        <div className="min-w-0 max-w-2xl">
+          <span className="mb-2 inline-flex rounded-full bg-white/15 px-3 py-1 text-[10px] font-extrabold uppercase tracking-[0.16em]">WhatsShop · {placement === 'homepage' ? 'Marketplace' : categoryLabel}</span>
+          <h2 className="text-xl font-black leading-tight sm:text-3xl">{slide.title}</h2>
+          <p className="mt-2 max-w-xl text-xs text-white/85 sm:text-sm">{slide.subtitle}</p>
+          <span className={`mt-4 inline-flex rounded-full px-4 py-2 text-xs font-extrabold ${slide.accent}`}>{slide.action} →</span>
+        </div>
+        <div className="grid h-20 w-20 shrink-0 place-items-center rounded-[1.7rem] border border-white/25 bg-white/15 text-5xl shadow-xl sm:h-32 sm:w-32 sm:text-7xl">{categoryEmoji}</div>
+      </div>)}
+      <button type="button" onClick={previous} aria-label="Promoción anterior" className="absolute left-2 top-1/2 z-10 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-full bg-white/90 text-lg font-bold text-emerald-950 shadow">‹</button>
+      <button type="button" onClick={next} aria-label="Promoción siguiente" className="absolute right-2 top-1/2 z-10 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-full bg-white/90 text-lg font-bold text-emerald-950 shadow">›</button>
+    </div>
+    <div className="flex items-center justify-center gap-2 px-3 py-2">
+      {Array.from({ length: slideCount }, (_, dot) => <button key={dot} type="button" aria-label={`Ver promoción ${dot + 1}`} onClick={() => setIndex(dot)} className={`h-2 rounded-full transition-all ${dot === index ? 'w-6 bg-emerald-600' : 'w-2 bg-slate-300'}`} />)}
+      <span className="ml-2 text-[10px] text-[#687168]">{campaigns.length ? 'Publicidad patrocinada' : 'Promociones destacadas'}</span>
+    </div>
   </section>;
 }
 
@@ -142,7 +175,7 @@ export function AdvertisingCampaignManager({ store, pricing }: { store: StoreRec
     <button type="button" disabled={busy || !bannerFile || !receiptFile || total <= 0} onClick={() => void submit()} className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-[#1B5E3A] px-5 text-sm font-bold text-white disabled:opacity-50">{busy ? <Loader2 className="h-4 w-4 animate-spin"/> : <Megaphone className="h-4 w-4"/>}{busy ? 'Enviando solicitud...' : 'Enviar campaña para aprobación'}</button>
     {message && <p role="status" className="rounded-lg bg-[#F3F6F1] p-3 text-sm">{message}</p>}
     <div className="border-t border-black/10 pt-4"><div className="mb-3 flex items-center justify-between"><h3 className="font-bold">Mis campañas</h3><button type="button" onClick={() => void load()} className="inline-flex items-center gap-1 text-xs text-[#1B5E3A]"><RefreshCw className="h-3 w-3"/>Actualizar</button></div>
-      {loading ? <p className="text-sm text-[#687168]">Cargando campañas...</p> : campaigns.length === 0 ? <p className="text-sm text-[#687168]">Todavía no has enviado anuncios.</p> : <div className="space-y-3">{campaigns.map((campaign) => <article key={campaign.id} className="flex flex-col gap-3 rounded-xl border border-black/10 p-3 sm:flex-row sm:items-center"><img src={supabase.storage.from('advertising-banners').getPublicUrl(campaign.image_path).data.publicUrl} alt="Banner" className="h-20 w-full rounded-lg object-cover sm:w-36"/><div className="min-w-0 flex-1"><p className="text-sm font-bold">{campaign.placement === 'homepage' ? 'Página principal' : getStoreCategoryLabel(campaign.category_id)} · {durationLabel(campaign.duration_unit,campaign.duration_count)}</p><p className="text-xs text-[#687168]">{money(Number(campaign.price_usd))} · {status(campaign)}</p>{campaign.admin_note && <p className="mt-1 text-xs text-rose-700">{campaign.admin_note}</p>}</div></article>)}</div>}
+      {loading ? <p className="text-sm text-[#687168]">Cargando campañas...</p> : campaigns.length === 0 ? <p className="text-sm text-[#687168]">Todavía no has enviado anuncios.</p> : <div className="space-y-3">{campaigns.map((campaign) => <article key={campaign.id} className="flex flex-col gap-3 rounded-xl border border-black/10 p-3 sm:flex-row sm:items-center"><img src={supabase.storage.from('advertising-banners').getPublicUrl(campaign.image_path).data.publicUrl} alt="Banner" className="h-20 w-full rounded-lg bg-[#eef2ec] object-contain sm:w-36"/><div className="min-w-0 flex-1"><p className="text-sm font-bold">{campaign.placement === 'homepage' ? 'Página principal' : getStoreCategoryLabel(campaign.category_id)} · {durationLabel(campaign.duration_unit,campaign.duration_count)}</p><p className="text-xs text-[#687168]">{money(Number(campaign.price_usd))} · {status(campaign)}</p>{campaign.admin_note && <p className="mt-1 text-xs text-rose-700">{campaign.admin_note}</p>}</div></article>)}</div>}
     </div>
   </section>;
 }
@@ -192,6 +225,6 @@ export function AdvertisingAdminManager() {
     } finally { setBusyId(null); }
   };
   return <section className="space-y-4 rounded-xl border border-black/10 bg-white p-5 sm:p-6"><div><h2 className="text-base font-bold">Solicitudes de publicidad</h2><p className="mt-1 text-xs text-[#687168]">Revisa el banner y el comprobante. Aprobar verifica el pago y programa la duración indicada.</p></div>
-    {loading ? <p className="text-sm">Cargando solicitudes...</p> : campaigns.length === 0 ? <p className="text-sm text-[#687168]">No hay solicitudes publicitarias.</p> : <div className="space-y-4">{campaigns.map(campaign => <article key={campaign.id} className="grid gap-3 rounded-xl border border-black/10 p-3 lg:grid-cols-[1fr_1fr]"><div><img src={supabase.storage.from('advertising-banners').getPublicUrl(campaign.image_path).data.publicUrl} alt="Banner solicitado" className="max-h-44 w-full rounded-lg object-cover"/><p className="mt-2 text-xs font-bold">{campaign.placement === 'homepage' ? 'Página principal' : getStoreCategoryLabel(campaign.category_id)} · {durationLabel(campaign.duration_unit,campaign.duration_count)}</p><p className="text-xs">{money(Number(campaign.price_usd))} · {campaign.payment_status} · {campaign.approval_status}</p>{campaign.target_url && <a href={campaign.target_url} target="_blank" rel="noreferrer" className="mt-1 inline-flex items-center gap-1 text-xs text-[#1B5E3A] underline">Destino del anuncio <ExternalLink className="h-3 w-3"/></a>}</div><div className="space-y-2">{receipts[campaign.id] ? <a href={receipts[campaign.id]} target="_blank" rel="noreferrer" className="block rounded-lg border border-black/10 p-3 text-xs font-semibold text-[#1B5E3A] underline">Abrir comprobante de pago</a> : <p className="rounded-lg bg-amber-50 p-3 text-xs text-amber-800">No se encontró comprobante adjunto.</p>}<textarea value={note[campaign.id] ?? campaign.admin_note ?? ''} onChange={e=>setNote(current=>({...current,[campaign.id]:e.target.value}))} placeholder="Nota para el comercio (opcional)" className="min-h-16 w-full rounded-lg border border-black/15 p-2 text-xs"/><div className="flex flex-wrap gap-2"><button type="button" disabled={busyId===campaign.id} onClick={()=>void update(campaign,true)} className="inline-flex min-h-9 items-center gap-1 rounded-lg bg-[#1B5E3A] px-3 text-xs font-bold text-white disabled:opacity-50"><CheckCircle2 className="h-4 w-4"/>Verificar y aprobar</button><button type="button" disabled={busyId===campaign.id} onClick={()=>void update(campaign,false)} className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-rose-200 px-3 text-xs font-bold text-rose-700 disabled:opacity-50"><XCircle className="h-4 w-4"/>Rechazar</button></div></div></article>)}</div>}
+    {loading ? <p className="text-sm">Cargando solicitudes...</p> : campaigns.length === 0 ? <p className="text-sm text-[#687168]">No hay solicitudes publicitarias.</p> : <div className="space-y-4">{campaigns.map(campaign => <article key={campaign.id} className="grid gap-3 rounded-xl border border-black/10 p-3 lg:grid-cols-[1fr_1fr]"><div><img src={supabase.storage.from('advertising-banners').getPublicUrl(campaign.image_path).data.publicUrl} alt="Banner solicitado" className="max-h-44 w-full rounded-lg bg-[#eef2ec] object-contain"/><p className="mt-2 text-xs font-bold">{campaign.placement === 'homepage' ? 'Página principal' : getStoreCategoryLabel(campaign.category_id)} · {durationLabel(campaign.duration_unit,campaign.duration_count)}</p><p className="text-xs">{money(Number(campaign.price_usd))} · {campaign.payment_status} · {campaign.approval_status}</p>{campaign.target_url && <a href={campaign.target_url} target="_blank" rel="noreferrer" className="mt-1 inline-flex items-center gap-1 text-xs text-[#1B5E3A] underline">Destino del anuncio <ExternalLink className="h-3 w-3"/></a>}</div><div className="space-y-2">{receipts[campaign.id] ? <a href={receipts[campaign.id]} target="_blank" rel="noreferrer" className="block rounded-lg border border-black/10 p-3 text-xs font-semibold text-[#1B5E3A] underline">Abrir comprobante de pago</a> : <p className="rounded-lg bg-amber-50 p-3 text-xs text-amber-800">No se encontró comprobante adjunto.</p>}<textarea value={note[campaign.id] ?? campaign.admin_note ?? ''} onChange={e=>setNote(current=>({...current,[campaign.id]:e.target.value}))} placeholder="Nota para el comercio (opcional)" className="min-h-16 w-full rounded-lg border border-black/15 p-2 text-xs"/><div className="flex flex-wrap gap-2"><button type="button" disabled={busyId===campaign.id} onClick={()=>void update(campaign,true)} className="inline-flex min-h-9 items-center gap-1 rounded-lg bg-[#1B5E3A] px-3 text-xs font-bold text-white disabled:opacity-50"><CheckCircle2 className="h-4 w-4"/>Verificar y aprobar</button><button type="button" disabled={busyId===campaign.id} onClick={()=>void update(campaign,false)} className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-rose-200 px-3 text-xs font-bold text-rose-700 disabled:opacity-50"><XCircle className="h-4 w-4"/>Rechazar</button></div></div></article>)}</div>}
   </section>;
 }
