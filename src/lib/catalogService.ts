@@ -1099,6 +1099,8 @@ export async function getSubscriptionConfiguration(): Promise<{ subscriptionPlan
 }
 export async function requestSubscriptionUpgrade(profile: UserProfile, store: StoreRecord, option: SubscriptionPlanConfig, receiptImageUrl: string, referenceNumber: string, paymentMethod: PaymentMethodConfig): Promise<PaymentRequestRecord> {
   if (store.ownerUid !== profile.uid) throw new Error('No tienes permiso para cambiar la membresía de esta tienda.');
+  const planOrder: UserPlanId[] = ['free', 'pro', 'business', 'enterprise'];
+  if (planOrder.indexOf(option.plan) < planOrder.indexOf(store.plan)) throw new Error('Selecciona el plan actual o uno superior.');
   if (!option.enabled || ![1, 3, 6, 12].includes(option.durationMonths) || option.priceUsd <= 0) throw new Error('Esta opción de membresía no está disponible.');
   if (!paymentMethod.enabled || !paymentMethod.subscriptions) throw new Error('El método de pago seleccionado no acepta membresías.');
   if (!receiptImageUrl.trim()) throw new Error('Adjunta el comprobante de pago para continuar.');
