@@ -148,7 +148,7 @@ export function LandingPage({
     categoryDragRef.current = { active: true, startX: event.clientX, startScrollLeft: element.scrollLeft, moved: false };
     element.setPointerCapture(event.pointerId);
   };
-  const moveCategoryDrag = (event: React.PointerEvent<HTMLDivElement>) => {
+  const moveCategoryDrag = (event: PointerEvent<HTMLDivElement>) => {
     const drag = categoryDragRef.current;
     const element = categoryStripRef.current;
     if (!drag.active || !element) return;
