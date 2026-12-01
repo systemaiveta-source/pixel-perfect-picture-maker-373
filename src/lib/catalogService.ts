@@ -382,6 +382,7 @@ export interface OnboardingPayload {
   email: string;
   ownerName: string;
   countryCode: string;
+  storeCountryCode?: string;
   whatsappNumber: string;
   whatsappVerified?: boolean;
   storeName: string;
@@ -477,6 +478,7 @@ export async function createAccountAndStore(payload: OnboardingPayload): Promise
     storeName: safeStoreName,
     slug: cleanSlug,
     countryCode: payload.countryCode.trim().slice(0, 10),
+    storeCountryCode: (payload.storeCountryCode || payload.countryCode).trim().slice(0, 10),
     whatsappNumber: payload.whatsappNumber.trim().slice(0, 25),
     tagline: (payload.tagline.trim() || 'Explora nuestros productos y realiza tu pedido directo por WhatsApp.').slice(0, 240),
     storeCategory: payload.storeCategory || 'tienda',
@@ -493,7 +495,7 @@ export async function createAccountAndStore(payload: OnboardingPayload): Promise
   };
   const storeRow = {
     id: cleanSlug, owner_uid: payload.uid, store_name: safeStoreName, slug: cleanSlug,
-    country_code: profileRow.country_code, whatsapp_number: profileRow.whatsapp_number,
+    country_code: profileRow.country_code, store_country_code: store.storeCountryCode, whatsapp_number: profileRow.whatsapp_number,
     tagline: store.tagline, store_category: store.storeCategory, store_address: store.storeAddress, city: store.city, region: store.region, latitude: store.latitude, longitude: store.longitude, logo_url: store.logoUrl, published: isPublished,
     status: store.status, plan: store.plan, products_count: starterProducts.length, orders_count: 0,
     subscription_expires_at: expiresAt, is_trial: payload.isTrial,
