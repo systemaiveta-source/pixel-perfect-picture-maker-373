@@ -1538,7 +1538,7 @@ export function PlatformAdminPanel({ onNavigate, onSignOut }: PlatformAdminPanel
               </div>
 
               <div className="p-4 rounded-lg border border-black/10 bg-[#FAF9F6] space-y-3">
-                <h3 className="text-xs font-semibold">Plan Oro ($15 al mes)</h3>
+                <h3 className="text-xs font-semibold">Plan Pro ($15 al mes)</h3>
                 <div>
                   <label className="block text-[11px] text-[#5C5B57] mb-1">
                     Máx. productos
