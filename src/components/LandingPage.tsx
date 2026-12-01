@@ -81,10 +81,10 @@ export function LandingPage({
   };
 
   return (
-    <div className="landing-page min-h-screen bg-[#FAF9F6] text-[#171716]">
+    <div className="landing-page min-h-screen bg-white text-[#171716]">
       {/* Top Bar Contract: strictly 3 zones separated by gap-8 */}
-      <header className="landing-header border-b border-black/10 bg-white/85 backdrop-blur-sm sticky top-0 z-30">
-        <div className="landing-header-inner max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 min-h-0 md:min-h-32 py-3 md:py-4 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3 md:gap-8">
+      <header className="landing-header border-b border-black/5 bg-white/95 backdrop-blur-xl sticky top-0 z-50 shadow-[0_2px_18px_rgba(0,0,0,0.04)]">
+        <div className="landing-header-inner max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 min-h-0 md:min-h-24 py-3 md:py-4 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3 md:gap-8">
           <button
             type="button"
             onClick={() => onNavigate('/')}
@@ -186,19 +186,19 @@ export function LandingPage({
 
       <main>
         {/* Hero Split */}
-        <section className="landing-hero max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-20">
-          <div className="landing-hero-grid grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+        <section className="landing-hero max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14 lg:py-20">
+          <div className="landing-hero-grid grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
             <div className="landing-hero-copy lg:col-span-6 space-y-6">
               <p className="text-xs font-medium text-[#5C5B57]">
                 Plataforma multiusuario · Enlace único para cada negocio · Pedidos directos a tu WhatsApp
               </p>
 
-              <h1 className="font-display text-4xl sm:text-5xl font-semibold tracking-tight leading-[1.08] text-balance">
-                Crea tu catálogo digital y recibe pedidos directo en tu WhatsApp
+              <h1 className="font-display text-[2.65rem] sm:text-6xl lg:text-[4.25rem] font-bold tracking-[-0.045em] leading-[1.02] text-balance">
+                Tu tienda online. Tus productos. Más pedidos por WhatsApp.
               </h1>
 
-              <p className="text-base leading-relaxed text-[#5C5B57] max-w-[54ch]">
-                Verifica tu número de WhatsApp en minutos, sube las fotografías de tus productos, personaliza colores y comparte tu propio enlace{' '}
+              <p className="text-base sm:text-lg leading-relaxed text-[#5C5B57] max-w-[54ch]">
+                Convierte tus productos en un catálogo profesional, muestra lo que vendes y permite que tus clientes armen su pedido desde cualquier teléfono. Comparte tu tienda en redes sociales y recibe el pedido directo en tu WhatsApp.{' '}
                 <span className="font-mono-num text-[#171716]">/tienda/tu-negocio</span> en WhatsApp, Instagram, Facebook y TikTok.
               </p>
 
@@ -219,7 +219,7 @@ export function LandingPage({
                   type="button"
                   disabled={authLoading || signingIn}
                   onClick={handlePrimaryCta}
-                  className="min-h-[46px] px-6 py-3 inline-flex items-center gap-2 text-sm font-medium rounded-lg bg-[#1B5E3A] text-white hover:opacity-90 transition-opacity cursor-pointer disabled:opacity-50"
+                  className="min-h-[52px] px-7 py-3.5 inline-flex items-center gap-2 text-sm font-bold rounded-full bg-[#176B3A] text-white shadow-lg shadow-[#176B3A]/20 hover:bg-[#12572F] hover:-translate-y-0.5 transition-all cursor-pointer disabled:opacity-50"
                 >
                   <span>
                     {user
@@ -233,7 +233,7 @@ export function LandingPage({
 
                 <a
                   href="#tiendas"
-                  className="min-h-[46px] px-5 py-3 inline-flex items-center gap-2 text-sm font-medium rounded-lg border border-black/15 bg-white text-[#171716] hover:bg-neutral-50 transition-colors"
+                  className="min-h-[52px] px-6 py-3.5 inline-flex items-center gap-2 text-sm font-semibold rounded-full border border-black/10 bg-white text-[#171716] hover:bg-neutral-50 transition-colors"
                 >
                   <span>Ver catálogos de ejemplo</span>
                 </a>
@@ -255,15 +255,15 @@ export function LandingPage({
               </div>
             </div>
 
-            <div className="landing-hero-visual lg:col-span-6">
-              <div className="overflow-hidden rounded-xl border border-black/10 bg-white shadow-sm">
+            <div className="landing-hero-visual lg:col-span-6 lg:translate-y-2">
+              <div className="overflow-hidden rounded-[2rem] border border-black/5 bg-white shadow-[0_28px_80px_rgba(20,60,35,0.16)]">
                 <ResilientImage
                   src="/src/assets/images/hero_catalog_showcase_1795556693694.jpg"
                   alt="Vista de catálogo digital para WhatsApp"
                   fallbackTitle="Whashop"
                   className="w-full aspect-[16/10] object-cover"
                 />
-                <div className="p-4 border-t border-black/10 flex items-center justify-between gap-4 text-xs">
+                <div className="p-5 sm:p-6 border-t border-black/5 flex items-center justify-between gap-4 text-xs bg-white">
                   <div>
                     <p className="font-semibold text-[#171716]">
                       Carrito automático directo a tu WhatsApp
@@ -389,8 +389,8 @@ export function LandingPage({
               </p>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              <div className="p-6 rounded-xl border border-black/10 bg-[#FAF9F6] space-y-3">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+              <div className="p-7 rounded-[1.5rem] border border-black/5 bg-white shadow-[0_10px_35px_rgba(0,0,0,0.04)] space-y-3">
                 <ShieldCheck className="w-6 h-6 text-[#1B5E3A]" />
                 <h3 className="text-base font-semibold">1. Agrega tu WhatsApp</h3>
                 <p className="text-xs leading-relaxed text-[#5C5B57]">
@@ -428,7 +428,7 @@ export function LandingPage({
               {Object.entries(SUBSCRIPTION_OPTIONS).map(([key, option]) => {
                 const plan = PLAN_CATALOG[option.plan];
                 return (
-                  <article key={key} className="rounded-xl border border-black/10 bg-white p-5 flex flex-col gap-3">
+                  <article key={key} className="rounded-[1.5rem] border border-black/5 bg-white p-6 flex flex-col gap-4 shadow-[0_12px_35px_rgba(0,0,0,0.045)] hover:-translate-y-1 hover:shadow-[0_18px_45px_rgba(0,0,0,0.08)] transition-all">
                     <div className="space-y-1">
                       <p className="text-xs font-medium text-[#1B5E3A]">{option.label}</p>
                       <h3 className="text-lg font-semibold">{plan.name}</h3>
@@ -498,7 +498,7 @@ export function LandingPage({
                 {visibleDirectory.map((store) => (
                   <article
                     key={store.id}
-                    className="p-5 rounded-xl border border-black/10 bg-white flex flex-col justify-between gap-4 hover:border-black/25 transition-colors"
+                    className="p-6 rounded-[1.5rem] border border-black/5 bg-white flex flex-col justify-between gap-4 shadow-[0_10px_35px_rgba(0,0,0,0.04)] hover:-translate-y-1 hover:shadow-lg transition-all"
                   >
                     <div className="space-y-2">
                       <div className="flex items-center justify-between gap-2 text-xs text-[#5C5B57]">
