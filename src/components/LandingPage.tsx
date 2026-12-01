@@ -11,6 +11,7 @@ import {
 import { supabase } from '../lib/supabase';
 import type { StoreRecord, UserProfile } from '../types/catalog';
 import { ResilientImage } from './ResilientImage';
+import { STORE_CATEGORIES, getStoreCategoryLabel } from '../data/storeCategories';
 
 interface LandingPageProps {
   user: AppUser | null;
@@ -79,16 +80,10 @@ export function LandingPage({
     };
   }, []);
 
-  const storeCategoryLabels: Record<string, string> = {
-    tienda: 'Tiendas', restaurante: 'Restaurantes', farmacia: 'Farmacias',
-    supermercado: 'Supermercados', libreria: 'Librerías', ropa: 'Ropa y accesorios',
-    tecnologia: 'Tecnología', belleza: 'Belleza', hogar: 'Hogar', otros: 'Otros comercios',
-  };
-  const categoryLabel = (value: string) => storeCategoryLabels[value] || 'Tiendas';
+  const categoryLabel = (value: string) => getStoreCategoryLabel(value);
   const categories = useMemo(() => [
     'Todo',
-    ...Array.from(new Set(marketplaceProducts.map((product) => product.category.trim()).filter(Boolean)))
-      .sort((a, b) => a.localeCompare(b, 'es')),
+    ...STORE_CATEGORIES.filter((category) => marketplaceProducts.some((product) => (product.storeCategory || 'tienda') === category.id)).map((category) => category.id),
   ], [marketplaceProducts]);
 
   const term = marketplaceQuery.trim().toLocaleLowerCase();
@@ -100,19 +95,21 @@ export function LandingPage({
   const matchingProducts = useMemo(() => marketplaceProducts.filter((product) =>
     (!term || [product.name, product.category, product.description, product.storeName]
       .some((value) => String(value || '').toLocaleLowerCase().includes(term))) &&
-    (marketplaceCategory === 'Todo' || product.category === marketplaceCategory) &&
+    (marketplaceCategory === 'Todo' || (product.storeCategory || 'tienda') === marketplaceCategory) &&
     (!showFavorites || favorites.includes(product.id))
   ), [marketplaceProducts, term, marketplaceCategory, showFavorites, favorites]);
 
-  const productCategoryGroups = useMemo(() => {
+  const storeCategoryGroups = useMemo(() => {
     const grouped = new Map<string, PublicMarketplaceProduct[]>();
     matchingProducts.forEach((product) => {
-      const category = product.category.trim() || 'Otros artículos';
+      const category = product.storeCategory || 'tienda';
       const current = grouped.get(category) || [];
       current.push(product);
       grouped.set(category, current);
     });
-    return Array.from(grouped.entries()).sort(([a], [b]) => a.localeCompare(b, 'es'));
+    return Array.from(grouped.entries()).sort(([a], [b]) =>
+      categoryLabel(a).localeCompare(categoryLabel(b), 'es')
+    );
   }, [matchingProducts]);
 
   const storeById = useMemo(() => new Map(directory.map((store) => [store.id, store])), [directory]);
@@ -174,9 +171,9 @@ export function LandingPage({
         </section>
 
         <section className="pb-8 sm:pb-10">
-          <div className="mb-4 flex items-center justify-between"><div><h2 className="text-lg font-extrabold tracking-tight text-[#252D26] sm:text-xl">Explora por categoría</h2><p className="mt-1 text-xs text-[#818981]">Encuentra rápidamente lo que necesitas</p></div><button type="button" onClick={() => { setMarketplaceCategory('Todo'); setShowFavorites(false); scrollTo('productos'); }} className="text-xs font-bold text-[#267A45]">Ver todo</button></div>
+          <div className="mb-4 flex items-center justify-between"><div><h2 className="text-lg font-extrabold tracking-tight text-[#252D26] sm:text-xl">Explora por categoría de comercio</h2><p className="mt-1 text-xs text-[#818981]">Encuentra negocios según el tipo de comercio</p></div><button type="button" onClick={() => { setMarketplaceCategory('Todo'); setShowFavorites(false); scrollTo('productos'); }} className="text-xs font-bold text-[#267A45]">Ver todo</button></div>
           <div className="flex gap-2 overflow-x-auto pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-            {categories.map((category, index) => <button key={category} type="button" onClick={() => { setMarketplaceCategory(category); setShowFavorites(false); scrollTo('productos'); }} className={`shrink-0 rounded-full border px-4 py-2.5 text-xs font-bold transition ${marketplaceCategory === category && !showFavorites ? 'border-[#267A45] bg-[#267A45] text-white shadow-sm' : 'border-[#E3E8E1] bg-white text-[#535D54] hover:border-[#267A45] hover:text-[#267A45]'}`}><span className="mr-1.5">{['✦', '🍽️', '🛒', '💊', '📚', '👕', '📱'][index % 7]}</span>{category === 'Todo' ? 'Todas' : category}</button>)}
+            {categories.map((category, index) => <button key={category} type="button" onClick={() => { setMarketplaceCategory(category); setShowFavorites(false); scrollTo('productos'); }} className={`shrink-0 rounded-full border px-4 py-2.5 text-xs font-bold transition ${marketplaceCategory === category && !showFavorites ? 'border-[#267A45] bg-[#267A45] text-white shadow-sm' : 'border-[#E3E8E1] bg-white text-[#535D54] hover:border-[#267A45] hover:text-[#267A45]'}`}><span className="mr-1.5">{['✦', '🍽️', '🛒', '💊', '📚', '👕', '📱'][index % 7]}</span>{category === 'Todo' ? 'Todos' : `${STORE_CATEGORIES.find((item) => item.id === category)?.emoji || '🏪'} ${categoryLabel(category)}`}</button>)}
           </div>
         </section>
 
@@ -194,16 +191,16 @@ export function LandingPage({
           <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
             <div>
               <p className="mb-1 text-[10px] font-extrabold uppercase tracking-[0.15em] text-[#267A45]">SELECCIÓN WHATSShop</p>
-              <h2 className="text-xl font-extrabold tracking-tight text-[#252D26] sm:text-2xl">{showFavorites ? 'Tus favoritos' : 'Descubre productos por categoría'}</h2>
-              <p className="mt-1 text-xs text-[#818981]">Artículos de todos los comercios, organizados para que encuentres más rápido lo que buscas</p>
+              <h2 className="text-xl font-extrabold tracking-tight text-[#252D26] sm:text-2xl">{showFavorites ? 'Tus favoritos' : 'Descubre productos por tipo de comercio'}</h2>
+              <p className="mt-1 text-xs text-[#818981]">Los artículos se agrupan según la categoría principal de cada comercio, no por la categoría individual del producto</p>
             </div>
             <button type="button" onClick={() => setShowFavorites((value) => !value)} className={`inline-flex min-h-10 items-center gap-2 rounded-full border px-4 text-xs font-bold transition ${showFavorites ? 'border-[#267A45] bg-[#EAF3E8] text-[#267A45]' : 'border-[#E3E8E1] bg-white text-[#626B63] hover:border-[#267A45]'}`}><Heart className={`h-4 w-4 ${showFavorites ? 'fill-current' : ''}`} />Favoritos</button>
           </div>
-          {productCategoryGroups.length ? <div className="space-y-8">
+          {storeCategoryGroups.length ? <div className="space-y-8">
             {productCategoryGroups.map(([category, products]) => (
-              <section key={category} aria-label={`Productos de ${category}`} className="min-w-0">
+              <section key={category} aria-label={`Productos de comercios: ${categoryLabel(category)}`} className="min-w-0">
                 <div className="mb-3 flex items-center justify-between gap-3">
-                  <div className="min-w-0"><h3 className="truncate text-base font-extrabold text-[#273128] sm:text-lg">{category}</h3><p className="mt-0.5 text-[11px] text-[#858D85]">{products.length} {products.length === 1 ? 'artículo' : 'artículos'}</p></div>
+                  <div className="min-w-0"><h3 className="truncate text-base font-extrabold text-[#273128] sm:text-lg">{categoryLabel(category)}</h3><p className="mt-0.5 text-[11px] text-[#858D85]">{products.length} {products.length === 1 ? 'artículo' : 'artículos'}</p></div>
                   <button type="button" onClick={() => { setMarketplaceCategory(category); setShowFavorites(false); }} className="shrink-0 text-xs font-bold text-[#267A45] hover:underline">Ver categoría</button>
                 </div>
                 <div className="flex snap-x snap-mandatory gap-3 overflow-x-auto pb-3 [scrollbar-width:thin]">
