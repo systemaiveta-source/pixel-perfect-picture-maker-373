@@ -2343,3 +2343,27 @@ html.dark .merchant-dashboard-shell button:focus-visible,
 html.dark .studio-editor-shell button:focus-visible {
   outline: 2px solid #7bd69a; outline-offset: 2px;
 }
+
+
+/* Landing page logo sizing is tied to the current React markup, not legacy header wrappers. */
+.landing-page > header > div > button:first-child img.whatsshop-brand-logo {
+  display: block;
+  width: clamp(5.5rem, 27vw, 8rem);
+  max-width: 100%;
+  height: auto;
+  max-height: 2.5rem;
+}
+
+@media (min-width: 640px) {
+  .landing-page > header > div > button:first-child img.whatsshop-brand-logo {
+    width: clamp(10rem, 20vw, 16rem);
+    max-height: 3.5rem;
+  }
+}
+
+@media (min-width: 1100px) {
+  .landing-page > header > div > button:first-child img.whatsshop-brand-logo {
+    width: min(24rem, 36vw);
+    max-height: 7rem;
+  }
+}
