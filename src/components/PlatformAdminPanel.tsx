@@ -1640,8 +1640,8 @@ export function PlatformAdminPanel({ onNavigate, onSignOut }: PlatformAdminPanel
             
             <section className="space-y-4 border-t border-black/10 pt-5">
               <div>
-                <h2 className="text-sm font-semibold">Precios y duración de suscripciones</h2>
-                <p className="text-xs text-[#5C5B57]">Edita las tarifas que se muestran al crear una tienda. Los cambios no modifican ni cobran retroactivamente a las suscripciones ya pagadas.</p>
+                <h2 className="text-sm font-semibold">Planes, precios mensuales y descuentos anuales</h2>
+                <p className="text-xs text-[#5C5B57]">Edita nombres, precios mensuales, beneficios y descuento anual. Los cambios se reflejan en los formularios de registro y renovación; no modifican ni cobran retroactivamente las suscripciones ya pagadas.</p>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {subscriptionPlans.map((plan) => (
