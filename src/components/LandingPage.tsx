@@ -43,6 +43,7 @@ export function LandingPage({
   const [favorites, setFavorites] = useState<string[]>([]);
   const [showFavorites, setShowFavorites] = useState(false);
   const [loadingDir, setLoadingDir] = useState(true);
+  const [showAllStores, setShowAllStores] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -78,11 +79,17 @@ export function LandingPage({
     };
   }, []);
 
+  const storeCategoryLabels: Record<string, string> = {
+    tienda: 'Tiendas', restaurante: 'Restaurantes', farmacia: 'Farmacias',
+    supermercado: 'Supermercados', libreria: 'Librerías', ropa: 'Ropa y accesorios',
+    tecnologia: 'Tecnología', belleza: 'Belleza', hogar: 'Hogar', otros: 'Otros comercios',
+  };
+  const categoryLabel = (value: string) => storeCategoryLabels[value] || 'Tiendas';
   const categories = useMemo(() => [
     'Todo',
-    ...Array.from(new Set(marketplaceProducts.map((product) => product.category).filter(Boolean)))
-      .sort((a, b) => a.localeCompare(b)),
-  ], [marketplaceProducts]);
+    ...Array.from(new Set(directory.map((store) => store.storeCategory || 'tienda')))
+      .sort((a, b) => categoryLabel(a).localeCompare(categoryLabel(b), 'es')),
+  ], [directory]);
 
   const term = marketplaceQuery.trim().toLocaleLowerCase();
   const matchingStores = useMemo(() => directory.filter((store) =>
@@ -93,7 +100,7 @@ export function LandingPage({
   const matchingProducts = useMemo(() => marketplaceProducts.filter((product) =>
     (!term || [product.name, product.category, product.description, product.storeName]
       .some((value) => String(value || '').toLocaleLowerCase().includes(term))) &&
-    (marketplaceCategory === 'Todo' || product.category === marketplaceCategory) &&
+    (marketplaceCategory === 'Todo' || product.storeCategory === marketplaceCategory) &&
     (!showFavorites || favorites.includes(product.id))
   ), [marketplaceProducts, term, marketplaceCategory, showFavorites, favorites]);
 
@@ -156,16 +163,16 @@ export function LandingPage({
         <section className="pb-8 sm:pb-10">
           <div className="mb-4 flex items-center justify-between"><div><h2 className="text-lg font-extrabold tracking-tight text-[#252D26] sm:text-xl">Explora por categoría</h2><p className="mt-1 text-xs text-[#818981]">Encuentra rápidamente lo que necesitas</p></div><button type="button" onClick={() => { setMarketplaceCategory('Todo'); setShowFavorites(false); scrollTo('productos'); }} className="text-xs font-bold text-[#267A45]">Ver todo</button></div>
           <div className="flex gap-2 overflow-x-auto pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-            {categories.map((category, index) => <button key={category} type="button" onClick={() => { setMarketplaceCategory(category); setShowFavorites(false); scrollTo('productos'); }} className={`shrink-0 rounded-full border px-4 py-2.5 text-xs font-bold transition ${marketplaceCategory === category && !showFavorites ? 'border-[#267A45] bg-[#267A45] text-white shadow-sm' : 'border-[#E3E8E1] bg-white text-[#535D54] hover:border-[#267A45] hover:text-[#267A45]'}`}><span className="mr-1.5">{['✦', '🍽️', '🛒', '💊', '👕', '🏠', '📱'][index % 7]}</span>{category}</button>)}
+            {categories.map((category, index) => <button key={category} type="button" onClick={() => { setMarketplaceCategory(category); setShowFavorites(false); scrollTo('productos'); }} className={`shrink-0 rounded-full border px-4 py-2.5 text-xs font-bold transition ${marketplaceCategory === category && !showFavorites ? 'border-[#267A45] bg-[#267A45] text-white shadow-sm' : 'border-[#E3E8E1] bg-white text-[#535D54] hover:border-[#267A45] hover:text-[#267A45]'}`}><span className="mr-1.5">{['✦', '🍽️', '🛒', '💊', '📚', '👕', '📱'][index % 7]}</span>{category === 'Todo' ? 'Todas' : categoryLabel(category)}</button>)}
           </div>
         </section>
 
         <section id="comercios" className="scroll-mt-24 pb-9 sm:pb-12">
-          <div className="mb-4 flex items-end justify-between gap-3"><div><h2 className="text-xl font-extrabold tracking-tight text-[#252D26] sm:text-2xl">Comercios para descubrir</h2><p className="mt-1 text-xs text-[#818981]">Explora tiendas activas en WhatsShop</p></div><span className="text-xs font-semibold text-[#818981]">{matchingStores.length} disponibles</span></div>
+          <div className="mb-4 flex items-end justify-between gap-3"><div><h2 className="text-xl font-extrabold tracking-tight text-[#252D26] sm:text-2xl">Comercios para descubrir</h2><p className="mt-1 text-xs text-[#818981]">Explora tiendas activas en WhatsShop</p></div><div className="flex items-center gap-3"><span className="text-xs font-semibold text-[#818981]">{matchingStores.length} disponibles</span>{matchingStores.length > 9 && <button type="button" onClick={() => setShowAllStores((value) => !value)} className="min-h-9 rounded-full border border-[#DDE5DA] px-3 text-xs font-bold text-[#267A45] hover:bg-[#F5F8F3]">{showAllStores ? 'Ver menos' : 'Ver todas las tiendas'}</button>}</div></div>
           {loadingDir ? <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">{[1,2,3].map((n) => <div key={n} className="h-24 animate-pulse rounded-2xl bg-[#E9EDE7]" />)}</div> : matchingStores.length ? <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {matchingStores.slice(0, 9).map((store) => <button key={store.id} type="button" onClick={() => onNavigate(`/tienda/${store.slug}`)} className="group flex min-h-[104px] items-center gap-4 rounded-2xl border border-[#E7EAE5] bg-white p-3.5 text-left transition hover:-translate-y-0.5 hover:border-[#C9D9C8] hover:shadow-[0_8px_24px_rgba(25,48,28,0.07)]">
+            {matchingStores.slice(0, showAllStores ? matchingStores.length : 9).map((store) => <button key={store.id} type="button" onClick={() => onNavigate(`/tienda/${store.slug}`)} className="group flex min-h-[104px] items-center gap-4 rounded-2xl border border-[#E7EAE5] bg-white p-3.5 text-left transition hover:-translate-y-0.5 hover:border-[#C9D9C8] hover:shadow-[0_8px_24px_rgba(25,48,28,0.07)]">
               {store.logoUrl ? <ResilientImage src={store.logoUrl} alt={`Logo de ${store.storeName}`} fallbackTitle={store.storeName} className="h-[76px] w-[76px] shrink-0 rounded-xl bg-[#F3F5F1] object-contain p-1" /> : <span className="grid h-[76px] w-[76px] shrink-0 place-items-center rounded-xl bg-[#EEF4EB] text-[#267A45]"><Store className="h-8 w-8" /></span>}
-              <span className="min-w-0 flex-1"><span className="block truncate text-sm font-extrabold text-[#273128]">{store.storeName}</span><span className="mt-1 block line-clamp-2 text-xs leading-5 text-[#7B847C]">{store.tagline || 'Descubre su catálogo y realiza tu pedido.'}</span><span className="mt-2 inline-flex items-center gap-1 text-[11px] font-bold text-[#267A45]">Ver comercio <ArrowRight className="h-3 w-3 transition group-hover:translate-x-0.5" /></span></span>
+              <span className="min-w-0 flex-1"><span className="block truncate text-sm font-extrabold text-[#273128]">{store.storeName}</span><span className="mt-1 block text-[10px] font-bold uppercase tracking-wide text-[#267A45]">{categoryLabel(store.storeCategory || 'tienda')}</span><span className="mt-1 block line-clamp-2 text-xs leading-5 text-[#7B847C]">{store.tagline || 'Descubre su catálogo y realiza tu pedido.'}</span><span className="mt-2 inline-flex items-center gap-1 text-[11px] font-bold text-[#267A45]">Ver comercio <ArrowRight className="h-3 w-3 transition group-hover:translate-x-0.5" /></span></span>
             </button>)}
           </div> : <p className="rounded-2xl border border-dashed border-[#DCE5D9] bg-white p-8 text-center text-sm text-[#778078]">{term ? 'No encontramos comercios con esa búsqueda.' : 'Todavía no hay comercios públicos disponibles.'}</p>}
         </section>
@@ -175,7 +182,7 @@ export function LandingPage({
           {matchingProducts.length ? <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
             {matchingProducts.slice(0, 20).map((product) => <article key={product.id} className="group overflow-hidden rounded-2xl border border-[#E7EAE5] bg-white transition hover:-translate-y-0.5 hover:shadow-[0_10px_28px_rgba(25,48,28,0.08)]">
               <div className="relative"><button type="button" onClick={() => onNavigate(`/tienda/${product.storeSlug}`)} aria-label={`Ver ${product.name}`} className="block w-full text-left">{product.imageUrl ? <ResilientImage src={product.imageUrl} alt={product.name} fallbackTitle={product.name} className="aspect-square w-full bg-[#F1F3EF] object-cover transition duration-300 group-hover:scale-[1.02]" /> : <div className="flex aspect-square items-center justify-center bg-[#F0F4ED] text-4xl">🛍️</div>}</button><button type="button" onClick={() => toggleFavorite(product.id)} aria-label={favorites.includes(product.id) ? 'Quitar de favoritos' : 'Agregar a favoritos'} className="absolute right-2 top-2 grid h-9 w-9 place-items-center rounded-full bg-white/95 text-[#606B61] shadow-sm transition hover:text-[#D94C4C]"><Heart className={`h-4 w-4 ${favorites.includes(product.id) ? 'fill-[#E65B5B] text-[#E65B5B]' : ''}`} /></button></div>
-              <button type="button" onClick={() => onNavigate(`/tienda/${product.storeSlug}`)} className="block w-full p-3 text-left"><span className="block truncate text-sm font-bold text-[#293229]">{product.name}</span><span className="mt-1 block truncate text-[11px] text-[#858D85]">{product.storeName} · {product.category || 'General'}</span><span className="mt-2 block text-sm font-extrabold text-[#267A45]">{money(product.price, product.currency)}</span></button>
+              <button type="button" onClick={() => onNavigate(`/tienda/${product.storeSlug}`)} className="block w-full p-3 text-left"><span className="block truncate text-sm font-bold text-[#293229]">{product.name}</span><span className="mt-1 block truncate text-[11px] text-[#858D85]">{product.storeName} · {categoryLabel(product.storeCategory || 'tienda')}</span><span className="mt-2 block text-sm font-extrabold text-[#267A45]">{money(product.price, product.currency)}</span></button>
             </article>)}
           </div> : <div className="rounded-2xl border border-dashed border-[#DCE5D9] bg-white p-9 text-center"><ShoppingBag className="mx-auto h-8 w-8 text-[#A2B3A0]" /><p className="mt-3 text-sm font-semibold text-[#536257]">{showFavorites ? 'Aún no has guardado favoritos.' : 'No hay productos que coincidan con tu búsqueda.'}</p><p className="mt-1 text-xs text-[#8A938B]">{showFavorites ? 'Toca el corazón de un producto para guardarlo.' : 'Prueba con otra búsqueda o categoría.'}</p></div>}
         </section>
