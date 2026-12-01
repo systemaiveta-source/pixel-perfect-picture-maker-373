@@ -10,6 +10,7 @@ import {
   MessageCircle,
   Monitor,
   Palette,
+  Pencil,
   Plus,
   Save,
   SlidersHorizontal,
@@ -87,7 +88,7 @@ function createEmptyProduct(): CatalogProduct {
   return {
     id: makeId('prod'),
     name: '',
-    category: 'General',
+    category: '',
     price: 0,
     description: '',
     imageUrl: STARTER_IMAGES[0].url,
@@ -184,6 +185,11 @@ export function StudioEditor({
       );
       return;
     }
+    if (categories.length === 0) {
+      setShowCategoryManager(true);
+      setFeedback('Primero crea una categoría para organizar tu catálogo. Después podrás subir artículos.');
+      return;
+    }
     const empty = createEmptyProduct();
     setEditingProduct(empty);
     setIsNewProduct(true);
@@ -201,6 +207,11 @@ export function StudioEditor({
 
   const handleSaveProductSubmit = async () => {
     if (!editingProduct || !editingProduct.name.trim()) return;
+    const selectedCategory = categories.find((category) => category.name.trim().toLocaleLowerCase() === editingProduct.category.trim().toLocaleLowerCase());
+    if (!selectedCategory) {
+      setFeedback('Selecciona una categoría existente antes de guardar el artículo.');
+      return;
+    }
     setSavingProduct(true);
     try {
       const parsedVariants = variantsInput
@@ -212,7 +223,7 @@ export function StudioEditor({
       const normalized: CatalogProduct = {
         ...editingProduct,
         name: editingProduct.name.trim(),
-        category: editingProduct.category.trim() || 'General',
+        category: selectedCategory.name,
         price: Number.isFinite(editingProduct.price)
           ? Math.max(0, editingProduct.price)
           : 0,
@@ -433,6 +444,17 @@ export function StudioEditor({
       setFeedback(
         err instanceof Error ? err.message : 'No se pudo crear la categoría.'
       );
+    }
+  };
+
+  const handleEditCategory = async (category: CategoryRecord) => {
+    const nextName = window.prompt('Editar nombre de categoría', category.name)?.trim();
+    if (!nextName || nextName === category.name) return;
+    try {
+      await onSaveCategory(nextName, category.id);
+      setFeedback('Categoría actualizada correctamente.');
+    } catch (err) {
+      setFeedback(err instanceof Error ? err.message : 'No se pudo editar la categoría.');
     }
   };
 
@@ -865,6 +887,8 @@ export function StudioEditor({
                   <button
                     type="button"
                     onClick={startNewProduct}
+                    disabled={categories.length === 0 || atProductLimit}
+                    title={categories.length === 0 ? 'Crea primero una categoría' : 'Agregar artículo'}
                     className="min-h-[40px] px-3.5 py-2 inline-flex items-center gap-1.5 text-xs font-medium rounded-lg bg-[#171716] text-white hover:bg-neutral-800 transition-colors cursor-pointer shrink-0"
                   >
                     <Plus className="w-4 h-4" />
@@ -914,14 +938,10 @@ export function StudioEditor({
                             className="px-3 py-2 flex items-center justify-between text-xs"
                           >
                             <span className="font-medium truncate">{cat.name}</span>
-                            <button
-                              type="button"
-                              onClick={() => onDeleteCategory(cat.id)}
-                              aria-label={`Eliminar categoría ${cat.name}`}
-                              className="p-1 text-neutral-500 hover:text-red-600 cursor-pointer"
-                            >
-                              <Trash2 className="w-3.5 h-3.5" />
-                            </button>
+                            <span className="flex items-center gap-1">
+                              <button type="button" onClick={() => void handleEditCategory(cat)} aria-label={`Editar categoría ${cat.name}`} className="p-1 text-neutral-500 hover:text-[#1B5E3A] cursor-pointer"><Pencil className="w-3.5 h-3.5" /></button>
+                              <button type="button" onClick={() => onDeleteCategory(cat.id)} aria-label={`Eliminar categoría ${cat.name}`} className="p-1 text-neutral-500 hover:text-red-600 cursor-pointer"><Trash2 className="w-3.5 h-3.5" /></button>
+                            </span>
                           </li>
                         ))}
                         {categories.length === 0 && (
@@ -1027,7 +1047,7 @@ export function StudioEditor({
                   <button
                     type="button"
                     onClick={handleSaveProductSubmit}
-                    disabled={!editingProduct.name.trim() || savingProduct || uploadingImage}
+                    disabled={!editingProduct.name.trim() || !categories.some((category) => category.name.trim().toLocaleLowerCase() === editingProduct.category.trim().toLocaleLowerCase()) || savingProduct || uploadingImage}
                     className="min-h-[38px] px-4 py-1.5 text-xs font-medium rounded-lg bg-[#171716] text-white hover:bg-neutral-800 disabled:opacity-40 cursor-pointer"
                   >
                     {savingProduct ? 'Guardando...' : 'Guardar producto'}
@@ -1055,23 +1075,16 @@ export function StudioEditor({
                       <label className="block text-xs font-medium text-neutral-700 mb-1">
                         Categoría
                       </label>
-                      <input
-                        type="text"
-                        list="catalog-categories"
+                      <select
+                        required
                         value={editingProduct.category}
-                        onChange={(e) =>
-                          setEditingProduct({
-                            ...editingProduct,
-                            category: e.target.value,
-                          })
-                        }
-                        className="w-full px-3.5 py-2.5 text-sm rounded-lg border border-black/15 focus:outline-none focus:ring-2 focus:ring-[#171716]"
-                      />
-                      <datalist id="catalog-categories">
-                        {existingCategoryNames.map((c) => (
-                          <option key={c} value={c} />
-                        ))}
-                      </datalist>
+                        onChange={(e) => setEditingProduct({ ...editingProduct, category: e.target.value })}
+                        className="w-full px-3.5 py-2.5 text-sm rounded-lg border border-black/15 bg-white focus:outline-none focus:ring-2 focus:ring-[#171716]"
+                      >
+                        <option value="">Selecciona una categoría</option>
+                        {categories.map((category) => <option key={category.id} value={category.name}>{category.name}</option>)}
+                      </select>
+                      {categories.length === 0 && <p className="mt-1 text-[10px] text-red-600">Crea una categoría antes de subir artículos.</p>}
                     </div>
 
                     <div>
