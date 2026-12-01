@@ -61,13 +61,14 @@ export function LandingPage({
         const list = await getPublicStoresDirectory();
         if (!active) return;
         setDirectory(list);
-        const products = await getPublicMarketplaceProducts(list.map((store) => store.id));
-        if (active) setMarketplaceProducts(products);
-      } catch {
-        if (active) {
-          setDirectory([]);
-          setMarketplaceProducts([]);
+        try {
+          const products = await getPublicMarketplaceProducts(list.map((store) => store.id));
+          if (active) setMarketplaceProducts(products);
+        } catch {
+          if (active) setMarketplaceProducts([]);
         }
+      } catch {
+        if (active) setDirectory([]);
       } finally {
         if (active) setLoadingDir(false);
       }
@@ -77,6 +78,7 @@ export function LandingPage({
       refreshTimer = setTimeout(() => { void loadMarketplace(); }, 250);
     };
     void loadMarketplace();
+    const refreshInterval = setInterval(() => { void loadMarketplace(); }, 30000);
     const channel = supabase.channel('public-marketplace-live')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'stores' }, scheduleRefresh)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'products' }, scheduleRefresh)
@@ -84,6 +86,7 @@ export function LandingPage({
     return () => {
       active = false;
       if (refreshTimer) clearTimeout(refreshTimer);
+      clearInterval(refreshInterval);
       void supabase.removeChannel(channel);
     };
   }, []);
