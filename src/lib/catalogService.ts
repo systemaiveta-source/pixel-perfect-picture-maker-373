@@ -1097,6 +1097,42 @@ export async function getSubscriptionConfiguration(): Promise<{ subscriptionPlan
     paymentMethods: settings.paymentMethods || DEFAULT_PLATFORM_PLANS.paymentMethods || [],
   };
 }
+export async function requestSubscriptionUpgrade(profile: UserProfile, store: StoreRecord, option: SubscriptionPlanConfig, receiptImageUrl: string, referenceNumber: string, paymentMethod: PaymentMethodConfig): Promise<PaymentRequestRecord> {
+  if (store.ownerUid !== profile.uid) throw new Error('No tienes permiso para cambiar la membresía de esta tienda.');
+  if (!option.enabled || ![1, 3, 6, 12].includes(option.durationMonths) || option.priceUsd <= 0) throw new Error('Esta opción de membresía no está disponible.');
+  if (!paymentMethod.enabled || !paymentMethod.subscriptions) throw new Error('El método de pago seleccionado no acepta membresías.');
+  if (!receiptImageUrl.trim()) throw new Error('Adjunta el comprobante de pago para continuar.');
+  const { data: pending, error: pendingError } = await supabase.from('payment_requests').select('id').eq('store_id', store.id).eq('request_type', 'subscription').eq('status', 'pending').limit(1);
+  if (pendingError) throw new Error(pendingError.message);
+  if (pending?.length) throw new Error('Ya tienes una solicitud de membresía pendiente de aprobación.');
+  const { data, error } = await supabase.from('payment_requests').insert({
+    uid: profile.uid, owner_name: profile.ownerName, owner_email: profile.email, whatsapp_number: store.whatsappNumber,
+    store_id: store.id, store_name: store.storeName, plan: option.plan, amount_usd: option.priceUsd,
+    duration_months: option.durationMonths, request_type: 'subscription', payment_method_id: paymentMethod.id,
+    payment_method_name: paymentMethod.name, payment_checkout_url: paymentMethod.checkoutUrl || '',
+    bank_name: paymentMethod.name, bank_account: paymentMethod.details || '',
+    reference_number: referenceNumber.trim().slice(0, 120), receipt_image_url: receiptImageUrl.trim().slice(0, 1000), status: 'pending',
+  }).select('*').single();
+  if (error) throw new Error(error.message);
+  await logSensitiveAction('SUBMIT_SUBSCRIPTION_PAYMENT', 'payment_request', String(data.id), 'Solicitud de membresía ' + option.label + ' (' + option.plan + ') por ' + String(option.priceUsd) + ' USD para tienda ' + store.slug + '; pendiente de aprobación.');
+  return fromSupabaseRow<PaymentRequestRecord>(data);
+}
+
+export function subscribeStoreMembership(storeId: string, onChange: () => void): () => void {
+  let active = true;
+  const channel = supabase.channel('store-membership-' + storeId)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'stores', filter: 'id=eq.' + storeId }, () => {
+      if (active) onChange();
+    })
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'payment_requests', filter: 'store_id=eq.' + storeId }, () => {
+      if (active) onChange();
+    })
+    .subscribe();
+  return () => {
+    active = false;
+    void supabase.removeChannel(channel);
+  };
+}
 
 export async function getPlatformAdminOverview(): Promise<{
   profiles: UserProfile[]; stores: StoreRecord[]; logs: ActivityLogRecord[]; plans: PlatformSettingsRecord;

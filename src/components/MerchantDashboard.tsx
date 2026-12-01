@@ -42,12 +42,14 @@ import {
   saveStoreAndSettings,
   storeToCatalogConfig,
   submitStoreVerificationRequest,
+  requestSubscriptionUpgrade,
   uploadStoreVerificationDocument,
   updateOrderStatusRecord,
   updateOrderPaymentStatusRecord,
   issueAgentOrderActionToken,
   issueOwnerOrderActionToken,
   subscribeStoreOrders,
+  subscribeStoreMembership,
   uploadValidatedImage,
   upsertProductRecord,
 } from '../lib/catalogService';
@@ -95,7 +97,7 @@ interface MerchantDashboardProps {
   onNavigate: (path: string) => void;
 }
 
-type DashboardSection = 'overview' | 'orders' | 'agents' | 'checkout' | 'editor';
+type DashboardSection = 'overview' | 'orders' | 'agents' | 'checkout' | 'membership' | 'editor';
 
 export function MerchantDashboard({
   profile,
@@ -158,6 +160,14 @@ export function MerchantDashboard({
   const [platformPlans, setPlatformPlans] = useState<PlatformSettingsRecord | null>(null);
   const [verificationPaymentMethodId, setVerificationPaymentMethodId] = useState(() => restoreVerificationDraft ? savedVerificationDraft.paymentMethodId || '' : '');
   const [paymentRequests, setPaymentRequests] = useState<PaymentRequestRecord[]>([]);
+  const [selectedSubscriptionOptionId, setSelectedSubscriptionOptionId] = useState('monthly');
+  const [subscriptionPaymentMethodId, setSubscriptionPaymentMethodId] = useState('');
+  const [subscriptionReceiptUrl, setSubscriptionReceiptUrl] = useState('');
+  const [subscriptionReference, setSubscriptionReference] = useState('');
+  const [subscriptionBusy, setSubscriptionBusy] = useState(false);
+  const [uploadingSubscriptionReceipt, setUploadingSubscriptionReceipt] = useState(false);
+  const [subscriptionMessage, setSubscriptionMessage] = useState<string | null>(null);
+  const subscriptionReceiptInputRef = useRef<HTMLInputElement>(null);
   const [submittingResubmit, setSubmittingResubmit] = useState(false);
   const [resubmitMessage, setResubmitMessage] = useState<string | null>(null);
   const [verificationMonths, setVerificationMonths] = useState<1 | 12>(() => restoreVerificationDraft ? savedVerificationDraft.months || 12 : 12);
@@ -268,6 +278,10 @@ export function MerchantDashboard({
         setOrderItems(analytics.orderItems);
         setConsultations(analytics.consultations);
         setPlatformPlans(plans);
+        const availableSubscriptionOptions = (plans.subscriptionPlans || []).filter((option) => option.enabled);
+        setSelectedSubscriptionOptionId((current) => availableSubscriptionOptions.some((option) => option.id === current) ? current : (availableSubscriptionOptions[0]?.id || ''));
+        const availableSubscriptionMethods = (plans.paymentMethods || []).filter((method) => method.enabled && method.subscriptions);
+        setSubscriptionPaymentMethodId((current) => availableSubscriptionMethods.some((method) => method.id === current) ? current : (availableSubscriptionMethods[0]?.id || ''));
         const availableVerificationMethods = (plans.paymentMethods || []).filter((method) => method.enabled && method.verification);
         setVerificationPaymentMethodId((current) => availableVerificationMethods.some((method) => method.id === current) ? current : (availableVerificationMethods[0]?.id || ''));
         setPaymentRequests(payments);
@@ -295,6 +309,12 @@ export function MerchantDashboard({
       setConsultations(analytics.consultations);
     }, isAdmin);
   }, [store?.id, profile.uid, isAdmin]);
+
+  // Reflect plan approvals and membership requests immediately in every open dashboard/PWA.
+  useEffect(() => {
+    if (!store?.id || !store.slug) return;
+    return subscribeStoreMembership(store.id, () => { void loadStoreData(store.slug); });
+  }, [store?.id, store?.slug, loadStoreData]);
 
   const activeOrderCount = useMemo(
     () => orders.filter((order) => order.status !== 'completed' && order.status !== 'cancelled').length,
@@ -490,6 +510,36 @@ export function MerchantDashboard({
     } finally {
       setUploadingResubmit(false);
     }
+  };
+
+
+  const handleUploadSubscriptionReceipt = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]; e.target.value = '';
+    if (!file || !store) return;
+    setSubscriptionMessage(null); setUploadingSubscriptionReceipt(true);
+    try {
+      if (!file.type.startsWith('image/')) throw new Error('Adjunta un comprobante JPG, PNG o WebP.');
+      const compressed = await compressImageFile(file, 1400);
+      const uploaded = await uploadValidatedImage(compressed, profile.storageUsedBytes, Math.max(20, planLimits.maxStorageMb));
+      setSubscriptionReceiptUrl(uploaded.url); handleStorageAdded(uploaded.bytes);
+      setSubscriptionMessage('Comprobante cargado correctamente.');
+    } catch (err) { setSubscriptionMessage(err instanceof Error ? err.message : 'No se pudo cargar el comprobante.'); }
+    finally { setUploadingSubscriptionReceipt(false); }
+  };
+  const handleSubmitSubscriptionUpgrade = async () => {
+    if (!store || !platformPlans) return;
+    const option = (platformPlans.subscriptionPlans || []).find((item) => item.id === selectedSubscriptionOptionId && item.enabled);
+    const method = (platformPlans.paymentMethods || []).find((item) => item.id === subscriptionPaymentMethodId && item.enabled && item.subscriptions);
+    if (!option || !method || !subscriptionReceiptUrl) { setSubscriptionMessage('Selecciona un plan, un método de pago y adjunta el comprobante.'); return; }
+    setSubscriptionBusy(true); setSubscriptionMessage(null);
+    try {
+      const created = await requestSubscriptionUpgrade(profile, store, option, subscriptionReceiptUrl, subscriptionReference, method);
+      setPaymentRequests((current) => [created, ...current]);
+      setSubscriptionMessage('Solicitud enviada. El nuevo plan se activará cuando el administrador general apruebe el comprobante.');
+      setSubscriptionReceiptUrl(''); setSubscriptionReference('');
+      await onRefreshStores();
+    } catch (err) { setSubscriptionMessage(err instanceof Error ? err.message : 'No se pudo enviar la solicitud.'); }
+    finally { setSubscriptionBusy(false); }
   };
 
   const handleSubmitResubmittedPayment = async () => {
@@ -1188,7 +1238,11 @@ export function MerchantDashboard({
               <Smartphone className="w-4 h-4" />
               <span>Agentes ({agents.length}/{planLimits.maxAgents})</span>
             </button>
-            <button
+            
+            <button type="button" onClick={() => setSection('membership')} className={'min-h-[40px] px-4 py-2 inline-flex items-center gap-2 text-xs font-medium rounded-lg cursor-pointer ' + (section === 'membership' ? 'bg-[#171716] text-white' : 'text-[#5C5B57] hover:text-[#171716]')}>
+              <ShieldCheck className="w-4 h-4" /><span>Planes y membresía</span>
+            </button>
+<button
               type="button"
               onClick={() => setSection('checkout')}
               className={`min-h-[40px] px-4 py-2 inline-flex items-center gap-2 text-xs font-medium rounded-lg cursor-pointer ${section === 'checkout' ? 'bg-[#171716] text-white' : 'text-[#5C5B57] hover:text-[#171716]'}`}
@@ -1218,6 +1272,24 @@ export function MerchantDashboard({
             <span>Crear otro catálogo</span>
           </button>
         </div>
+
+
+        {section === 'membership' && store && (
+          <section className="space-y-5 rounded-xl border border-black/10 bg-white p-5">
+            <div><h2 className="text-xl font-semibold">Planes y membresía</h2><p className="mt-1 text-sm text-[#5C5B57]">Tu plan actual: <strong>{PLAN_CATALOG[store.plan]?.name || store.plan}</strong>. Tu tienda conserva sus productos, pedidos, agentes y enlace. El cambio se activa al aprobar el pago.</p></div>
+            {paymentRequests.some((request) => request.requestType === 'subscription' && request.status === 'pending') ? <p className="rounded-lg bg-amber-50 p-4 text-sm text-amber-900">Tu comprobante está pendiente de revisión del administrador general. El plan se actualizará automáticamente al aprobarse.</p> : <>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                {(platformPlans?.subscriptionPlans || []).filter((option) => option.enabled && ['free', 'pro', 'business', 'enterprise'].indexOf(option.plan) >= ['free', 'pro', 'business', 'enterprise'].indexOf(store.plan)).map((option) => <button key={option.id} type="button" onClick={() => setSelectedSubscriptionOptionId(option.id)} className={'rounded-lg border p-4 text-left ' + (selectedSubscriptionOptionId === option.id ? 'border-[#1B5E3A] bg-[#1B5E3A]/5' : 'border-black/10')}><strong className="block">{option.label}</strong><span className="block text-lg font-semibold">{PLAN_CATALOG[option.plan]?.name || option.plan}</span><span className="block text-xl">{option.priceUsd} USD</span><span className="block text-xs text-[#5C5B57]">{option.durationMonths} meses</span><span className="mt-2 block text-xs">{(PLAN_CATALOG[option.plan]?.features || []).join(' · ')}</span></button>)}
+              </div>
+              <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+                <div className="space-y-2 rounded-lg border border-black/10 p-4"><label className="block text-sm font-medium">Método de pago</label><select value={subscriptionPaymentMethodId} onChange={(event) => setSubscriptionPaymentMethodId(event.target.value)} className="min-h-11 w-full rounded-lg border border-black/15 px-3">{(platformPlans?.paymentMethods || []).filter((method) => method.enabled && method.subscriptions).map((method) => <option key={method.id} value={method.id}>{method.name}</option>)}</select>{(platformPlans?.paymentMethods || []).filter((method) => method.id === subscriptionPaymentMethodId && method.enabled && method.subscriptions).map((method) => <div key={method.id} className="rounded bg-[#F7F7F4] p-3 text-xs"><p>{method.details}</p><p className="mt-1">{method.instructions}</p>{method.checkoutUrl && <a href={method.checkoutUrl} target="_blank" rel="noreferrer" className="text-[#1B5E3A] underline">Abrir enlace de pago</a>}</div>)}</div>
+                <div className="space-y-2 rounded-lg border border-black/10 p-4"><label className="block text-sm font-medium">Comprobante de pago</label><input ref={subscriptionReceiptInputRef} type="file" accept="image/jpeg,image/png,image/webp" onChange={handleUploadSubscriptionReceipt} className="block w-full text-xs" /><p className="text-xs text-[#5C5B57]">{subscriptionReceiptUrl ? 'Comprobante cargado correctamente.' : 'Adjunta una imagen JPG, PNG o WebP.'}</p><label className="block text-xs font-medium">Referencia (opcional)</label><input value={subscriptionReference} onChange={(event) => setSubscriptionReference(event.target.value)} maxLength={120} className="min-h-10 w-full rounded border px-3 text-sm" placeholder="Número de transacción" /><button type="button" disabled={subscriptionBusy || uploadingSubscriptionReceipt || !subscriptionReceiptUrl} onClick={handleSubmitSubscriptionUpgrade} className="min-h-11 w-full rounded-lg bg-[#1B5E3A] px-4 text-sm font-semibold text-white disabled:opacity-50">{subscriptionBusy ? 'Enviando…' : 'Enviar comprobante para aprobación'}</button></div>
+              </div>
+            </>}
+            {subscriptionMessage && <p role="status" className="rounded-lg bg-[#F4F6F2] p-3 text-sm">{subscriptionMessage}</p>}
+            <div className="border-t pt-3"><h3 className="text-sm font-semibold">Historial de solicitudes</h3>{paymentRequests.filter((request) => request.requestType === 'subscription').slice(0,5).map((request) => <p key={request.id} className="mt-2 text-xs">{request.plan.toUpperCase()} · {request.amountUsd} USD · {request.durationMonths} meses · {request.status === 'approved' ? 'Aprobado' : request.status === 'rejected' ? 'Rechazado' : 'Pendiente'}</p>)}</div>
+          </section>
+        )}
 
         {section === 'checkout' && store && (
           <StoreCheckoutSettings
