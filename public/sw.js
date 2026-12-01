@@ -13,6 +13,9 @@ self.addEventListener('install', (event) => {
         // Optional assets must never block the new worker from installing.
       }
     }));
+    // Activate the new worker immediately instead of leaving it in "waiting"
+    // until users close every WhatsShop tab or manually clear browser storage.
+    await self.skipWaiting();
   })());
 });
 
