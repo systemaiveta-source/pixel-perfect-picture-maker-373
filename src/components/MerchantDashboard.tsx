@@ -11,6 +11,7 @@ import {
   Loader2,
   LogOut,
   MessageCircle,
+  Megaphone,
   Package,
   Palette,
   Plus,
@@ -1315,7 +1316,11 @@ export function MerchantDashboard({
         </div>
 
 
-        {section === 'advertising' && store && (\n          <AdvertisingCampaignManager store={store} pricing={platformPlans?.advertisingPricing || DEFAULT_CATALOG_STATE.platformSettings?.advertisingPricing || { category: { day: 5, week: 15, month: 25 }, homepage: { day: 10, week: 20, month: 50 } }} />\n        )}\n\n        {section === 'membership' && store && (
+        {section === 'advertising' && store && (
+          <AdvertisingCampaignManager store={store} pricing={platformPlans?.advertisingPricing || { category: { day: 5, week: 15, month: 25 }, homepage: { day: 10, week: 20, month: 50 } }} />
+        )}
+
+        {section === 'membership' && store && (
           <section className="space-y-5 rounded-xl border border-black/10 bg-white p-5">
             <div><h2 className="text-xl font-semibold">Planes y membresía</h2><p className="mt-1 text-sm text-[#5C5B57]">Tu plan actual: <strong>{PLAN_CATALOG[store.plan]?.name || store.plan}</strong>. Tu tienda conserva sus productos, pedidos, agentes y enlace. El cambio se activa al aprobar el pago.</p></div>
             <StoreMembershipStatus store={store} />
