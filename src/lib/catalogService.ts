@@ -869,10 +869,15 @@ export async function saveCategoryRecord(store: StoreRecord, name: string, sortO
   const id = sanitizeId(existingId || makeId('cat'));
   const isPublic = store.published && store.status === 'active';
   const row = { id, store_id: store.id, owner_uid: store.ownerUid, is_public: isPublic, name: cleanName, sort_order: sortOrder };
+  const previousName = (currentCategories || []).find((item) => String(item.id) === String(existingId || ''))?.name as string | undefined;
   const { error } = existingId
     ? await supabase.from('categories').update({name:row.name,sort_order:sortOrder,is_public:isPublic}).eq('id',id).eq('store_id',store.id)
     : await supabase.from('categories').insert(row);
   if (error) throw new Error(error.message);
+  if (existingId && previousName && previousName !== row.name) {
+    const { error: productsError } = await supabase.from('products').update({ category: row.name }).eq('store_id', store.id).eq('category', previousName);
+    if (productsError) throw new Error(productsError.message);
+  }
   return { id, storeId:store.id, ownerUid:store.ownerUid, isPublic, name:row.name, sortOrder };
 }
 
