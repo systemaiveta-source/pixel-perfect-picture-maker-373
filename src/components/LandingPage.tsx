@@ -47,6 +47,8 @@ export function LandingPage({
   const [loadingDir, setLoadingDir] = useState(true);
   const [showAllStores, setShowAllStores] = useState(false);
   const carouselRefs = useRef<Record<string, HTMLDivElement | null>>({});
+  const categoryStripRef = useRef<HTMLDivElement | null>(null);
+  const categoryDragRef = useRef({ active: false, startX: 0, startScrollLeft: 0, moved: false });
 
   useEffect(() => {
     let active = true;
@@ -139,6 +141,28 @@ export function LandingPage({
 
   const openAccount = () => onNavigate(user ? '/panel' : '/login');
   const scrollTo = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  const startCategoryDrag = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (event.pointerType !== 'mouse' || event.button !== 0) return;
+    const element = categoryStripRef.current;
+    if (!element) return;
+    categoryDragRef.current = { active: true, startX: event.clientX, startScrollLeft: element.scrollLeft, moved: false };
+    element.setPointerCapture(event.pointerId);
+  };
+  const moveCategoryDrag = (event: React.PointerEvent<HTMLDivElement>) => {
+    const drag = categoryDragRef.current;
+    const element = categoryStripRef.current;
+    if (!drag.active || !element) return;
+    const delta = event.clientX - drag.startX;
+    if (Math.abs(delta) > 4) drag.moved = true;
+    if (drag.moved) element.scrollLeft = drag.startScrollLeft - delta;
+  };
+  const stopCategoryDrag = () => { categoryDragRef.current.active = false; };
+  const preventCategoryClickAfterDrag = (event: React.MouseEvent<HTMLDivElement>) => {
+    if (!categoryDragRef.current.moved) return;
+    event.preventDefault();
+    event.stopPropagation();
+    categoryDragRef.current.moved = false;
+  };
   const shareWhatsShop = async () => {
     const shareData = {
       title: 'WhatsShop',
@@ -164,7 +188,7 @@ export function LandingPage({
   return (
     <div className="landing-page min-h-screen w-full max-w-full overflow-x-clip bg-[#F7F7F5] pb-20 text-[#20251F] md:pb-0">
       <header className="landing-header sticky top-0 z-40 border-b border-emerald-950/20 bg-[#004B3C] text-white shadow-[0_2px_18px_rgba(0,0,0,0.12)]">
-        <div className="landing-header-inner mx-auto flex min-h-[68px] max-w-[1440px] items-center justify-between gap-3 px-4 sm:px-6 lg:px-10">
+        <div className="landing-header-inner mx-auto flex min-h-[60px] max-w-[1440px] items-center justify-between gap-2 px-3 sm:min-h-[68px] sm:gap-3 sm:px-6 lg:px-10">
           <button type="button" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })} aria-label="WhatsShop, inicio" className="shrink-0">
             <img src="/whatsshop-logo.svg" alt="WhatsShop" decoding="async" fetchPriority="high" className="whatsshop-brand-logo block w-auto object-contain" />
           </button>
@@ -178,14 +202,14 @@ export function LandingPage({
             <button type="button" onClick={() => scrollTo('comercios')} className="hover:text-[#267A45]">Comercios</button>
             {isAdmin && <button type="button" onClick={() => onNavigate('/admin')} className="text-[#267A45]">Administración</button>}
           </nav>
-          <div className="landing-header-actions flex shrink-0 items-center gap-2">
-            <button type="button" onClick={shareWhatsShop} aria-label="Compartir WhatsShop" className="inline-flex min-h-10 items-center gap-2 rounded-full border border-white/35 px-3 text-xs font-bold text-white transition hover:bg-white/10">
+          <div className="landing-header-actions flex shrink-0 items-center gap-1.5 sm:gap-2">
+            <button type="button" onClick={shareWhatsShop} aria-label="Compartir WhatsShop" className="inline-flex h-9 items-center gap-1.5 rounded-full border border-white/35 px-2.5 text-[11px] font-bold text-white transition hover:bg-white/10 sm:h-10 sm:gap-2 sm:px-3 sm:text-xs">
               <Share2 className="h-4 w-4" /><span className="hidden sm:inline">Compartir</span>
             </button>
             {user ? <>
-              <button type="button" onClick={openAccount} className="inline-flex min-h-10 items-center gap-2 rounded-full bg-white px-4 text-xs font-bold text-[#004B3C] transition hover:bg-emerald-50"><LayoutDashboard className="h-4 w-4" /><span className="hidden sm:inline">Mi cuenta</span></button>
+              <button type="button" onClick={openAccount} className="inline-flex h-9 items-center gap-1.5 rounded-full bg-white px-2.5 text-[11px] font-bold text-[#004B3C] transition hover:bg-emerald-50 sm:h-10 sm:gap-2 sm:px-4 sm:text-xs"><LayoutDashboard className="h-4 w-4" /><span className="hidden sm:inline">Mi cuenta</span></button>
               <button type="button" onClick={onSignOut} aria-label="Cerrar sesión" className="grid h-10 w-10 place-items-center rounded-full border border-black/10 text-[#555D56] hover:bg-[#F4F5F2]"><LogOut className="h-4 w-4" /></button>
-            </> : <button type="button" disabled={authLoading} onClick={() => onNavigate('/login')} className="inline-flex min-h-10 items-center gap-2 rounded-full bg-white px-4 text-xs font-bold text-[#004B3C] transition hover:bg-emerald-50 disabled:opacity-50"><LogIn className="h-4 w-4" /><span>Entrar</span></button>}
+            </> : <button type="button" disabled={authLoading} onClick={() => onNavigate('/login')} className="inline-flex h-9 items-center gap-1.5 rounded-full bg-white px-2.5 text-[11px] font-bold text-[#004B3C] transition hover:bg-emerald-50 disabled:opacity-50 sm:h-10 sm:gap-2 sm:px-4 sm:text-xs"><LogIn className="h-4 w-4" /><span>Entrar</span></button>}
           </div>
         </div>
       </header>
@@ -201,7 +225,7 @@ export function LandingPage({
         <AdvertisingBannerCarousel placement="homepage" />
 
         <section className="pb-5 pt-2 sm:pb-7">
-          <div className="flex gap-2.5 overflow-x-auto pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <div ref={categoryStripRef} onPointerDown={startCategoryDrag} onPointerMove={moveCategoryDrag} onPointerUp={stopCategoryDrag} onPointerCancel={stopCategoryDrag} onClickCapture={preventCategoryClickAfterDrag} className="flex gap-2.5 overflow-x-auto pb-2 cursor-grab select-none touch-pan-x active:cursor-grabbing [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {STORE_CATEGORIES.map((category) => <a key={category.id} href={`/categoria/${category.id}`} className="flex w-[112px] shrink-0 flex-col items-center justify-center gap-2 rounded-2xl border border-[#E0E4F0] bg-white px-3 py-3 text-center shadow-sm transition hover:-translate-y-0.5 hover:border-[#267A45] hover:shadow-md sm:w-[124px]">
               <span className="grid h-10 w-10 place-items-center rounded-xl bg-[#F0F2FA] text-2xl">{category.emoji}</span>
               <span className="line-clamp-2 text-[11px] font-extrabold leading-tight text-[#202820]">{category.label}</span>
