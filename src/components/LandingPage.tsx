@@ -1,6 +1,6 @@
 import {
   ArrowRight, ChevronLeft, ChevronRight, ClipboardList, Compass, Heart, Home, LayoutDashboard,
-  LogIn, LogOut, MapPin, Plus, Search, ShoppingBag, Smartphone, Store, UserRound, X,
+  LogIn, LogOut, MapPin, Plus, Search, ShoppingBag, Smartphone, Store, UserRound, Share2, X,
 } from 'lucide-react';
 import type { AppUser } from '../types/auth';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -139,9 +139,30 @@ export function LandingPage({
 
   const openAccount = () => onNavigate(user ? '/panel' : '/login');
   const scrollTo = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  const shareWhatsShop = async () => {
+    const shareData = {
+      title: 'WhatsShop',
+      text: 'Descubre tiendas y productos en WhatsShop.',
+      url: window.location.origin,
+    };
+    try {
+      if (navigator.share && (!navigator.canShare || navigator.canShare(shareData))) {
+        await navigator.share(shareData);
+        return;
+      }
+    } catch (error) {
+      if (error instanceof Error && error.name === 'AbortError') return;
+    }
+    try {
+      await navigator.clipboard.writeText(shareData.url);
+      window.alert('Enlace de WhatsShop copiado. Ya puedes compartirlo.');
+    } catch {
+      window.prompt('Copia el enlace de WhatsShop:', shareData.url);
+    }
+  };
 
   return (
-    <div className="landing-page min-h-screen bg-[#F7F7F5] pb-20 text-[#20251F] md:pb-0">
+    <div className="landing-page min-h-screen w-full max-w-full overflow-x-clip bg-[#F7F7F5] pb-20 text-[#20251F] md:pb-0">
       <header className="landing-header sticky top-0 z-40 border-b border-emerald-950/20 bg-[#004B3C] text-white shadow-[0_2px_18px_rgba(0,0,0,0.12)]">
         <div className="landing-header-inner mx-auto flex min-h-[68px] max-w-[1440px] items-center justify-between gap-3 px-4 sm:px-6 lg:px-10">
           <button type="button" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })} aria-label="WhatsShop, inicio" className="shrink-0">
@@ -153,11 +174,14 @@ export function LandingPage({
             <ChevronRight className="h-4 w-4 text-[#858B83]" />
           </button>
           <nav className="landing-nav hidden items-center gap-6 text-sm font-semibold text-white/90 md:flex">
-            <button type="button" onClick={() => scrollTo('descubrir')} className="hover:text-[#267A45]">Inicio</button>
+            
             <button type="button" onClick={() => scrollTo('comercios')} className="hover:text-[#267A45]">Comercios</button>
             {isAdmin && <button type="button" onClick={() => onNavigate('/admin')} className="text-[#267A45]">Administración</button>}
           </nav>
           <div className="landing-header-actions flex shrink-0 items-center gap-2">
+            <button type="button" onClick={shareWhatsShop} aria-label="Compartir WhatsShop" className="inline-flex min-h-10 items-center gap-2 rounded-full border border-white/35 px-3 text-xs font-bold text-white transition hover:bg-white/10">
+              <Share2 className="h-4 w-4" /><span className="hidden sm:inline">Compartir</span>
+            </button>
             {user ? <>
               <button type="button" onClick={openAccount} className="inline-flex min-h-10 items-center gap-2 rounded-full bg-white px-4 text-xs font-bold text-[#004B3C] transition hover:bg-emerald-50"><LayoutDashboard className="h-4 w-4" /><span className="hidden sm:inline">Mi cuenta</span></button>
               <button type="button" onClick={onSignOut} aria-label="Cerrar sesión" className="grid h-10 w-10 place-items-center rounded-full border border-black/10 text-[#555D56] hover:bg-[#F4F5F2]"><LogOut className="h-4 w-4" /></button>
