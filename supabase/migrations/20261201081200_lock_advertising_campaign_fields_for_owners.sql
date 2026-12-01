@@ -1,0 +1,1 @@
+drop policy if exists advertising_campaigns_owner_update_pending on public.advertising_campaigns;
