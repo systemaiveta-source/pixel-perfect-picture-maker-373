@@ -3,7 +3,6 @@ import App from './App.tsx';
 import { PwaInstallPrompt, StoreAppBrandingProvider } from './components/PwaInstallPrompt';
 import { ThemeToggle } from './components/ThemeToggle';
 import { ErrorBoundary } from './components/ErrorBoundary.tsx';
-import { UpdateAvailable } from './components/UpdateAvailable';
 import './index.css';
 
 // Capture Chrome's install event before React mounts. The browser can emit
@@ -22,6 +21,8 @@ window.addEventListener('beforeinstallprompt', (event) => {
   window.__whatsShopInstallPrompt = event as WhatsShopInstallPromptEvent;
   window.dispatchEvent(new Event('whatsshop-installprompt-ready'));
 });
+declare const __WHATSSHOP_BUILD_ID__: string;
+
 window.addEventListener('appinstalled', () => {
   window.__whatsShopInstallPrompt = undefined;
 });
@@ -64,18 +65,51 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) {
         void registration.update().catch((error) => {
           console.warn('WhatsShop initial update check failed:', error);
         });
-        const intervalId = window.setInterval(checkForUpdate, 30_000);
-        const handleVisibility = () => {
-          if (document.visibilityState === 'visible') checkForUpdate();
+        let deploymentReloadStarted = false;
+        const checkForDeployment = async () => {
+          if (deploymentReloadStarted || document.visibilityState === 'hidden') return;
+          try {
+            const response = await fetch('/version.json?check=' + Date.now(), {
+              cache: 'no-store',
+              credentials: 'same-origin',
+              headers: { 'Cache-Control': 'no-cache' },
+            });
+            if (!response.ok) return;
+            const deployed = await response.json() as { buildId?: string };
+            if (deployed.buildId && deployed.buildId !== __WHATSSHOP_BUILD_ID__) {
+              deploymentReloadStarted = true;
+              // Reload from the current production HTML automatically. Supabase
+              // keeps the signed-in session; customers never clear cache or log in again.
+              window.location.reload();
+            }
+          } catch (error) {
+            console.warn('WhatsShop deployment version check failed:', error);
+          }
         };
-        const handleFocus = () => checkForUpdate();
-        const handleOnline = () => checkForUpdate();
+        const intervalId = window.setInterval(checkForUpdate, 20_000);
+        const deploymentIntervalId = window.setInterval(() => void checkForDeployment(), 20_000);
+        const handleVisibility = () => {
+          if (document.visibilityState === 'visible') {
+            checkForUpdate();
+            void checkForDeployment();
+          }
+        };
+        const handleFocus = () => {
+          checkForUpdate();
+          void checkForDeployment();
+        };
+        const handleOnline = () => {
+          checkForUpdate();
+          void checkForDeployment();
+        };
         document.addEventListener('visibilitychange', handleVisibility);
         window.addEventListener('pageshow', handleFocus);
         window.addEventListener('focus', handleFocus);
         window.addEventListener('online', handleOnline);
+        void checkForDeployment();
         window.addEventListener('pagehide', () => {
           window.clearInterval(intervalId);
+          window.clearInterval(deploymentIntervalId);
           document.removeEventListener('visibilitychange', handleVisibility);
           window.removeEventListener('pageshow', handleFocus);
           window.removeEventListener('focus', handleFocus);
@@ -95,7 +129,6 @@ createRoot(document.getElementById('root')!).render(
       <App />
       <PwaInstallPrompt />
       <ThemeToggle />
-      <UpdateAvailable />
     </StoreAppBrandingProvider>
   </ErrorBoundary>
 );
