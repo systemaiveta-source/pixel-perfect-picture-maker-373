@@ -1,6 +1,6 @@
-const CACHE_NAME = 'whatsshop-shell-v11';
+const CACHE_NAME = 'whatsshop-shell-v12';
 const CACHE_PREFIX = 'whatsshop-shell-';
-const APP_SHELL = ['/manifest.webmanifest', '/whatsapp-icon-512.png', '/whatsapp-icon.svg', '/favicon.svg', '/whatsshop-app-icon.svg', '/whatsshop-logo.svg'];
+const APP_SHELL = ['/manifest.webmanifest', '/whatsapp-icon.svg', '/favicon.svg', '/whatsshop-app-icon.svg', '/whatsshop-logo.svg'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil((async () => {
@@ -10,7 +10,7 @@ self.addEventListener('install', (event) => {
         const response = await fetch(path, { cache: 'no-store' });
         if (response.ok) await cache.put(path, response);
       } catch {
-        // Optional icon caching must never block installation of the new worker.
+        // Optional assets must never block the new worker from installing.
       }
     }));
   })());
@@ -55,8 +55,8 @@ self.addEventListener('push', (event) => {
   try { payload = event.data ? event.data.json() : {}; } catch { payload = { body: event.data?.text() || '' }; }
   event.waitUntil(self.registration.showNotification(payload.title || 'WhatsShop', {
     body: payload.body || 'Tienes una nueva actualización.',
-    icon: payload.icon || '/whatsapp-icon-512.png',
-    badge: payload.badge || '/whatsapp-icon-512.png',
+    icon: payload.icon || '/whatsshop-app-icon.svg',
+    badge: payload.badge || '/favicon.svg',
     image: payload.image,
     tag: payload.tag || 'whatsshop-update',
     data: { url: payload.url || '/' },
