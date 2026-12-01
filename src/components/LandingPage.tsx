@@ -71,7 +71,7 @@ export function LandingPage({
     const handleVisibility = () => {
       if (document.visibilityState === 'visible') void loadMarketplace();
     };
-    window.addEventListener('visibilitychange', handleVisibility);
+    document.addEventListener('visibilitychange', handleVisibility);
     window.addEventListener('focus', handleVisibility);
     const channel = supabase.channel('public-marketplace-live')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'stores' }, scheduleRefresh)
@@ -81,7 +81,7 @@ export function LandingPage({
       active = false;
       if (refreshTimer) clearTimeout(refreshTimer);
       window.clearInterval(refreshInterval);
-      window.removeEventListener('visibilitychange', handleVisibility);
+      document.removeEventListener('visibilitychange', handleVisibility);
       window.removeEventListener('focus', handleVisibility);
       void supabase.removeChannel(channel);
     };
