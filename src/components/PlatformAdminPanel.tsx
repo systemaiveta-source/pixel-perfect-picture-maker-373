@@ -1494,13 +1494,13 @@ export function PlatformAdminPanel({ onNavigate, onSignOut }: PlatformAdminPanel
             <div>
               <h2 className="text-base font-semibold">Límites y cuotas por plan</h2>
               <p className="text-xs text-[#5C5B57]">
-                Define el máximo de productos e imágenes permitido para planes gratuitos y comerciales.
+                Edita los límites de productos y almacenamiento por nivel. Los nombres, precios mensuales, beneficios y descuento anual se administran abajo.
               </p>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
               <div className="p-4 rounded-lg border border-black/10 bg-[#FAF9F6] space-y-3">
-                <h3 className="text-xs font-semibold">Plan Inicial ($1 USD)</h3>
+                <h3 className="text-xs font-semibold">Mes de prueba ($1) / Plan Inicial ($10 al mes)</h3>
                 <div>
                   <label className="block text-[11px] text-[#5C5B57] mb-1">
                     Máx. productos
@@ -1538,7 +1538,7 @@ export function PlatformAdminPanel({ onNavigate, onSignOut }: PlatformAdminPanel
               </div>
 
               <div className="p-4 rounded-lg border border-black/10 bg-[#FAF9F6] space-y-3">
-                <h3 className="text-xs font-semibold">Plan Pro ($5 USD)</h3>
+                <h3 className="text-xs font-semibold">Plan Oro ($15 al mes)</h3>
                 <div>
                   <label className="block text-[11px] text-[#5C5B57] mb-1">
                     Máx. productos
@@ -1576,7 +1576,7 @@ export function PlatformAdminPanel({ onNavigate, onSignOut }: PlatformAdminPanel
               </div>
 
               <div className="p-4 rounded-lg border border-black/10 bg-[#FAF9F6] space-y-3">
-                <h3 className="text-xs font-semibold">Plan Empresas ($10 USD)</h3>
+                <h3 className="text-xs font-semibold">Plan Empresarial ($20 al mes)</h3>
                 <div>
                   <label className="block text-[11px] text-[#5C5B57] mb-1">
                     Máx. productos
@@ -1613,7 +1613,7 @@ export function PlatformAdminPanel({ onNavigate, onSignOut }: PlatformAdminPanel
                 </div>
               </div>
               <div className="p-4 rounded-lg border border-black/10 bg-[#FAF9F6] space-y-3">
-                <h3 className="text-xs font-semibold">Plan Corporativo ($20 USD) · 10 agentes</h3>
+                <h3 className="text-xs font-semibold">Plan Corporativo ($35 al mes) · 10 agentes</h3>
                 <div>
                   <label className="block text-[11px] text-[#5C5B57] mb-1">Máx. productos</label>
                   <input
@@ -1640,21 +1640,24 @@ export function PlatformAdminPanel({ onNavigate, onSignOut }: PlatformAdminPanel
             
             <section className="space-y-4 border-t border-black/10 pt-5">
               <div>
-                <h2 className="text-sm font-semibold">Precios y duración de suscripciones</h2>
-                <p className="text-xs text-[#5C5B57]">Edita las tarifas que se muestran al crear una tienda. Los cambios no modifican ni cobran retroactivamente a las suscripciones ya pagadas.</p>
+                <h2 className="text-sm font-semibold">Planes, precios mensuales y descuentos anuales</h2>
+                <p className="text-xs text-[#5C5B57]">Edita nombres, precios mensuales, beneficios y descuento anual. Los cambios se reflejan en los formularios de registro y renovación; no modifican ni cobran retroactivamente las suscripciones ya pagadas.</p>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {subscriptionPlans.map((plan) => (
                   <div key={plan.id} className="rounded-lg border border-black/10 bg-[#FAF9F6] p-3 space-y-2">
                     <div className="flex items-center justify-between gap-2">
-                      <input value={plan.label} onChange={(e) => setSubscriptionPlans((items) => items.map((item) => item.id === plan.id ? { ...item, label: e.target.value } : item))} className="min-w-0 flex-1 rounded border border-black/15 bg-white px-2 py-2 text-xs font-semibold" aria-label="Nombre del periodo" />
+                      <input value={plan.label} onChange={(e) => setSubscriptionPlans((items) => items.map((item) => item.id === plan.id ? { ...item, label: e.target.value } : item))} className="min-w-0 flex-1 rounded border border-black/15 bg-white px-2 py-2 text-xs font-semibold" aria-label="Nombre del plan" />
                       <label className="flex items-center gap-1 text-[11px]"><input type="checkbox" checked={plan.enabled} onChange={(e) => setSubscriptionPlans((items) => items.map((item) => item.id === plan.id ? { ...item, enabled: e.target.checked } : item))} />Activo</label>
                     </div>
                     <div className="grid grid-cols-2 gap-2">
-                      <label className="text-[11px] text-[#5C5B57]">Duración<select value={plan.durationMonths} onChange={(e) => setSubscriptionPlans((items) => items.map((item) => item.id === plan.id ? { ...item, durationMonths: Number(e.target.value) } : item))} className="mt-1 w-full rounded border border-black/15 bg-white px-2 py-2 text-xs"><option value={1}>1 mes</option><option value={3}>3 meses</option><option value={6}>6 meses</option><option value={12}>12 meses</option></select></label>
-                      <label className="text-[11px] text-[#5C5B57]">Precio (USD)<input type="number" min={0.01} step="0.01" value={plan.priceUsd} onChange={(e) => setSubscriptionPlans((items) => items.map((item) => item.id === plan.id ? { ...item, priceUsd: Math.max(0.01, Number(e.target.value) || 0.01) } : item))} className="mt-1 w-full rounded border border-black/15 bg-white px-2 py-2 text-xs" /></label>
+                      <label className="text-[11px] text-[#5C5B57]">Precio mensual (USD)<input type="number" min={0.01} step="0.01" value={plan.priceUsd} onChange={(e) => setSubscriptionPlans((items) => items.map((item) => item.id === plan.id ? { ...item, priceUsd: Math.max(0.01, Number(e.target.value) || 0.01) } : item))} className="mt-1 w-full rounded border border-black/15 bg-white px-2 py-2 text-xs" /></label>
+                      <label className="text-[11px] text-[#5C5B57]">Descuento anual (%)<input type="number" min={0} max={90} step="1" value={plan.annualDiscountPercent ?? (plan.id === 'trial-month' ? 0 : 20)} disabled={plan.id === 'trial-month'} onChange={(e) => setSubscriptionPlans((items) => items.map((item) => item.id === plan.id ? { ...item, annualDiscountPercent: Math.min(90, Math.max(0, Number(e.target.value) || 0)) } : item))} className="mt-1 w-full rounded border border-black/15 bg-white px-2 py-2 text-xs disabled:opacity-50" /></label>
                     </div>
-                    <p className="text-[10px] text-[#5C5B57]">Plan asociado: {plan.plan}</p>
+                    <label className="block text-[11px] text-[#5C5B57]">Descripción<textarea rows={2} value={plan.description || ''} onChange={(e) => setSubscriptionPlans((items) => items.map((item) => item.id === plan.id ? { ...item, description: e.target.value } : item))} className="mt-1 w-full rounded border border-black/15 bg-white px-2 py-2 text-xs" /></label>
+                    <label className="block text-[11px] text-[#5C5B57]">Beneficios (un beneficio por línea)<textarea rows={4} value={(plan.features || []).join('\n')} onChange={(e) => setSubscriptionPlans((items) => items.map((item) => item.id === plan.id ? { ...item, features: e.target.value.split('\n').map((value) => value.trim()).filter(Boolean).slice(0, 12) } : item))} className="mt-1 w-full rounded border border-black/15 bg-white px-2 py-2 text-xs" /></label>
+                    <p className="text-[10px] text-[#5C5B57]">Nivel de acceso y límites asociados: {plan.plan}</p>
+                    <p className="text-[10px] font-semibold text-[#1B5E3A]">{plan.id === 'trial-month' ? 'Un mes por $1' : 'Anual con descuento: $' + (plan.priceUsd * 12 * (1 - (plan.annualDiscountPercent ?? 20) / 100)).toFixed(2) + ' USD'}</p>
                   </div>
                 ))}
               </div>
