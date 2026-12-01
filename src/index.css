@@ -2939,10 +2939,18 @@ html.dark .category-directory button[aria-label="Activar modo oscuro"] {
     z-index: 100 !important;
     isolation: isolate !important;
   }
+  .landing-page > .landing-header > .landing-header-inner.landing-header-grid > .landing-brand {
+    align-self: center !important;
+    display: flex !important;
+    align-items: center !important;
+    min-height: 2.9rem !important;
+  }
   .landing-page > .landing-header > .landing-header-inner.landing-header-grid > .landing-brand img.whatsshop-brand-logo {
-    width: clamp(7.4rem, 31vw, 8.8rem) !important;
-    max-width: 8.8rem !important;
-    max-height: 2.55rem !important;
+    width: clamp(7.9rem, 33vw, 9.2rem) !important;
+    max-width: 9.2rem !important;
+    max-height: 2.7rem !important;
     height: auto !important;
+    object-fit: contain !important;
+    transform: translateY(2px) !important;
   }
 }
