@@ -343,6 +343,11 @@ export interface PaymentMethodConfig {
   verification: boolean;
 }
 
+export interface AdvertisingPricingConfig {
+  category: { day: number; week: number; month: number };
+  homepage: { day: number; week: number; month: number };
+}
+
 export interface PlatformSettingsRecord {
   id: string;
   freeMaxProducts: number;
@@ -355,6 +360,7 @@ export interface PlatformSettingsRecord {
   enterpriseMaxStorageMb?: number;
   subscriptionPlans?: SubscriptionPlanConfig[];
   paymentMethods?: PaymentMethodConfig[];
+  advertisingPricing: AdvertisingPricingConfig;
   updatedAt?: unknown;
 }
 
