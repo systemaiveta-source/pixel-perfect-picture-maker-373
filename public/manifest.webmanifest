@@ -12,17 +12,17 @@
   ],
   "orientation": "portrait-primary",
   "background_color": "#101714",
-  "theme_color": "#1b8c4a",
+  "theme_color": "#087b35",
   "prefer_related_applications": false,
   "icons": [
     {
-      "src": "/whatsshop-app-icon.svg?v=20261129-2",
+      "src": "/whatsshop-app-icon.svg?v=20261201-1",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any"
     },
     {
-      "src": "/whatsshop-app-icon.svg?v=20261129-2",
+      "src": "/whatsshop-app-icon.svg?v=20261201-1",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "maskable"
