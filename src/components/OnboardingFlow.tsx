@@ -157,6 +157,11 @@ export function OnboardingFlow({ user, existingProfile, onComplete, onCancel }: 
         const available = config.paymentMethods.filter((method) => method.enabled && method.subscriptions);
         setPaymentMethods(config.paymentMethods);
         setSubscriptionPlans(config.subscriptionPlans);
+        setSelectedPlan((current) => {
+          if (config.subscriptionPlans.some((plan) => plan.id === SUBSCRIPTION_OPTIONS[current].configId && plan.enabled)) return current;
+          const firstAvailable = (Object.entries(SUBSCRIPTION_OPTIONS) as [SubscriptionChoice, typeof SUBSCRIPTION_OPTIONS[SubscriptionChoice]][]).find(([, option]) => config.subscriptionPlans.some((plan) => plan.id === option.configId && plan.enabled));
+          return firstAvailable?.[0] || 'monthly';
+        });
         setSelectedPaymentMethodId((current) => available.some((method) => method.id === current) ? current : (available[0]?.id || ''));
       }).catch(() => {});
     };
