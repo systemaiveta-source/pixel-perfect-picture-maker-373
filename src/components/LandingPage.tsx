@@ -1,23 +1,20 @@
 import {
   ArrowRight,
-  Check,
-  ExternalLink,
-  Layers,
   LayoutDashboard,
   LogIn,
   LogOut,
-  MessageCircle,
   Plus,
-  ShieldCheck,
-  Smartphone,
   Store,
+  Smartphone,
+  Search,
 } from 'lucide-react';
 import type { AppUser } from '../types/auth';
 import { useEffect, useState } from 'react';
 import {
-  getPublicStoresDirectory, PLAN_CATALOG,
+  getPublicStoresDirectory, getPublicMarketplaceProducts,
+  type PublicMarketplaceProduct,
 } from '../lib/catalogService';
-import { SUBSCRIPTION_OPTIONS } from '../lib/subscriptionPlans';
+import { supabase } from '../lib/supabase';
 import type { StoreRecord, UserProfile } from '../types/catalog';
 import { ResilientImage } from './ResilientImage';
 
@@ -43,24 +40,48 @@ export function LandingPage({
   onNavigate,
 }: LandingPageProps) {
   const [directory, setDirectory] = useState<StoreRecord[]>([]);
+  const [marketplaceProducts, setMarketplaceProducts] = useState<PublicMarketplaceProduct[]>([]);
+  const [marketplaceQuery, setMarketplaceQuery] = useState('');
+  const [marketplaceCategory, setMarketplaceCategory] = useState('Todas');
   const [loadingDir, setLoadingDir] = useState(true);
   const [signingIn, setSigningIn] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
-    getPublicStoresDirectory()
-      .then((list) => {
-        if (active) setDirectory(list);
-      })
-      .catch(() => {
+    let refreshTimer: ReturnType<typeof setTimeout> | undefined;
+    const loadMarketplace = async () => {
+      try {
+        const list = await getPublicStoresDirectory();
+        if (!active) return;
+        setDirectory(list);
+        try {
+          const products = await getPublicMarketplaceProducts(list.map((store) => store.id));
+          if (active) setMarketplaceProducts(products);
+        } catch {
+          if (active) setMarketplaceProducts([]);
+        }
+      } catch {
         if (active) setDirectory([]);
-      })
-      .finally(() => {
+      } finally {
         if (active) setLoadingDir(false);
-      });
+      }
+    };
+    const scheduleRefresh = () => {
+      if (refreshTimer) clearTimeout(refreshTimer);
+      refreshTimer = setTimeout(() => { void loadMarketplace(); }, 250);
+    };
+    void loadMarketplace();
+    const refreshInterval = setInterval(() => { void loadMarketplace(); }, 30000);
+    const channel = supabase.channel('public-marketplace-live')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'stores' }, scheduleRefresh)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'products' }, scheduleRefresh)
+      .subscribe();
     return () => {
       active = false;
+      if (refreshTimer) clearTimeout(refreshTimer);
+      clearInterval(refreshInterval);
+      void supabase.removeChannel(channel);
     };
   }, []);
 
@@ -98,24 +119,8 @@ export function LandingPage({
             aria-label="Navegación principal"
             className="landing-nav hidden md:flex flex-wrap items-center justify-center gap-7 text-sm font-semibold text-[#536257]"
           >
-            <a
-              href="#como-funciona"
-              className="hover:text-[#171716] transition-colors whitespace-nowrap shrink-0"
-            >
-              Cómo funciona
-            </a>
-            <a
-              href="#tiendas"
-              className="hover:text-[#171716] transition-colors whitespace-nowrap shrink-0"
-            >
-              Catálogos activos
-            </a>
-            <a
-              href="#planes"
-              className="hover:text-[#171716] transition-colors whitespace-nowrap shrink-0"
-            >
-              Planes
-            </a>
+            <a href="#buscar-comercios" className="hover:text-[#171716] transition-colors whitespace-nowrap shrink-0">Explorar</a>
+            <a href="#buscar-comercios" className="hover:text-[#171716] transition-colors whitespace-nowrap shrink-0">Comercios</a>
             {isAdmin && (
               <button
                 type="button"
@@ -185,138 +190,78 @@ export function LandingPage({
       </header>
 
       <main>
-        {/* Hero Split */}
-        <section className="landing-hero relative overflow-hidden bg-[#F0F5ED] px-4 sm:px-6 lg:px-10 py-10 sm:py-16 lg:py-24">
-          <div className="landing-hero-grid max-w-[1400px] mx-auto grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16 items-center">
-            <div className="landing-hero-copy lg:col-span-6 space-y-7">
-              <p className="text-xs font-medium text-[#5C5B57]">
-                Tu negocio, listo para vender online
-              </p>
-
-              <h1 className="font-display text-[2.8rem] sm:text-6xl lg:text-[5rem] font-extrabold tracking-[-0.055em] leading-[0.98] text-balance text-[#172B1D]">
-                Haz que cada producto encuentre a su próximo cliente.
-              </h1>
-
-              <p className="text-base sm:text-lg leading-relaxed text-[#536257] max-w-[52ch]">
-                Convierte tus productos en un catálogo profesional, muestra lo que vendes y permite que tus clientes armen su pedido desde cualquier teléfono. Comparte tu tienda en redes sociales y recibe el pedido directo en tu WhatsApp.{' '}
-                <span className="font-mono-num text-[#171716]">/tienda/tu-negocio</span> en WhatsApp, Instagram, Facebook y TikTok.
-              </p>
-
-              {authError && (
-                <div className="p-3.5 rounded-lg bg-red-50 border border-red-200 text-xs text-red-800">
-                  {authError}
-                </div>
-              )}
-
-              {profile?.status === 'suspended' && (
-                <div className="p-3.5 rounded-lg bg-amber-50 border border-amber-200 text-xs text-amber-900">
-                  Tu cuenta se encuentra suspendida temporalmente. Contacta al administrador de la plataforma.
-                </div>
-              )}
-
-              <div className="flex flex-wrap items-center gap-3 pt-1">
-                <button
-                  type="button"
-                  disabled={authLoading || signingIn}
-                  onClick={handlePrimaryCta}
-                  className="min-h-[52px] px-7 py-3.5 inline-flex items-center gap-2 text-sm font-bold rounded-full bg-[#176B3A] text-white shadow-lg shadow-[#176B3A]/20 hover:bg-[#12572F] hover:-translate-y-0.5 transition-all cursor-pointer disabled:opacity-50"
-                >
-                  <span>
-                    {user
-                      ? stores.length > 0
-                        ? 'Ir a mi panel de administrador'
-                        : 'Completar registro y crear catálogo'
-                      : 'Crear mi catálogo ahora'}
-                  </span>
-                  <ArrowRight className="w-4 h-4" />
-                </button>
-
-                <a
-                  href="#tiendas"
-                  className="min-h-[52px] px-6 py-3.5 inline-flex items-center gap-2 text-sm font-semibold rounded-full border border-black/10 bg-white text-[#171716] hover:bg-neutral-50 transition-colors"
-                >
-                  <span>Ver catálogos de ejemplo</span>
-                </a>
+        {/* Marketplace-first hero: discovery, not a product brochure */}
+        <section className="relative overflow-hidden bg-[#10291D] px-4 pb-12 pt-10 text-white sm:px-6 sm:pb-16 sm:pt-14 lg:px-10">
+          <div className="pointer-events-none absolute -right-24 -top-28 h-80 w-80 rounded-full bg-[#C8F169]/10 blur-3xl" />
+          <div className="pointer-events-none absolute -bottom-36 left-1/4 h-72 w-72 rounded-full bg-[#42A66A]/20 blur-3xl" />
+          <div className="relative mx-auto max-w-[1400px]">
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1.5 text-[11px] font-bold uppercase tracking-[0.15em] text-[#D8F5C1]">
+                <span className="h-2 w-2 rounded-full bg-[#C8F169]" /> El mercado digital de WhatsShop
               </div>
-
-              <div className="pt-2 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-[#5C5B57]">
-                <span className="inline-flex items-center gap-1.5">
-                  <Check className="w-3.5 h-3.5 text-[#1B5E3A]" />
-                  <span>Sin conocimientos técnicos</span>
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <Check className="w-3.5 h-3.5 text-[#1B5E3A]" />
-                  <span>Optimizado para Android y iPhone</span>
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <Check className="w-3.5 h-3.5 text-[#1B5E3A]" />
-                  <span>Espacio privado por tienda</span>
-                </span>
-              </div>
+              <span className="text-xs font-medium text-white/65">Comercios locales · Productos · Compra directa</span>
             </div>
-
-            <div className="landing-hero-visual lg:col-span-6 lg:translate-y-1">
-              <div className="overflow-hidden rounded-[2rem] border-[8px] border-white bg-white shadow-[0_35px_90px_rgba(20,60,35,0.22)]">
-                <ResilientImage
-                  src="/src/assets/images/hero_catalog_showcase_1795556693694.jpg"
-                  alt="Vista de catálogo digital para WhatsApp"
-                  fallbackTitle="Whashop"
-                  className="w-full aspect-[16/10] object-cover"
-                />
-                <div className="p-5 sm:p-6 border-t border-black/5 flex items-center justify-between gap-4 text-xs bg-white">
-                  <div>
-                    <p className="font-semibold text-[#171716]">
-                      Carrito automático directo a tu WhatsApp
-                    </p>
-                    <p className="text-[#5C5B57]">
-                      Cada tienda envía los pedidos exclusivamente al número de su propietario.
-                    </p>
-                  </div>
-                  <span className="font-mono-num text-[#1B5E3A] font-medium shrink-0">
-                    /tienda/tu-marca
-                  </span>
-                </div>
-              </div>
+            <div className="mt-10 max-w-4xl space-y-5 sm:mt-14">
+              <h1 className="font-display text-4xl font-extrabold leading-[1.02] tracking-[-0.045em] sm:text-6xl lg:text-7xl">
+                Todo lo que buscas.<br /><span className="text-[#C8F169]">En un solo lugar.</span>
+              </h1>
+              <p className="max-w-2xl text-sm leading-relaxed text-white/70 sm:text-lg">
+                Descubre tiendas, encuentra productos y conecta directamente con los comercios para hacer tu pedido.
+              </p>
+              <a href="#buscar-comercios" className="inline-flex min-h-12 items-center gap-2 rounded-full bg-[#C8F169] px-6 py-3 text-sm font-extrabold text-[#14251A] shadow-lg shadow-black/10 transition hover:-translate-y-0.5 hover:bg-[#D8FA8C]">
+                Explorar marketplace <ArrowRight className="h-4 w-4" />
+              </a>
+            </div>
+            <div className="mt-10 flex flex-wrap gap-x-7 gap-y-3 border-t border-white/15 pt-5 text-xs font-medium text-white/65 sm:mt-14">
+              <span>✦ Comercios independientes</span><span>✦ Catálogos actualizados</span><span>✦ Pedidos directos por WhatsApp</span>
             </div>
           </div>
         </section>
 
-        {/* Shopping-style value proposition */}
-        <section className="bg-white py-14 sm:py-20">
-          <div className="mx-auto max-w-[1400px] px-4 sm:px-6 lg:px-10">
-            <div className="mb-9 flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
-              <div className="max-w-2xl">
-                <p className="mb-3 text-xs font-extrabold uppercase tracking-[0.16em] text-[#2E7D46]">Una tienda que trabaja contigo</p>
-                <h2 className="font-display text-3xl font-extrabold tracking-tight text-[#172B1D] sm:text-4xl">Todo lo que tu negocio necesita para vender mejor</h2>
-              </div>
-              <p className="max-w-md text-sm leading-relaxed text-[#647067]">Una experiencia clara para tus clientes y herramientas sencillas para que administres tu negocio desde el celular.</p>
+        {/* Public marketplace search: discover merchants and products from the homepage */}
+        <section id="buscar-comercios" className="scroll-mt-20 bg-[#F4F6F1] py-10 sm:py-14">
+          <div className="mx-auto max-w-[1400px] space-y-8 px-4 sm:px-6 lg:px-10">
+            <div className="max-w-4xl space-y-3">
+              <p className="text-xs font-extrabold uppercase tracking-[0.16em] text-[#2E7D46]">EXPLORA EL MARKETPLACE</p>
+              <h2 className="font-display text-3xl font-extrabold tracking-tight text-[#172B1D] sm:text-4xl">Encuentra tu próxima compra</h2>
+              <p className="text-sm leading-relaxed text-[#647067]">Busca por producto, categoría o nombre del comercio y descubre nuevas tiendas.</p>
+              <label className="flex min-h-[58px] items-center gap-3 rounded-2xl border border-[#DCE5D9] bg-white px-4 shadow-[0_12px_35px_rgba(24,50,30,0.08)] focus-within:border-[#287A45] focus-within:ring-2 focus-within:ring-[#287A45]/10">
+                <Search className="h-5 w-5 shrink-0 text-[#287A45]" />
+                <input value={marketplaceQuery} onChange={(event) => setMarketplaceQuery(event.target.value)} placeholder="¿Qué buscas? Tienda, producto o categoría..." aria-label="Buscar comercios y productos" className="h-full min-w-0 flex-1 border-0 bg-transparent text-sm text-[#172B1D] outline-none placeholder:text-[#8A958B]" />
+                {marketplaceQuery && <button type="button" onClick={() => setMarketplaceQuery('')} className="rounded-full px-3 py-1 text-xs font-semibold text-[#287A45] hover:bg-[#EEF5EB]">Limpiar</button>}
+              </label>
             </div>
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-              <article className="group rounded-[1.75rem] bg-[#F2F6EF] p-7 transition-all hover:-translate-y-1 hover:shadow-xl">
-                <div className="mb-8 flex h-14 w-14 items-center justify-center rounded-2xl bg-white text-3xl shadow-sm">🛍️</div>
-                <h3 className="mb-2 text-xl font-bold text-[#172B1D]">Tu catálogo, a tu manera</h3>
-                <p className="text-sm leading-relaxed text-[#647067]">Publica fotos, precios, variantes y categorías en una tienda con la identidad de tu marca.</p>
-              </article>
-              <article className="group rounded-[1.75rem] bg-[#FFF5E9] p-7 transition-all hover:-translate-y-1 hover:shadow-xl">
-                <div className="mb-8 flex h-14 w-14 items-center justify-center rounded-2xl bg-white text-3xl shadow-sm">🧺</div>
-                <h3 className="mb-2 text-xl font-bold text-[#172B1D]">Compra fácil y rápida</h3>
-                <p className="text-sm leading-relaxed text-[#647067]">Tus clientes exploran productos, agregan al carrito y revisan su pedido antes de enviarlo.</p>
-              </article>
-              <article className="group rounded-[1.75rem] bg-[#EDF4F8] p-7 transition-all hover:-translate-y-1 hover:shadow-xl">
-                <div className="mb-8 flex h-14 w-14 items-center justify-center rounded-2xl bg-white text-3xl shadow-sm">💬</div>
-                <h3 className="mb-2 text-xl font-bold text-[#172B1D]">Pedidos directo a WhatsApp</h3>
-                <p className="text-sm leading-relaxed text-[#647067]">Recibe la solicitud del cliente en tu WhatsApp y continúa la atención sin intermediarios.</p>
-              </article>
-            </div>
-            <div className="mt-7 flex flex-col items-center justify-between gap-4 rounded-[1.75rem] bg-[#172B1D] px-7 py-7 text-white sm:flex-row sm:px-10">
-              <div>
-                <p className="text-lg font-bold">Tu próximo cliente puede estar a un clic.</p>
-                <p className="mt-1 text-sm text-white/70">Crea tu catálogo y empieza a compartirlo hoy.</p>
-              </div>
-              <button type="button" onClick={handlePrimaryCta} className="inline-flex min-h-[48px] items-center justify-center rounded-full bg-[#C8F169] px-7 py-3 text-sm font-extrabold text-[#172B1D] transition hover:bg-[#D8FA8C]">
-                Crear mi tienda <ArrowRight className="ml-2 h-4 w-4" />
-              </button>
-            </div>
+            {(() => {
+              const categories = ['Todas', ...Array.from(new Set(marketplaceProducts.map((product) => product.category).filter(Boolean))).sort((a, b) => a.localeCompare(b))];
+              const term = marketplaceQuery.trim().toLocaleLowerCase();
+              const matchingStores = directory.filter((store) => !term || [store.storeName, store.tagline, store.slug].some((value) => String(value || '').toLocaleLowerCase().includes(term)));
+              const matchingProducts = marketplaceProducts.filter((product) => (!term || [product.name, product.category, product.description, product.storeName].some((value) => String(value || '').toLocaleLowerCase().includes(term))) && (marketplaceCategory === 'Todas' || product.category === marketplaceCategory));
+              return (
+                <div className="space-y-8">
+                  <div className="flex flex-wrap gap-2" aria-label="Filtrar productos por categoría">
+                    {categories.map((category) => <button key={category} type="button" onClick={() => setMarketplaceCategory(category)} className={`rounded-full px-4 py-2 text-xs font-semibold transition ${marketplaceCategory === category ? 'bg-[#1B5E3A] text-white' : 'border border-[#DCE5D9] bg-white text-[#536257] hover:border-[#1B5E3A]'}`}>{category}</button>)}
+                  </div>
+                  <div className="space-y-4">
+                    <div className="flex items-end justify-between gap-3"><div><h3 className="text-xl font-bold text-[#172B1D]">Comercios</h3><p className="text-xs text-[#647067]">Tiendas públicas y activas</p></div><span className="text-xs font-semibold text-[#647067]">{matchingStores.length} resultados</span></div>
+                    {matchingStores.length ? <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                      {matchingStores.map((store) => <button key={store.id} type="button" onClick={() => onNavigate(`/tienda/${store.slug}`)} className="flex min-h-[112px] items-center gap-4 rounded-2xl border border-[#E4EAE1] bg-white p-4 text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
+                        {store.logoUrl ? <ResilientImage src={store.logoUrl} alt={`Logo de ${store.storeName}`} fallbackTitle={store.storeName} className="h-16 w-16 shrink-0 rounded-xl border border-black/5 bg-[#F8FAF6] object-contain p-1" /> : <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl bg-[#EEF5EB] text-[#287A45]"><Store className="h-7 w-7" /></span>}
+                        <span className="min-w-0 flex-1"><span className="block truncate font-bold text-[#172B1D]">{store.storeName}</span><span className="mt-1 block line-clamp-2 text-xs leading-relaxed text-[#647067]">{store.tagline || 'Explora su catálogo'}</span><span className="mt-2 inline-flex items-center gap-1 text-xs font-bold text-[#287A45]">Ver tienda <ArrowRight className="h-3 w-3" /></span></span>
+                      </button>)}
+                    </div> : <p className="rounded-xl border border-dashed border-[#DCE5D9] bg-white p-6 text-center text-sm text-[#647067]">No encontramos comercios con esa búsqueda.</p>}
+                  </div>
+                  <div className="space-y-4">
+                    <div className="flex items-end justify-between gap-3"><div><h3 className="text-xl font-bold text-[#172B1D]">Productos</h3><p className="text-xs text-[#647067]">Productos publicados por los comercios</p></div><span className="text-xs font-semibold text-[#647067]">{matchingProducts.length} resultados</span></div>
+                    {matchingProducts.length ? <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+                      {matchingProducts.slice(0, 24).map((product) => <button key={product.id} type="button" onClick={() => onNavigate(`/tienda/${product.storeSlug}`)} className="overflow-hidden rounded-2xl border border-[#E4EAE1] bg-white text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
+                        {product.imageUrl ? <ResilientImage src={product.imageUrl} alt={product.name} fallbackTitle={product.name} className="aspect-square w-full bg-[#F5F7F3] object-cover" /> : <div className="flex aspect-square items-center justify-center bg-[#F0F5ED] text-3xl">🛍️</div>}
+                        <span className="block space-y-1 p-3"><span className="block line-clamp-1 text-sm font-bold text-[#172B1D]">{product.name}</span><span className="block line-clamp-1 text-[11px] text-[#647067]">{product.storeName} · {product.category || 'General'}</span><span className="block text-sm font-extrabold text-[#287A45]">{new Intl.NumberFormat('es-NI', { style: 'currency', currency: product.currency || 'NIO', maximumFractionDigits: 2 }).format(product.price)}</span></span>
+                      </button>)}
+                    </div> : <p className="rounded-xl border border-dashed border-[#DCE5D9] bg-white p-6 text-center text-sm text-[#647067]">Aún no hay productos públicos que coincidan con tu búsqueda.</p>}
+                  </div>
+                </div>
+              );
+            })()}
           </div>
         </section>
 
@@ -412,195 +357,6 @@ export function LandingPage({
             </div>
           </section>
         )}
-
-        {/* 3 Steps */}
-        <section
-          id="como-funciona"
-          className="border-t border-black/10 bg-white py-14"
-        >
-          <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-10 space-y-12">
-            <div className="max-w-2xl space-y-2">
-              <h2 className="font-display text-2xl sm:text-3xl font-semibold tracking-tight text-balance">
-                De una idea a tu tienda online en minutos
-              </h2>
-              <p className="text-sm text-[#5C5B57]">
-                Diseñado para emprendedores, comercios locales y marcas que atienden pedidos desde el teléfono.
-              </p>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-              <div className="p-8 rounded-[1.75rem] border border-[#E8EDE5] bg-[#F8FAF6] shadow-[0_12px_35px_rgba(20,50,25,0.06)] space-y-4 hover:-translate-y-1 transition-transform">
-                <ShieldCheck className="w-6 h-6 text-[#1B5E3A]" />
-                <h3 className="text-base font-semibold">1. Agrega tu WhatsApp</h3>
-                <p className="text-xs leading-relaxed text-[#5C5B57]">
-                  Escribe tu número de WhatsApp para recibir directamente los pedidos.
-                </p>
-              </div>
-
-              <div className="p-8 rounded-[1.75rem] border border-[#E8EDE5] bg-[#F8FAF6] shadow-[0_12px_35px_rgba(20,50,25,0.06)] space-y-4 hover:-translate-y-1 transition-transform">
-                <Layers className="w-6 h-6 text-[#1B5E3A]" />
-                <h3 className="text-base font-semibold">2. Sube fotos y personaliza</h3>
-                <p className="text-xs leading-relaxed text-[#5C5B57]">
-                  Carga múltiples fotografías optimizadas, define categorías, ofertas, variantes, logotipo y la paleta visual de tu negocio.
-                </p>
-              </div>
-
-              <div className="p-6 rounded-xl border border-black/10 bg-[#FAF9F6] space-y-3">
-                <MessageCircle className="w-6 h-6 text-[#1B5E3A]" />
-                <h3 className="text-base font-semibold">3. Comparte y recibe pedidos</h3>
-                <p className="text-xs leading-relaxed text-[#5C5B57]">
-                  Tus clientes eligen productos, ven el total en su carrito y presionan Realizar pedido por WhatsApp directo hacia tu chat.
-                </p>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* Subscription plans and included benefits */}
-        <section id="planes" className="py-16 sm:py-24 border-t border-[#E6EAE3] bg-[#F3F6F0]">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-7">
-            <div className="max-w-2xl space-y-2">
-              <h2 className="font-display text-2xl sm:text-3xl font-semibold tracking-tight">Planes de suscripción</h2>
-              <p className="text-sm text-[#5C5B57]">Elige la duración que mejor se adapte a tu negocio. Tu tienda conserva sus productos, pedidos, agentes y enlace público al cambiar de membresía.</p>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-              {Object.entries(SUBSCRIPTION_OPTIONS).map(([key, option]) => {
-                const plan = PLAN_CATALOG[option.plan];
-                return (
-                  <article key={key} className="rounded-[1.5rem] border border-black/5 bg-white p-6 flex flex-col gap-4 shadow-[0_12px_35px_rgba(0,0,0,0.045)] hover:-translate-y-1 hover:shadow-[0_18px_45px_rgba(0,0,0,0.08)] transition-all">
-                    <div className="space-y-1">
-                      <p className="text-xs font-medium text-[#1B5E3A]">{option.label}</p>
-                      <h3 className="text-lg font-semibold">{plan.name}</h3>
-                      <p className="text-2xl font-semibold tabular-nums">{option.price} <span className="text-xs font-normal text-[#5C5B57]">USD · {option.description}</span></p>
-                    </div>
-                    <ul className="space-y-2 text-xs text-[#4F4E49]">
-                      {plan.features.map((feature) => (
-                        <li key={feature} className="flex gap-2">
-                          <span className="text-[#1B5E3A]">✓</span>
-                          <span>{feature}</span>
-                        </li>
-                      ))}
-                    </ul>
-                    <button type="button" onClick={handlePrimaryCta} className="mt-auto min-h-[42px] rounded-lg bg-[#1B5E3A] px-4 py-2 text-xs font-semibold text-white hover:opacity-90 cursor-pointer">
-                      Elegir esta opción
-                    </button>
-                  </article>
-                );
-              })}
-            </div>
-          </div>
-        </section>
-
-        {/* Published Stores Directory */}
-        <section id="tiendas" className="py-16 sm:py-24 border-t border-[#E6EAE3] bg-white">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
-            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-              <div className="space-y-1.5">
-                <h2 className="font-display text-2xl sm:text-3xl font-semibold tracking-tight">
-                  Catálogos públicos creados en la plataforma
-                </h2>
-                <p className="text-sm text-[#5C5B57]">
-                  Cada negocio cuenta con su propia dirección independiente y su número de atención.
-                </p>
-              </div>
-              <span className="text-xs text-[#5C5B57] tabular-nums">
-                {visibleDirectory.length} {visibleDirectory.length === 1 ? 'tienda activa' : 'tiendas activas'}
-              </span>
-            </div>
-
-            {loadingDir ? (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-                {[1, 2, 3].map((idx) => (
-                  <div
-                    key={idx}
-                    className="h-44 rounded-xl border border-black/10 bg-white animate-pulse"
-                  />
-                ))}
-              </div>
-            ) : visibleDirectory.length === 0 ? (
-              <div className="p-8 rounded-xl border border-black/10 bg-white text-center space-y-3">
-                <Smartphone className="w-8 h-8 mx-auto text-[#5C5B57]" strokeWidth={1.5} />
-                <p className="text-sm font-medium">Sé el primer negocio en publicar tu catálogo</p>
-                <p className="text-xs text-[#5C5B57] max-w-md mx-auto">
-                  Regístrate gratis con tu WhatsApp y obtén al instante tu enlace personalizado listo para compartir.
-                </p>
-                <button
-                  type="button"
-                  onClick={handlePrimaryCta}
-                  className="min-h-[40px] px-5 py-2 text-xs font-medium rounded-lg bg-[#1B5E3A] text-white cursor-pointer"
-                >
-                  Crear mi catálogo ahora
-                </button>
-              </div>
-            ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-                {visibleDirectory.map((store) => (
-                  <article
-                    key={store.id}
-                    className="p-6 rounded-[1.5rem] border border-black/5 bg-white flex flex-col justify-between gap-4 shadow-[0_10px_35px_rgba(0,0,0,0.04)] hover:-translate-y-1 hover:shadow-lg transition-all"
-                  >
-                    <div className="space-y-2">
-                      <div className="flex items-center justify-between gap-2 text-xs text-[#5C5B57]">
-                        <span className="font-mono-num truncate">/tienda/{store.slug}</span>
-                        <span className="tabular-nums shrink-0">
-                          {store.productsCount} prod.
-                        </span>
-                      </div>
-                      <div className="flex items-center gap-3">
-                        {store.logoUrl ? (
-                          <ResilientImage
-                            src={store.logoUrl}
-                            alt={`Logo de ${store.storeName}`}
-                            fallbackTitle={store.storeName}
-                            className="w-12 h-12 rounded-lg object-contain p-1 border border-black/10 bg-[#FAF9F6] shrink-0"
-                          />
-                        ) : (
-                          <div className="w-12 h-12 rounded-lg border border-black/10 bg-[#FAF9F6] flex items-center justify-center text-[#5C5B57] shrink-0">
-                            <Store className="w-5 h-5" />
-                          </div>
-                        )}
-                        <div className="min-w-0">
-                          <h3 className="text-base font-semibold text-[#171716] truncate">
-                            {store.storeName}
-                          </h3>
-                          <p className="text-xs text-[#5C5B57] line-clamp-2 leading-relaxed">
-                            {store.tagline}
-                          </p>
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="pt-3 border-t border-black/10 flex items-center justify-between gap-2">
-                      <span className="text-xs text-[#5C5B57] truncate">
-                        Pedidos por WhatsApp
-                      </span>
-                      <div className="flex items-center gap-2 shrink-0">
-                        {user && store.ownerUid === user.uid && (
-                          <button
-                            type="button"
-                            onClick={() => onNavigate(`/panel/${store.slug}`)}
-                            className="min-h-[36px] px-3 py-1.5 inline-flex items-center gap-1 text-xs font-medium rounded-lg border border-[#1B5E3A]/35 text-[#1B5E3A] bg-white hover:bg-[#1B5E3A]/5 cursor-pointer"
-                          >
-                            <LayoutDashboard className="w-3.5 h-3.5" />
-                            <span>Mi panel</span>
-                          </button>
-                        )}
-                        <button
-                          type="button"
-                          onClick={() => onNavigate(`/tienda/${store.slug}`)}
-                          className="min-h-[36px] px-3.5 py-1.5 inline-flex items-center gap-1.5 text-xs font-medium rounded-lg bg-[#171716] text-white hover:bg-neutral-800 cursor-pointer"
-                        >
-                          <span>Ver catálogo</span>
-                          <ExternalLink className="w-3 h-3" />
-                        </button>
-                      </div>
-                    </div>
-                  </article>
-                ))}
-              </div>
-            )}
-          </div>
-        </section>
 
       </main>
 
