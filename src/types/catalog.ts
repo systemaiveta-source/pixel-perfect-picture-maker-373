@@ -118,6 +118,7 @@ export interface StoreRecord {
   countryCode: string;
   whatsappNumber: string;
   tagline: string;
+  storeCategory: string;
   logoUrl: string;
   published: boolean;
   status: StoreStatus;
