@@ -151,17 +151,6 @@ export function StudioEditor({
   const publicUrl = buildSocialPreviewUrl(config);
   const atProductLimit = products.length >= planLimits.maxProducts;
 
-  const existingCategoryNames = useMemo(() => {
-    const set = new Set<string>();
-    for (const c of categories) {
-      if (c.name.trim()) set.add(c.name.trim());
-    }
-    for (const p of products) {
-      if (p.category.trim()) set.add(p.category.trim());
-    }
-    return Array.from(set);
-  }, [categories, products]);
-
   const parsedBulkPreview = useMemo(() => {
     if (!bulkText.trim()) return [];
     return parseBulkWhatsAppCatalogText(bulkText, STARTER_IMAGES[0].url);
