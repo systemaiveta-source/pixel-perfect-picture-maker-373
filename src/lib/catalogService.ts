@@ -1115,7 +1115,9 @@ export async function requestSubscriptionUpgrade(profile: UserProfile, store: St
     reference_number: referenceNumber.trim().slice(0, 120), receipt_image_url: receiptImageUrl.trim().slice(0, 1000), status: 'pending',
   }).select('*').single();
   if (error) throw new Error(error.message);
-  await logSensitiveAction('SUBMIT_SUBSCRIPTION_PAYMENT', 'payment_request', String(data.id), 'Solicitud de membresía ' + option.label + ' (' + option.plan + ') por 
+  await logSensitiveAction('SUBMIT_SUBSCRIPTION_PAYMENT', 'payment_request', String(data.id), 'Solicitud de membresía ' + option.label + ' (' + option.plan + ') por ' + String(option.priceUsd) + ' USD para tienda ' + store.slug + '; pendiente de aprobación.');
+  return fromSupabaseRow<PaymentRequestRecord>(data);
+}
 export async function getPlatformAdminOverview(): Promise<{
   profiles: UserProfile[]; stores: StoreRecord[]; logs: ActivityLogRecord[]; plans: PlatformSettingsRecord;
 }> {
@@ -1515,9 +1517,6 @@ export async function saveStoreReviewResponse(
     p_response: response.trim().slice(0, 1000),
   });
   if (error) throw new Error(error.message);
-}
- + option.priceUsd + ' USD para /tienda/' + store.slug + '; pendiente de aprobación.');
-  return fromSupabaseRow<PaymentRequestRecord>(data);
 }
 
 export async function getPlatformAdminOverview(): Promise<{
