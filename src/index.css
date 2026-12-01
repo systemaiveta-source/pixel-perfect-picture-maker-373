@@ -1131,8 +1131,8 @@
 @media (min-width: 768px) and (max-width: 1100px) {
   .landing-header-inner {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-areas: "brand actions" "nav nav";
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    grid-template-areas: "brand discover actions" "nav nav nav";
     align-items: center;
     height: auto;
     min-height: 4rem;
@@ -1141,6 +1141,7 @@
     padding-bottom: .65rem;
   }
   .landing-header-inner > button:first-child { grid-area: brand; }
+  .landing-discovery { grid-area: discover; min-width: 0; }
   .landing-nav {
     grid-area: nav;
     display: flex;
@@ -1175,6 +1176,7 @@
     height: auto;
     min-height: 3.75rem;
   }
+  .landing-discovery { display: none !important; }
   .landing-header-inner > button:first-child {
     grid-area: brand;
     justify-self: start;
@@ -2342,4 +2344,28 @@ html.dark .landing-page button:focus-visible,
 html.dark .merchant-dashboard-shell button:focus-visible,
 html.dark .studio-editor-shell button:focus-visible {
   outline: 2px solid #7bd69a; outline-offset: 2px;
+}
+
+
+/* Landing page logo sizing is tied to the current React markup, not legacy header wrappers. */
+.landing-page > header > div > button:first-child img.whatsshop-brand-logo {
+  display: block;
+  width: clamp(5.5rem, 27vw, 8rem);
+  max-width: 100%;
+  height: auto;
+  max-height: 2.5rem;
+}
+
+@media (min-width: 640px) {
+  .landing-page > header > div > button:first-child img.whatsshop-brand-logo {
+    width: clamp(10rem, 20vw, 16rem);
+    max-height: 3.5rem;
+  }
+}
+
+@media (min-width: 1100px) {
+  .landing-page > header > div > button:first-child img.whatsshop-brand-logo {
+    width: min(24rem, 36vw);
+    max-height: 7rem;
+  }
 }
