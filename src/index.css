@@ -2929,3 +2929,20 @@ html.dark .category-directory button[aria-label="Activar modo oscuro"] {
     font-size: .6rem !important;
   }
 }
+
+
+/* WhatsShop mobile brand visibility and persistent marketplace navigation. */
+@media (max-width: 767px) {
+  .landing-page > .landing-header {
+    position: sticky !important;
+    top: 0 !important;
+    z-index: 100 !important;
+    isolation: isolate !important;
+  }
+  .landing-page > .landing-header > .landing-header-inner.landing-header-grid > .landing-brand img.whatsshop-brand-logo {
+    width: clamp(7.4rem, 31vw, 8.8rem) !important;
+    max-width: 8.8rem !important;
+    max-height: 2.55rem !important;
+    height: auto !important;
+  }
+}
