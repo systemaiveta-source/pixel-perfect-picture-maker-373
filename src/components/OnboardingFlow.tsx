@@ -155,14 +155,20 @@ export function OnboardingFlow({ user, existingProfile, onComplete, onCancel }: 
 
   useEffect(() => {
     let active = true;
-    getSubscriptionConfiguration().then((config) => {
-      if (!active) return;
-      const available = config.paymentMethods.filter((method) => method.enabled && method.subscriptions);
-      setPaymentMethods(config.paymentMethods);
-      setSubscriptionPlans(config.subscriptionPlans);
-      setSelectedPaymentMethodId(available[0]?.id || '');
-    }).catch(() => {});
-    return () => { active = false; };
+    const loadConfiguration = () => {
+      getSubscriptionConfiguration().then((config) => {
+        if (!active) return;
+        const available = config.paymentMethods.filter((method) => method.enabled && method.subscriptions);
+        setPaymentMethods(config.paymentMethods);
+        setSubscriptionPlans(config.subscriptionPlans);
+        setSelectedPaymentMethodId((current) => available.some((method) => method.id === current) ? current : (available[0]?.id || ''));
+      }).catch(() => {});
+    };
+    loadConfiguration();
+    const channel = supabase.channel('onboarding-live-platform-plans')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'platform_settings', filter: 'id=eq.plans' }, loadConfiguration)
+      .subscribe();
+    return () => { active = false; void supabase.removeChannel(channel); };
   }, []);
 
   useEffect(() => {
@@ -334,7 +340,7 @@ export function OnboardingFlow({ user, existingProfile, onComplete, onCancel }: 
                   </label>
                 ))}
               </div>
-              {selectedPlan !== 'trial' && <div className="rounded-xl border border-[#1B5E3A]/20 bg-[#F2F8F2] p-4 space-y-2"><p className="text-xs font-semibold text-[#1B5E3A]">Forma de pago</p><div className="grid grid-cols-2 gap-2"><button type="button" onClick={() => setBillingCycle('monthly')} className={`min-h-10 rounded-lg border px-3 text-xs font-semibold ${billingCycle === 'monthly' ? 'border-[#1B5E3A] bg-white text-[#1B5E3A]' : 'border-black/10 bg-transparent text-[#5C5B57]'}`}>Mensual · ${configuredPlan?.priceUsd.toFixed(2) || '—'}</button><button type="button" onClick={() => setBillingCycle('annual')} className={`min-h-10 rounded-lg border px-3 text-xs font-semibold ${billingCycle === 'annual' ? 'border-[#1B5E3A] bg-white text-[#1B5E3A]' : 'border-black/10 bg-transparent text-[#5C5B57]'}`}>Anual · {configuredPlan?.annualDiscountPercent ?? 20}% menos</button></div><p className="text-[11px] text-[#5C5B57]">{billingCycle === 'annual' ? `Total anual: ${effectivePriceUsd.toFixed(2)} USD. Descuento aplicado: ${configuredPlan?.annualDiscountPercent ?? 20}%.` : 'Puedes cambiar a facturación anual y ahorrar un 20%.'}</p></div>}
+              {selectedPlan !== 'trial' && <div className="rounded-xl border border-[#1B5E3A]/20 bg-[#F2F8F2] p-4 space-y-2"><p className="text-xs font-semibold text-[#1B5E3A]">Forma de pago</p><div className="grid grid-cols-2 gap-2"><button type="button" onClick={() => setBillingCycle('monthly')} className={`min-h-10 rounded-lg border px-3 text-xs font-semibold ${billingCycle === 'monthly' ? 'border-[#1B5E3A] bg-white text-[#1B5E3A]' : 'border-black/10 bg-transparent text-[#5C5B57]'}`}>Mensual · ${configuredPlan?.priceUsd.toFixed(2) || '—'}</button><button type="button" onClick={() => setBillingCycle('annual')} className={`min-h-10 rounded-lg border px-3 text-xs font-semibold ${billingCycle === 'annual' ? 'border-[#1B5E3A] bg-white text-[#1B5E3A]' : 'border-black/10 bg-transparent text-[#5C5B57]'}`}>Anual · {configuredPlan?.annualDiscountPercent ?? 20}% menos</button></div><p className="text-[11px] text-[#5C5B57]">{billingCycle === 'annual' ? `Total anual: ${effectivePriceUsd.toFixed(2)} USD. Descuento aplicado: ${configuredPlan?.annualDiscountPercent ?? 20}%.` : `Puedes cambiar a facturación anual y ahorrar un ${configuredPlan?.annualDiscountPercent ?? 20}%.`}</p></div>}
               <div className="rounded-xl border border-sky-200 bg-sky-50/60 p-4 space-y-3">
                 <label className="flex items-start gap-3 cursor-pointer">
                   <input type="checkbox" checked={addVerification} onChange={(e) => setAddVerification(e.target.checked)} className="mt-1 accent-sky-600" />
