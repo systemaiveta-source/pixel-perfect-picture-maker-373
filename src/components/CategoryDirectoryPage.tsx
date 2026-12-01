@@ -4,6 +4,7 @@ import { getPublicStoresDirectory } from '../lib/catalogService';
 import type { StoreRecord } from '../types/catalog';
 import { STORE_CATEGORIES, getStoreCategoryLabel } from '../data/storeCategories';
 import { ResilientImage } from './ResilientImage';
+import { AdvertisingBannerCarousel } from './AdvertisingComponents';
 
 interface CategoryDirectoryPageProps {
   categoryId: string;
@@ -53,6 +54,7 @@ export function CategoryDirectoryPage({ categoryId, onNavigate }: CategoryDirect
           {STORE_CATEGORIES.map((item) => <button key={item.id} onClick={() => onNavigate('/categoria/' + item.id)} className={`shrink-0 rounded-full border px-3 py-2 text-xs font-bold ${item.id === categoryId ? 'border-[#267A45] bg-[#267A45] text-white' : 'border-[#E1E7DF] bg-white text-[#526052]'}`}>{item.emoji} {item.label}</button>)}
         </div>
       </section>
+      <AdvertisingBannerCarousel placement="category" categoryId={categoryId} />
       <section className="rounded-3xl bg-[#EAF2E7] p-5 sm:p-7">
         <p className="text-xs font-bold uppercase tracking-widest text-[#267A45]">WhatsShop · Comercios</p>
         <h2 className="mt-1 text-2xl font-extrabold sm:text-3xl">Encuentra {category.label.toLocaleLowerCase()}</h2>
