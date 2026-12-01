@@ -158,7 +158,6 @@ export function LandingPage({
     const element = categoryStripRef.current;
     if (!element) return;
     categoryDragRef.current = { active: true, startX: event.clientX, startScrollLeft: element.scrollLeft, moved: false };
-    element.setPointerCapture(event.pointerId);
   };
   const moveCategoryDrag = (event: PointerEvent<HTMLDivElement>) => {
     const drag = categoryDragRef.current;
