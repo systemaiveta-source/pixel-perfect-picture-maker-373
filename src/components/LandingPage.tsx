@@ -227,7 +227,7 @@ export function LandingPage({
               <section key={category} aria-label={`Productos de comercios: ${categoryLabel(category)}`} className="min-w-0">
                 <div className="mb-3 flex items-center justify-between gap-3">
                   <div className="min-w-0"><h3 className="truncate text-base font-extrabold text-[#273128] sm:text-lg">{categoryLabel(category)}</h3><p className="mt-0.5 text-[11px] text-[#858D85]">{products.length} {products.length === 1 ? 'artículo' : 'artículos'}</p></div>
-                  <button type="button" onClick={() => { setMarketplaceCategory(category); setShowFavorites(false); }} className="shrink-0 text-xs font-bold text-[#267A45] hover:underline">Ver categoría</button>
+                  <button type="button" onClick={() => onNavigate(`/categoria/${category}`)} className="shrink-0 text-xs font-bold text-[#267A45] hover:underline">Ver categoría</button>
                 </div>
                 <div className="relative min-w-0"><button type="button" aria-label={`Desplazar productos de ${categoryLabel(category)} a la izquierda`} onClick={() => carouselRefs.current[category]?.scrollBy({ left: -720, behavior: 'smooth' })} className="absolute -left-4 top-1/2 z-10 hidden h-10 w-10 -translate-y-1/2 place-items-center rounded-full border border-[#E1E7DF] bg-white text-[#267A45] shadow-md transition hover:bg-[#EDF5EA] lg:grid"><ChevronLeft className="h-5 w-5" /></button><div ref={(node) => { carouselRefs.current[category] = node; }} className="flex snap-x snap-mandatory gap-3 overflow-x-auto pb-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                   {products.map((product) => {
