@@ -29,7 +29,7 @@ interface Campaign {
 const money = (amount: number) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(amount);
 const durationLabel = (unit: DurationUnit, count: number) => `${count} ${unit === 'day' ? (count === 1 ? 'día' : 'días') : unit === 'week' ? (count === 1 ? 'semana' : 'semanas') : (count === 1 ? 'mes' : 'meses')}`;
 
-export function AdvertisingBannerCarousel({ placement, categoryId }: { placement: Placement; categoryId?: string }) {
+export function AdvertisingBannerCarousel({ placement, categoryId, onExplore }: { placement: Placement; categoryId?: string; onExplore?: () => void }) {
   const [campaigns, setCampaigns] = useState<Campaign[]>([]);
   const [index, setIndex] = useState(0);
   const categoryLabel = placement === 'homepage' ? 'WhatsShop' : getStoreCategoryLabel(categoryId);
@@ -88,7 +88,7 @@ export function AdvertisingBannerCarousel({ placement, categoryId }: { placement
             <span className="mb-2 inline-flex rounded-full bg-white/15 px-3 py-1 text-[10px] font-extrabold uppercase tracking-[0.16em]">WhatsShop · {placement === 'homepage' ? 'Marketplace' : categoryLabel}</span>
             <h2 className="text-xl font-black leading-tight sm:text-3xl">{slide.title}</h2>
             <p className="mt-2 max-w-xl text-xs text-white/85 sm:text-sm">{slide.subtitle}</p>
-            <span className={`mt-4 inline-flex rounded-full px-4 py-2 text-xs font-extrabold ${slide.accent}`}>{slide.action} →</span>
+            <button type="button" onClick={onExplore} className={`mt-4 inline-flex rounded-full px-4 py-2 text-xs font-extrabold transition hover:scale-[1.02] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${slide.accent}`}>{slide.action} →</button>
           </div>
           <div className="grid h-20 w-20 shrink-0 place-items-center rounded-[1.7rem] border border-white/25 bg-white/15 text-5xl shadow-xl sm:h-32 sm:w-32 sm:text-7xl">{categoryEmoji}</div>
         </div>;
