@@ -52,6 +52,7 @@ import {
   subscribeStoreMembership,
   uploadValidatedImage,
   upsertProductRecord,
+  updateStoreCategory,
 } from '../lib/catalogService';
 import type {
   CatalogConfig,
@@ -82,6 +83,7 @@ import {
 import { ResilientImage } from './ResilientImage';
 import { StudioEditor, type StudioTab } from './StudioEditor';
 import { StoreCheckoutSettings } from './StoreCheckoutSettings';
+import { STORE_CATEGORIES } from '../data/storeCategories';
 
 interface MerchantDashboardProps {
   profile: UserProfile;
@@ -192,6 +194,23 @@ export function MerchantDashboard({
   const [updatingOrderId, setUpdatingOrderId] = useState<string | null>(null);
   const [statusReadyToSend, setStatusReadyToSend] = useState<Record<string, boolean>>({});
   const [error, setError] = useState<string | null>(null);
+  const [savingStoreCategory, setSavingStoreCategory] = useState(false);
+  const [storeCategoryMessage, setStoreCategoryMessage] = useState<string | null>(null);
+
+  const handleStoreCategoryChange = async (nextCategory: string) => {
+    if (!store || nextCategory === (store.storeCategory || 'tienda') || savingStoreCategory) return;
+    setSavingStoreCategory(true);
+    setStoreCategoryMessage(null);
+    try {
+      await updateStoreCategory(store, nextCategory);
+      setStore((current) => current ? { ...current, storeCategory: nextCategory } : current);
+      setStoreCategoryMessage('Categoría actualizada. El escaparate y las apps recibirán el cambio automáticamente.');
+    } catch (cause) {
+      setStoreCategoryMessage(cause instanceof Error ? cause.message : 'No se pudo cambiar la categoría.');
+    } finally {
+      setSavingStoreCategory(false);
+    }
+  };
 
   const saveTimerRef = useRef<number | null>(null);
 
@@ -1002,6 +1021,22 @@ export function MerchantDashboard({
               <p className="text-[11px] text-[#5C5B57] font-mono-num truncate">
                 /tienda/{store.slug}
               </p>
+              <label className="mt-1 flex flex-wrap items-center gap-1.5 text-[10px] text-[#5C5B57]">
+                Categoría del comercio
+                <select
+                  value={store.storeCategory || 'tienda'}
+                  onChange={(event) => void handleStoreCategoryChange(event.target.value)}
+                  disabled={savingStoreCategory}
+                  aria-label="Cambiar categoría principal del comercio"
+                  className="max-w-[210px] min-h-7 rounded-md border border-black/15 bg-white px-2 text-[10px] text-[#20251F] disabled:opacity-60"
+                >
+                  {STORE_CATEGORIES.map((category) => (
+                    <option key={category.id} value={category.id}>{category.emoji} {category.label}</option>
+                  ))}
+                </select>
+                {savingStoreCategory ? 'Guardando…' : null}
+              </label>
+              {storeCategoryMessage && <p role="status" className="mt-1 max-w-[260px] text-[10px] text-[#1B5E3A]">{storeCategoryMessage}</p>}
             </div>
           </div>
 
