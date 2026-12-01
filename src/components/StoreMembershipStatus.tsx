@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { PLAN_CATALOG } from '../lib/catalogService';
-import type { StoreRecord } from '../types/catalog';
+import type { StoreRecord, SubscriptionPlanConfig } from '../types/catalog';
 
-export function StoreMembershipStatus({ store }: { store: StoreRecord }) {
+export function StoreMembershipStatus({ store, availablePlans = [] }: { store: StoreRecord; availablePlans?: SubscriptionPlanConfig[] }) {
   const [now, setNow] = useState(() => Date.now());
 
   useEffect(() => {
@@ -17,7 +17,7 @@ export function StoreMembershipStatus({ store }: { store: StoreRecord }) {
   const hours = totalSeconds === null ? 0 : Math.floor((totalSeconds % 86400) / 3600);
   const minutes = totalSeconds === null ? 0 : Math.floor((totalSeconds % 3600) / 60);
   const seconds = totalSeconds === null ? 0 : totalSeconds % 60;
-  const planName = PLAN_CATALOG[store.plan]?.name || store.plan;
+  const planName = availablePlans.find((plan) => plan.enabled && plan.id !== 'trial-month' && plan.plan === store.plan)?.label || PLAN_CATALOG[store.plan]?.name || store.plan;
 
   return (
     <div className="rounded-xl border border-[#DCE8DA] bg-[#F5F8F3] p-4 dark:border-white/10 dark:bg-[#18221d]">
