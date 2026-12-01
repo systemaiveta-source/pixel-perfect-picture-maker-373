@@ -35,7 +35,7 @@ export function OnboardingFlow({ user, existingProfile, onComplete, onCancel }: 
   // while the native document picker is open. Only paths and form values are saved.
   const onboardingDraftKey = `whatsshop:onboarding-draft:${user.uid}`;
   type OnboardingDraft = {
-    countryCode?: string; phoneDigits?: string; ownerName?: string; storeName?: string;
+    countryCode?: string; storeCountryCode?: string; phoneDigits?: string; ownerName?: string; storeName?: string;
     slug?: string; slugTouched?: boolean; tagline?: string; storeCategory?: string; currency?: CurrencyCode;
     logoUrl?: string; heroImageUrl?: string; seedStarterProducts?: boolean;
     selectedPlan?: SubscriptionChoice; billingCycle?: 'monthly' | 'annual'; storeAddress?: string; city?: string; region?: string; latitude?: number | null; longitude?: number | null; receiptImageUrl?: string; referenceNumber?: string;
@@ -51,7 +51,7 @@ export function OnboardingFlow({ user, existingProfile, onComplete, onCancel }: 
   const persistOnboardingDraft = (overrides: Partial<OnboardingDraft> = {}) => {
     try {
       window.localStorage.setItem(onboardingDraftKey, JSON.stringify({
-        countryCode, phoneDigits, ownerName, storeName, slug, slugTouched, tagline, storeCategory, currency,
+        countryCode, storeCountryCode, phoneDigits, ownerName, storeName, slug, slugTouched, tagline, storeCategory, currency,
         logoUrl, heroImageUrl, seedStarterProducts, selectedPlan, billingCycle, storeAddress, city, region, latitude, longitude, receiptImageUrl, referenceNumber,
         selectedPaymentMethodId, addVerification, verificationMonths,
         identityDocumentPath: overrides.identityDocumentPath ?? identityDocumentPath,
@@ -66,6 +66,7 @@ export function OnboardingFlow({ user, existingProfile, onComplete, onCancel }: 
     : accountPhone.replace(/\D/g, '');
   const isPhoneVerified = Boolean(user.phoneVerified) || Boolean(existingProfile?.whatsappVerified);
   const [countryCode, setCountryCode] = useState(savedOnboardingDraft.countryCode || initialCountryCode);
+  const [storeCountryCode, setStoreCountryCode] = useState(savedOnboardingDraft.storeCountryCode || initialCountryCode);
   const [phoneDigits, setPhoneDigits] = useState(savedOnboardingDraft.phoneDigits || initialPhoneDigits);
   const [ownerName, setOwnerName] = useState(savedOnboardingDraft.ownerName ?? existingProfile?.ownerName ?? user.displayName ?? '');
   const [storeName, setStoreName] = useState(savedOnboardingDraft.storeName || '');
@@ -147,7 +148,7 @@ export function OnboardingFlow({ user, existingProfile, onComplete, onCancel }: 
 
   useEffect(() => {
     persistOnboardingDraft();
-  }, [onboardingDraftKey, countryCode, phoneDigits, ownerName, storeName, slug, slugTouched, tagline, storeCategory, currency, logoUrl, heroImageUrl, seedStarterProducts, selectedPlan, billingCycle, storeAddress, city, region, latitude, longitude, receiptImageUrl, referenceNumber, selectedPaymentMethodId, addVerification, verificationMonths, identityDocumentPath, businessDocumentPath]);
+  }, [onboardingDraftKey, countryCode, storeCountryCode, phoneDigits, ownerName, storeName, slug, slugTouched, tagline, storeCategory, currency, logoUrl, heroImageUrl, seedStarterProducts, selectedPlan, billingCycle, storeAddress, city, region, latitude, longitude, receiptImageUrl, referenceNumber, selectedPaymentMethodId, addVerification, verificationMonths, identityDocumentPath, businessDocumentPath]);
 
   useEffect(() => {
     let active = true;
@@ -250,6 +251,7 @@ export function OnboardingFlow({ user, existingProfile, onComplete, onCancel }: 
         email: user.email || '',
         ownerName: ownerName.trim(),
         countryCode,
+        storeCountryCode,
         whatsappNumber: `${countryCode}${phone}`,
         whatsappVerified: isPhoneVerified,
         storeName: storeName.trim(),
