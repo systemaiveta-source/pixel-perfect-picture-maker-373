@@ -2616,3 +2616,134 @@ html.dark .category-directory button[aria-label="Activar modo oscuro"] {
   }
   .landing-country-search-mobile { display: flex !important; }
 }
+
+
+/* Final WhatsShop header ordering: desktop country/search/actions; mobile stacked search. */
+.landing-page > .landing-header > .landing-header-inner.landing-header-grid {
+  display: grid !important;
+  grid-template-columns: minmax(9rem, 12rem) minmax(9rem, 12rem) minmax(15rem, 1fr) minmax(14rem, 18rem) !important;
+  align-items: center !important;
+  gap: .7rem !important;
+  min-height: 4.25rem !important;
+  padding-block: .4rem !important;
+}
+.landing-page .landing-header-grid > .landing-brand {
+  display: flex !important;
+  align-items: center !important;
+  justify-self: start !important;
+}
+.landing-page .landing-header-grid > .landing-brand img.whatsshop-brand-logo {
+  width: clamp(8.5rem, 11vw, 11rem) !important;
+  max-width: 100% !important;
+  max-height: 2.8rem !important;
+  height: auto !important;
+}
+.landing-page .landing-header-grid > .landing-country-search {
+  display: flex !important;
+  height: 2.45rem !important;
+  width: 100% !important;
+  padding-inline: .7rem !important;
+}
+.landing-page .landing-header-grid > .landing-main-search {
+  display: flex !important;
+  height: 2.65rem !important;
+  max-width: 34rem !important;
+  justify-self: center !important;
+  padding-inline: .85rem !important;
+}
+.landing-page .landing-header-grid > .landing-header-actions {
+  display: flex !important;
+  flex-wrap: nowrap !important;
+  justify-self: end !important;
+  gap: .45rem !important;
+}
+.landing-page .landing-header-grid .landing-enter-button,
+.landing-page .landing-header-grid .landing-share-button {
+  height: 2.4rem !important;
+  min-height: 2.4rem !important;
+  white-space: nowrap !important;
+}
+.landing-page .landing-header-grid .landing-enter-button { order: 1 !important; }
+.landing-page .landing-header-grid .landing-share-button { order: 2 !important; }
+.landing-country-search-mobile { display: none !important; }
+
+@media (min-width: 768px) and (max-width: 1100px) {
+  .landing-page > .landing-header > .landing-header-inner.landing-header-grid {
+    grid-template-columns: minmax(7.5rem, 9rem) minmax(8rem, 9.5rem) minmax(12rem, 1fr) minmax(11rem, 14rem) !important;
+    gap: .45rem !important;
+    padding-inline: .7rem !important;
+  }
+  .landing-page .landing-header-grid > .landing-brand img.whatsshop-brand-logo {
+    width: 8.5rem !important;
+  }
+  .landing-page .landing-header-grid .landing-header-actions { gap: .3rem !important; }
+  .landing-page .landing-header-grid .landing-enter-button,
+  .landing-page .landing-header-grid .landing-share-button {
+    padding-inline: .65rem !important;
+    font-size: .68rem !important;
+  }
+}
+@media (max-width: 767px) {
+  .landing-page > .landing-header > .landing-header-inner.landing-header-grid {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) auto !important;
+    grid-template-areas:
+      "brand actions"
+      "search search"
+      "country country" !important;
+    align-items: center !important;
+    gap: .4rem .55rem !important;
+    min-height: 0 !important;
+    padding: .45rem .8rem .55rem !important;
+  }
+  .landing-page .landing-header-grid > .landing-brand {
+    grid-area: brand !important;
+  }
+  .landing-page .landing-header-grid > .landing-brand img.whatsshop-brand-logo {
+    width: clamp(6.2rem, 28vw, 8rem) !important;
+    max-height: 2.15rem !important;
+  }
+  .landing-page .landing-header-grid > .landing-header-actions {
+    grid-area: actions !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: flex-end !important;
+    justify-self: end !important;
+    gap: .25rem !important;
+  }
+  .landing-page .landing-header-grid .landing-enter-button,
+  .landing-page .landing-header-grid .landing-share-button {
+    height: 1.85rem !important;
+    min-height: 1.85rem !important;
+    padding: .2rem .65rem !important;
+    font-size: .66rem !important;
+  }
+  .landing-page .landing-header-grid .landing-enter-button { order: 1 !important; }
+  .landing-page .landing-header-grid .landing-share-button { order: 2 !important; }
+  .landing-page .landing-header-grid > .landing-main-search {
+    grid-area: search !important;
+    display: flex !important;
+    width: 100% !important;
+    max-width: none !important;
+    height: 2.35rem !important;
+    min-height: 2.35rem !important;
+    padding: .25rem .65rem !important;
+    gap: .45rem !important;
+  }
+  .landing-page .landing-header-grid > .landing-main-search input {
+    font-size: .78rem !important;
+  }
+  .landing-page .landing-header-grid > .landing-main-search > button {
+    width: 1.7rem !important;
+    height: 1.7rem !important;
+  }
+  .landing-page .landing-header-grid > .landing-country-search { display: none !important; }
+  .landing-page .landing-header-grid > .landing-country-search-mobile {
+    grid-area: country !important;
+    display: flex !important;
+    width: 100% !important;
+    min-height: 2rem !important;
+    height: 2rem !important;
+    padding-inline: .65rem !important;
+  }
+}
