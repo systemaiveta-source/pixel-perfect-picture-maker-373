@@ -76,12 +76,11 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) {
         };
         const handleOnline = () => {
           checkForUpdate();
-          };
+        };
         document.addEventListener('visibilitychange', handleVisibility);
         window.addEventListener('pageshow', handleFocus);
         window.addEventListener('focus', handleFocus);
         window.addEventListener('online', handleOnline);
-        void checkForDeployment();
         window.addEventListener('pagehide', () => {
           window.clearInterval(intervalId);
           document.removeEventListener('visibilitychange', handleVisibility);
