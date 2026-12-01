@@ -128,6 +128,11 @@ export interface StoreRecord {
   isVerified?: boolean;
   verificationExpiresAt?: string | null;
   isTrial?: boolean;
+  storeAddress?: string;
+  city?: string;
+  region?: string;
+  latitude?: number | null;
+  longitude?: number | null;
   parentStoreId?: string | null;
   agentId?: string | null;
   productsCount: number;
@@ -324,6 +329,9 @@ export interface SubscriptionPlanConfig {
   label: string;
   durationMonths: number;
   priceUsd: number;
+  annualDiscountPercent?: number;
+  description?: string;
+  features?: string[];
   plan: UserPlanId;
   enabled: boolean;
 }
