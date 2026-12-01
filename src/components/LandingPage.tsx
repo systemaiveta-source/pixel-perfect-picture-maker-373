@@ -222,14 +222,18 @@ export function LandingPage({
             {marketplaceQuery && <button type="button" onClick={() => setMarketplaceQuery('')} aria-label="Limpiar búsqueda" className="rounded-full p-1 text-[#7B847C] hover:bg-[#F1F4EF]"><X className="h-4 w-4" /></button>}
           </label>
         </section>
-        <AdvertisingBannerCarousel placement="homepage" />
+        <AdvertisingBannerCarousel placement="homepage" onExplore={() => scrollTo('comercios')} />
 
         <section className="pb-5 pt-2 sm:pb-7">
-          <div ref={categoryStripRef} onPointerDown={startCategoryDrag} onPointerMove={moveCategoryDrag} onPointerUp={stopCategoryDrag} onPointerCancel={stopCategoryDrag} onClickCapture={preventCategoryClickAfterDrag} className="flex gap-2.5 overflow-x-auto pb-2 cursor-grab select-none touch-pan-x active:cursor-grabbing [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <div className="relative min-w-0 px-0 sm:px-10">
+            <button type="button" aria-label="Categorías anteriores" onClick={() => categoryStripRef.current?.scrollBy({ left: -520, behavior: 'smooth' })} className="absolute left-0 top-1/2 z-10 hidden h-9 w-9 -translate-y-1/2 place-items-center rounded-full border border-[#DDE5DA] bg-white text-[#267A45] shadow-md transition hover:bg-[#EDF5EA] lg:grid"><ChevronLeft className="h-5 w-5" /></button>
+            <div ref={categoryStripRef} onPointerDown={startCategoryDrag} onPointerMove={moveCategoryDrag} onPointerUp={stopCategoryDrag} onPointerCancel={stopCategoryDrag} onClickCapture={preventCategoryClickAfterDrag} className="flex gap-2.5 overflow-x-auto scroll-smooth pb-2 cursor-grab select-none touch-pan-x active:cursor-grabbing [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {STORE_CATEGORIES.map((category) => <a key={category.id} href={`/categoria/${category.id}`} className="flex w-[112px] shrink-0 flex-col items-center justify-center gap-2 rounded-2xl border border-[#E0E4F0] bg-white px-3 py-3 text-center shadow-sm transition hover:-translate-y-0.5 hover:border-[#267A45] hover:shadow-md sm:w-[124px]">
               <span className="grid h-10 w-10 place-items-center rounded-xl bg-[#F0F2FA] text-2xl">{category.emoji}</span>
               <span className="line-clamp-2 text-[11px] font-extrabold leading-tight text-[#202820]">{category.label}</span>
             </a>)}
+            </div>
+            <button type="button" aria-label="Siguientes categorías" onClick={() => categoryStripRef.current?.scrollBy({ left: 520, behavior: 'smooth' })} className="absolute right-0 top-1/2 z-10 hidden h-9 w-9 -translate-y-1/2 place-items-center rounded-full border border-[#DDE5DA] bg-white text-[#267A45] shadow-md transition hover:bg-[#EDF5EA] lg:grid"><ChevronRight className="h-5 w-5" /></button>
           </div>
         </section>
 
