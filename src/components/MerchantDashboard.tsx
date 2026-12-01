@@ -1281,7 +1281,7 @@ export function MerchantDashboard({
             <button type="button" onClick={() => setSection('advertising')} className={'min-h-[40px] px-4 py-2 inline-flex items-center gap-2 text-xs font-medium rounded-lg cursor-pointer ' + (section === 'advertising' ? 'bg-[#171716] text-white' : 'text-[#5C5B57] hover:text-[#171716]')}>
               <Megaphone className="w-4 h-4" /><span>Publicidad</span>
             </button>
-            <button type="button" onClick={() => setSection('membership') className={'min-h-[40px] px-4 py-2 inline-flex items-center gap-2 text-xs font-medium rounded-lg cursor-pointer ' + (section === 'membership' ? 'bg-[#171716] text-white' : 'text-[#5C5B57] hover:text-[#171716]')}>
+            <button type="button" onClick={() => setSection('membership')} className={'min-h-[40px] px-4 py-2 inline-flex items-center gap-2 text-xs font-medium rounded-lg cursor-pointer ' + (section === 'membership' ? 'bg-[#171716] text-white' : 'text-[#5C5B57] hover:text-[#171716]')}>
               <ShieldCheck className="w-4 h-4" /><span>Planes y membresía</span>
             </button>
 <button
