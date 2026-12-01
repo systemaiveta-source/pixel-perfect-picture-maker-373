@@ -85,6 +85,7 @@ import { StudioEditor, type StudioTab } from './StudioEditor';
 import { StoreCheckoutSettings } from './StoreCheckoutSettings';
 import { STORE_CATEGORIES } from '../data/storeCategories';
 import { StoreMembershipStatus } from './StoreMembershipStatus';
+import { AdvertisingCampaignManager } from './AdvertisingComponents';
 
 interface MerchantDashboardProps {
   profile: UserProfile;
@@ -100,7 +101,7 @@ interface MerchantDashboardProps {
   onNavigate: (path: string) => void;
 }
 
-type DashboardSection = 'overview' | 'orders' | 'agents' | 'checkout' | 'membership' | 'editor';
+type DashboardSection = 'overview' | 'orders' | 'agents' | 'checkout' | 'membership' | 'advertising' | 'editor';
 
 export function MerchantDashboard({
   profile,
@@ -1276,7 +1277,10 @@ export function MerchantDashboard({
               <span>Agentes ({agents.length}/{planLimits.maxAgents})</span>
             </button>
             
-            <button type="button" onClick={() => setSection('membership')} className={'min-h-[40px] px-4 py-2 inline-flex items-center gap-2 text-xs font-medium rounded-lg cursor-pointer ' + (section === 'membership' ? 'bg-[#171716] text-white' : 'text-[#5C5B57] hover:text-[#171716]')}>
+            <button type="button" onClick={() => setSection('advertising')} className={'min-h-[40px] px-4 py-2 inline-flex items-center gap-2 text-xs font-medium rounded-lg cursor-pointer ' + (section === 'advertising' ? 'bg-[#171716] text-white' : 'text-[#5C5B57] hover:text-[#171716]')}>
+              <Megaphone className="w-4 h-4" /><span>Publicidad</span>
+            </button>
+            <button type="button" onClick={() => setSection('membership') className={'min-h-[40px] px-4 py-2 inline-flex items-center gap-2 text-xs font-medium rounded-lg cursor-pointer ' + (section === 'membership' ? 'bg-[#171716] text-white' : 'text-[#5C5B57] hover:text-[#171716]')}>
               <ShieldCheck className="w-4 h-4" /><span>Planes y membresía</span>
             </button>
 <button
@@ -1311,7 +1315,7 @@ export function MerchantDashboard({
         </div>
 
 
-        {section === 'membership' && store && (
+        {section === 'advertising' && store && (\n          <AdvertisingCampaignManager store={store} pricing={platformPlans?.advertisingPricing || DEFAULT_CATALOG_STATE.platformSettings?.advertisingPricing || { category: { day: 5, week: 15, month: 25 }, homepage: { day: 10, week: 20, month: 50 } }} />\n        )}\n\n        {section === 'membership' && store && (
           <section className="space-y-5 rounded-xl border border-black/10 bg-white p-5">
             <div><h2 className="text-xl font-semibold">Planes y membresía</h2><p className="mt-1 text-sm text-[#5C5B57]">Tu plan actual: <strong>{PLAN_CATALOG[store.plan]?.name || store.plan}</strong>. Tu tienda conserva sus productos, pedidos, agentes y enlace. El cambio se activa al aprobar el pago.</p></div>
             <StoreMembershipStatus store={store} />
