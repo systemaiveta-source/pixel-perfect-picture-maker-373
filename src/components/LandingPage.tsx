@@ -218,7 +218,7 @@ export function LandingPage({
                       </div>
                       <button type="button" onClick={() => onNavigate(`/tienda/${product.storeSlug}`)} className="block w-full p-3 text-left">
                         <span className="mb-2 flex min-w-0 items-center gap-2">
-                          {store?.logoUrl ? <ResilientImage src={store.logoUrl} alt={`Logo de ${product.storeName}`} fallbackTitle={product.storeName} className="h-7 w-7 shrink-0 rounded-full border border-[#E8ECE6] bg-white object-contain p-0.5" /> : <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-[#EEF4EB] text-[#267A45]"><Store className="h-3.5 w-3.5" /></span>}
+                          {(product.storeLogoUrl || store?.logoUrl) ? <ResilientImage src={product.storeLogoUrl || store?.logoUrl || ''} alt={`Logo de ${product.storeName}`} fallbackTitle={product.storeName} className="h-7 w-7 shrink-0 rounded-full border border-[#E8ECE6] bg-white object-contain p-0.5" /> : <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-[#EEF4EB] text-[#267A45]"><Store className="h-3.5 w-3.5" /></span>}
                           <span className="min-w-0 truncate text-[10px] font-bold text-[#69736A]">{product.storeName}</span>
                         </span>
                         <span className="block min-h-10 line-clamp-2 text-sm font-bold leading-5 text-[#293229]">{product.name}</span>
