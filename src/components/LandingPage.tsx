@@ -95,10 +95,13 @@ export function LandingPage({
   const categoryLabel = (value: string) => getStoreCategoryLabel(value);
   const categories = useMemo(() => ['Todo', ...STORE_CATEGORIES.map((category) => category.id)], []);
   const availableCountries = useMemo(() => Array.from(new Set(directory.map((store) => String(store.countryCode || '').trim().toUpperCase()).filter(Boolean))).sort(), [directory]);
-  const countryLabel = (code: string) => {
-    if (!code || code === 'all') return 'Todos los países';
-    try { return new Intl.DisplayNames(['es'], { type: 'region' }).of(code) || code; } catch { return code; }
+  const countryNames: Record<string, string> = {
+    '+505': 'Nicaragua (+505)', '+506': 'Costa Rica (+506)', '+503': 'El Salvador (+503)',
+    '+504': 'Honduras (+504)', '+502': 'Guatemala (+502)', '+507': 'Panamá (+507)',
+    '+52': 'México (+52)', '+1': 'EE. UU. / Canadá (+1)', '+57': 'Colombia (+57)',
+    '+51': 'Perú (+51)', '+56': 'Chile (+56)', '+54': 'Argentina (+54)', '+34': 'España (+34)',
   };
+  const countryLabel = (code: string) => countryNames[code] || code;
   const countryStoreIds = useMemo(() => new Set(directory.filter((store) => countryFilter === 'all' || String(store.countryCode || '').toUpperCase() === countryFilter).map((store) => store.id)), [directory, countryFilter]);
 
   const term = marketplaceQuery.trim().toLocaleLowerCase();
