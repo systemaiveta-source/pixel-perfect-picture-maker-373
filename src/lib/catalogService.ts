@@ -823,11 +823,16 @@ export async function saveStoreCheckoutOptions(
 }
 
 export async function upsertProductRecord(store: StoreRecord, product: CatalogProduct, isNew: boolean): Promise<ProductRecord> {
+  const requestedCategory = product.category.trim();
+  const { data: storeCategories, error: categoriesError } = await supabase.from('categories').select('name').eq('store_id', store.id);
+  if (categoriesError) throw new Error(categoriesError.message);
+  const canonicalCategory = (storeCategories || []).find((item) => String(item.name || '').trim().toLocaleLowerCase() === requestedCategory.toLocaleLowerCase());
+  if (!canonicalCategory) throw new Error('Primero crea la categoría del artículo en Administrar categorías.');
   const id = sanitizeId(product.id || makeId('prod'));
   const isPublic = store.published && store.status === 'active';
   const payload: ProductRecord = {
     id, storeId: store.id, ownerUid: store.ownerUid, isPublic,
-    name: product.name.trim().slice(0,120), category: (product.category.trim() || 'General').slice(0,60),
+    name: product.name.trim().slice(0,120), category: String(canonicalCategory.name).trim().slice(0,60),
     price: Number.isFinite(product.price) ? Math.max(0,product.price) : 0,
     compareAtPrice: product.compareAtPrice && product.compareAtPrice > 0 ? product.compareAtPrice : 0,
     description: product.description.trim().slice(0,1200), imageUrl: product.imageUrl.slice(0,500),
@@ -882,6 +887,12 @@ export async function saveCategoryRecord(store: StoreRecord, name: string, sortO
 }
 
 export async function deleteCategoryRecord(categoryId: string): Promise<void> {
+  const { data: category, error: categoryError } = await supabase.from('categories').select('store_id,name').eq('id', categoryId).maybeSingle();
+  if (categoryError) throw new Error(categoryError.message);
+  if (!category) return;
+  const { count, error: productsError } = await supabase.from('products').select('id', { count: 'exact', head: true }).eq('store_id', category.store_id).eq('category', category.name);
+  if (productsError) throw new Error(productsError.message);
+  if ((count || 0) > 0) throw new Error('No puedes eliminar esta categoría porque tiene artículos. Edita la categoría o mueve primero esos artículos a otra.');
   const { error } = await supabase.from('categories').delete().eq('id', categoryId);
   if (error) throw new Error(error.message);
 }
