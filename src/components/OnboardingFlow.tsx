@@ -151,7 +151,7 @@ export function OnboardingFlow({ user, existingProfile, onComplete, onCancel }: 
 
   useEffect(() => {
     persistOnboardingDraft();
-  }, [onboardingDraftKey, countryCode, phoneDigits, ownerName, storeName, slug, slugTouched, tagline, storeCategory, currency, logoUrl, heroImageUrl, seedStarterProducts, selectedPlan, receiptImageUrl, referenceNumber, selectedPaymentMethodId, addVerification, verificationMonths, identityDocumentPath, businessDocumentPath]);
+  }, [onboardingDraftKey, countryCode, phoneDigits, ownerName, storeName, slug, slugTouched, tagline, storeCategory, currency, logoUrl, heroImageUrl, seedStarterProducts, selectedPlan, billingCycle, storeAddress, city, region, latitude, longitude, receiptImageUrl, referenceNumber, selectedPaymentMethodId, addVerification, verificationMonths, identityDocumentPath, businessDocumentPath]);
 
   useEffect(() => {
     let active = true;
