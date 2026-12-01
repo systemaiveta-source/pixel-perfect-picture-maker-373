@@ -698,18 +698,25 @@ export async function getPublicMarketplaceProducts(storeIds: string[]): Promise<
   const [{ data, error }, { data: storeRows }, { data: settingsRows }] = await Promise.all([
     supabase.from('products').select('id,store_id,name,category,description,image_url,price')
       .in('store_id', storeIds).eq('is_public', true).neq('stock_status', 'out_of_stock')
-      .order('created_at', { ascending: false }).limit(300),
-    supabase.from('stores').select('id,store_name,slug,store_category,logo_url').in('id', storeIds),
+      .order('created_at', { ascending: false }).limit(1000),
+    supabase.from('stores').select('id,store_name,slug,store_category,logo_url,plan').in('id', storeIds),
     supabase.from('store_settings').select('store_id,currency').in('store_id', storeIds),
   ]);
   if (error) throw new Error(error.message);
+  const productCaps: Record<string, number> = { free: 1, pro: 2, business: 3, enterprise: 5 };
   const storeById = new Map((storeRows || []).map((row) => [String(row.id), {
-    name: String(row.store_name || ''), slug: String(row.slug || ''), category: String(row.store_category || 'tienda'), logoUrl: String(row.logo_url || ''),
+    name: String(row.store_name || ''), slug: String(row.slug || ''), category: String(row.store_category || 'tienda'),
+    logoUrl: String(row.logo_url || ''), productCap: productCaps[String(row.plan || 'free')] || 1,
   }]));
+  const visibleCountByStore = new Map<string, number>();
   const currencyByStore = new Map((settingsRows || []).map((row) => [String(row.store_id), String(row.currency || 'NIO')]));
   return (data || []).flatMap((row) => {
-    const store = storeById.get(String(row.store_id));
+    const storeId = String(row.store_id);
+    const store = storeById.get(storeId);
     if (!store) return [];
+    const visibleCount = visibleCountByStore.get(storeId) || 0;
+    if (visibleCount >= store.productCap) return [];
+    visibleCountByStore.set(storeId, visibleCount + 1);
     return [{
       id: String(row.id), storeId: String(row.store_id), storeName: store.name, storeSlug: store.slug, storeCategory: store.category, storeLogoUrl: store.logoUrl,
       name: String(row.name || ''), category: String(row.category || ''),
