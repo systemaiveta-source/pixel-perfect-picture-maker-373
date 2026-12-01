@@ -197,7 +197,7 @@ export function LandingPage({
             <button type="button" onClick={() => setShowFavorites((value) => !value)} className={`inline-flex min-h-10 items-center gap-2 rounded-full border px-4 text-xs font-bold transition ${showFavorites ? 'border-[#267A45] bg-[#EAF3E8] text-[#267A45]' : 'border-[#E3E8E1] bg-white text-[#626B63] hover:border-[#267A45]'}`}><Heart className={`h-4 w-4 ${showFavorites ? 'fill-current' : ''}`} />Favoritos</button>
           </div>
           {storeCategoryGroups.length ? <div className="space-y-8">
-            {productCategoryGroups.map(([category, products]) => (
+            {storeCategoryGroups.map(([category, products]) => (
               <section key={category} aria-label={`Productos de comercios: ${categoryLabel(category)}`} className="min-w-0">
                 <div className="mb-3 flex items-center justify-between gap-3">
                   <div className="min-w-0"><h3 className="truncate text-base font-extrabold text-[#273128] sm:text-lg">{categoryLabel(category)}</h3><p className="mt-0.5 text-[11px] text-[#858D85]">{products.length} {products.length === 1 ? 'artículo' : 'artículos'}</p></div>
