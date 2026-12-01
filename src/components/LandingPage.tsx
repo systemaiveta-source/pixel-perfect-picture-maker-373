@@ -184,15 +184,7 @@ export function LandingPage({
             </button>)}
           </div>
         </section>
-        <section className="space-y-5 pb-8">
-          {STORE_CATEGORIES.map((category) => <section key={category.id} aria-label={`Promociones de ${category.label}`} className="min-w-0">
-            <div className="mb-1 flex items-center justify-between gap-3">
-              <h2 className="flex min-w-0 items-center gap-2 text-lg font-extrabold tracking-tight text-[#202820] sm:text-xl"><span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-[#F0EAFB] text-xl">{category.emoji}</span><span className="truncate">{category.label}</span></h2>
-              <button type="button" onClick={() => onNavigate(`/categoria/${category.id}`)} className="shrink-0 text-xs font-extrabold text-[#159447] hover:underline">Ver más <ChevronRight className="inline h-4 w-4" /></button>
-            </div>
-            <AdvertisingBannerCarousel placement="category" categoryId={category.id} />
-          </section>)}
-        </section>
+
         <section id="comercios" className="scroll-mt-24 pb-9 sm:pb-12">
           <div className="mb-4 flex items-end justify-between gap-3">
             <div><h2 className="text-xl font-extrabold tracking-tight text-[#252D26] sm:text-2xl">Comercios para descubrir</h2><p className="mt-1 text-xs text-[#818981]">Explora tiendas por tipo de comercio</p></div>
