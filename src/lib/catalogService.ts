@@ -1,4 +1,5 @@
 import { DEFAULT_CATALOG_STATE } from '../data/defaultCatalog';
+import { isStoreCategory } from '../data/storeCategories';
 import type {
   AccountStatus,
   ActivityLogRecord,
@@ -1251,6 +1252,23 @@ export async function adminToggleStoreStatus(store:StoreRecord,nextStatus:StoreS
   }
   await logSensitiveAction(isSuspending?'SUSPEND_STORE':'UPDATE_STORE','store',store.id,
     `Tienda ${store.slug} actualizada a estado=${nextStatus}, plan=${nextPlan}${isSuspending ? `; mensaje al propietario: ${suspensionMessage.trim().slice(0,1000) || 'Sin mensaje adicional'}` : ''}`);
+}
+
+export async function adminUpdateStoreCategory(store: StoreRecord, storeCategory: string): Promise<void> {
+  if (!isStoreCategory(storeCategory)) throw new Error('Selecciona una categoría de comercio válida.');
+  const { data, error } = await supabase.from('stores')
+    .update({ store_category: storeCategory, updated_at: new Date().toISOString() })
+    .eq('id', store.id)
+    .select('id')
+    .maybeSingle();
+  if (error) throw new Error(error.message);
+  if (!data) throw new Error('No se pudo cambiar la categoría. Verifica que tengas permisos de administrador.');
+  await logSensitiveAction(
+    'UPDATE_STORE_CATEGORY',
+    'store',
+    store.id,
+    `Categoría de /tienda/${store.slug} cambiada a ${storeCategory} por el administrador general.`
+  );
 }
 
 export async function adminToggleStoreVisibility(store:StoreRecord,makePublic:boolean):Promise<void>{
