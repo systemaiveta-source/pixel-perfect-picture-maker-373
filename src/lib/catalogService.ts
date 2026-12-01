@@ -1254,21 +1254,36 @@ export async function adminToggleStoreStatus(store:StoreRecord,nextStatus:StoreS
     `Tienda ${store.slug} actualizada a estado=${nextStatus}, plan=${nextPlan}${isSuspending ? `; mensaje al propietario: ${suspensionMessage.trim().slice(0,1000) || 'Sin mensaje adicional'}` : ''}`);
 }
 
-export async function adminUpdateStoreCategory(store: StoreRecord, storeCategory: string): Promise<void> {
+export async function updateStoreCategory(store: StoreRecord, storeCategory: string): Promise<void> {
   if (!isStoreCategory(storeCategory)) throw new Error('Selecciona una categoría de comercio válida.');
+  const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+  if (sessionError || !sessionData.session?.user) throw new Error('Inicia sesión para cambiar la categoría del comercio.');
+  const currentUserId = sessionData.session.user.id;
+  let isPlatformAdmin = false;
+  if (currentUserId !== store.ownerUid) {
+    const { data: adminResult, error: adminError } = await supabase.rpc('is_platform_admin');
+    isPlatformAdmin = !adminError && adminResult === true;
+  }
+  if (currentUserId !== store.ownerUid && !isPlatformAdmin) {
+    throw new Error('No tienes permiso para cambiar la categoría de este comercio.');
+  }
   const { data, error } = await supabase.from('stores')
     .update({ store_category: storeCategory, updated_at: new Date().toISOString() })
     .eq('id', store.id)
     .select('id')
     .maybeSingle();
   if (error) throw new Error(error.message);
-  if (!data) throw new Error('No se pudo cambiar la categoría. Verifica que tengas permisos de administrador.');
+  if (!data) throw new Error('No se pudo cambiar la categoría. Verifica tus permisos.');
   await logSensitiveAction(
     'UPDATE_STORE_CATEGORY',
     'store',
     store.id,
-    `Categoría de /tienda/${store.slug} cambiada a ${storeCategory} por el administrador general.`
+    `Categoría de /tienda/${store.slug} cambiada a ${storeCategory}.`
   );
+}
+
+export async function adminUpdateStoreCategory(store: StoreRecord, storeCategory: string): Promise<void> {
+  return updateStoreCategory(store, storeCategory);
 }
 
 export async function adminToggleStoreVisibility(store:StoreRecord,makePublic:boolean):Promise<void>{
