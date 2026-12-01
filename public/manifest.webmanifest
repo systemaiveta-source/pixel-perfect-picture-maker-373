@@ -14,22 +14,10 @@
   "prefer_related_applications": false,
   "icons": [
     {
-      "src": "/whatsapp-icon-512.png?v=20261201-android",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "any"
-    },
-    {
-      "src": "/whatsapp-icon-512.png?v=20261201-android-maskable",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "maskable"
-    },
-    {
       "src": "/whatsshop-app-icon.svg?v=20261201-official",
       "sizes": "any",
       "type": "image/svg+xml",
-      "purpose": "any"
+      "purpose": "any maskable"
     }
   ]
 }
