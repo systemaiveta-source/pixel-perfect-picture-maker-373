@@ -161,8 +161,10 @@ export function PwaInstallPrompt() {
     (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const isSafari = /Safari/i.test(userAgent) && !/CriOS|FxiOS|EdgiOS|OPiOS/i.test(userAgent);
   const installInstructions = isAppleMobile && isSafari
-    ? 'En iPhone o iPad, confirma la instalación desde Compartir en Safari con “Añadir a pantalla de inicio”. WhatsShop permanecerá abierto.'
-    : 'Este navegador no habilitó la instalación directa. WhatsShop permanecerá abierto: no se abrirá otra aplicación ni se te enviará a otra página.';
+    ? 'En iPhone o iPad, abre Compartir en Safari y elige “Añadir a pantalla de inicio”. WhatsShop permanecerá abierto.'
+    : /Android/i.test(userAgent)
+      ? 'Si no aparece la instalación automática, abre el menú ⋮ del navegador y selecciona “Instalar aplicación” o “Añadir a pantalla principal”. No descargaremos Chrome ni abriremos otra aplicación.'
+      : 'Este navegador no habilitó la instalación directa. Usa la opción “Instalar aplicación” del menú del navegador. WhatsShop permanecerá abierto.';
 
   const install = async () => {
     // Use the browser's native install sheet directly from this tap.
@@ -172,35 +174,10 @@ export function PwaInstallPrompt() {
       (window as InstallPromptWindow).__whatsShopInstallPrompt;
 
     if (!pending) {
-      // An installed Android PWA runs in a standalone activity. Chrome does
-      // not dispatch beforeinstallprompt for a second store while that page
-      // remains inside the installed app. Explicitly hand the store URL to
-      // the Chrome browser so its own manifest can be evaluated there.
-      const standalone = window.matchMedia('(display-mode: standalone)').matches ||
-        Boolean((navigator as Navigator & { standalone?: boolean }).standalone);
-      const isAndroid = /Android/i.test(navigator.userAgent || '');
-
-      if (storeRoute && standalone && isAndroid) {
-        const target = new URL(window.location.href);
-        const browserFallback = encodeURIComponent(target.href);
-        const intentUrl =
-          `intent://${target.host}${target.pathname}${target.search}${target.hash}` +
-          `#Intent;scheme=${target.protocol.replace(':', '')};package=com.android.chrome;` +
-          `S.browser_fallback_url=${browserFallback};end`;
-        setShowHelp(true);
-        // This navigation is initiated directly by the user's install tap.
-        window.location.href = intentUrl;
-        return;
-      }
-
-      if (storeRoute && standalone) {
-        // iOS and other platforms may not support Android intent URLs. Ask
-        // the browser to open a normal tab; do not use window.open's return
-        // value because noopener intentionally makes that value null.
-        window.open(window.location.href, '_blank', 'noopener');
-        setShowHelp(true);
-        return;
-      }
+      // Never force-open Chrome or navigate away when the native install prompt
+      // is unavailable. Explain the browser's own install menu instead.
+      setShowHelp(true);
+      return;
 
       // iOS Safari requires the user to choose Add to Home Screen. Other
       // browsers that withhold the native prompt cannot be forced to install.
