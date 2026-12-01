@@ -2768,3 +2768,31 @@ html.dark .category-directory button[aria-label="Activar modo oscuro"] {
     line-height: 1 !important;
   }
 }
+
+
+/* Regression fix: the earlier mobile hide rule had higher specificity.
+   Keep the live marketplace search visible directly below the mobile top row. */
+@media (max-width: 767px) {
+  .landing-page > .landing-header > .landing-header-inner.landing-header-grid .landing-main-search {
+    display: flex !important;
+    visibility: visible !important;
+    grid-area: search !important;
+    width: 100% !important;
+    max-width: none !important;
+    min-width: 0 !important;
+    height: 2.35rem !important;
+    min-height: 2.35rem !important;
+    margin: 0 !important;
+  }
+  .landing-page > .landing-header > .landing-header-inner.landing-header-grid .landing-main-search input {
+    display: block !important;
+    visibility: visible !important;
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+  }
+  .landing-page > .landing-header > .landing-header-inner.landing-header-grid > .landing-country-search-mobile {
+    display: flex !important;
+    visibility: visible !important;
+    grid-area: country !important;
+  }
+}
