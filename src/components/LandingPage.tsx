@@ -36,7 +36,7 @@ const money = (price: number, currency?: string) => {
 };
 
 export function LandingPage({
-  user, profile: _profile, stores, isAdmin, authLoading, onSignIn, onSignOut, onNavigate,
+  user, profile: _profile, stores, isAdmin, authLoading, onSignOut, onNavigate,
 }: LandingPageProps) {
   const [directory, setDirectory] = useState<StoreRecord[]>([]);
   const [marketplaceProducts, setMarketplaceProducts] = useState<PublicMarketplaceProduct[]>([]);
@@ -244,7 +244,7 @@ export function LandingPage({
             </select>
           </label>
         </div>
-      </header>>
+      </header>
 
       <main className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-10">
         <AdvertisingBannerCarousel placement="homepage" onExplore={() => scrollTo('comercios')} />
