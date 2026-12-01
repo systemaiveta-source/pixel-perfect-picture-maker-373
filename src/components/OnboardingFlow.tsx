@@ -114,7 +114,7 @@ export function OnboardingFlow({ user, existingProfile, onComplete, onCancel }: 
       return () => { active = false; };
     }
     setReferralStatus('loading');
-    supabase.rpc('get_public_sales_agent_referral', { p_referral_code: referralCode })
+    Promise.resolve(supabase.rpc('get_public_sales_agent_referral', { p_referral_code: referralCode }))
       .then(({ data, error: lookupError }) => {
         if (!active) return;
         const row = Array.isArray(data) ? data[0] : data;
