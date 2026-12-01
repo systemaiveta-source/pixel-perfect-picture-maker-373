@@ -113,11 +113,7 @@ export function OnboardingFlow({ user, existingProfile, onComplete, onCancel }: 
   };
   const configuredPlan = subscriptionPlans.find((plan) => plan.id === selectedOption.configId && plan.enabled);
   const effectiveDurationMonths = billingCycle === 'annual' && !selectedOption.introductory ? 12 : 1;
-  const effectivePriceUsd = configuredPlan
-    ? (billingCycle === 'annual' && !selectedOption.introductory
-      ? configuredPlan.priceUsd * 12 * (1 - (configuredPlan.annualDiscountPercent ?? 20) / 100)
-      : configuredPlan.priceUsd)
-    : Number(selectedOption.price.replace(/[^0-9.]/g, ''));
+  const effectivePriceUsd = configuredPlan ? (billingCycle === 'annual' && !selectedOption.introductory ? configuredPlan.priceUsd * 12 * (1 - (configuredPlan.annualDiscountPercent ?? 20) / 100) : configuredPlan.priceUsd) : Number(selectedOption.price.replace(/[^0-9.]/g, ''));
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -326,7 +322,7 @@ export function OnboardingFlow({ user, existingProfile, onComplete, onCancel }: 
                   <label key={key} className={`p-3 rounded-lg border bg-white flex items-start gap-3 cursor-pointer ${selectedPlan === key ? 'border-[#1B5E3A] ring-1 ring-[#1B5E3A]' : 'border-black/15'}`}>
                     <input type="radio" name="subscriptionPlan" value={key} checked={selectedPlan === key} onChange={() => { setSelectedPlan(key); if (option.introductory) setBillingCycle('monthly'); }} className="mt-1 accent-[#1B5E3A]" />
                     <span className="min-w-0">
-                      <span className="block text-sm font-semibold">{(subscriptionPlans.find((plan) => plan.id === option.configId && plan.enabled)?.label || option.label)} · {billingCycle === 'annual' && !option.introductory ? '
+                      <span className="block text-sm font-semibold">{(subscriptionPlans.find((plan) => plan.id === option.configId && plan.enabled)?.label || option.label)} · {billingCycle === 'annual' && !option.introductory ? '</span>
                       <span className="block text-[11px] text-[#5C5B57]">{subscriptionPlans.find((plan) => plan.id === option.configId)?.description || option.description}</span>
                       <ul className="mt-2 space-y-1 text-[11px] text-[#4F4E49]">
                         {(subscriptionPlans.find((plan) => plan.id === option.configId)?.features?.length ? subscriptionPlans.find((plan) => plan.id === option.configId)!.features! : PLAN_CATALOG[option.plan].features).map((feature) => (
@@ -459,10 +455,10 @@ export function OnboardingFlow({ user, existingProfile, onComplete, onCancel }: 
     </div>
   );
 }
- + ((subscriptionPlans.find((plan) => plan.id === option.configId)?.priceUsd ?? Number(option.price.replace(/[^0-9.]/g, ''))) * 12 * (1 - ((subscriptionPlans.find((plan) => plan.id === option.configId)?.annualDiscountPercent ?? 20) / 100))).toFixed(2) + ' USD / año' : '
-                      <span className="block text-[11px] text-[#5C5B57]">{subscriptionPlans.find((plan) => plan.id === option.configId)?.description || option.description}</span>
+ + ((subscriptionPlans.find((plan) => plan.id === option.configId)?.priceUsd ?? Number(option.price.replace(/[^0-9.]/g, ''))) * 12 * (1 - ((subscriptionPlans.find((plan) => plan.id === option.configId)?.annualDiscountPercent ?? 20) / 100))).toFixed(2) + ' USD / año' : '</span>
+                      <span className="block text-[11px] text-[#5C5B57]">{option.description}</span>
                       <ul className="mt-2 space-y-1 text-[11px] text-[#4F4E49]">
-                        {(subscriptionPlans.find((plan) => plan.id === option.configId)?.features?.length ? subscriptionPlans.find((plan) => plan.id === option.configId)!.features! : PLAN_CATALOG[option.plan].features).map((feature) => (
+                        {PLAN_CATALOG[option.plan].features.map((feature) => (
                           <li key={feature} className="flex gap-1.5">
                             <span className="text-[#1B5E3A]">✓</span>
                             <span>{feature}</span>
@@ -473,7 +469,6 @@ export function OnboardingFlow({ user, existingProfile, onComplete, onCancel }: 
                   </label>
                 ))}
               </div>
-              {selectedPlan !== 'trial' && <div className="rounded-xl border border-[#1B5E3A]/20 bg-[#F2F8F2] p-4 space-y-2"><p className="text-xs font-semibold text-[#1B5E3A]">Forma de pago</p><div className="grid grid-cols-2 gap-2"><button type="button" onClick={() => setBillingCycle('monthly')} className={`min-h-10 rounded-lg border px-3 text-xs font-semibold ${billingCycle === 'monthly' ? 'border-[#1B5E3A] bg-white text-[#1B5E3A]' : 'border-black/10 bg-transparent text-[#5C5B57]'}`}>Mensual · ${configuredPlan?.priceUsd.toFixed(2) || '—'}</button><button type="button" onClick={() => setBillingCycle('annual')} className={`min-h-10 rounded-lg border px-3 text-xs font-semibold ${billingCycle === 'annual' ? 'border-[#1B5E3A] bg-white text-[#1B5E3A]' : 'border-black/10 bg-transparent text-[#5C5B57]'}`}>Anual · 20% menos</button></div><p className="text-[11px] text-[#5C5B57]">{billingCycle === 'annual' ? `Total anual: ${effectivePriceUsd.toFixed(2)} USD. Descuento aplicado: ${configuredPlan?.annualDiscountPercent ?? 20}%.` : 'Puedes cambiar a facturación anual y ahorrar un 20%.'}</p></div>}
               <div className="rounded-xl border border-sky-200 bg-sky-50/60 p-4 space-y-3">
                 <label className="flex items-start gap-3 cursor-pointer">
                   <input type="checkbox" checked={addVerification} onChange={(e) => setAddVerification(e.target.checked)} className="mt-1 accent-sky-600" />
@@ -548,7 +543,7 @@ export function OnboardingFlow({ user, existingProfile, onComplete, onCancel }: 
                       {selectedPaymentMethod.instructions && <p className="text-xs text-[#5C5B57]">{selectedPaymentMethod.instructions}</p>}
                       {selectedPaymentMethod.checkoutUrl && <a href={selectedPaymentMethod.checkoutUrl} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-[36px] items-center rounded-lg bg-[#171716] px-3 py-2 text-xs font-medium text-white">Abrir pasarela de pago</a>}
                     </> : <p className="text-xs text-red-700">El administrador aún no ha configurado métodos de pago.</p>}
-                    <p className="text-xs text-[#5C5B57]">Monto a transferir: <strong>${(effectivePriceUsd + (addVerification ? (verificationMonths === 1 ? 8 : 84) : 0)).toFixed(2)} USD</strong></p>
+                    <p className="text-xs text-[#5C5B57]">Monto a transferir: <strong>${(Number(configuredPlan?.priceUsd ?? selectedOption.price.replace(/[^0-9.]/g, '')) + (addVerification ? (verificationMonths === 1 ? 8 : 84) : 0)).toFixed(2)} USD</strong></p>
                   </div>
                   <label className="block text-xs font-medium text-[#5C5B57]">
                     Comprobante de transferencia (obligatorio)
@@ -562,13 +557,13 @@ export function OnboardingFlow({ user, existingProfile, onComplete, onCancel }: 
                   <p className="text-[11px] text-[#5C5B57]">Tu tienda permanecerá privada hasta que el administrador confirme el depósito.</p>
                 </div>
               )}
-
+              {selectedOption.isTrial && !addVerification && <p className="text-xs text-[#1B5E3A]">La prueba activa tu tienda durante 8 días, sin transferencia ni comprobante.</p>}
+              {selectedOption.isTrial && addVerification && <p className="text-xs text-[#5C5B57]">La prueba gratuita sigue siendo de 8 días. El pago corresponde únicamente a la verificación.</p>}
             </section>
             <section className="space-y-3">
               <h2 className="text-sm font-semibold">Datos del negocio</h2>
               <input required minLength={2} value={ownerName} onChange={(e) => setOwnerName(e.target.value)} placeholder="Nombre del propietario" className="w-full min-h-[44px] px-3.5 rounded-lg border border-black/15 text-sm" />
               <input required minLength={2} value={storeName} onChange={(e) => setStoreName(e.target.value)} placeholder="Nombre de tu tienda o negocio" className="w-full min-h-[44px] px-3.5 rounded-lg border border-black/15 text-sm" />
-              <div className="space-y-2 rounded-xl border border-[#1B5E3A]/15 bg-[#F7FAF6] p-3"><h3 className="text-xs font-semibold text-[#1B5E3A]">Ubicación exacta del comercio</h3><input required minLength={6} value={storeAddress} onChange={(e) => setStoreAddress(e.target.value)} placeholder="Dirección exacta: calle, avenida, número, referencia" className="w-full min-h-[44px] px-3.5 rounded-lg border border-black/15 bg-white text-sm"/><div className="grid grid-cols-1 sm:grid-cols-2 gap-2"><input required minLength={2} value={city} onChange={(e) => setCity(e.target.value)} placeholder="Ciudad o municipio" className="w-full min-h-[44px] px-3.5 rounded-lg border border-black/15 bg-white text-sm"/><input value={region} onChange={(e) => setRegion(e.target.value)} placeholder="Departamento / estado (opcional)" className="w-full min-h-[44px] px-3.5 rounded-lg border border-black/15 bg-white text-sm"/></div><button type="button" onClick={() => { if (!navigator.geolocation) { setLocationMessage('Este dispositivo no permite obtener coordenadas. Puedes registrar la dirección manualmente.'); return; } setLocationMessage('Obteniendo ubicación del comercio…'); navigator.geolocation.getCurrentPosition((position) => { setLatitude(position.coords.latitude); setLongitude(position.coords.longitude); setLocationMessage('Ubicación capturada. Confirma que estás en el local del comercio.'); }, () => setLocationMessage('No se concedió acceso a la ubicación. Puedes continuar ingresando la dirección manualmente.'), { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }); }} className="min-h-10 rounded-lg border border-[#1B5E3A]/25 bg-white px-3 text-xs font-semibold text-[#1B5E3A]">Capturar coordenadas del local</button><p className="text-[11px] text-[#5C5B57]">{locationMessage || (latitude != null && longitude != null ? `Coordenadas guardadas: ${latitude.toFixed(5)}, ${longitude.toFixed(5)}` : 'Para aparecer en resultados cercanos, captura las coordenadas estando en el local. La dirección se puede escribir manualmente.')}</p></div>
               <div className="space-y-1"><label className="text-xs font-medium text-[#5C5B57]">Categoría principal del comercio</label><select required value={storeCategory} onChange={(e) => setStoreCategory(e.target.value)} className="w-full min-h-[44px] px-3.5 rounded-lg border border-black/15 bg-white text-sm"><option value="" disabled>Selecciona el tipo de negocio</option>{STORE_CATEGORIES.map((category) => <option key={category.id} value={category.id}>{category.emoji} {category.label}</option>)}</select><p className="text-[11px] text-[#777F78]">Esta categoría determinará en qué sección de WhatsShop aparecerá tu comercio.</p></div>
               <div className="space-y-1">
                 <label className="text-xs font-medium text-[#5C5B57]">Enlace personalizado</label>
@@ -593,9 +588,9 @@ export function OnboardingFlow({ user, existingProfile, onComplete, onCancel }: 
   );
 }
  + (subscriptionPlans.find((plan) => plan.id === option.configId)?.priceUsd ?? Number(option.price.replace(/[^0-9.]/g, ''))).toFixed(2) + ' USD / mes'}</span>
-                      <span className="block text-[11px] text-[#5C5B57]">{subscriptionPlans.find((plan) => plan.id === option.configId)?.description || option.description}</span>
+                      <span className="block text-[11px] text-[#5C5B57]">{option.description}</span>
                       <ul className="mt-2 space-y-1 text-[11px] text-[#4F4E49]">
-                        {(subscriptionPlans.find((plan) => plan.id === option.configId)?.features?.length ? subscriptionPlans.find((plan) => plan.id === option.configId)!.features! : PLAN_CATALOG[option.plan].features).map((feature) => (
+                        {PLAN_CATALOG[option.plan].features.map((feature) => (
                           <li key={feature} className="flex gap-1.5">
                             <span className="text-[#1B5E3A]">✓</span>
                             <span>{feature}</span>
@@ -606,7 +601,6 @@ export function OnboardingFlow({ user, existingProfile, onComplete, onCancel }: 
                   </label>
                 ))}
               </div>
-              {selectedPlan !== 'trial' && <div className="rounded-xl border border-[#1B5E3A]/20 bg-[#F2F8F2] p-4 space-y-2"><p className="text-xs font-semibold text-[#1B5E3A]">Forma de pago</p><div className="grid grid-cols-2 gap-2"><button type="button" onClick={() => setBillingCycle('monthly')} className={`min-h-10 rounded-lg border px-3 text-xs font-semibold ${billingCycle === 'monthly' ? 'border-[#1B5E3A] bg-white text-[#1B5E3A]' : 'border-black/10 bg-transparent text-[#5C5B57]'}`}>Mensual · ${configuredPlan?.priceUsd.toFixed(2) || '—'}</button><button type="button" onClick={() => setBillingCycle('annual')} className={`min-h-10 rounded-lg border px-3 text-xs font-semibold ${billingCycle === 'annual' ? 'border-[#1B5E3A] bg-white text-[#1B5E3A]' : 'border-black/10 bg-transparent text-[#5C5B57]'}`}>Anual · 20% menos</button></div><p className="text-[11px] text-[#5C5B57]">{billingCycle === 'annual' ? `Total anual: ${effectivePriceUsd.toFixed(2)} USD. Descuento aplicado: ${configuredPlan?.annualDiscountPercent ?? 20}%.` : 'Puedes cambiar a facturación anual y ahorrar un 20%.'}</p></div>}
               <div className="rounded-xl border border-sky-200 bg-sky-50/60 p-4 space-y-3">
                 <label className="flex items-start gap-3 cursor-pointer">
                   <input type="checkbox" checked={addVerification} onChange={(e) => setAddVerification(e.target.checked)} className="mt-1 accent-sky-600" />
@@ -681,7 +675,7 @@ export function OnboardingFlow({ user, existingProfile, onComplete, onCancel }: 
                       {selectedPaymentMethod.instructions && <p className="text-xs text-[#5C5B57]">{selectedPaymentMethod.instructions}</p>}
                       {selectedPaymentMethod.checkoutUrl && <a href={selectedPaymentMethod.checkoutUrl} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-[36px] items-center rounded-lg bg-[#171716] px-3 py-2 text-xs font-medium text-white">Abrir pasarela de pago</a>}
                     </> : <p className="text-xs text-red-700">El administrador aún no ha configurado métodos de pago.</p>}
-                    <p className="text-xs text-[#5C5B57]">Monto a transferir: <strong>${(effectivePriceUsd + (addVerification ? (verificationMonths === 1 ? 8 : 84) : 0)).toFixed(2)} USD</strong></p>
+                    <p className="text-xs text-[#5C5B57]">Monto a transferir: <strong>${(Number(configuredPlan?.priceUsd ?? selectedOption.price.replace(/[^0-9.]/g, '')) + (addVerification ? (verificationMonths === 1 ? 8 : 84) : 0)).toFixed(2)} USD</strong></p>
                   </div>
                   <label className="block text-xs font-medium text-[#5C5B57]">
                     Comprobante de transferencia (obligatorio)
@@ -695,13 +689,13 @@ export function OnboardingFlow({ user, existingProfile, onComplete, onCancel }: 
                   <p className="text-[11px] text-[#5C5B57]">Tu tienda permanecerá privada hasta que el administrador confirme el depósito.</p>
                 </div>
               )}
-
+              {selectedOption.isTrial && !addVerification && <p className="text-xs text-[#1B5E3A]">La prueba activa tu tienda durante 8 días, sin transferencia ni comprobante.</p>}
+              {selectedOption.isTrial && addVerification && <p className="text-xs text-[#5C5B57]">La prueba gratuita sigue siendo de 8 días. El pago corresponde únicamente a la verificación.</p>}
             </section>
             <section className="space-y-3">
               <h2 className="text-sm font-semibold">Datos del negocio</h2>
               <input required minLength={2} value={ownerName} onChange={(e) => setOwnerName(e.target.value)} placeholder="Nombre del propietario" className="w-full min-h-[44px] px-3.5 rounded-lg border border-black/15 text-sm" />
               <input required minLength={2} value={storeName} onChange={(e) => setStoreName(e.target.value)} placeholder="Nombre de tu tienda o negocio" className="w-full min-h-[44px] px-3.5 rounded-lg border border-black/15 text-sm" />
-              <div className="space-y-2 rounded-xl border border-[#1B5E3A]/15 bg-[#F7FAF6] p-3"><h3 className="text-xs font-semibold text-[#1B5E3A]">Ubicación exacta del comercio</h3><input required minLength={6} value={storeAddress} onChange={(e) => setStoreAddress(e.target.value)} placeholder="Dirección exacta: calle, avenida, número, referencia" className="w-full min-h-[44px] px-3.5 rounded-lg border border-black/15 bg-white text-sm"/><div className="grid grid-cols-1 sm:grid-cols-2 gap-2"><input required minLength={2} value={city} onChange={(e) => setCity(e.target.value)} placeholder="Ciudad o municipio" className="w-full min-h-[44px] px-3.5 rounded-lg border border-black/15 bg-white text-sm"/><input value={region} onChange={(e) => setRegion(e.target.value)} placeholder="Departamento / estado (opcional)" className="w-full min-h-[44px] px-3.5 rounded-lg border border-black/15 bg-white text-sm"/></div><button type="button" onClick={() => { if (!navigator.geolocation) { setLocationMessage('Este dispositivo no permite obtener coordenadas. Puedes registrar la dirección manualmente.'); return; } setLocationMessage('Obteniendo ubicación del comercio…'); navigator.geolocation.getCurrentPosition((position) => { setLatitude(position.coords.latitude); setLongitude(position.coords.longitude); setLocationMessage('Ubicación capturada. Confirma que estás en el local del comercio.'); }, () => setLocationMessage('No se concedió acceso a la ubicación. Puedes continuar ingresando la dirección manualmente.'), { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }); }} className="min-h-10 rounded-lg border border-[#1B5E3A]/25 bg-white px-3 text-xs font-semibold text-[#1B5E3A]">Capturar coordenadas del local</button><p className="text-[11px] text-[#5C5B57]">{locationMessage || (latitude != null && longitude != null ? `Coordenadas guardadas: ${latitude.toFixed(5)}, ${longitude.toFixed(5)}` : 'Para aparecer en resultados cercanos, captura las coordenadas estando en el local. La dirección se puede escribir manualmente.')}</p></div>
               <div className="space-y-1"><label className="text-xs font-medium text-[#5C5B57]">Categoría principal del comercio</label><select required value={storeCategory} onChange={(e) => setStoreCategory(e.target.value)} className="w-full min-h-[44px] px-3.5 rounded-lg border border-black/15 bg-white text-sm"><option value="" disabled>Selecciona el tipo de negocio</option>{STORE_CATEGORIES.map((category) => <option key={category.id} value={category.id}>{category.emoji} {category.label}</option>)}</select><p className="text-[11px] text-[#777F78]">Esta categoría determinará en qué sección de WhatsShop aparecerá tu comercio.</p></div>
               <div className="space-y-1">
                 <label className="text-xs font-medium text-[#5C5B57]">Enlace personalizado</label>
