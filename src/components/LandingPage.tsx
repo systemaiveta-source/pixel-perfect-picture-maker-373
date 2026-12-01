@@ -157,7 +157,6 @@ export function LandingPage({
     if (event.pointerType !== 'mouse' || event.button !== 0) return;
     const element = categoryStripRef.current;
     if (!element) return;
-    event.preventDefault();
     categoryDragRef.current = { active: true, startX: event.clientX, startScrollLeft: element.scrollLeft, moved: false };
     element.setPointerCapture(event.pointerId);
   };
@@ -332,10 +331,50 @@ export function LandingPage({
           </div> : <div className="rounded-2xl border border-dashed border-[#DCE5D9] bg-white p-9 text-center"><ShoppingBag className="mx-auto h-8 w-8 text-[#A2B3A0]" /><p className="mt-3 text-sm font-semibold text-[#536257]">{showFavorites ? 'Aún no has guardado favoritos.' : 'No hay productos que coincidan con tu búsqueda.'}</p><p className="mt-1 text-xs text-[#8A938B]">{showFavorites ? 'Toca el corazón de un producto para guardarlo.' : 'Prueba con otra búsqueda o categoría.'}</p></div>}
         </section>
 
+        <section id="mas-buscados" className="mb-10 scroll-mt-24 rounded-3xl border border-[#E3E9E1] bg-white p-5 shadow-sm sm:mb-12 sm:p-7">
+          <div className="mb-5 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+              <p className="text-[10px] font-extrabold uppercase tracking-[.16em] text-[#267A45]">Tendencias en WhatsShop</p>
+              <h2 className="mt-1 text-xl font-extrabold tracking-tight text-[#252D26] sm:text-2xl">Lo más buscado</h2>
+              <p className="mt-1 text-xs text-[#818981]">Descubre los comercios y productos que están llamando más la atención.</p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <button type="button" onClick={() => scrollTo('comercios')} className="rounded-full border border-[#DDE5DA] px-4 py-2 text-xs font-bold text-[#267A45] transition hover:bg-[#F3F7F1]">Ver tiendas</button>
+              <button type="button" onClick={() => scrollTo('productos')} className="rounded-full bg-[#267A45] px-4 py-2 text-xs font-bold text-white transition hover:bg-[#1E6639]">Ver productos</button>
+            </div>
+          </div>
+          <div className="grid gap-6 lg:grid-cols-2">
+            <div className="min-w-0">
+              <div className="mb-3 flex items-center justify-between"><h3 className="text-sm font-extrabold text-[#293229]">🏪 Tiendas más visitadas</h3><span className="text-[10px] font-semibold text-[#818981]">Por actividad de pedidos</span></div>
+              {directory.length ? <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
+                {[...directory].sort((a, b) => Number(b.ordersCount || 0) - Number(a.ordersCount || 0) || Number(b.productsCount || 0) - Number(a.productsCount || 0)).slice(0, 4).map((store) => <button key={store.id} type="button" onClick={() => onNavigate('/tienda/' + store.slug + '/')} className="flex min-w-0 items-center gap-3 rounded-2xl border border-[#E8ECE6] bg-[#FAFBF9] p-3 text-left transition hover:border-[#BFD4BC] hover:bg-[#F3F7F1]">
+                  {store.logoUrl ? <ResilientImage src={store.logoUrl} alt={store.storeName} fallbackTitle={store.storeName} className="h-12 w-12 shrink-0 rounded-xl bg-white object-contain p-1" /> : <span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-[#EAF2E7] text-[#267A45]"><Store className="h-5 w-5" /></span>}
+                  <span className="min-w-0 flex-1"><span className="block truncate text-xs font-extrabold text-[#293229]">{store.storeName}</span><span className="mt-1 block truncate text-[10px] text-[#818981]">{categoryLabel(store.storeCategory || 'tienda')}</span></span><ArrowRight className="h-4 w-4 shrink-0 text-[#267A45]" />
+                </button>)}
+              </div> : <p className="rounded-xl bg-[#F7F8F6] p-4 text-xs text-[#818981]">Pronto aparecerán aquí los comercios destacados.</p>}
+            </div>
+            <div className="min-w-0">
+              <div className="mb-3 flex items-center justify-between"><h3 className="text-sm font-extrabold text-[#293229]">🔥 Productos más consultados</h3><span className="text-[10px] font-semibold text-[#818981]">Por consultas recibidas</span></div>
+              {marketplaceProducts.length ? <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
+                {[...marketplaceProducts].sort((a, b) => Number(b.consultationsCount || 0) - Number(a.consultationsCount || 0)).slice(0, 4).map((product) => <button key={product.id} type="button" onClick={() => onNavigate('/tienda/' + product.storeSlug + '/')} className="flex min-w-0 items-center gap-3 rounded-2xl border border-[#E8ECE6] bg-[#FAFBF9] p-3 text-left transition hover:border-[#BFD4BC] hover:bg-[#F3F7F1]">
+                  {product.imageUrl ? <ResilientImage src={product.imageUrl} alt={product.name} fallbackTitle={product.name} className="h-12 w-12 shrink-0 rounded-xl bg-white object-cover" /> : <span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-[#EAF2E7] text-xl">🛍️</span>}
+                  <span className="min-w-0 flex-1"><span className="block truncate text-xs font-extrabold text-[#293229]">{product.name}</span><span className="mt-1 block truncate text-[10px] text-[#818981]">{product.storeName}</span></span><ArrowRight className="h-4 w-4 shrink-0 text-[#267A45]" />
+                </button>)}
+              </div> : <p className="rounded-xl bg-[#F7F8F6] p-4 text-xs text-[#818981]">Pronto aparecerán aquí los productos destacados.</p>}
+            </div>
+          </div>
+        </section>
+
         {user && stores.length > 0 && <section className="mb-12 rounded-3xl border border-[#E4E9E1] bg-white p-5 sm:p-7">
           <div className="mb-5 flex flex-col justify-between gap-3 sm:flex-row sm:items-center"><div><h2 className="text-lg font-extrabold text-[#273128]">Tus comercios</h2><p className="mt-1 text-xs text-[#7C857D]">Administra tus tiendas y pedidos desde aquí.</p></div><button type="button" onClick={() => onNavigate('/crear/nueva')} className="inline-flex min-h-10 items-center justify-center gap-2 rounded-full border border-[#DDE5DA] px-4 text-xs font-bold text-[#267A45] hover:bg-[#F5F8F3]"><Plus className="h-4 w-4" />Crear comercio</button></div>
           <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">{stores.map((store) => <article key={store.id} className="flex items-center gap-3 rounded-2xl bg-[#F7F8F6] p-3"><div className="grid h-12 w-12 shrink-0 place-items-center overflow-hidden rounded-xl bg-white">{store.logoUrl ? <ResilientImage src={store.logoUrl} alt={store.storeName} fallbackTitle={store.storeName} className="h-full w-full object-contain p-1" /> : <Store className="h-5 w-5 text-[#267A45]" />}</div><div className="min-w-0 flex-1"><p className="truncate text-sm font-bold text-[#293229]">{store.storeName}</p><p className="text-[11px] text-[#818981]">{store.productsCount} productos · {store.ordersCount} pedidos</p></div><button type="button" onClick={() => onNavigate(`/panel/${store.slug}`)} className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-white text-[#267A45] hover:bg-[#EAF3E8]" aria-label={`Administrar ${store.storeName}`}><ChevronRight className="h-4 w-4" /></button></article>)}</div>
         </section>}
+        <section aria-label="Anuncio destacado de WhatsShop" className="mb-10 overflow-hidden rounded-3xl bg-gradient-to-r from-[#063F34] via-[#08704D] to-[#B5CF42] p-6 text-white shadow-md sm:mb-12 sm:p-9">
+          <div className="flex flex-col items-start justify-between gap-5 sm:flex-row sm:items-center">
+            <div className="max-w-2xl"><p className="text-[10px] font-extrabold uppercase tracking-[.18em] text-lime-100">Crece con WhatsShop</p><h2 className="mt-2 text-xl font-black leading-tight sm:text-3xl">Haz que más clientes encuentren tu negocio.</h2><p className="mt-2 max-w-xl text-xs leading-5 text-white/85 sm:text-sm">Publica tu tienda, comparte tu catálogo y conecta con personas que buscan tus productos.</p></div>
+            <button type="button" onClick={() => onNavigate('/crear/nueva')} className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full bg-white px-5 text-xs font-extrabold text-[#075442] shadow transition hover:-translate-y-0.5 hover:bg-emerald-50">Crear mi tienda <ArrowRight className="h-4 w-4" /></button>
+          </div>
+        </section>
       </main>
 
       <footer className="relative overflow-hidden border-t border-[#DCE7DD] bg-gradient-to-br from-[#063F34] via-[#075442] to-[#0B6848] px-5 pb-8 pt-10 text-white sm:px-8 sm:pt-12">
