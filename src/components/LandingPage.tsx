@@ -178,10 +178,10 @@ export function LandingPage({
 
         <section className="pb-5 pt-2 sm:pb-7">
           <div className="flex gap-2.5 overflow-x-auto pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-            {STORE_CATEGORIES.map((category) => <button key={category.id} type="button" onClick={() => onNavigate(`/categoria/${category.id}`)} className="flex w-[112px] shrink-0 flex-col items-center justify-center gap-2 rounded-2xl border border-[#E0E4F0] bg-white px-3 py-3 text-center shadow-sm transition hover:-translate-y-0.5 hover:border-[#267A45] hover:shadow-md sm:w-[124px]">
+            {STORE_CATEGORIES.map((category) => <a key={category.id} href={`/categoria/${category.id}`} className="flex w-[112px] shrink-0 flex-col items-center justify-center gap-2 rounded-2xl border border-[#E0E4F0] bg-white px-3 py-3 text-center shadow-sm transition hover:-translate-y-0.5 hover:border-[#267A45] hover:shadow-md sm:w-[124px]">
               <span className="grid h-10 w-10 place-items-center rounded-xl bg-[#F0F2FA] text-2xl">{category.emoji}</span>
               <span className="line-clamp-2 text-[11px] font-extrabold leading-tight text-[#202820]">{category.label}</span>
-            </button>)}
+            </a>)}
           </div>
         </section>
 
@@ -203,10 +203,10 @@ export function LandingPage({
                   </div>
                 </div>
                 <div ref={(node) => { carouselRefs.current[carouselId] = node; }} className="flex snap-x snap-mandatory gap-3 overflow-x-auto pb-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-                  {visibleStores.map((store) => <button key={store.id} type="button" onClick={() => onNavigate(`/tienda/${store.slug}`)} className="group flex min-h-[112px] w-[270px] shrink-0 snap-start items-center gap-3 rounded-2xl border border-[#E7EAE5] bg-white p-3.5 text-left transition hover:-translate-y-0.5 hover:border-[#C9D9C8] hover:shadow-[0_8px_24px_rgba(25,48,28,0.07)] sm:w-[300px]">
+                  {visibleStores.map((store) => <a key={store.id} href={`/tienda/${store.slug}/`} className="group flex min-h-[112px] w-[270px] shrink-0 snap-start items-center gap-3 rounded-2xl border border-[#E7EAE5] bg-white p-3.5 text-left transition hover:-translate-y-0.5 hover:border-[#C9D9C8] hover:shadow-[0_8px_24px_rgba(25,48,28,0.07)] sm:w-[300px]">
                     {store.logoUrl ? <ResilientImage src={store.logoUrl} alt={`Logo de ${store.storeName}`} fallbackTitle={store.storeName} className="h-[76px] w-[76px] shrink-0 rounded-xl bg-[#F3F5F1] object-contain p-1" /> : <span className="grid h-[76px] w-[76px] shrink-0 place-items-center rounded-xl bg-[#EEF4EB] text-[#267A45]"><Store className="h-8 w-8" /></span>}
                     <span className="min-w-0 flex-1"><span className="block truncate text-sm font-extrabold text-[#273128]">{store.storeName}</span><span className="mt-1 block text-[10px] font-bold uppercase tracking-wide text-[#267A45]">{categoryLabel(store.storeCategory || 'tienda')}</span><span className="mt-1 block line-clamp-2 text-xs leading-5 text-[#7B847C]">{store.tagline || 'Descubre su catálogo y realiza tu pedido.'}</span><span className="mt-2 inline-flex items-center gap-1 text-[11px] font-bold text-[#267A45]">Ver comercio <ArrowRight className="h-3 w-3 transition group-hover:translate-x-0.5" /></span></span>
-                  </button>)}
+                  </a>)}
                 </div>
               </section>;
             })}

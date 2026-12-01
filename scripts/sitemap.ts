@@ -1,4 +1,7 @@
+import { STORE_CATEGORIES } from '../src/data/storeCategories';
+
 export const BASE_URL = 'https://whatsshop.app';
+export const PUBLIC_STATIC_PATHS = ['/', ...STORE_CATEGORIES.map((category) => `/categoria/${category.id}`)];
 
 export interface PublicStore {
   id: string;
@@ -14,7 +17,7 @@ export function publicPaths(stores: PublicStore[], now = Date.now()): string[] {
   const active = (store: PublicStore) => store.published && store.status === 'active';
   const unexpired = (store: PublicStore) => !store.subscription_expires_at ||
     new Date(store.subscription_expires_at).getTime() > now;
-  return ['/', ...new Set(stores.filter((store) => {
+  return [...PUBLIC_STATIC_PATHS, ...new Set(stores.filter((store) => {
     if (!active(store) || !/^[a-z0-9-]{3,60}$/.test(store.slug)) return false;
     if (!store.parent_store_id) return unexpired(store);
     const parent = byId.get(store.parent_store_id);

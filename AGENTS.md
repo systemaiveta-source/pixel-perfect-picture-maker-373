@@ -38,3 +38,5 @@ use the editor.
 
 - Generate `public/sitemap.xml` before development and builds via `scripts/generate-sitemap.ts`, using anonymous public-store reads and the storefront's parent/subscription visibility rules; this keeps private account routes and unpublished stores out of discovery.
 - Omit sitemap `lastmod` unless an authoritative page-specific significant-content timestamp exists; generation time is not a page modification date.
+- Include public category directories from the shared category list in the existing sitemap generator so directory routes remain discoverable.
+- Apply route search metadata through `useSearchMetadata` in the active app; storefronts retain their own metadata effect so product previews and PWA identities are not overwritten.

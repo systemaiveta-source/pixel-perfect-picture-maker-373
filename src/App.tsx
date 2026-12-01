@@ -11,6 +11,7 @@ import { SalesAgentDashboard } from './components/SalesAgentDashboard';
 import { AdminStoreEditor } from './components/AdminStoreEditor';
 import { PublicStorePage } from './components/PublicStorePage';
 import { OrderPaymentProofPage } from './components/OrderPaymentProofPage';
+import { useSearchMetadata } from './components/SearchMetadata';
 import { getProfile, getUserStores } from './lib/catalogService';
 import { supabase } from './lib/supabase';
 import type { AppUser } from './types/auth';
@@ -34,6 +35,8 @@ export default function App() {
   const [stores, setStores] = useState<StoreRecord[]>([]);
   const [isAdmin, setIsAdmin] = useState(false);
   const [isSalesAgent, setIsSalesAgent] = useState(false);
+
+  useSearchMetadata(path);
 
   const navigate = useCallback((targetPath: string) => {
     const target = new URL(targetPath, window.location.origin);

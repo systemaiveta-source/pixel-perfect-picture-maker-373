@@ -1,6 +1,47 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://whatsshop.app/</loc></url>
+  <url><loc>https://whatsshop.app/categoria/restaurante</loc></url>
+  <url><loc>https://whatsshop.app/categoria/supermercado</loc></url>
+  <url><loc>https://whatsshop.app/categoria/tienda</loc></url>
+  <url><loc>https://whatsshop.app/categoria/farmacia</loc></url>
+  <url><loc>https://whatsshop.app/categoria/ropa</loc></url>
+  <url><loc>https://whatsshop.app/categoria/tecnologia</loc></url>
+  <url><loc>https://whatsshop.app/categoria/belleza</loc></url>
+  <url><loc>https://whatsshop.app/categoria/hogar</loc></url>
+  <url><loc>https://whatsshop.app/categoria/libreria</loc></url>
+  <url><loc>https://whatsshop.app/categoria/ferreteria</loc></url>
+  <url><loc>https://whatsshop.app/categoria/mascotas</loc></url>
+  <url><loc>https://whatsshop.app/categoria/automotriz</loc></url>
+  <url><loc>https://whatsshop.app/categoria/servicios</loc></url>
+  <url><loc>https://whatsshop.app/categoria/panaderia</loc></url>
+  <url><loc>https://whatsshop.app/categoria/carniceria</loc></url>
+  <url><loc>https://whatsshop.app/categoria/frutas-verduras</loc></url>
+  <url><loc>https://whatsshop.app/categoria/bebidas</loc></url>
+  <url><loc>https://whatsshop.app/categoria/joyeria</loc></url>
+  <url><loc>https://whatsshop.app/categoria/deportes</loc></url>
+  <url><loc>https://whatsshop.app/categoria/jugueteria</loc></url>
+  <url><loc>https://whatsshop.app/categoria/floreria</loc></url>
+  <url><loc>https://whatsshop.app/categoria/hoteles</loc></url>
+  <url><loc>https://whatsshop.app/categoria/transporte</loc></url>
+  <url><loc>https://whatsshop.app/categoria/educacion</loc></url>
+  <url><loc>https://whatsshop.app/categoria/inmobiliaria</loc></url>
+  <url><loc>https://whatsshop.app/categoria/agropecuario</loc></url>
+  <url><loc>https://whatsshop.app/categoria/industrial</loc></url>
+  <url><loc>https://whatsshop.app/categoria/imprenta</loc></url>
+  <url><loc>https://whatsshop.app/categoria/fotografia</loc></url>
+  <url><loc>https://whatsshop.app/categoria/talleres</loc></url>
+  <url><loc>https://whatsshop.app/categoria/construccion</loc></url>
+  <url><loc>https://whatsshop.app/categoria/clinicas</loc></url>
+  <url><loc>https://whatsshop.app/categoria/opticas</loc></url>
+  <url><loc>https://whatsshop.app/categoria/lavanderia</loc></url>
+  <url><loc>https://whatsshop.app/categoria/eventos</loc></url>
+  <url><loc>https://whatsshop.app/categoria/artesanias</loc></url>
+  <url><loc>https://whatsshop.app/categoria/segunda-mano</loc></url>
+  <url><loc>https://whatsshop.app/categoria/mayorista</loc></url>
+  <url><loc>https://whatsshop.app/categoria/otros</loc></url>
+  <url><loc>https://whatsshop.app/tienda/la-caribena</loc></url>
   <url><loc>https://whatsshop.app/tienda/lacteos-de-mi-tierra</loc></url>
+  <url><loc>https://whatsshop.app/tienda/pulperia-los-angeles</loc></url>
   <url><loc>https://whatsshop.app/tienda/whatshop</loc></url>
 </urlset>

@@ -25,6 +25,7 @@ import { useStoreAppBranding } from './PwaInstallPrompt';
 import { ProductModal } from './ProductModal';
 import { StorefrontView } from './StorefrontView';
 import { StoreReviewsManager } from './StoreReviewsManager';
+import { searchMetadata } from '../utils/searchMetadata';
 
 interface PublicStorePageProps {
   slug: string;
@@ -217,7 +218,9 @@ export function PublicStorePage({
       ? (sharedProduct.imageUrl || sharedProduct.galleryUrls?.find((url) => url?.trim()) || '')
       : '';
     const image = toAbsoluteMediaUrl(sharedProduct ? productImage : config.logoUrl, config);
-    const pageUrl = window.location.href.split('#')[0];
+    const canonicalUrl = new URL(searchMetadata(`/tienda/${bundle.store.slug}`).canonical);
+    if (sharedProduct) canonicalUrl.searchParams.set('producto', sharedProduct.id);
+    const pageUrl = canonicalUrl.toString();
     // Use the same generated store artwork for the browser tab and iOS home-screen
     // icon; do not leave the platform-wide WhatsShop favicon on a merchant catalog.
     const storeIconUrl = new URL('https://uozukxwezkqpfhjlzwjz.supabase.co/functions/v1/store-pwa-manifest');
