@@ -17,7 +17,7 @@
   "icons": [
     {
       "src": "/whatsshop-app-icon.svg?v=20261201-official",
-      "sizes": "512x512",
+      "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any maskable"
     }
