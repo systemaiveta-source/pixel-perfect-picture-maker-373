@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, ArrowRight, Search, Store } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, Search, Store } from 'lucide-react';
 import { getPublicStoresDirectory } from '../lib/catalogService';
 import type { StoreRecord } from '../types/catalog';
 import { STORE_CATEGORIES, getStoreCategoryLabel } from '../data/storeCategories';
@@ -16,6 +16,7 @@ export function CategoryDirectoryPage({ categoryId, onNavigate }: CategoryDirect
   const [query, setQuery] = useState('');
   const [visibleCount, setVisibleCount] = useState(20);
   const [loading, setLoading] = useState(true);
+  const categoryStripRef = useRef<HTMLDivElement | null>(null);
   const category = STORE_CATEGORIES.find((item) => item.id === categoryId);
   useEffect(() => {
     let active = true;
@@ -50,8 +51,12 @@ export function CategoryDirectoryPage({ categoryId, onNavigate }: CategoryDirect
     </header>
     <div className="mx-auto max-w-6xl px-4 sm:px-6">
       <section className="py-5">
-        <div className="flex gap-2 overflow-x-auto pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-          {STORE_CATEGORIES.map((item) => <a key={item.id} href={'/categoria/' + item.id} className={`shrink-0 rounded-full border px-3 py-2 text-xs font-bold ${item.id === categoryId ? 'border-[#267A45] bg-[#267A45] text-white' : 'border-[#E1E7DF] bg-white text-[#526052]'}`}>{item.emoji} {item.label}</a>)}
+        <div className="relative min-w-0 px-0 md:px-10">
+          <button type="button" aria-label="Categorías anteriores" onClick={() => { const el = categoryStripRef.current; if (el) el.scrollBy({ left: -Math.max(280, el.clientWidth * 0.8), behavior: 'smooth' }); }} className="absolute left-0 top-1/2 z-10 hidden h-9 w-9 -translate-y-1/2 place-items-center rounded-full border border-[#DDE5DA] bg-white text-[#267A45] shadow-md transition hover:bg-[#EDF5EA] md:grid"><ChevronLeft className="h-5 w-5"/></button>
+          <div ref={categoryStripRef} className="flex gap-2 overflow-x-auto overscroll-x-contain scroll-smooth pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            {STORE_CATEGORIES.map((item) => <a key={item.id} href={'/categoria/' + item.id} aria-current={item.id === categoryId ? 'page' : undefined} className={`shrink-0 rounded-full border px-3 py-2 text-xs font-bold transition ${item.id === categoryId ? 'border-[#267A45] bg-[#267A45] text-white' : 'border-[#E1E7DF] bg-white text-[#526052] hover:border-[#267A45] hover:bg-[#F5F8F3]'}`}>{item.emoji} {item.label}</a>)}
+          </div>
+          <button type="button" aria-label="Siguientes categorías" onClick={() => { const el = categoryStripRef.current; if (el) el.scrollBy({ left: Math.max(280, el.clientWidth * 0.8), behavior: 'smooth' }); }} className="absolute right-0 top-1/2 z-10 hidden h-9 w-9 -translate-y-1/2 place-items-center rounded-full border border-[#DDE5DA] bg-white text-[#267A45] shadow-md transition hover:bg-[#EDF5EA] md:grid"><ChevronRight className="h-5 w-5"/></button>
         </div>
       </section>
       <AdvertisingBannerCarousel placement="category" categoryId={categoryId} />
