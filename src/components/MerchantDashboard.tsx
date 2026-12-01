@@ -85,6 +85,7 @@ import { ResilientImage } from './ResilientImage';
 import { StudioEditor, type StudioTab } from './StudioEditor';
 import { StoreCheckoutSettings } from './StoreCheckoutSettings';
 import { STORE_CATEGORIES } from '../data/storeCategories';
+import { supabase } from '../lib/supabase';
 import { StoreMembershipStatus } from './StoreMembershipStatus';
 import { AdvertisingCampaignManager } from './AdvertisingComponents';
 
@@ -323,6 +324,18 @@ export function MerchantDashboard({
   useEffect(() => {
     loadStoreData(selectedSlug);
   }, [selectedSlug, loadStoreData]);
+
+  useEffect(() => {
+    let active = true;
+    const channel = supabase.channel('merchant-live-platform-plans')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'platform_settings', filter: 'id=eq.plans' }, () => {
+        void getPlatformSettings().then((next) => { if (active) setPlatformPlans(next); }).catch(() => undefined);
+      })
+      .subscribe();
+    return () => { active = false; void supabase.removeChannel(channel); };
+  }, []);
+
+
 
   // Keep the merchant order list synchronized across tabs/devices without reload.
   useEffect(() => {
