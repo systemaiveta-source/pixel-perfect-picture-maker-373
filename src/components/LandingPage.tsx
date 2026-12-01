@@ -531,7 +531,7 @@ export function LandingPage({
             {(() => {
               const categories = ['Todas', ...Array.from(new Set(marketplaceProducts.map((product) => product.category).filter(Boolean))).sort((a, b) => a.localeCompare(b))];
               const term = marketplaceQuery.trim().toLocaleLowerCase();
-              const matchingStores = visibleDirectory.filter((store) => !term || [store.storeName, store.tagline, store.slug].some((value) => String(value || '').toLocaleLowerCase().includes(term)));
+              const matchingStores = directory.filter((store) => !term || [store.storeName, store.tagline, store.slug].some((value) => String(value || '').toLocaleLowerCase().includes(term)));
               const matchingProducts = marketplaceProducts.filter((product) => (!term || [product.name, product.category, product.description, product.storeName].some((value) => String(value || '').toLocaleLowerCase().includes(term))) && (marketplaceCategory === 'Todas' || product.category === marketplaceCategory));
               return (
                 <div className="space-y-8">
