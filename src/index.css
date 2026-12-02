@@ -3972,3 +3972,40 @@ html.dark .studio-editor-shell .studio-editor-tab:hover {
     line-height: 1.05;
   }
 }
+
+
+/* Functional category quick filters and differentiated editorial details. */
+.category-storefront__chips button {
+  display:inline-flex; align-items:center; justify-content:center; min-height:38px;
+  padding:.5rem .85rem; border:1px solid currentColor; border-radius:999px;
+  background:rgba(255,255,255,.12); color:inherit; font-size:.72rem; font-weight:650;
+  cursor:pointer; transition:transform .18s ease, background-color .18s ease, border-color .18s ease;
+}
+.category-storefront__chips button:hover { transform:translateY(-1px); background:rgba(255,255,255,.22); }
+.category-storefront__chips button:focus-visible { outline:2px solid var(--accent); outline-offset:3px; }
+.category-storefront__chips button:active { transform:scale(.97); }
+.category-storefront--category-ropa .category-storefront__hero { min-height:310px; }
+.category-storefront--category-ropa .category-storefront__symbol { border-radius:0; transform:rotate(3deg); }
+.category-storefront--category-farmacia .category-storefront__hero { min-height:230px; }
+.category-storefront--category-farmacia .category-storefront__symbol { border-radius:1.2rem; }
+.category-storefront--category-tecnologia .category-storefront__symbol,
+.category-storefront--category-industrial .category-storefront__symbol { border-radius:1.2rem; }
+.category-storefront--category-restaurante .category-storefront__symbol { border-radius:1.2rem 1.2rem 3.5rem 1.2rem; }
+.category-storefront--category-inmobiliaria .category-storefront__symbol,
+.category-storefront--category-hoteles .category-storefront__symbol { border-radius:.5rem; }
+.category-storefront--category-floreria .category-storefront__symbol,
+.category-storefront--category-artesanias .category-storefront__symbol { border-radius:50% 50% 1rem 50%; }
+.category-product-card--category-farmacia .category-product-card__body { border-top:3px solid #16839a; }
+.category-product-card--category-tecnologia .category-product-card__body { border-top:3px solid #5478bd; }
+.category-product-card--category-ropa .category-product-card__media { aspect-ratio:3/4; }
+.category-product-card--category-joyeria .category-product-card__media { aspect-ratio:1/1; }
+.category-product-card--category-ferreteria .category-product-card__body { border-top:3px solid #c58a28; }
+.category-product-card--category-mascotas .category-product-card__body { border-top:3px solid #5d9a63; }
+.category-product-card--category-floreria .category-product-card__media { aspect-ratio:4/5; }
+.category-product-card--category-mayorista .category-product-card__body { border-top:3px solid #547c9e; }
+.category-product-card--category-segunda-mano .category-product-card__body { border-top:2px dashed #6d927e; }
+.category-product-card--category-industrial .category-product-card__body { border-top:3px solid #687985; }
+@media(max-width:640px) {
+  .category-storefront__chips { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .category-storefront__chips button { width:100%; min-width:0; }
+}
