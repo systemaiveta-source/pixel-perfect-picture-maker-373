@@ -171,6 +171,7 @@ export function storeToCatalogConfig(
   const digits = sanitizePhoneDigits(store.whatsappNumber);
   return {
     storeName: store.storeName,
+    storeCategory: store.storeCategory || 'tienda',
     tagline: store.tagline,
     logoUrl: store.logoUrl || '',
     whatsappNumber: store.whatsappNumber,
