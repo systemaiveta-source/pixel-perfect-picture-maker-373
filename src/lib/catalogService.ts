@@ -347,9 +347,18 @@ export async function uploadValidatedImage(
       `Superaste el límite de almacenamiento de tu plan (${maxStorageMb} MB).`
     );
   }
-  const { data: authData, error: authError } = await supabase.auth.getUser();
-  if (authError || !authData.user) {
-    throw new Error('Debes iniciar sesión para subir imágenes.');
+  // On mobile, returning from the Android/iOS file picker can interrupt the
+  // extra Auth request made by getUser(), even though the persisted session is
+  // still valid. Reuse the local session first and refresh only when necessary.
+  let { data: authData, error: authError } = await supabase.auth.getSession();
+  if (!authData.session?.user) {
+    const refreshed = await supabase.auth.refreshSession();
+    authData = refreshed.data;
+    authError = refreshed.error;
+  }
+  const authenticatedUser = authData.session?.user;
+  if (authError || !authenticatedUser) {
+    throw new Error('Tu sesión no está disponible para subir el comprobante. Vuelve a iniciar sesión e inténtalo de nuevo.');
   }
   const match = dataUrl.match(/^data:(image\/(?:jpeg|png|webp));base64,([\s\S]+)$/);
   if (!match) throw new Error('Formato de imagen no válido. Usa JPG, PNG o WebP.');
@@ -358,7 +367,7 @@ export async function uploadValidatedImage(
   const bytes = new Uint8Array(binary.length);
   for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
   const extension = mimeType === 'image/jpeg' ? 'jpg' : mimeType.split('/')[1];
-  const filePath = `${authData.user.id}/${makeId('image')}.${extension}`;
+  const filePath = `${authenticatedUser.id}/${makeId('image')}.${extension}`;
   const { error: uploadError } = await supabase.storage
     .from('catalog-media')
     .upload(filePath, new Blob([bytes], { type: mimeType }), {
