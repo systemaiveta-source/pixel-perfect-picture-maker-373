@@ -50,6 +50,33 @@ export function CategoryProductCard({ product, config, categoryId, layout, radiu
   const isBook = categoryId === 'libreria';
   const isService = ['servicios', 'clinicas', 'talleres', 'educacion', 'fotografia', 'eventos', 'transporte', 'construccion', 'lavanderia', 'imprenta'].includes(categoryId || '');
   const action = isOut ? 'No disponible' : categoryAction;
+  const preferredDetailKeys: Record<string, string[]> = {
+    farmacia:['active_ingredient','concentration','presentation','laboratory','prescription'],
+    ropa:['sizes','colors','material','brand'], tecnologia:['brand','model','specifications','warranty'],
+    belleza:['skin_type','shade','volume','brand'], hogar:['dimensions','material','color','assembly'],
+    libreria:['author','publisher','format','isbn'], ferreteria:['measure','unit','material','brand'],
+    mascotas:['species','age_weight','presentation','service_duration'], automotriz:['vehicle_compatibility','part_number','condition','brand'],
+    panaderia:['ingredients','size','customization','lead_time'], carniceria:['cut','origin','unit','cleaning'],
+    'frutas-verduras':['origin','unit','quality','season'], bebidas:['brand','volume','flavor','packaging'],
+    joyeria:['material','purity','size','warranty'], deportes:['sport','brand','size','material'],
+    jugueteria:['age','safety','material','dimensions'], floreria:['flowers','size','occasion','lead_time'],
+    transporte:['origin','destination','capacity','schedule'], educacion:['level','duration','modality','certificate'],
+    agropecuario:['crop','brand','unit','technical'], industrial:['brand','model','specifications','warranty'],
+    imprenta:['material','dimensions','finishing','turnaround'], fotografia:['duration','deliverables','location','delivery_time'],
+    talleres:['equipment','problem','duration','warranty'], construccion:['project_type','area','materials','timeline'],
+    clinicas:['specialty','professional','duration','appointment'], opticas:['lens_type','prescription','frame','brand'],
+    lavanderia:['service_type','unit','turnaround','coverage'], eventos:['capacity','duration','includes','availability'],
+    artesanias:['material','origin','dimensions','customization'], 'segunda-mano':['condition','brand','model','year'],
+    mayorista:['brand','unit','packaging','minimum_order'], restaurante:['ingredients','sizes','sides','preparation'],
+    supermercado:['brand','unit','origin','expiry'], tienda:['brand','material','model'], vehiculos:['brand','model','year','mileage','transmission','fuel','condition'],
+    viajes:['destination','duration','includes','departure','travel_dates'], hoteles:['room_type','capacity','beds','amenities','availability'],
+    inmobiliaria:['operation','property_type','bedrooms_bathrooms','area','location'], servicios:['duration','delivery','requirements','coverage'],
+    'otros':['brand','material','model']
+  };
+  const detailFields = (preferredDetailKeys[categoryId || ''] || fields.map(([key]) => key))
+    .map((key) => [key, product.categoryData?.[key]] as [string, string | undefined])
+    .filter((entry): entry is [string, string] => Boolean(String(entry[1] || '').trim()))
+    .slice(0, 4);
 
   return (
     <article className={`category-product-card category-product-card--${isProduce ? 'produce' : isFood ? 'food' : isGrocery ? 'grocery' : isStay ? 'stay' : isTravel ? 'travel' : isProperty ? 'property' : isVehicle ? 'vehicle' : isBook ? 'book' : isService ? 'service' : 'retail'} category-product-card--category-${(categoryId || 'otros').replace(/[^a-z0-9-]/g, '')} group flex flex-col min-w-0 bg-[var(--surface)] border border-[var(--hairline)] overflow-hidden transition-transform duration-200 hover:-translate-y-0.5 ${radius}`}>
@@ -105,10 +132,10 @@ export function CategoryProductCard({ product, config, categoryId, layout, radiu
             {value(product, 'format') && <p>{value(product, 'format')}</p>}
           </div>
         )}
-        {!isFood && !isStay && !isTravel && !isProperty && !isVehicle && !isBook && fields.length > 0 && (
-          <div className="flex flex-wrap gap-1.5">
-            {fields.map(([key, fieldValue]) => <span key={key} className="max-w-full rounded-full border border-[var(--hairline)] bg-[var(--surface-muted)] px-2.5 py-1 text-[10px] text-[var(--ink-muted)]"><strong className="text-[var(--ink)]">{labelFor(key)}:</strong> {String(fieldValue)}</span>)}
-          </div>
+        {!isFood && !isStay && !isTravel && !isProperty && !isVehicle && !isBook && detailFields.length > 0 && (
+          <dl className={`category-product-card__specs category-product-card__specs--${categoryId || 'otros'}`}>
+            {detailFields.map(([key, fieldValue]) => <div key={key}><dt>{labelFor(key)}</dt><dd>{fieldValue}</dd></div>)}
+          </dl>
         )}
 
         <div className="mt-auto pt-3 border-t border-[var(--hairline)] flex items-center justify-between gap-2">
