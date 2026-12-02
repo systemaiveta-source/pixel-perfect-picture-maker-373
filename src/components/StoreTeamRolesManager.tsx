@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { UserPlus, Plus, Save, ShieldCheck, RefreshCw, UserMinus, Pencil } from 'lucide-react';
+import { UserPlus, Save, ShieldCheck, RefreshCw, UserMinus, Pencil } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 
 type Action = 'view' | 'create' | 'edit' | 'delete';
