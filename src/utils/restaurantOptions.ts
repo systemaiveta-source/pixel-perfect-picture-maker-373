@@ -144,6 +144,7 @@ export const RESTAURANT_OPTIONS_EXAMPLE = JSON.stringify([
   {
     id: 'size',
     title: 'Tamaño',
+    priceMode: 'replace',
     mode: 'single',
     required: true,
     minSelections: 1,
