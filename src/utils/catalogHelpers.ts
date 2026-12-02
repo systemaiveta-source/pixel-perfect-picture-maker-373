@@ -220,7 +220,7 @@ export function buildOrderSummaryText(
     if (product.categoryData) {
       for (const [key, value] of Object.entries(product.categoryData)) {
         const cleanValue = String(value || '').trim();
-        if (cleanValue) lines.push(`  ${key.replace(/_/g, ' ')}: ${cleanValue}`);
+        if (cleanValue) lines.push(`  ${getCategoryDataLabel(config.storeCategory, key)}: ${cleanValue}`);
       }
     }
     const imageLink = toAbsoluteMediaUrl(product.imageUrl, config);
