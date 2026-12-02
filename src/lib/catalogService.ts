@@ -499,9 +499,13 @@ export async function createAccountAndStore(payload: OnboardingPayload): Promise
       ])
     }
   };
-  const starterProducts = payload.seedStarterProducts
-    ? (isRestaurantStore ? [restaurantPizzaDemo] : DEFAULT_CATALOG_STATE.products.slice(0, 3))
-    : [];
+  // Every new restaurant starts with one clearly labeled, editable pizza demo
+  // so owners can immediately test the in-product customization and checkout flow.
+  const starterProducts = isRestaurantStore
+    ? [restaurantPizzaDemo]
+    : payload.seedStarterProducts
+      ? DEFAULT_CATALOG_STATE.products.slice(0, 3)
+      : [];
   const safeOwnerName = payload.ownerName.trim().length >= 2 ? payload.ownerName.trim().slice(0, 100) : 'Propietario';
   const safeStoreName = payload.storeName.trim().length >= 2 ? payload.storeName.trim().slice(0, 80) : 'Mi Catálogo';
   const now = new Date();
