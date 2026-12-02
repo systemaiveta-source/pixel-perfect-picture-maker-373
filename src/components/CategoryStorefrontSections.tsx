@@ -83,7 +83,7 @@ export function CategoryStorefrontSections({ categoryId, storeName, layout = 'au
           <div className="relative isolate min-h-[340px] overflow-hidden rounded-[28px] border border-white/10 bg-[#17241d] text-white shadow-[0_24px_70px_-30px_rgba(0,0,0,0.65)] sm:min-h-[390px]">
             <img
               src={heroImageUrl || 'https://eccdn.com.au/images/44D39AE4-482D-4C28-A98B-735EE9B78208/44D39AE4-482D-4C28-A98B-735EE9B78208_image_4_1779348821164.jpg'}
-              alt={\`Especialidades de \${storeName}\`}
+              alt={'Especialidades de ' + storeName}
               loading="eager"
               className="absolute inset-0 h-full w-full object-cover"
             />
@@ -94,7 +94,7 @@ export function CategoryStorefrontSections({ categoryId, storeName, layout = 'au
                 <p className="text-[10px] font-bold uppercase tracking-[0.24em] text-emerald-200 sm:text-xs">{data.eyebrow}</p>
                 <h2 className="max-w-xl text-3xl font-bold leading-[1.06] tracking-tight text-white sm:text-4xl lg:text-5xl">{data.title}</h2>
                 <p className="max-w-xl text-sm leading-6 text-white/80 sm:text-base">{data.intro}</p>
-                <div className="flex flex-wrap gap-2" aria-label={\`Explorar el menú de \${storeName}\`}>
+                <div className="flex flex-wrap gap-2" aria-label={'Explorar el menú de ' + storeName}>
                   {data.chips.map((chip) => (
                     <button key={chip} type="button" onClick={() => onQuickSearch(chip)} className="min-h-10 rounded-full border border-white/25 bg-white/10 px-4 py-2 text-xs font-semibold text-white backdrop-blur transition hover:bg-white/20 focus:outline-none focus:ring-2 focus:ring-emerald-200">{chip}</button>
                   ))}
@@ -127,7 +127,7 @@ export function CategoryStorefrontSections({ categoryId, storeName, layout = 'au
               <p className="category-storefront__eyebrow">{data.eyebrow}</p>
               <h2>{data.title}</h2>
               <p className="category-storefront__intro">{data.intro}</p>
-              <div className="category-storefront__chips" aria-label={\`Explorar secciones de \${storeName}\`}>{data.chips.map((chip) => <button key={chip} type="button" onClick={() => onQuickSearch(chip)} aria-label={\`Buscar \${chip}\`}>{chip}</button>)}</div>
+              <div className="category-storefront__chips" aria-label={'Explorar secciones de ' + storeName}>{data.chips.map((chip) => <button key={chip} type="button" onClick={() => onQuickSearch(chip)} aria-label={'Buscar ' + chip}>{chip}</button>)}</div>
               <a href="#catalogo" className="category-storefront__action">{data.action}<span aria-hidden="true"> →</span></a>
             </div>
             <div className="category-storefront__symbol" aria-hidden="true">{data.symbol}</div>
