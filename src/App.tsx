@@ -53,40 +53,38 @@ function AppContent() {
 
   useSearchMetadata(path);
 
-  // Global route analytics and live presence. Only a random session ID and
-  // the current route are stored; no names, phone numbers, or query strings.
+  // Defer non-critical presence and route analytics until the screen has painted.
   useEffect(() => {
     if (authLoading || accountLoading) return;
-    const role = isAdmin ? 'admin' : isSalesAgent ? 'agent' : user ? 'merchant' : 'visitor';
-    const channel = supabase.channel('whatsshop-live-platform-monitor', {
-      config: { presence: { key: visitorId } },
-    });
-    channel.on('presence', { event: 'sync' }, () => {
-      const current = Object.values(channel.presenceState<{ visitor_id: string; route: string; role: string; last_seen: string }>()).flat()
-        .filter((item) => item.role !== 'admin');
-      publishPlatformVisitors(current);
-    });
-    const payload = {
-      visitor_id: visitorId,
-      route: path.slice(0, 240),
-      role,
-      last_seen: new Date().toISOString(),
-    };
-    channel.subscribe((status) => {
-      if (status === 'SUBSCRIBED') {
-        void channel.track(payload);
-      }
-    });
-    if (role !== 'admin') {
-      void supabase.from('platform_activity').insert({
-        event_type: 'route_view',
-        route: path.slice(0, 240),
-        visitor_id: visitorId,
-        actor_uid: user?.uid || null,
-        country_code: profile?.countryCode || null,
+    let cancelled = false;
+    let channel: ReturnType<typeof supabase.channel> | null = null;
+    const timer = window.setTimeout(() => {
+      if (cancelled) return;
+      const role = isAdmin ? 'admin' : isSalesAgent ? 'agent' : user ? 'merchant' : 'visitor';
+      channel = supabase.channel('whatsshop-live-platform-monitor', {
+        config: { presence: { key: visitorId } },
       });
-    }
-    return () => { void supabase.removeChannel(channel); };
+      channel.on('presence', { event: 'sync' }, () => {
+        const current = Object.values(channel!.presenceState<{ visitor_id: string; route: string; role: string; last_seen: string }>()).flat()
+          .filter((item) => item.role !== 'admin');
+        publishPlatformVisitors(current);
+      });
+      const payload = { visitor_id: visitorId, route: path.slice(0, 240), role, last_seen: new Date().toISOString() };
+      channel.subscribe((status) => {
+        if (status === 'SUBSCRIBED') void channel?.track(payload);
+      });
+      if (role !== 'admin') {
+        void supabase.from('platform_activity').insert({
+          event_type: 'route_view', route: path.slice(0, 240), visitor_id: visitorId,
+          actor_uid: user?.uid || null, country_code: profile?.countryCode || null,
+        });
+      }
+    }, 1200);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+      if (channel) void supabase.removeChannel(channel);
+    };
   }, [path, visitorId, user?.uid, profile?.countryCode, isAdmin, isSalesAgent, authLoading, accountLoading]);
 
   const navigate = useCallback((targetPath: string) => {

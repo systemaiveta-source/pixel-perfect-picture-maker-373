@@ -73,7 +73,6 @@ export function StorefrontView({
 
   const radius = getRadiusClass(config.cardRadius);
   const categoryExperience = getCategoryExperience(config.storeCategory);
-  const isRestaurantStore = config.storeCategory === 'restaurante';
   const heroDesign = config.heroDesign || {};
 
   const visibleProducts = useMemo(() => {
