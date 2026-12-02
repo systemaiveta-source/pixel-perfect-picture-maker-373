@@ -1026,6 +1026,7 @@ export function StudioEditor({
                       <option value="restaurant-menu">Restaurante / menú digital</option>
                       <option value="property-portal">Portal inmobiliario</option>
                       <option value="vehicle-market">Concesionario / venta de vehículos</option>
+                      <option value="rental-car-booking">Renta de autos / flota y reservas</option>
                       <option value="travel-booking">Agencia de viajes / paquetes</option>
                       <option value="hotel-booking">Hotel / reservas de hospedaje</option>
                       <option value="fashion-editorial">Moda / tienda editorial</option>
