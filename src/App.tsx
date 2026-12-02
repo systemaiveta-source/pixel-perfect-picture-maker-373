@@ -1,16 +1,16 @@
-import { useCallback, useEffect, useState } from 'react';
-import { PhoneAuth } from './components/PhoneAuth';
-import { AdminEmailAccess } from './components/AdminEmailAccess';
-import { DeviceLink } from './components/DeviceLink';
-import { LandingPage } from './components/LandingPage';
-import { CategoryDirectoryPage } from './components/CategoryDirectoryPage';
-import { MerchantDashboard } from './components/MerchantDashboard';
-import { OnboardingFlow } from './components/OnboardingFlow';
-import { PlatformAdminPanel } from './components/PlatformAdminPanel';
-import { SalesAgentDashboard } from './components/SalesAgentDashboard';
-import { AdminStoreEditor } from './components/AdminStoreEditor';
-import { PublicStorePage } from './components/PublicStorePage';
-import { OrderPaymentProofPage } from './components/OrderPaymentProofPage';
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
+const PhoneAuth = lazy(() => import('./components/PhoneAuth').then(m => ({ default: m.PhoneAuth })));
+const AdminEmailAccess = lazy(() => import('./components/AdminEmailAccess').then(m => ({ default: m.AdminEmailAccess })));
+const DeviceLink = lazy(() => import('./components/DeviceLink').then(m => ({ default: m.DeviceLink })));
+const LandingPage = lazy(() => import('./components/LandingPage').then(m => ({ default: m.LandingPage })));
+const CategoryDirectoryPage = lazy(() => import('./components/CategoryDirectoryPage').then(m => ({ default: m.CategoryDirectoryPage })));
+const MerchantDashboard = lazy(() => import('./components/MerchantDashboard').then(m => ({ default: m.MerchantDashboard })));
+const OnboardingFlow = lazy(() => import('./components/OnboardingFlow').then(m => ({ default: m.OnboardingFlow })));
+const PlatformAdminPanel = lazy(() => import('./components/PlatformAdminPanel').then(m => ({ default: m.PlatformAdminPanel })));
+const SalesAgentDashboard = lazy(() => import('./components/SalesAgentDashboard').then(m => ({ default: m.SalesAgentDashboard })));
+const AdminStoreEditor = lazy(() => import('./components/AdminStoreEditor').then(m => ({ default: m.AdminStoreEditor })));
+const PublicStorePage = lazy(() => import('./components/PublicStorePage').then(m => ({ default: m.PublicStorePage })));
+const OrderPaymentProofPage = lazy(() => import('./components/OrderPaymentProofPage').then(m => ({ default: m.OrderPaymentProofPage })));
 import { useSearchMetadata } from './components/SearchMetadata';
 import { getProfile, getUserStores } from './lib/catalogService';
 import { supabase } from './lib/supabase';
@@ -25,7 +25,9 @@ function normalizePath(raw: string): string {
   return clean || '/';
 }
 
-export default function App() {
+export default function App() { return <Suspense fallback={<div className="min-h-screen bg-[#FAF9F6] flex items-center justify-center p-6"><p className="text-sm text-[#5C5B57]">Cargando WhatsShop…</p></div>}><AppContent /></Suspense>; }
+
+function AppContent() {
   const [path, setPath] = useState<string>(() =>
     normalizePath(window.location.pathname)
   );
@@ -51,40 +53,38 @@ export default function App() {
 
   useSearchMetadata(path);
 
-  // Global route analytics and live presence. Only a random session ID and
-  // the current route are stored; no names, phone numbers, or query strings.
+  // Defer non-critical presence and route analytics until the screen has painted.
   useEffect(() => {
     if (authLoading || accountLoading) return;
-    const role = isAdmin ? 'admin' : isSalesAgent ? 'agent' : user ? 'merchant' : 'visitor';
-    const channel = supabase.channel('whatsshop-live-platform-monitor', {
-      config: { presence: { key: visitorId } },
-    });
-    channel.on('presence', { event: 'sync' }, () => {
-      const current = Object.values(channel.presenceState<{ visitor_id: string; route: string; role: string; last_seen: string }>()).flat()
-        .filter((item) => item.role !== 'admin');
-      publishPlatformVisitors(current);
-    });
-    const payload = {
-      visitor_id: visitorId,
-      route: path.slice(0, 240),
-      role,
-      last_seen: new Date().toISOString(),
-    };
-    channel.subscribe((status) => {
-      if (status === 'SUBSCRIBED') {
-        void channel.track(payload);
-      }
-    });
-    if (role !== 'admin') {
-      void supabase.from('platform_activity').insert({
-        event_type: 'route_view',
-        route: path.slice(0, 240),
-        visitor_id: visitorId,
-        actor_uid: user?.uid || null,
-        country_code: profile?.countryCode || null,
+    let cancelled = false;
+    let channel: ReturnType<typeof supabase.channel> | null = null;
+    const timer = window.setTimeout(() => {
+      if (cancelled) return;
+      const role = isAdmin ? 'admin' : isSalesAgent ? 'agent' : user ? 'merchant' : 'visitor';
+      channel = supabase.channel('whatsshop-live-platform-monitor', {
+        config: { presence: { key: visitorId } },
       });
-    }
-    return () => { void supabase.removeChannel(channel); };
+      channel.on('presence', { event: 'sync' }, () => {
+        const current = Object.values(channel!.presenceState<{ visitor_id: string; route: string; role: string; last_seen: string }>()).flat()
+          .filter((item) => item.role !== 'admin');
+        publishPlatformVisitors(current);
+      });
+      const payload = { visitor_id: visitorId, route: path.slice(0, 240), role, last_seen: new Date().toISOString() };
+      channel.subscribe((status) => {
+        if (status === 'SUBSCRIBED') void channel?.track(payload);
+      });
+      if (role !== 'admin') {
+        void supabase.from('platform_activity').insert({
+          event_type: 'route_view', route: path.slice(0, 240), visitor_id: visitorId,
+          actor_uid: user?.uid || null, country_code: profile?.countryCode || null,
+        });
+      }
+    }, 1200);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+      if (channel) void supabase.removeChannel(channel);
+    };
   }, [path, visitorId, user?.uid, profile?.countryCode, isAdmin, isSalesAgent, authLoading, accountLoading]);
 
   const navigate = useCallback((targetPath: string) => {
@@ -120,46 +120,28 @@ export default function App() {
 
     setAccountLoading(true);
 
-    // Resolve the platform-admin role independently from profile/store loading.
-    // A failure in either customer-data query must never suppress a valid admin role.
-    try {
-      const { data: adminResult, error: adminError } = await supabase.rpc('is_platform_admin');
-      if (!adminError && adminResult === true) {
-        setIsAdmin(true);
-      } else {
-        // The RPC may return false because of stale/mismatched role logic.
-        // Verify the authoritative user_roles row before denying platform access.
-        const { data: roleRow, error: roleError } = await supabase
-          .from('user_roles')
-          .select('role')
-          .eq('user_id', currentUser.uid)
-          .in('role', ['admin', 'super_admin'])
-          .maybeSingle();
-        setIsAdmin(!roleError && Boolean(roleRow));
-      }
-    } catch {
-      setIsAdmin(false);
+    const [adminCheck, agentCheck, accountData] = await Promise.allSettled([
+      supabase.rpc('is_platform_admin'),
+      supabase.rpc('is_sales_agent'),
+      Promise.all([getProfile(currentUser.uid), getUserStores(currentUser.uid)]),
+    ]);
+    let resolvedAdmin = adminCheck.status === 'fulfilled' && !adminCheck.value.error && adminCheck.value.data === true;
+    if (!resolvedAdmin) {
+      try {
+        const { data: roleRow, error: roleError } = await supabase.from('user_roles')
+          .select('role').eq('user_id', currentUser.uid).in('role', ['admin', 'super_admin']).maybeSingle();
+        resolvedAdmin = !roleError && Boolean(roleRow);
+      } catch { resolvedAdmin = false; }
     }
-
+    setIsAdmin(resolvedAdmin);
+    setIsSalesAgent(agentCheck.status === 'fulfilled' && !agentCheck.value.error && agentCheck.value.data === true);
     try {
-      const { data: agentRole, error: agentRoleError } = await supabase.rpc('is_sales_agent');
-      setIsSalesAgent(!agentRoleError && agentRole === true);
-    } catch {
-      setIsSalesAgent(false);
-    }
-
-    try {
-      const [loadedProfile, userStores] = await Promise.all([
-        getProfile(currentUser.uid),
-        getUserStores(currentUser.uid),
-      ]);
+      if (accountData.status === 'rejected') throw accountData.reason;
+      const [loadedProfile, userStores] = accountData.value;
       let prof = loadedProfile;
-      // Keep the account email on the permanent profile as its recovery identifier.
       if (prof && currentUser.email && prof.email !== currentUser.email) {
-        const { error: emailSyncError } = await supabase
-          .from('profiles')
-          .update({ email: currentUser.email, updated_at: new Date().toISOString() })
-          .eq('uid', currentUser.uid);
+        const { error: emailSyncError } = await supabase.from('profiles')
+          .update({ email: currentUser.email, updated_at: new Date().toISOString() }).eq('uid', currentUser.uid);
         if (!emailSyncError) prof = { ...prof, email: currentUser.email };
       }
       setProfile(prof);

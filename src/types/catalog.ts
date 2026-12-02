@@ -38,7 +38,10 @@ export interface CatalogProduct {
   categoryData?: Record<string, string>;
 }
 
-export interface HeroDesignConfig { height?: 'small' | 'medium' | 'large' | 'full'; alignment?: 'left' | 'center' | 'right'; imagePosition?: 'left' | 'center' | 'right' | 'top' | 'bottom'; backgroundColor?: string; textColor?: string; radius?: 'none' | 'small' | 'medium' | 'large'; overlay?: number; }
+export interface HeroDesignCard { icon?: string; title: string; description: string; }
+
+export interface HeroDesignConfig { height?: 'small' | 'medium' | 'large' | 'full'; alignment?: 'left' | 'center' | 'right'; imagePosition?: 'left' | 'center' | 'right' | 'top' | 'bottom'; backgroundColor?: string; textColor?: string; radius?: 'none' | 'small' | 'medium' | 'large'; overlay?: number; eyebrow?: string; title?: string; description?: string; ctaLabel?: string; chips?: string[]; cards?: HeroDesignCard[]; width?: 'standard' | 'wide' | 'full'; verticalPosition?: 'top' | 'center' | 'bottom'; cardPosition?: 'left' | 'right'; showChips?: boolean; showCta?: boolean; showCards?: boolean; accentColor?: string; cardBackgroundColor?: string; }
+
 
 export type StorefrontCarouselPosition = 'after-hero' | 'before-categories' | 'after-categories' | 'before-products' | 'after-products' | 'bottom';
 export type StorefrontCarouselRatio = '16:9' | '16:7' | '4:3' | '1:1';

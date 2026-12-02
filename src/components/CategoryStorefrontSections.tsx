@@ -1,6 +1,6 @@
 import type { StorefrontLayoutId } from '../types/catalog';
 
-interface Props { categoryId?: string | null; storeName: string; layout?: StorefrontLayoutId; heroImageUrl?: string; onQuickSearch: (query: string) => void; }
+interface Props { categoryId?: string | null; storeName: string; layout?: StorefrontLayoutId; heroImageUrl?: string; heroDesign?: import('../types/catalog').HeroDesignConfig; onQuickSearch: (query: string) => void; }
 
 const categoryLayout = (id?: string | null): StorefrontLayoutId => {
   if (id === 'restaurante' || id === 'panaderia') return 'restaurant-menu';
@@ -72,109 +72,54 @@ const categoryCopy: Record<string, CategoryCopy> = {
   otros:{eyebrow:'COMERCIO · PRODUCTOS Y SERVICIOS',title:'Descubre lo que este comercio tiene para ti',intro:'Explora la oferta del negocio, consulta detalles y contacta directamente para resolver tus dudas.',action:'Explorar oferta',chips:['Novedades','Destacados','Categorías'],symbol:'✨'}
 };
 
-export function CategoryStorefrontSections({ categoryId, storeName, layout = 'auto', heroImageUrl, onQuickSearch }: Props) {
+export function CategoryStorefrontSections({ categoryId, storeName, layout = 'auto', heroImageUrl, heroDesign = {}, onQuickSearch }: Props) {
   const resolved = layout === 'auto' ? categoryLayout(categoryId) : layout;
   const base = copy[resolved as Exclude<StorefrontLayoutId, 'auto'>] || copy['classic-store'];
-  const data = { ...base, ...categoryCopy[categoryId || 'otros'] };
+  const defaults = { ...base, ...categoryCopy[categoryId || 'otros'] };
+  const data = {
+    eyebrow: heroDesign.eyebrow ?? defaults.eyebrow,
+    title: heroDesign.title ?? defaults.title,
+    intro: heroDesign.description ?? defaults.intro,
+    action: heroDesign.ctaLabel ?? defaults.action,
+    chips: heroDesign.chips ?? defaults.chips,
+  };
+  const defaultCards = resolved === 'restaurant-menu'
+    ? [{ icon: '🍔', title: 'Favoritos de la casa', description: 'Hamburguesas y platos preparados al momento' }, { icon: '🍕', title: 'Arma tu pedido', description: 'Elige tamaños y agrega tus extras favoritos' }, { icon: '🛵', title: 'Entrega o retiro', description: 'Selecciona cómo quieres recibir tu pedido al finalizar' }]
+    : resolved === 'grocery-market'
+      ? [{ icon: '🥬', title: 'Frescos del día', description: 'Frutas, verduras y productos seleccionados' }, { icon: '🏷️', title: 'Ofertas y ahorro', description: 'Promociones visibles en cada producto' }, { icon: '🚚', title: 'Entrega o retiro', description: 'Elige la modalidad disponible al finalizar tu compra' }]
+      : [{ icon: defaults.symbol, title: 'Productos destacados', description: 'Conoce las novedades y selecciones de este comercio' }, { icon: '✦', title: 'Atención personalizada', description: 'Resuelve tus dudas directamente con el negocio' }, { icon: '✓', title: 'Compra con confianza', description: 'Consulta disponibilidad y detalles de cada artículo' }];
+  const cards = heroDesign.cards ?? defaultCards;
+  const height = heroDesign.height === 'small' ? 250 : heroDesign.height === 'medium' ? 320 : heroDesign.height === 'full' ? 'min(78vh, 760px)' : resolved === 'restaurant-menu' ? 390 : 350;
+  const radius = heroDesign.radius === 'none' ? 0 : heroDesign.radius === 'small' ? 10 : heroDesign.radius === 'medium' ? 18 : 28;
+  const width = heroDesign.width === 'standard' ? '960px' : heroDesign.width === 'full' ? '100%' : '1280px';
+  const textAlign = heroDesign.alignment || 'left';
+  const overlay = Math.min(90, Math.max(0, heroDesign.overlay ?? 42));
+  const cardPosition = heroDesign.cardPosition || 'right';
+  const imagePosition = heroDesign.imagePosition || 'center';
+  const imageX = imagePosition === 'left' ? '25%' : imagePosition === 'right' ? '75%' : '50%';
+  const imageY = imagePosition === 'top' ? '20%' : imagePosition === 'bottom' ? '80%' : '50%';
+  const bannerImage = heroImageUrl || (resolved === 'restaurant-menu' ? 'https://eccdn.com.au/images/44D39AE4-482D-4C28-A98B-735EE9B78208/44D39AE4-482D-4C28-A98B-735EE9B78208_image_4_1779348821164.jpg' : resolved === 'grocery-market' ? 'https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=1800&q=85' : '');
   return (
-    <section data-storefront-layout={resolved} data-storefront-category={categoryId || "otros"} className={`category-storefront category-storefront--${resolved} category-storefront--category-${(categoryId || "otros").replace(/[^a-z0-9-]/g, "")} mx-auto max-w-7xl px-4 pb-8 sm:px-6 lg:px-8`} aria-label={`Experiencia comercial de ${storeName}`}>
-      <div className="category-storefront__hero">
-        {resolved === 'restaurant-menu' ? (
-          <div className="relative isolate min-h-[340px] overflow-hidden rounded-[28px] border border-white/10 bg-[#17241d] text-white shadow-[0_24px_70px_-30px_rgba(0,0,0,0.65)] sm:min-h-[390px]">
-            <img
-              src={heroImageUrl || 'https://eccdn.com.au/images/44D39AE4-482D-4C28-A98B-735EE9B78208/44D39AE4-482D-4C28-A98B-735EE9B78208_image_4_1779348821164.jpg'}
-              alt={'Especialidades de ' + storeName}
-              loading="eager"
-              className="absolute inset-0 h-full w-full object-cover"
-            />
-            <div className="absolute inset-0 bg-gradient-to-r from-[#101a14]/95 via-[#101a14]/80 to-[#101a14]/25" />
-            <div className="absolute inset-0 bg-gradient-to-t from-[#101a14]/55 via-transparent to-transparent" />
-            <div className="relative z-10 grid min-h-[340px] grid-cols-1 items-center gap-8 px-5 py-8 sm:min-h-[390px] sm:px-9 sm:py-10 lg:grid-cols-[1.15fr_.85fr] lg:px-12">
-              <div className="max-w-2xl space-y-5">
-                <p className="text-[10px] font-bold uppercase tracking-[0.24em] text-emerald-200 sm:text-xs">{data.eyebrow}</p>
-                <h2 className="max-w-xl text-3xl font-bold leading-[1.06] tracking-tight text-white sm:text-4xl lg:text-5xl">{data.title}</h2>
-                <p className="max-w-xl text-sm leading-6 text-white/80 sm:text-base">{data.intro}</p>
-                <div className="flex flex-wrap gap-2" aria-label={'Explorar el menú de ' + storeName}>
-                  {data.chips.map((chip) => (
-                    <button key={chip} type="button" onClick={() => onQuickSearch(chip)} className="min-h-10 rounded-full border border-white/25 bg-white/10 px-4 py-2 text-xs font-semibold text-white backdrop-blur transition hover:bg-white/20 focus:outline-none focus:ring-2 focus:ring-emerald-200">{chip}</button>
-                  ))}
-                </div>
-                <a href="#catalogo" className="inline-flex min-h-12 items-center gap-3 rounded-full bg-emerald-400 px-6 py-3 text-sm font-bold text-[#102017] shadow-lg transition hover:bg-emerald-300">
-                  {data.action}<span aria-hidden="true">→</span>
-                </a>
-              </div>
-              <div className="grid grid-cols-2 gap-3 self-end lg:self-center">
-                <div className="rounded-2xl border border-white/15 bg-black/25 p-4 backdrop-blur-md sm:p-5">
-                  <span className="text-2xl sm:text-3xl" aria-hidden="true">🍔</span>
-                  <p className="mt-3 text-sm font-bold text-white">Favoritos de la casa</p>
-                  <p className="mt-1 text-xs leading-5 text-white/70">Hamburguesas y platos preparados al momento</p>
-                </div>
-                <div className="rounded-2xl border border-white/15 bg-black/25 p-4 backdrop-blur-md sm:p-5">
-                  <span className="text-2xl sm:text-3xl" aria-hidden="true">🍕</span>
-                  <p className="mt-3 text-sm font-bold text-white">Arma tu pedido</p>
-                  <p className="mt-1 text-xs leading-5 text-white/70">Elige tamaños y agrega tus extras favoritos</p>
-                </div>
-                <div className="col-span-2 flex items-center gap-3 rounded-2xl border border-white/15 bg-white/10 px-4 py-3 backdrop-blur-md">
-                  <span className="text-xl" aria-hidden="true">🛵</span>
-                  <div><p className="text-xs font-bold text-white">Entrega o retiro</p><p className="text-[11px] text-white/70">Selecciona cómo quieres recibir tu pedido al finalizar</p></div>
-                </div>
-              </div>
-            </div>
+    <section data-storefront-layout={resolved} data-storefront-category={categoryId || "otros"} className={`category-storefront category-storefront--${resolved} category-storefront--category-${(categoryId || "otros").replace(/[^a-z0-9-]/g, "")} mx-auto w-full px-4 pb-8 sm:px-6 lg:px-8`} aria-label={`Experiencia comercial de ${storeName}`}>
+      <div className="category-storefront__hero mx-auto w-full" style={{ maxWidth: width }}>
+        <div className="relative isolate grid w-full grid-cols-1 items-center gap-6 overflow-hidden border border-white/10 p-5 text-white shadow-[0_24px_70px_-30px_rgba(0,0,0,0.65)] sm:p-8 lg:grid-cols-[1.15fr_.85fr] lg:gap-8 lg:p-10" style={{ minHeight: height, borderRadius: radius, backgroundColor: heroDesign.backgroundColor || '#17241d', color: heroDesign.textColor || '#ffffff', textAlign, alignItems: heroDesign.verticalPosition === 'top' ? 'start' : heroDesign.verticalPosition === 'bottom' ? 'end' : 'center' }}>
+          {bannerImage && <img src={bannerImage} alt={`Imagen principal de ${storeName}`} loading="eager" className="absolute inset-0 h-full w-full object-cover" style={{ objectPosition: imageX + ' ' + imageY, filter: `brightness(${1 - overlay / 100})` }} />}
+          <div className="absolute inset-0" style={{ background: `linear-gradient(90deg, rgba(0,0,0,${overlay / 100}) 0%, rgba(0,0,0,${overlay / 100 * .82}) 55%, rgba(0,0,0,${overlay / 100 * .22}) 100%)` }} />
+          <div className={`relative z-10 min-w-0 space-y-4 ${cardPosition === 'left' ? 'lg:col-start-2' : 'lg:col-start-1'}`}>
+            <p className="text-[10px] font-bold uppercase tracking-[0.22em] opacity-85 sm:text-xs">{data.eyebrow}</p>
+            <h2 className="max-w-2xl text-3xl font-bold leading-[1.05] tracking-tight sm:text-4xl lg:text-5xl">{data.title}</h2>
+            <p className="max-w-2xl text-sm leading-6 opacity-85 sm:text-base">{data.intro}</p>
+            {heroDesign.showChips !== false && data.chips.length > 0 && <div className="flex flex-wrap gap-2" aria-label={`Secciones de ${storeName}`}>{data.chips.map((chip) => <button key={chip} type="button" onClick={() => onQuickSearch(chip)} className="min-h-9 rounded-full border border-white/25 bg-white/10 px-3.5 py-2 text-xs font-semibold text-white backdrop-blur transition hover:bg-white/20">{chip}</button>)}</div>}
+            {heroDesign.showCta !== false && <a href="#catalogo" style={{ backgroundColor: heroDesign.accentColor || '#34d399' }} className="inline-flex min-h-11 items-center gap-3 rounded-full px-5 py-3 text-sm font-bold text-[#102017] shadow-lg transition hover:brightness-105">{data.action}<span aria-hidden="true">→</span></a>}
           </div>
-        ) : resolved === 'grocery-market' ? (
-          <div className="relative isolate min-h-[300px] overflow-hidden rounded-[26px] border border-emerald-900/10 bg-[#123d2b] text-white shadow-[0_22px_60px_-32px_rgba(6,45,28,0.65)] sm:min-h-[350px]">
-            <img
-              src={heroImageUrl || 'https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=1800&q=85'}
-              alt={'Productos frescos y departamentos de ' + storeName}
-              loading="eager"
-              className="absolute inset-0 h-full w-full object-cover"
-            />
-            <div className="absolute inset-0 bg-gradient-to-r from-[#092c1c]/95 via-[#0d3925]/82 to-[#0d3925]/15" />
-            <div className="absolute inset-0 bg-gradient-to-t from-[#092c1c]/45 via-transparent to-transparent" />
-            <div className="relative z-10 grid min-h-[300px] items-center gap-7 px-5 py-8 sm:min-h-[350px] sm:px-9 lg:grid-cols-[1.2fr_.8fr] lg:px-12">
-              <div className="max-w-2xl space-y-4">
-                <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-emerald-200 sm:text-xs">{data.eyebrow}</p>
-                <h2 className="max-w-xl text-3xl font-bold leading-[1.05] tracking-tight text-white sm:text-4xl lg:text-5xl">{data.title}</h2>
-                <p className="max-w-xl text-sm leading-6 text-white/85 sm:text-base">{data.intro}</p>
-                <div className="flex flex-wrap gap-2" aria-label={'Departamentos de ' + storeName}>
-                  {data.chips.map((chip) => (
-                    <button key={chip} type="button" onClick={() => onQuickSearch(chip)} className="min-h-9 rounded-full border border-white/25 bg-white/10 px-3.5 py-2 text-xs font-semibold text-white backdrop-blur transition hover:bg-white/20 focus:outline-none focus:ring-2 focus:ring-emerald-200">{chip}</button>
-                  ))}
-                </div>
-                <a href="#catalogo" className="inline-flex min-h-11 items-center gap-3 rounded-full bg-lime-300 px-5 py-3 text-sm font-bold text-[#123522] shadow-lg transition hover:bg-lime-200">
-                  {data.action}<span aria-hidden="true">→</span>
-                </a>
-              </div>
-              <div className="grid grid-cols-2 gap-3 self-end lg:self-center">
-                <div className="rounded-2xl border border-white/15 bg-black/25 p-4 backdrop-blur-md">
-                  <span className="text-2xl" aria-hidden="true">🥬</span>
-                  <p className="mt-2 text-sm font-bold text-white">Frescos del día</p>
-                  <p className="mt-1 text-xs leading-5 text-white/75">Frutas, verduras y productos seleccionados</p>
-                </div>
-                <div className="rounded-2xl border border-white/15 bg-black/25 p-4 backdrop-blur-md">
-                  <span className="text-2xl" aria-hidden="true">🏷️</span>
-                  <p className="mt-2 text-sm font-bold text-white">Ofertas y ahorro</p>
-                  <p className="mt-1 text-xs leading-5 text-white/75">Promociones visibles en cada producto</p>
-                </div>
-                <div className="col-span-2 flex items-center gap-3 rounded-2xl border border-white/15 bg-white/10 px-4 py-3 backdrop-blur-md">
-                  <span className="text-xl" aria-hidden="true">🚚</span>
-                  <div><p className="text-xs font-bold text-white">Entrega o retiro en tienda</p><p className="text-[11px] text-white/75">Elige la modalidad disponible al finalizar tu compra</p></div>
-                </div>
-              </div>
-            </div>
-          </div>
-        ) : (
-          <>
-            <div className="category-storefront__copy">
-              <p className="category-storefront__eyebrow">{data.eyebrow}</p>
-              <h2>{data.title}</h2>
-              <p className="category-storefront__intro">{data.intro}</p>
-              <div className="category-storefront__chips" aria-label={'Explorar secciones de ' + storeName}>{data.chips.map((chip) => <button key={chip} type="button" onClick={() => onQuickSearch(chip)} aria-label={'Buscar ' + chip}>{chip}</button>)}</div>
-              <a href="#catalogo" className="category-storefront__action">{data.action}<span aria-hidden="true"> →</span></a>
-            </div>
-            <div className="category-storefront__symbol" aria-hidden="true">{data.symbol}</div>
-          </>
-        )}
+          {heroDesign.showCards !== false && cards.length > 0 && <div className={`relative z-10 grid grid-cols-2 gap-3 self-stretch content-center ${cardPosition === 'left' ? 'lg:col-start-1 lg:row-start-1' : 'lg:col-start-2'}`}>
+            {cards.slice(0, 4).map((card, index) => <div key={index} style={{ backgroundColor: heroDesign.cardBackgroundColor || 'rgba(0,0,0,.30)' }} className={`rounded-2xl border border-white/15 p-4 backdrop-blur-md sm:p-5 ${index === 2 && cards.length === 3 ? 'col-span-2 flex items-center gap-3' : ''}`}>
+              <span className="text-2xl sm:text-3xl" aria-hidden="true">{card.icon || '✦'}</span>
+              <p className="mt-2 text-sm font-bold">{card.title}</p>
+              <p className="mt-1 text-xs leading-5 opacity-80">{card.description}</p>
+            </div>)}
+          </div>}
+        </div>
       </div>
       <div className="category-storefront__trust"><span>{storeName}</span><span>Atención directa del comercio</span><span>Inventario y disponibilidad actualizados</span></div>
     </section>

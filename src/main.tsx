@@ -3,6 +3,7 @@ import App from './App.tsx';
 import { PwaInstallPrompt, StoreAppBrandingProvider } from './components/PwaInstallPrompt';
 import { ThemeToggle } from './components/ThemeToggle';
 import { ErrorBoundary } from './components/ErrorBoundary.tsx';
+import { UpdateAvailable } from './components/UpdateAvailable';
 import './index.css';
 
 // Capture Chrome's install event before React mounts. The browser can emit
@@ -65,7 +66,7 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) {
         void registration.update().catch((error) => {
           console.warn('WhatsShop initial update check failed:', error);
         });
-        const intervalId = window.setInterval(checkForUpdate, 20_000);
+        const intervalId = window.setInterval(checkForUpdate, 5 * 60_000);
         const handleVisibility = () => {
           if (document.visibilityState === 'visible') {
             checkForUpdate();
@@ -144,6 +145,7 @@ createRoot(document.getElementById('root')!).render(
       <App />
       <PwaInstallPrompt />
       <ThemeToggle />
+      <UpdateAvailable />
     </StoreAppBrandingProvider>
   </ErrorBoundary>
 );

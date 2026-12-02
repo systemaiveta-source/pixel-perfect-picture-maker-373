@@ -1,0 +1,5 @@
+[
+  {"version":"2026.12.02","date":"2 dic 2026","title":"Experiencia de tiendas y editor visual universal","changes":["Banner de portada configurable por comercio y adaptable a todas las categorías.","Edición de imagen, textos, tarjetas, colores, tamaño y distribución desde el editor de diseño de tienda.","Diseños iniciales adaptados a restaurantes, supermercados y otros comercios."]},
+  {"version":"2026.12.01","date":"1 dic 2026","title":"Aplicación instalable y marca WhatsShop","changes":["Mejoras de identidad visual, icono y recursos de instalación PWA.","Actualización automática de aplicaciones instaladas sin pedir al usuario que borre la caché."]},
+  {"version":"2026.11","date":"Noviembre 2026","title":"Catálogos, pedidos y administración","changes":["Mejoras de gestión de productos, pedidos y configuración por tienda.","Ajustes de experiencia móvil y administración de comercios."]}
+]
