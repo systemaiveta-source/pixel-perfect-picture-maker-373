@@ -219,6 +219,7 @@ export interface StoreSettingsRecord {
   orderGreeting: string;
   heroImageUrl: string;
   heroCtaLabel: string;
+  heroDesign?: HeroDesignConfig;
   themePreset: ThemePresetId;
   customAccent: string;
   fontPairing: FontPairingId;
