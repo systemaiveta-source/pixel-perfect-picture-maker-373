@@ -98,7 +98,7 @@ export function CategoryStorefrontSections({ categoryId, storeName, layout = 'au
   const cards = heroDesign.cards ?? defaultCards;
   const height = heroDesign.height === 'small' ? 250 : heroDesign.height === 'medium' ? 320 : heroDesign.height === 'full' ? 'min(78vh, 760px)' : resolved === 'restaurant-menu' ? 320 : 300;
   const radius = heroDesign.radius === 'small' ? 8 : heroDesign.radius === 'medium' ? 14 : heroDesign.radius === 'large' ? 22 : 0;
-  const frameWidth = heroDesign.frameEnabled === false ? 0 : Math.min(8, Math.max(0, heroDesign.frameWidth ?? 1));
+  const frameWidth = heroDesign.frameEnabled === false ? 0 : Math.min(16, Math.max(0, heroDesign.frameWidth ?? 1));
   const frameColor = heroDesign.frameColor || '#8B5E3C';
   const frameEndColor = heroDesign.frameEndColor || '#D6B38A';
   const frameStyle = heroDesign.frameStyle || 'gradient';
