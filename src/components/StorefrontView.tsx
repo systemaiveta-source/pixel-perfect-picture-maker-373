@@ -21,7 +21,6 @@ import {
   formatPrice,
   getEffectivePublicUrl,
   getRadiusClass,
-  getStockLabel,
   sanitizePhoneDigits,
 } from '../utils/catalogHelpers';
 import { ResilientImage } from './ResilientImage';
