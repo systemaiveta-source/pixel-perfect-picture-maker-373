@@ -655,9 +655,24 @@ export async function createAccountAndStore(payload: OnboardingPayload): Promise
 }
 
 export async function getUserStores(uid: string): Promise<StoreRecord[]> {
-  const { data, error } = await supabase.from('stores').select('*').eq('owner_uid', uid).is('parent_store_id', null).order('created_at', { ascending: true });
-  if (error) throw new Error(error.message);
-  return (data || []).map((row) => fromSupabaseRow<StoreRecord>(row));
+  const [ownedResult, assignedResult] = await Promise.all([
+    supabase.from('stores').select('*').eq('owner_uid', uid).is('parent_store_id', null).order('created_at', { ascending: true }),
+    supabase.from('store_user_role_assignments')
+      .select('store_id, stores(*)')
+      .eq('user_id', uid)
+      .eq('is_active', true),
+  ]);
+  if (ownedResult.error) throw new Error(ownedResult.error.message);
+  if (assignedResult.error) throw new Error(assignedResult.error.message);
+  const owned = (ownedResult.data || []).map((row) => fromSupabaseRow<StoreRecord>(row));
+  const assigned = (assignedResult.data || []).flatMap((row) => {
+    const related = (row as { stores?: Record<string, unknown> | Record<string, unknown>[] | null }).stores;
+    const storeRow = Array.isArray(related) ? related[0] : related;
+    return storeRow ? [fromSupabaseRow<StoreRecord>(storeRow)] : [];
+  });
+  const unique = new Map<string, StoreRecord>();
+  [...owned, ...assigned].forEach((store) => unique.set(store.id, store));
+  return Array.from(unique.values()).sort((a, b) => String(a.createdAt || '').localeCompare(String(b.createdAt || '')));
 }
 
 export async function getStoreAgents(ownerStoreId: string): Promise<StoreAgentRecord[]> {
