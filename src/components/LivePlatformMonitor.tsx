@@ -101,7 +101,6 @@ export function LivePlatformMonitor({ stores, orders, paymentRequests }: LivePla
   const selectedPlans = periodEvents.filter((event) => event.event_type === 'membership_plan_selected');
   const checkoutStarts = periodEvents.filter((event) => event.event_type === 'membership_checkout_started');
   const paymentSubmissions = periodEvents.filter((event) => event.event_type === 'membership_payment_submitted');
-  const paidMemberships = periodEvents.filter((event) => event.event_type === 'membership_paid');
   const submittedSessions = new Set(paymentSubmissions.map((event) => event.visitor_id).filter(Boolean));
   const startedSessions = new Set(checkoutStarts.map((event) => event.visitor_id).filter(Boolean));
   const abandoned = [...startedSessions].filter((id) => !submittedSessions.has(id)).length;
@@ -164,7 +163,6 @@ export function LivePlatformMonitor({ stores, orders, paymentRequests }: LivePla
     return buckets;
   })();
   const maxTrendValue = Math.max(1, ...trendBuckets.flatMap((item) => [item.visits, item.stores, item.memberships, item.sales]));
-  const storeEvents = periodEvents.filter((event) => event.event_type === 'store');
   const formatTime = (value: string) => new Date(value).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
   const metricCard = (title: string, value: number | string, detail: string, icon: ReactNode) => (
     <div className="rounded-xl border border-black/10 bg-white p-4">
