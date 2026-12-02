@@ -40,7 +40,7 @@ export interface CatalogProduct {
 
 export interface HeroDesignCard { icon?: string; title: string; description: string; }
 
-export interface HeroDesignConfig { height?: 'small' | 'medium' | 'large' | 'full'; alignment?: 'left' | 'center' | 'right'; imagePosition?: 'left' | 'center' | 'right' | 'top' | 'bottom'; backgroundColor?: string; textColor?: string; radius?: 'none' | 'small' | 'medium' | 'large'; overlay?: number; eyebrow?: string; title?: string; description?: string; ctaLabel?: string; chips?: string[]; cards?: HeroDesignCard[]; width?: 'standard' | 'wide' | 'full'; verticalPosition?: 'top' | 'center' | 'bottom'; cardPosition?: 'left' | 'right'; showChips?: boolean; showCta?: boolean; showCards?: boolean; accentColor?: string; cardBackgroundColor?: string; }
+export interface HeroDesignConfig { height?: 'small' | 'medium' | 'large' | 'full'; alignment?: 'left' | 'center' | 'right'; imagePosition?: 'left' | 'center' | 'right' | 'top' | 'bottom'; backgroundColor?: string; textColor?: string; radius?: 'none' | 'small' | 'medium' | 'large'; frameEnabled?: boolean; frameColor?: string; frameWidth?: number; overlay?: number; eyebrow?: string; title?: string; description?: string; ctaLabel?: string; chips?: string[]; cards?: HeroDesignCard[]; width?: 'standard' | 'wide' | 'full'; verticalPosition?: 'top' | 'center' | 'bottom'; cardPosition?: 'left' | 'right'; showChips?: boolean; showCta?: boolean; showCards?: boolean; accentColor?: string; cardBackgroundColor?: string; }
 
 
 export type StorefrontCarouselPosition = 'after-hero' | 'before-categories' | 'after-categories' | 'before-products' | 'after-products' | 'bottom';
