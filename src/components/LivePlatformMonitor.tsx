@@ -121,7 +121,7 @@ export function LivePlatformMonitor({ stores, orders, paymentRequests }: LivePla
     if (event.visitor_id) stats.visitors.add(event.visitor_id);
   });
   stores.forEach((store) => ensureCountry(store.storeCountryCode || store.countryCode || 'unknown').stores.add(store.id));
-  const periodPayments = paymentRequests.filter((request) => request.requestType !== 'verification' && request.status === 'approved' && request.createdAt && new Date(String(request.createdAt)).getTime() >= since);
+  const periodPayments = paymentRequests.filter((request) => request.requestType !== 'verification' && request.status === 'approved' && (request.updatedAt || request.createdAt) && new Date(String(request.updatedAt || request.createdAt)).getTime() >= since);
   periodPayments.forEach((request) => {
     const stats = ensureCountry(getStoreCountry(request.storeId));
     stats.memberships += 1;
