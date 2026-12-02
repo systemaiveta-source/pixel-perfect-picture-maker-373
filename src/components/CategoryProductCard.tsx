@@ -71,6 +71,7 @@ export function CategoryProductCard({ product, config, categoryId, layout, radiu
     artesanias:['material','origin','dimensions','customization'], 'segunda-mano':['condition','brand','model','year'],
     mayorista:['brand','unit','packaging','minimum_order'], restaurante:['ingredients','sizes','sides','preparation'],
     supermercado:['brand','unit','origin','expiry'], tienda:['brand','material','model'], vehiculos:['brand','model','year','mileage','transmission','fuel','condition'],
+    'renta-autos':['brand','model','year','transmission','fuel','passengers','daily_rate','deposit','mileage_policy','insurance','pickup_location','rental_requirements','availability'],
     viajes:['destination','travel_type','duration','price_per_person','travel_dates','departure','transport','includes','itinerary','group_size','accommodation','booking_requirements'], hoteles:['room_type','capacity','beds','nightly_rate','amenities','availability','checkin','meal_plan','room_rules'],
     inmobiliaria:['operation','property_type','bedrooms_bathrooms','area','location','price_conditions','parking','features','legal_status','availability','construction_year','financing'], servicios:['duration','delivery','requirements','coverage'],
     'otros':['brand','material','model']
