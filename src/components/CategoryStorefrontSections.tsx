@@ -89,11 +89,13 @@ export function CategoryStorefrontSections({ categoryId, storeName, layout = 'au
       ? [{ icon: '🥬', title: 'Frescos del día', description: 'Frutas, verduras y productos seleccionados' }, { icon: '🏷️', title: 'Ofertas y ahorro', description: 'Promociones visibles en cada producto' }, { icon: '🚚', title: 'Entrega o retiro', description: 'Elige la modalidad disponible al finalizar tu compra' }]
       : [{ icon: defaults.symbol, title: 'Productos destacados', description: 'Conoce las novedades y selecciones de este comercio' }, { icon: '✦', title: 'Atención personalizada', description: 'Resuelve tus dudas directamente con el negocio' }, { icon: '✓', title: 'Compra con confianza', description: 'Consulta disponibilidad y detalles de cada artículo' }];
   const cards = heroDesign.cards ?? defaultCards;
-  const height = heroDesign.height === 'small' ? 250 : heroDesign.height === 'medium' ? 320 : heroDesign.height === 'full' ? 'min(78vh, 760px)' : resolved === 'restaurant-menu' ? 390 : 350;
-  const radius = heroDesign.radius === 'none' ? 0 : heroDesign.radius === 'small' ? 10 : heroDesign.radius === 'medium' ? 18 : 28;
+  const height = heroDesign.height === 'small' ? 250 : heroDesign.height === 'medium' ? 320 : heroDesign.height === 'full' ? 'min(78vh, 760px)' : resolved === 'restaurant-menu' ? 320 : 300;
+  const radius = heroDesign.radius === 'small' ? 8 : heroDesign.radius === 'medium' ? 14 : heroDesign.radius === 'large' ? 22 : 0;
   const width = heroDesign.width === 'standard' ? '960px' : heroDesign.width === 'full' ? '100%' : '1280px';
   const textAlign = heroDesign.alignment || 'left';
-  const overlay = Math.min(90, Math.max(0, heroDesign.overlay ?? 42));
+  const overlay = bannerImage ? Math.min(90, Math.max(0, heroDesign.overlay ?? 30)) : 0;
+  const bannerTextColor = heroDesign.textColor || (bannerImage ? '#ffffff' : 'var(--ink)');
+  const bannerBackgroundColor = heroDesign.backgroundColor || 'var(--surface)';
   const cardPosition = heroDesign.cardPosition || 'right';
   const imagePosition = heroDesign.imagePosition || 'center';
   const imageX = imagePosition === 'left' ? '25%' : imagePosition === 'right' ? '75%' : '50%';
@@ -102,18 +104,18 @@ export function CategoryStorefrontSections({ categoryId, storeName, layout = 'au
   return (
     <section data-storefront-layout={resolved} data-storefront-category={categoryId || "otros"} className={`category-storefront category-storefront--${resolved} category-storefront--category-${(categoryId || "otros").replace(/[^a-z0-9-]/g, "")} mx-auto w-full px-4 pb-8 sm:px-6 lg:px-8`} aria-label={`Experiencia comercial de ${storeName}`}>
       <div className="category-storefront__hero mx-auto w-full" style={{ maxWidth: width }}>
-        <div className="relative isolate grid w-full grid-cols-1 items-center gap-6 overflow-hidden border border-white/10 p-5 text-white shadow-[0_24px_70px_-30px_rgba(0,0,0,0.65)] sm:p-8 lg:grid-cols-[1.15fr_.85fr] lg:gap-8 lg:p-10" style={{ minHeight: height, borderRadius: radius, backgroundColor: heroDesign.backgroundColor || '#17241d', color: heroDesign.textColor || '#ffffff', textAlign, alignItems: heroDesign.verticalPosition === 'top' ? 'start' : heroDesign.verticalPosition === 'bottom' ? 'end' : 'center' }}>
+        <div className="relative isolate grid w-full grid-cols-1 items-center gap-5 overflow-hidden border p-5 sm:p-7 lg:grid-cols-[1.15fr_.85fr] lg:gap-8 lg:p-9" style={{ minHeight: height, borderRadius: radius, borderColor: 'var(--hairline)', backgroundColor: bannerBackgroundColor, color: bannerTextColor, textAlign, alignItems: heroDesign.verticalPosition === 'top' ? 'start' : heroDesign.verticalPosition === 'bottom' ? 'end' : 'center' }}>
           {bannerImage && <img src={bannerImage} alt={`Imagen principal de ${storeName}`} loading="eager" className="absolute inset-0 h-full w-full object-cover" style={{ objectPosition: imageX + ' ' + imageY, filter: `brightness(${1 - overlay / 100})` }} />}
-          <div className="absolute inset-0" style={{ background: `linear-gradient(90deg, rgba(0,0,0,${overlay / 100}) 0%, rgba(0,0,0,${overlay / 100 * .82}) 55%, rgba(0,0,0,${overlay / 100 * .22}) 100%)` }} />
+          {bannerImage && <div className="absolute inset-0" aria-hidden="true" style={{ background: `linear-gradient(90deg, rgba(0,0,0,${overlay / 100}) 0%, rgba(0,0,0,${overlay / 100 * .82}) 55%, rgba(0,0,0,${overlay / 100 * .22}) 100%)` }} />}
           <div className={`relative z-10 min-w-0 space-y-4 ${cardPosition === 'left' ? 'lg:col-start-2' : 'lg:col-start-1'}`}>
             <p className="text-[10px] font-bold uppercase tracking-[0.22em] opacity-85 sm:text-xs">{data.eyebrow}</p>
             <h2 className="max-w-2xl text-3xl font-bold leading-[1.05] tracking-tight sm:text-4xl lg:text-5xl">{data.title}</h2>
             <p className="max-w-2xl text-sm leading-6 opacity-85 sm:text-base">{data.intro}</p>
-            {heroDesign.showChips !== false && data.chips.length > 0 && <div className="flex flex-wrap gap-2" aria-label={`Secciones de ${storeName}`}>{data.chips.map((chip) => <button key={chip} type="button" onClick={() => onQuickSearch(chip)} className="min-h-9 rounded-full border border-white/25 bg-white/10 px-3.5 py-2 text-xs font-semibold text-white backdrop-blur transition hover:bg-white/20">{chip}</button>)}</div>}
-            {heroDesign.showCta !== false && <a href="#catalogo" style={{ backgroundColor: heroDesign.accentColor || '#34d399' }} className="inline-flex min-h-11 items-center gap-3 rounded-full px-5 py-3 text-sm font-bold text-[#102017] shadow-lg transition hover:brightness-105">{data.action}<span aria-hidden="true">→</span></a>}
+            {heroDesign.showChips !== false && data.chips.length > 0 && <div className="flex flex-wrap gap-2" aria-label={`Secciones de ${storeName}`}>{data.chips.map((chip) => <button key={chip} type="button" onClick={() => onQuickSearch(chip)} style={{ borderColor: bannerImage ? 'rgba(255,255,255,.35)' : 'var(--hairline)', backgroundColor: bannerImage ? 'rgba(255,255,255,.12)' : 'var(--surface-muted)', color: bannerTextColor }} className="min-h-9 rounded-full border px-3.5 py-2 text-xs font-semibold backdrop-blur transition hover:opacity-85">{chip}</button>)}</div>}
+            {heroDesign.showCta !== false && <a href="#catalogo" style={{ backgroundColor: heroDesign.accentColor || 'var(--accent)', color: 'var(--accent-ink)' }} className="inline-flex min-h-11 items-center gap-3 rounded-full px-5 py-3 text-sm font-bold shadow-sm transition hover:brightness-105">{data.action}<span aria-hidden="true">→</span></a>}
           </div>
           {heroDesign.showCards !== false && cards.length > 0 && <div className={`relative z-10 grid grid-cols-2 gap-3 self-stretch content-center ${cardPosition === 'left' ? 'lg:col-start-1 lg:row-start-1' : 'lg:col-start-2'}`}>
-            {cards.slice(0, 4).map((card, index) => <div key={index} style={{ backgroundColor: heroDesign.cardBackgroundColor || 'rgba(0,0,0,.30)' }} className={`rounded-2xl border border-white/15 p-4 backdrop-blur-md sm:p-5 ${index === 2 && cards.length === 3 ? 'col-span-2 flex items-center gap-3' : ''}`}>
+            {cards.slice(0, 4).map((card, index) => <div key={index} style={{ backgroundColor: heroDesign.cardBackgroundColor || (bannerImage ? 'rgba(0,0,0,.30)' : 'var(--surface-muted)'), borderColor: bannerImage ? 'rgba(255,255,255,.22)' : 'var(--hairline)', color: bannerTextColor }} className={`rounded-xl border p-4 backdrop-blur-md sm:p-5 ${index === 2 && cards.length === 3 ? 'col-span-2 flex items-center gap-3' : ''}`}>
               <span className="text-2xl sm:text-3xl" aria-hidden="true">{card.icon || '✦'}</span>
               <p className="mt-2 text-sm font-bold">{card.title}</p>
               <p className="mt-1 text-xs leading-5 opacity-80">{card.description}</p>
