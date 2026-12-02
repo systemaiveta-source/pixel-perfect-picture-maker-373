@@ -643,6 +643,7 @@ export function PublicStorePage({
 
       <ProductModal
         product={selectedProduct}
+        products={bundle.products}
         ratingSummary={selectedProduct ? publicRatings.products[selectedProduct.id] : undefined}
         config={config}
         onClose={() => setSelectedProduct(null)}

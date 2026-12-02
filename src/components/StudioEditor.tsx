@@ -56,6 +56,7 @@ import { ResilientImage } from './ResilientImage';
 import { StorefrontView } from './StorefrontView';
 import { WhatsAppPublishPanel } from './WhatsAppPublishPanel';
 import { getCategoryExperience } from '../data/categoryExperiences';
+import { RESTAURANT_OPTIONS_EXAMPLE, parseRestaurantOptionGroups } from '../utils/restaurantOptions';
 
 export type StudioTab = 'design' | 'products' | 'whatsapp' | 'import' | 'brand';
 
@@ -142,6 +143,7 @@ export function StudioEditor({
 
   const [newCategoryName, setNewCategoryName] = useState('');
   const [showCategoryManager, setShowCategoryManager] = useState(false);
+  const [linkedExtraCategory, setLinkedExtraCategory] = useState('Todas');
 
   const [bulkText, setBulkText] = useState('');
   const [feedback, setFeedback] = useState<string | null>(null);
@@ -958,6 +960,26 @@ export function StudioEditor({
                     </div>
                   </div>
 
+                  <div className="space-y-2">
+                    <span className="text-xs font-medium text-neutral-700">Presentación de productos</span>
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                      {([
+                        { id: 'mosaic', label: 'Mosaico', hint: 'Destacados grandes' },
+                        { id: 'grid', label: 'Cuadrícula', hint: 'Tarjetas equilibradas' },
+                        { id: 'list', label: 'Lista', hint: 'Más detalles' },
+                        { id: 'compact', label: 'Compacto', hint: 'Más productos' },
+                      ] as const).map((mode) => (
+                        <button key={mode.id} type="button" onClick={() => onUpdateConfig({ productDisplayMode: mode.id })}
+                          aria-pressed={(config.productDisplayMode || 'grid') === mode.id}
+                          className={`min-h-[58px] rounded-lg border px-2 py-2 text-left transition-colors cursor-pointer ${(config.productDisplayMode || 'grid') === mode.id ? 'border-[#171716] bg-[#171716] text-white' : 'border-black/10 text-neutral-700 hover:bg-neutral-50'}`}>
+                          <span className="block text-xs font-semibold">{mode.label}</span>
+                          <span className={`mt-1 block text-[9px] ${(config.productDisplayMode || 'grid') === mode.id ? 'text-white/70' : 'text-neutral-500'}`}>{mode.hint}</span>
+                        </button>
+                      ))}
+                    </div>
+                    <p className="text-[10px] text-neutral-500">Se guarda para esta tienda y se adapta a móviles y computadoras.</p>
+                  </div>
+
                   <div className="grid grid-cols-2 gap-4">
                     <div className="space-y-2">
                       <span className="text-xs text-neutral-600">Columnas</span>
@@ -1086,15 +1108,21 @@ export function StudioEditor({
                   </button>
                 </div>
 
+                <section className="rounded-xl border border-indigo-200 bg-indigo-50/70 p-3 space-y-2">
+                  <div><h3 className="text-xs font-bold text-indigo-950">Presentación del catálogo</h3><p className="text-[11px] text-indigo-800">Elige cómo se mostrarán los artículos en esta tienda, sin importar su categoría comercial.</p></div>
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                    {([{id:'mosaic',label:'Mosaico'},{id:'grid',label:'Cuadrícula'},{id:'list',label:'Lista'},{id:'compact',label:'Compacto'}] as const).map(mode => <button key={mode.id} type="button" aria-pressed={(config.productDisplayMode || 'grid') === mode.id} onClick={() => onUpdateConfig({productDisplayMode:mode.id})} className={`min-h-11 rounded-lg border px-3 py-2 text-xs font-semibold transition-colors ${(config.productDisplayMode || 'grid') === mode.id ? 'border-indigo-900 bg-indigo-900 text-white' : 'border-indigo-200 bg-white text-indigo-950 hover:bg-indigo-100'}`}>{mode.label}</button>)}
+                  </div>
+                </section>
                 {/* Category Manager Accordion */}
-                <div className="border border-black/10 rounded-lg bg-neutral-50/70">
+                <div className="border border-emerald-300 rounded-lg bg-emerald-50/80 shadow-sm">
                   <button
                     type="button"
                     onClick={() => setShowCategoryManager((v) => !v)}
-                    className="w-full px-3.5 py-2.5 flex items-center justify-between text-xs font-medium text-neutral-800 cursor-pointer"
+                    className="w-full min-h-12 px-3.5 py-3 flex items-center justify-between text-sm font-bold text-emerald-950 cursor-pointer"
                   >
                     <span className="inline-flex items-center gap-2">
-                      <Tag className="w-3.5 h-3.5 text-neutral-600" />
+                      <Tag className="w-4 h-4 text-emerald-800" />
                       <span>Categorías ({categories.length})</span>
                     </span>
                     <span className="text-[11px] text-neutral-500">
@@ -1109,14 +1137,14 @@ export function StudioEditor({
                           type="text"
                           value={newCategoryName}
                           onChange={(e) => setNewCategoryName(e.target.value)}
-                          placeholder="Nueva categoría..."
-                          className="flex-1 px-3 py-2 text-xs rounded-lg border border-black/15 bg-white focus:outline-none focus:ring-2 focus:ring-[#171716]"
+                          placeholder="Escribe el nombre de la categoría..."
+                          className="min-w-0 flex-1 px-3 py-2.5 text-sm rounded-lg border border-emerald-300 bg-white text-neutral-900 placeholder:text-neutral-500 focus:outline-none focus:ring-2 focus:ring-emerald-600"
                         />
                         <button
                           type="button"
                           onClick={handleAddCategory}
                           disabled={!newCategoryName.trim()}
-                          className="min-h-[34px] px-3 py-1.5 text-xs font-medium rounded-lg bg-[#171716] text-white disabled:opacity-40 cursor-pointer"
+                          className="min-h-[40px] px-4 py-2 text-xs font-bold rounded-lg bg-emerald-700 text-white shadow-sm hover:bg-emerald-800 disabled:opacity-40 cursor-pointer shrink-0"
                         >
                           Agregar
                         </button>
@@ -1313,6 +1341,94 @@ export function StudioEditor({
                     </div>
                   </section>
 
+                  {store.storeCategory === 'restaurante' && (
+                    <section className="rounded-xl border border-orange-900/15 bg-orange-50/50 p-4 space-y-3">
+                      <div><h3 className="text-sm font-semibold text-neutral-900">Organización del menú</h3><p className="text-[11px] text-neutral-600">Clasifica cada producto para que el cliente encuentre fácilmente lo que desea.</p></div>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <label className="space-y-1 text-xs font-medium text-neutral-700">Sección del menú
+                          <select value={editingProduct.categoryData?.menuSection || editingProduct.category || 'Platos principales'} onChange={(e) => setEditingProduct({ ...editingProduct, categoryData: { ...(editingProduct.categoryData || {}), menuSection: e.target.value } })} className="w-full rounded-lg border border-black/15 bg-white px-3 py-2.5 text-sm">
+                            {['Entradas','Platos principales','Menú del día','Combos','Bebidas','Acompañamientos','Postres','Promociones'].map((name) => <option key={name}>{name}</option>)}
+                          </select>
+                        </label>
+                        <label className="space-y-1 text-xs font-medium text-neutral-700">Tipo de producto
+                          <select value={editingProduct.categoryData?.menuItemType || 'dish'} onChange={(e) => setEditingProduct({ ...editingProduct, categoryData: { ...(editingProduct.categoryData || {}), menuItemType: e.target.value } })} className="w-full rounded-lg border border-black/15 bg-white px-3 py-2.5 text-sm">
+                            <option value="dish">Plato individual</option><option value="combo">Combo / menú completo</option><option value="drink">Bebida</option><option value="side">Acompañamiento</option><option value="dessert">Postre</option>
+                          </select>
+                        </label>
+                      </div>
+                      <label className="block space-y-1 text-xs font-medium text-neutral-700">Qué incluye (especialmente para combos)
+                        <textarea rows={2} value={editingProduct.categoryData?.comboIncludes || ''} onChange={(e) => setEditingProduct({ ...editingProduct, categoryData: { ...(editingProduct.categoryData || {}), comboIncludes: e.target.value } })} placeholder="Ej.: hamburguesa, papas medianas y bebida de  nuestro menú" className="w-full rounded-lg border border-black/15 bg-white px-3 py-2.5 text-sm"/>
+                      </label>
+                      <label className="block space-y-1 text-xs font-medium text-neutral-700">Disponibilidad / nota para el cliente
+                        <input value={editingProduct.categoryData?.menuNote || ''} onChange={(e) => setEditingProduct({ ...editingProduct, categoryData: { ...(editingProduct.categoryData || {}), menuNote: e.target.value } })} placeholder="Ej.: Disponible todo el día" className="w-full rounded-lg border border-black/15 bg-white px-3 py-2.5 text-sm"/>
+                      </label>
+                    </section>
+                  )}
+
+                  {store.storeCategory === 'restaurante' && (
+                    <section className="rounded-xl border border-orange-200 bg-orange-50/70 p-4 space-y-3">
+                      <div><h3 className="text-sm font-semibold text-orange-950">Complementos del plato desde tu catálogo</h3><p className="text-[11px] leading-relaxed text-orange-900">Primero crea cada bebida, extra o postre como artículo con su propio precio. Aquí solo los vinculas; el cliente los podrá agregar y el sistema tomará el precio de ese artículo.</p></div>
+                      <select value={linkedExtraCategory} onChange={e => setLinkedExtraCategory(e.target.value)} aria-label="Filtrar complementos por categoría" className="w-full rounded-lg border border-orange-200 bg-white px-3 py-2.5 text-xs text-neutral-900">
+                        <option value="Todas">Todas las categorías</option>
+                        {Array.from(new Set(products.filter(p => p.id !== editingProduct.id && p.stockStatus !== 'out_of_stock').map(p => p.category))).sort().map(category => <option key={category} value={category}>{category}</option>)}
+                      </select>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        {products.filter(p => p.id !== editingProduct.id && p.stockStatus !== 'out_of_stock' && p.price >= 0 && (linkedExtraCategory === 'Todas' || p.category === linkedExtraCategory)).map(extra => {
+                          const linked = (() => { try { return JSON.parse(editingProduct.categoryData?.linkedExtraProductIds || '[]') as string[]; } catch { return []; } })();
+                          const checked = linked.includes(extra.id);
+                          return <label key={extra.id} className="flex min-w-0 items-center gap-2 rounded-lg border border-orange-200 bg-white p-2.5 text-xs cursor-pointer">
+                            <input type="checkbox" checked={checked} onChange={e => {
+                              const current = (() => { try { return JSON.parse(editingProduct.categoryData?.linkedExtraProductIds || '[]') as string[]; } catch { return []; } })();
+                              const next = e.target.checked ? [...current, extra.id] : current.filter(id => id !== extra.id);
+                              setEditingProduct({...editingProduct,categoryData:{...(editingProduct.categoryData || {}),linkedExtraProductIds:JSON.stringify(next)}});
+                            }} className="h-4 w-4 accent-orange-700"/>
+                            <span className="min-w-0 flex-1"><span className="block truncate font-semibold text-neutral-900">{extra.name}</span><span className="block text-[10px] text-neutral-600">{extra.category} · {formatPrice(extra.price,config.currency)}</span></span>
+                            <span className="shrink-0 font-semibold text-orange-900">{formatPrice(extra.price,config.currency)}</span>
+                          </label>;
+                        })}
+                      </div>
+                      {products.filter(p => p.id !== editingProduct.id && p.stockStatus !== 'out_of_stock').length === 0 && <p className="rounded-lg bg-white p-3 text-xs text-neutral-600">Crea primero productos como bebidas, postres o complementos. Aparecerán aquí para vincularlos.</p>}
+                      <p className="text-[10px] text-orange-900">El precio y la disponibilidad se leen del producto original. Si el administrador cambia su precio, el complemento usa el precio actualizado.</p>
+                    </section>
+                  )}
+                  {store.storeCategory === 'restaurante' && (
+                    <section className="rounded-xl border border-orange-900/15 bg-orange-50/60 p-4 space-y-2.5">
+                      <div>
+                        <h3 className="text-sm font-semibold text-neutral-900">Configurador de opciones del plato</h3>
+                        <p className="text-[11px] text-neutral-600">Define grupos de selección, tamaños, ingredientes, extras y precios. El cliente verá estas opciones al abrir el plato.</p>
+                      </div>
+                      {(() => {
+                        const groups = parseRestaurantOptionGroups(editingProduct.categoryData?.optionGroups || RESTAURANT_OPTIONS_EXAMPLE);
+                        const saveGroups = (next: typeof groups) => setEditingProduct({ ...editingProduct, categoryData: { ...(editingProduct.categoryData || {}), optionGroups: JSON.stringify(next) } });
+                        return <div className="space-y-3">
+                          {groups.map((group, groupIndex) => <div key={group.id} className="rounded-lg border border-orange-900/15 bg-white p-3 space-y-3">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <input aria-label="Nombre del grupo" value={group.title} onChange={(e) => saveGroups(groups.map((g,i) => i === groupIndex ? {...g,title:e.target.value} : g))} className="min-w-0 flex-1 rounded-md border border-black/15 px-2.5 py-2 text-sm font-semibold" />
+                              <select aria-label="Tipo de selección" value={group.mode} onChange={(e) => saveGroups(groups.map((g,i) => i === groupIndex ? {...g,mode:e.target.value as 'single'|'multiple',maxSelections:e.target.value === 'single' ? 1 : Math.max(2,g.options.length)} : g))} className="rounded-md border border-black/15 px-2 py-2 text-xs"><option value="single">Una opción</option><option value="multiple">Varias opciones</option></select>
+                              <button type="button" onClick={() => saveGroups(groups.filter((_,i) => i !== groupIndex))} className="rounded-md px-2 py-2 text-xs text-red-700">Eliminar grupo</button>
+                            </div>
+                            <div className="flex flex-wrap items-center gap-3 text-xs">
+                              <label className="flex items-center gap-1.5"><input type="checkbox" checked={group.required} onChange={(e) => saveGroups(groups.map((g,i) => i === groupIndex ? {...g,required:e.target.checked,minSelections:e.target.checked ? Math.max(1,g.minSelections || 0) : 0} : g))}/> Obligatorio</label>
+                              {group.mode === 'multiple' && <label className="flex items-center gap-2">Máximo <input type="number" min="1" max={group.options.length} value={Math.min(group.maxSelections || group.options.length,group.options.length)} onChange={(e) => saveGroups(groups.map((g,i) => i === groupIndex ? {...g,maxSelections:Math.max(1,Math.min(g.options.length,Number(e.target.value)||1))} : g))} className="w-16 rounded border border-black/15 px-2 py-1"/></label>}
+                            </div>
+                            {group.options.map((option, optionIndex) => <div key={option.id} className="grid grid-cols-[minmax(0,1fr)_88px_auto_auto] items-center gap-2">
+                              <input aria-label="Nombre de opción" value={option.name} onChange={(e) => saveGroups(groups.map((g,i) => i === groupIndex ? {...g,options:g.options.map((o,j) => j === optionIndex ? {...o,name:e.target.value} : o)} : g))} className="min-w-0 rounded-md border border-black/15 px-2 py-2 text-xs"/>
+                              <input aria-label="Precio adicional" type="number" min="0" step="any" value={option.price} onChange={(e) => saveGroups(groups.map((g,i) => i === groupIndex ? {...g,options:g.options.map((o,j) => j === optionIndex ? {...o,price:Math.max(0,Number(e.target.value)||0),included:Number(e.target.value)===0} : o)} : g))} className="w-full rounded-md border border-black/15 px-2 py-2 text-xs"/>
+                              <label className="flex items-center gap-1 text-[10px]"><input type="checkbox" checked={option.available !== false} onChange={(e) => saveGroups(groups.map((g,i) => i === groupIndex ? {...g,options:g.options.map((o,j) => j === optionIndex ? {...o,available:e.target.checked} : o)} : g))}/> Activo</label>
+                              <button type="button" aria-label="Eliminar opción" onClick={() => saveGroups(groups.map((g,i) => i === groupIndex ? {...g,options:g.options.filter((_,j) => j !== optionIndex)} : g).filter(g => g.options.length))} className="px-1 text-xs text-red-700">✕</button>
+                            </div>)}
+                            <button type="button" onClick={() => saveGroups(groups.map((g,i) => i === groupIndex ? {...g,options:[...g.options,{id:'option-'+Date.now(),name:'Nueva opción',price:0,included:true,available:true}],maxSelections:g.mode === 'multiple' ? (g.maxSelections || g.options.length)+1 : 1} : g))} className="rounded-md border border-orange-900/20 px-3 py-2 text-xs font-medium text-orange-900">+ Agregar opción</button>
+                          </div>)}
+                          <div className="flex flex-wrap gap-2">
+                            <button type="button" onClick={() => saveGroups([...groups,{id:'group-'+Date.now(),title:'Nuevo grupo',mode:'single',required:false,minSelections:0,maxSelections:1,options:[{id:'option-'+Date.now(),name:'Nueva opción',price:0,included:true,available:true}]}])} className="rounded-md bg-orange-700 px-3 py-2 text-xs font-semibold text-white">+ Agregar grupo</button>
+                            <button type="button" onClick={() => setEditingProduct({...editingProduct,categoryData:{...(editingProduct.categoryData || {}),optionGroups:RESTAURANT_OPTIONS_EXAMPLE}})} className="rounded-md border border-orange-900/20 px-3 py-2 text-xs font-medium text-orange-900">Restaurar ejemplo</button>
+                          </div>
+                          <p className="text-[10px] text-neutral-500">Configura tamaños, términos de cocción, ingredientes, extras o bebidas. Los precios se suman al plato. Desactiva opciones agotadas sin borrarlas.</p>
+                        </div>;
+                      })()}
+                    </section>
+                  )}
+
                   <div className="grid grid-cols-2 gap-3">
                     <div>
                       <label className="block text-xs font-medium text-neutral-700 mb-1">
@@ -1468,7 +1584,7 @@ export function StudioEditor({
                   <div className="space-y-3 pt-2 border-t border-black/10">
                     <div className="flex items-center justify-between">
                       <label className="text-xs font-medium text-neutral-700">
-                        Fotografía principal
+                        Imagen principal del producto
                       </label>
                       <button
                         type="button"
@@ -1477,7 +1593,7 @@ export function StudioEditor({
                         className="inline-flex items-center gap-1.5 text-xs font-medium text-[#171716] hover:underline cursor-pointer disabled:opacity-40"
                       >
                         <Upload className="w-3.5 h-3.5" />
-                        <span>{uploadingImage ? 'Optimizando...' : 'Subir fotos'}</span>
+                        <span>{uploadingImage ? 'Optimizando imagen...' : 'Reemplazar imagen principal'}</span>
                       </button>
                       <input
                         ref={productFileInputRef}
@@ -1490,7 +1606,7 @@ export function StudioEditor({
                     </div>
 
                     <div className="flex items-center gap-3">
-                      <div className="w-20 h-16 rounded-md overflow-hidden bg-neutral-100 border border-black/10 shrink-0">
+                      <div className="w-24 aspect-square sm:w-28 rounded-xl overflow-hidden bg-neutral-100 border border-black/10 shrink-0">
                         <ResilientImage
                           src={editingProduct.imageUrl}
                           alt={editingProduct.name || 'Vista previa'}
@@ -1529,10 +1645,10 @@ export function StudioEditor({
                                 type="button"
                                 disabled={uploadingImage}
                                 onClick={() => galleryFileInputRef.current?.click()}
-                                className="inline-flex items-center gap-1 text-xs font-medium text-neutral-700 hover:text-neutral-950 cursor-pointer"
+                                className="inline-flex min-h-10 items-center justify-center gap-1 rounded-lg border border-neutral-300 bg-white px-3 text-xs font-semibold text-neutral-800 hover:bg-neutral-50 cursor-pointer disabled:opacity-50"
                               >
                                 <ImagePlus className="w-3.5 h-3.5" />
-                                <span>Agregar fotos ({galleryList.length}/{maxGallery})</span>
+                                <span>Agregar fotos a la galería ({galleryList.length}/{maxGallery})</span>
                               </button>
                             )}
                             <input

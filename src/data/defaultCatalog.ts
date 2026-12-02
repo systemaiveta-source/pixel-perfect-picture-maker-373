@@ -138,6 +138,7 @@ export const DEFAULT_CATALOG_STATE: CatalogState = {
     heroLayout: 'split',
     storefrontLayout: 'auto',
     gridColumns: 3,
+    productDisplayMode: 'grid',
     imageRatio: '4:3',
     cardRadius: 'soft',
     announcementText: 'Pedidos directos al +505 8996 4700 · Envío rápido en Nicaragua',

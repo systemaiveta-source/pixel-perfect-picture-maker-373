@@ -195,6 +195,7 @@ export function storeToCatalogConfig(
     fontPairing: settings.fontPairing,
     heroLayout: settings.heroLayout,
     gridColumns: settings.gridColumns,
+    productDisplayMode: settings.productDisplayMode || 'grid',
     imageRatio: settings.imageRatio,
     cardRadius: settings.cardRadius,
     announcementText: settings.announcementText,
@@ -519,7 +520,7 @@ export async function createAccountAndStore(payload: OnboardingPayload): Promise
     hero_image_url: (payload.heroImageUrl || '').trim().slice(0, 500) || cfg.heroImageUrl,
     hero_cta_label: cfg.heroCtaLabel, theme_preset: cfg.themePreset,
     custom_accent: '', font_pairing: cfg.fontPairing, hero_layout: cfg.heroLayout,
-    grid_columns: cfg.gridColumns, image_ratio: cfg.imageRatio, card_radius: cfg.cardRadius, storefront_layout: cfg.storefrontLayout || 'auto',
+    grid_columns: cfg.gridColumns, product_display_mode: cfg.productDisplayMode || 'grid', image_ratio: cfg.imageRatio, card_radius: cfg.cardRadius, storefront_layout: cfg.storefrontLayout || 'auto',
     announcement_text: 'Catálogo oficial · Envíos rápidos y pedidos por WhatsApp',
     show_announcement: true,
   };
@@ -857,7 +858,7 @@ export async function saveStoreAndSettings(
     hero_image_url:config.heroImageUrl.slice(0,500), hero_cta_label:config.heroCtaLabel.trim().slice(0,50),
     theme_preset:config.themePreset, custom_accent:(config.customAccent || '').slice(0,20),
     font_pairing:config.fontPairing, hero_layout:config.heroLayout, grid_columns:config.gridColumns,
-    image_ratio:config.imageRatio, card_radius:config.cardRadius, storefront_layout:config.storefrontLayout || 'auto',
+    product_display_mode:config.productDisplayMode || 'grid', image_ratio:config.imageRatio, card_radius:config.cardRadius, storefront_layout:config.storefrontLayout || 'auto',
     announcement_text:config.announcementText.trim().slice(0,160), show_announcement:config.showAnnouncement,
     }).eq('store_id',store.id).eq('owner_uid',store.ownerUid);
     if (settingsError) throw new Error(settingsError.message);

@@ -78,19 +78,41 @@ begin
           raise exception 'Hay un extra sin nombre.';
         end if;
 
-        -- Options are configured in the merchant dashboard as one per line:
-        -- Name: 30 or Name: C$30. Prices are always read from the saved product.
-        select trim(split_part(option_line, ':', 1)),
-               nullif(regexp_replace(split_part(option_line, ':', 2), '[^0-9.]', '', 'g'), '')::numeric
-          into v_name, v_price
-          from regexp_split_to_table(
-            coalesce(v_product.category_data->>'extras', ''),
-            E'[,;\\n]+'
-          ) as option_line
-         where position(':' in option_line) > 0
-           and lower(trim(split_part(option_line, ':', 1))) =
-               lower(trim(v_extra #>> '{}'))
-         limit 1;
+        -- New option-group selections use stable group/option IDs. The server
+        -- resolves names and prices from the product row, never from client values.
+        if starts_with(v_extra #>> '{}', 'linked-product-extra::') then
+          select name, price into v_name, v_price
+            from public.products
+           where id::text = substring(v_extra #>> '{}' from length('linked-product-extra::') + 1)
+             and store_id = v_product.store_id
+             and id <> v_product.id
+             and coalesce(stock_status, 'available') <> 'out_of_stock'
+           limit 1;
+        elsif starts_with(v_extra #>> '{}', 'restaurant-option::') then
+          select trim(group_data->>'title') || ' / ' || trim(option_data->>'name'),
+                 case when coalesce((option_data->>'included')::boolean, false)
+                      then 0 else (option_data->>'price')::numeric end
+            into v_name, v_price
+            from jsonb_array_elements(coalesce(nullif(v_product.category_data->>'optionGroups', '')::jsonb, '[]'::jsonb)) as group_data
+            cross join lateral jsonb_array_elements(coalesce(group_data->'options', '[]'::jsonb)) as option_data
+           where group_data->>'id' = split_part(v_extra #>> '{}', '::', 2)
+             and option_data->>'id' = split_part(v_extra #>> '{}', '::', 3)
+             and coalesce((option_data->>'available')::boolean, true)
+           limit 1;
+        else
+          -- Backward-compatible legacy extras: Name: 30 or Name: C$30.
+          select trim(split_part(option_line, ':', 1)),
+                 nullif(regexp_replace(split_part(option_line, ':', 2), '[^0-9.]', '', 'g'), '')::numeric
+            into v_name, v_price
+            from regexp_split_to_table(
+              coalesce(v_product.category_data->>'extras', ''),
+              E'[,;\\n]+'
+            ) as option_line
+           where position(':' in option_line) > 0
+             and lower(trim(split_part(option_line, ':', 1))) =
+                 lower(trim(v_extra #>> '{}'))
+           limit 1;
+        end if;
 
         if not found or v_price is null or v_price < 0 then
           raise exception 'El extra "%" ya no está disponible o no tiene un precio válido.', v_extra #>> '{}';

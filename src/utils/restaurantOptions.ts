@@ -1,0 +1,145 @@
+export type RestaurantChoiceMode = 'single' | 'multiple';
+
+export interface RestaurantOption {
+  id: string;
+  name: string;
+  price: number;
+  included?: boolean;
+  available?: boolean;
+}
+
+export interface RestaurantOptionGroup {
+  id: string;
+  title: string;
+  mode: RestaurantChoiceMode;
+  required: boolean;
+  minSelections?: number;
+  maxSelections?: number;
+  options: RestaurantOption[];
+}
+
+export interface RestaurantSelection {
+  groupId: string;
+  optionId: string;
+  groupTitle: string;
+  optionName: string;
+  unitPrice: number;
+}
+
+/** Read the admin-authored JSON stored with a restaurant product. Invalid JSON is ignored safely. */
+export function parseRestaurantOptionGroups(raw: string | undefined): RestaurantOptionGroup[] {
+  if (!raw?.trim()) return [];
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed.flatMap((entry, groupIndex) => {
+      if (!entry || typeof entry !== 'object') return [];
+      const group = entry as Partial<RestaurantOptionGroup>;
+      const title = String(group.title || '').trim();
+      if (!title || !Array.isArray(group.options)) return [];
+      const options = group.options.flatMap((option, optionIndex) => {
+        if (!option || typeof option !== 'object') return [];
+        const item = option as Partial<RestaurantOption>;
+        const name = String(item.name || '').trim();
+        const price = Number(item.price ?? 0);
+        if (!name || !Number.isFinite(price) || price < 0) return [];
+        return [{
+          id: String(item.id || `option-${groupIndex}-${optionIndex}`),
+          name,
+          price,
+          included: Boolean(item.included),
+          available: item.available !== false,
+        }];
+      });
+      if (!options.length) return [];
+      const mode: RestaurantChoiceMode = group.mode === 'multiple' ? 'multiple' : 'single';
+      const minSelections = Math.max(0, Math.floor(Number(group.minSelections ?? (group.required ? 1 : 0))));
+      const maxSelections = group.maxSelections == null
+        ? (mode === 'single' ? 1 : options.length)
+        : Math.max(1, Math.floor(Number(group.maxSelections)));
+      return [{
+        id: String(group.id || `group-${groupIndex}`),
+        title,
+        mode,
+        required: Boolean(group.required),
+        minSelections,
+        maxSelections,
+        options,
+      }];
+    });
+  } catch {
+    return [];
+  }
+}
+
+export function restaurantSelectionKey(groupId: string, optionId: string): string {
+  return `${groupId}::${optionId}`;
+}
+
+export function getRestaurantSelectionPrice(
+  groups: RestaurantOptionGroup[],
+  selectedKeys: string[]
+): number {
+  const selected = new Set(selectedKeys);
+  return groups.reduce((total, group) => total + group.options.reduce((groupTotal, option) => {
+    if (!selected.has(restaurantSelectionKey(group.id, option.id))) return groupTotal;
+    return groupTotal + (option.included ? 0 : option.price);
+  }, 0), 0);
+}
+
+export function validateRestaurantSelections(
+  groups: RestaurantOptionGroup[],
+  selectedKeys: string[]
+): string | null {
+  const selected = new Set(selectedKeys);
+  for (const group of groups) {
+    const count = group.options.filter((option) => selected.has(restaurantSelectionKey(group.id, option.id))).length;
+    const min = group.minSelections ?? (group.required ? 1 : 0);
+    const max = group.maxSelections ?? (group.mode === 'single' ? 1 : group.options.length);
+    if (count < min) return `Selecciona al menos ${min} opción(es) en “${group.title}”.`;
+    if (count > max) return `Puedes seleccionar como máximo ${max} opción(es) en “${group.title}”.`;
+  }
+  return null;
+}
+
+/** Starter JSON shown to restaurant owners; all labels, choices and prices remain editable per product. */
+export const RESTAURANT_OPTIONS_EXAMPLE = JSON.stringify([
+  {
+    id: 'size',
+    title: 'Tamaño',
+    mode: 'single',
+    required: true,
+    minSelections: 1,
+    maxSelections: 1,
+    options: [
+      { id: 'personal', name: 'Personal', price: 0, included: true },
+      { id: 'medium', name: 'Mediana', price: 45 },
+      { id: 'large', name: 'Grande', price: 90 },
+    ],
+  },
+  {
+    id: 'extras',
+    title: 'Extras',
+    mode: 'multiple',
+    required: false,
+    minSelections: 0,
+    maxSelections: 5,
+    options: [
+      { id: 'cheese', name: 'Queso extra', price: 25 },
+      { id: 'bacon', name: 'Tocineta', price: 35 },
+    ],
+  },
+], null, 2);
+
+
+/** Resolve selected cart tokens against the current product configuration. */
+export function getRestaurantSelectedOptions(raw: string | undefined, selectedValues: string[]) {
+  const groups = parseRestaurantOptionGroups(raw);
+  const selected = new Set(selectedValues);
+  return groups.flatMap((group) => group.options
+    .filter((option) => selected.has(`restaurant-option::${group.id}::${option.id}`))
+    .map((option) => ({
+      name: `${group.title} / ${option.name}`,
+      price: option.included ? 0 : option.price,
+    })));
+}

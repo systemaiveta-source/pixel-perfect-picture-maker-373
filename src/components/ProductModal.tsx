@@ -11,9 +11,11 @@ import {
 } from '../utils/catalogHelpers';
 import { ResilientImage } from './ResilientImage';
 import { getCategoryExperience } from '../data/categoryExperiences';
+import { parseRestaurantOptionGroups, restaurantSelectionKey, validateRestaurantSelections, getRestaurantSelectionPrice } from '../utils/restaurantOptions';
 
 interface ProductModalProps {
   product: CatalogProduct | null;
+  products: CatalogProduct[];
   ratingSummary?: PublicRatingSummary;
   config: CatalogConfig;
   onClose: () => void;
@@ -23,6 +25,7 @@ interface ProductModalProps {
 
 export function ProductModal({
   product,
+  products,
   ratingSummary,
   config,
   onClose,
@@ -66,7 +69,11 @@ export function ProductModal({
   const categoryFields = getCategoryExperience(config.storeCategory).fields;
   const isOutOfStock = product.stockStatus === 'out_of_stock';
   const restaurantExtras = config.storeCategory === 'restaurante' ? parseRestaurantExtras(product.categoryData?.extras) : [];
-  const extrasUnitPrice = restaurantExtras.filter((extra) => selectedExtras.includes(extra.name)).reduce((sum, extra) => sum + extra.price, 0);
+  const linkedExtraIds = (() => { try { return JSON.parse(product.categoryData?.linkedExtraProductIds || '[]') as string[]; } catch { return []; } })();
+  const linkedExtras = linkedExtraIds.map(id => products.find(p => p.id === id)).filter((p): p is CatalogProduct => Boolean(p && p.stockStatus !== 'out_of_stock'));
+  const restaurantOptionGroups = config.storeCategory === 'restaurante' ? parseRestaurantOptionGroups(product.categoryData?.optionGroups) : [];
+  const selectedOptionKeys = selectedExtras.filter((value) => value.startsWith('restaurant-option::')).map((value) => value.slice('restaurant-option::'.length));
+  const extrasUnitPrice = restaurantExtras.filter((extra) => selectedExtras.includes(extra.name)).reduce((sum, extra) => sum + extra.price, 0) + getRestaurantSelectionPrice(restaurantOptionGroups, selectedOptionKeys) + linkedExtras.filter(extra => selectedExtras.includes('linked-product-extra::' + extra.id)).reduce((sum, extra) => sum + extra.price, 0);
   const requestOnlyCategories = new Set([
     'viajes', 'inmobiliaria', 'hoteles', 'vehiculos', 'servicios', 'clinicas', 'talleres',
     'construccion', 'transporte', 'educacion', 'eventos', 'fotografia',
@@ -200,12 +207,67 @@ export function ProductModal({
               <p className="text-[15px] leading-relaxed text-[var(--ink-muted)]">
                 {product.description}
               </p>
-              {product.categoryData && Object.entries(product.categoryData).some(([, value]) => String(value || '').trim()) && (
+              {product.categoryData && Object.entries(product.categoryData).filter(([key, value]) => !['optionGroups','extras','menuItemType','menuSection'].includes(key) && String(value || '').trim()).length > 0 && (
                 <dl className="grid grid-cols-1 sm:grid-cols-2 gap-2 rounded-xl border border-[var(--hairline)] bg-[var(--surface-muted)] p-3">
-                  {Object.entries(product.categoryData).filter(([, value]) => String(value || '').trim()).map(([key, value]) => (
-                    <div key={key} className="min-w-0"><dt className="text-[10px] font-semibold uppercase tracking-wide text-[var(--ink-muted)]">{categoryFields.find((field) => field.key === key)?.label || key.replace(/_/g, ' ')}</dt><dd className="text-xs text-[var(--ink)] break-words">{value}</dd></div>
+                  {Object.entries(product.categoryData).filter(([key, value]) => !['optionGroups','extras','menuItemType','menuSection'].includes(key) && String(value || '').trim()).map(([key, value]) => (
+                    <div key={key} className="min-w-0"><dt className="text-[10px] font-semibold uppercase tracking-wide text-[var(--ink-muted)]">{key === 'comboIncludes' ? 'Este combo incluye' : key === 'menuNote' ? 'Información' : categoryFields.find((field) => field.key === key)?.label || key.replace(/_/g, ' ')}</dt><dd className="text-xs text-[var(--ink)] break-words whitespace-pre-line">{value}</dd></div>
                   ))}
                 </dl>
+              )}
+
+              {linkedExtras.length > 0 && (
+                <section className="space-y-3 pt-2">
+                  <div><h3 className="text-sm font-semibold text-[var(--ink)]">Agrega bebidas, extras o postres</h3><p className="text-[11px] text-[var(--ink-muted)]">Complementos del menú. Cada precio se toma del artículo publicado por la tienda.</p></div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    {linkedExtras.map(extra => {
+                      const key = 'linked-product-extra::' + extra.id;
+                      const checked = selectedExtras.includes(key);
+                      return <label key={extra.id} className="flex items-center gap-3 rounded-xl border border-[var(--hairline)] p-2.5 cursor-pointer">
+                        <input type="checkbox" checked={checked} onChange={e => setSelectedExtras(current => e.target.checked ? [...current,key] : current.filter(value => value !== key))} className="h-4 w-4 accent-[var(--accent)]"/>
+                        <ResilientImage src={extra.imageUrl} alt={extra.name} className="h-12 w-12 rounded-lg object-cover"/>
+                        <span className="min-w-0 flex-1"><span className="block truncate text-xs font-semibold">{extra.name}</span><span className="block text-[10px] text-[var(--ink-muted)]">{extra.category}</span></span>
+                        <strong className="shrink-0 text-xs">{formatPrice(extra.price,config.currency)}</strong>
+                      </label>;
+                    })}
+                  </div>
+                </section>
+              )}
+              {restaurantOptionGroups.length > 0 && (
+                <section className="space-y-3 pt-2">
+                  <div><h3 className="text-sm font-semibold text-[var(--ink)]">Personaliza tu pedido</h3><p className="text-[11px] text-[var(--ink-muted)]">Elige las opciones de este producto. Los adicionales se suman automáticamente.</p></div>
+                  {restaurantOptionGroups.map((group) => {
+                    const groupKeys = group.options.map((option) => restaurantSelectionKey(group.id, option.id));
+                    const currentKeys = selectedExtras.filter((value) => value.startsWith('restaurant-option::')).map((value) => value.slice('restaurant-option::'.length));
+                    const groupSelected = currentKeys.filter((key) => groupKeys.includes(key));
+                    return (
+                      <fieldset key={group.id} className="space-y-2 rounded-xl border border-[var(--hairline)] p-3">
+                        <legend className="px-1 text-xs font-semibold text-[var(--ink)]">{group.title} {group.required && <span className="text-red-600">*</span>}</legend>
+                        <p className="text-[10px] text-[var(--ink-muted)]">{group.mode === 'single' ? 'Selecciona una opción' : 'Puedes elegir hasta ' + (group.maxSelections ?? group.options.length)}</p>
+                        {group.options.filter((option) => option.available !== false).map((option) => {
+                          const key = restaurantSelectionKey(group.id, option.id);
+                          const checked = groupSelected.includes(key);
+                          return (
+                            <label key={option.id} className="flex min-h-9 items-center justify-between gap-3 text-xs cursor-pointer">
+                              <span className="flex min-w-0 items-center gap-2"><input type={group.mode === 'single' ? 'radio' : 'checkbox'} name={group.id} checked={checked} onChange={(event) => {
+                                const withoutCurrent = selectedExtras.filter((value) => value !== 'restaurant-option::' + key);
+                                if (group.mode === 'single') {
+                                  const withoutGroup = withoutCurrent.filter((value) => !value.startsWith('restaurant-option::') || !groupKeys.includes(value.slice('restaurant-option::'.length)));
+                                  setSelectedExtras(event.target.checked ? [...withoutGroup, 'restaurant-option::' + key] : withoutGroup);
+                                } else {
+                                  const max = group.maxSelections ?? group.options.length;
+                                  if (event.target.checked && groupSelected.length >= max) return;
+                                  setSelectedExtras(event.target.checked ? [...withoutCurrent, 'restaurant-option::' + key] : withoutCurrent);
+                                }
+                              }} /><span>{option.name}{option.included ? ' · Incluido' : ''}</span></span>
+                              <strong className="whitespace-nowrap tabular-nums">{option.included || option.price === 0 ? 'Incluido' : '+' + formatPrice(option.price, config.currency)}</strong>
+                            </label>
+                          );
+                        })}
+                      </fieldset>
+                    );
+                  })}
+                  <p className="text-xs font-semibold text-[var(--ink)]">Precio por unidad personalizado: {formatPrice(product.price + extrasUnitPrice, config.currency)}</p>
+                </section>
               )}
 
               {restaurantExtras.length > 0 && (
@@ -282,7 +344,12 @@ export function ProductModal({
                     type="button"
                     disabled={isOutOfStock}
                     onClick={() => {
-                      onAddToCart(product, selectedVariant, quantity, selectedExtras);
+                      const selectionError = validateRestaurantSelections(restaurantOptionGroups, selectedOptionKeys);
+                      if (selectionError) { window.alert(selectionError); return; }
+                      const encodedOptions = selectedOptionKeys.map((key) => 'restaurant-option::' + key);
+                      const linkedProductExtras = selectedExtras.filter(value => value.startsWith('linked-product-extra::'));
+                      const legacyExtras = selectedExtras.filter((value) => !value.startsWith('restaurant-option::'));
+                      onAddToCart(product, selectedVariant, quantity, [...legacyExtras, ...encodedOptions, ...linkedProductExtras]);
                       onClose();
                     }}
                     className={`flex-1 min-h-[44px] px-5 py-2.5 inline-flex items-center justify-center gap-2 text-sm font-medium transition-opacity cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed ${radius} bg-[var(--accent)] text-[var(--accent-ink)] hover:opacity-90`}

@@ -1,0 +1,81 @@
+import { describe, expect, test } from 'bun:test';
+import {
+  getRestaurantSelectionPrice,
+  getRestaurantSelectedOptions,
+  parseRestaurantOptionGroups,
+  restaurantSelectionKey,
+  validateRestaurantSelections,
+} from '../utils/restaurantOptions';
+
+const config = JSON.stringify([
+  {
+    id: 'size',
+    title: 'Tamaño',
+    mode: 'single',
+    required: true,
+    minSelections: 1,
+    maxSelections: 1,
+    options: [
+      { id: 'small', name: 'Personal', price: 0, included: true },
+      { id: 'large', name: 'Familiar', price: 75 },
+    ],
+  },
+  {
+    id: 'extras',
+    title: 'Extras',
+    mode: 'multiple',
+    required: false,
+    minSelections: 0,
+    maxSelections: 2,
+    options: [
+      { id: 'cheese', name: 'Queso extra', price: 20 },
+      { id: 'bacon', name: 'Tocineta', price: 30 },
+      { id: 'onion', name: 'Cebolla caramelizada', price: 15 },
+    ],
+  },
+]);
+
+describe('restaurant option groups', () => {
+  test('parses groups and ignores invalid JSON safely', () => {
+    expect(parseRestaurantOptionGroups(config)).toHaveLength(2);
+    expect(parseRestaurantOptionGroups('{invalid')).toEqual([]);
+  });
+
+  test('calculates only paid selections', () => {
+    const groups = parseRestaurantOptionGroups(config);
+    const selected = [
+      restaurantSelectionKey('size', 'small'),
+      restaurantSelectionKey('extras', 'cheese'),
+      restaurantSelectionKey('extras', 'bacon'),
+    ];
+    expect(getRestaurantSelectionPrice(groups, selected)).toBe(50);
+  });
+
+
+  test('resolves cart option tokens to saved labels and prices', () => {
+    const selected = [
+      'restaurant-option::size::large',
+      'restaurant-option::extras::cheese',
+    ];
+    expect(getRestaurantSelectedOptions(config, selected)).toEqual([
+      { name: 'Tamaño / Familiar', price: 75 },
+      { name: 'Extras / Queso extra', price: 20 },
+    ]);
+  });
+
+  test('enforces required choices and selection limits', () => {
+    const groups = parseRestaurantOptionGroups(config);
+    expect(validateRestaurantSelections(groups, [])).toContain('Tamaño');
+    expect(validateRestaurantSelections(groups, [
+      restaurantSelectionKey('size', 'large'),
+      restaurantSelectionKey('extras', 'cheese'),
+      restaurantSelectionKey('extras', 'bacon'),
+    ])).toBeNull();
+    expect(validateRestaurantSelections(groups, [
+      restaurantSelectionKey('size', 'large'),
+      restaurantSelectionKey('extras', 'cheese'),
+      restaurantSelectionKey('extras', 'bacon'),
+      restaurantSelectionKey('extras', 'onion'),
+    ])).toContain('máximo 2');
+  });
+});

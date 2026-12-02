@@ -125,6 +125,21 @@ export function StorefrontView({
     });
   }, [visibleProducts, selectedCategory, searchQuery, sortBy, fieldFilters]);
 
+  const restaurantMenuSections = useMemo(() => {
+    if (config.storeCategory !== 'restaurante') return [];
+    const grouped = new Map<string, typeof filteredProducts>();
+    for (const product of filteredProducts) {
+      const section = String(product.categoryData?.menuSection || product.category || 'Otros').trim() || 'Otros';
+      if (!grouped.has(section)) grouped.set(section, []);
+      grouped.get(section)!.push(product);
+    }
+    const preferredOrder = ['Entradas','Platos principales','Menú del día','Combos','Bebidas','Acompañamientos','Postres','Promociones'];
+    return [...grouped.entries()].sort(([a], [b]) => {
+      const ai = preferredOrder.indexOf(a), bi = preferredOrder.indexOf(b);
+      return (ai < 0 ? 99 : ai) - (bi < 0 ? 99 : bi) || a.localeCompare(b, 'es');
+    });
+  }, [config.storeCategory, filteredProducts]);
+
   const categoryAttributeFilters = useMemo(() => categoryExperience.fields.map((field) => ({
     ...field,
     values: Array.from(new Set(visibleProducts.map((product) => String(product.categoryData?.[field.key] || '').trim()).filter(Boolean))).sort((a, b) => a.localeCompare(b, 'es')),
@@ -149,7 +164,8 @@ export function StorefrontView({
       ? 'aspect-square'
       : ratioClass;
   const activeLayout = config.storefrontLayout && config.storefrontLayout !== 'auto' ? config.storefrontLayout : (config.storeCategory === 'restaurante' || config.storeCategory === 'panaderia' ? 'restaurant-menu' : ['supermercado','frutas-verduras','carniceria','bebidas','agropecuario'].includes(config.storeCategory || '') ? 'grocery-market' : config.storeCategory === 'inmobiliaria' ? 'property-portal' : config.storeCategory === 'vehiculos' ? 'vehicle-market' : config.storeCategory === 'viajes' ? 'travel-booking' : config.storeCategory === 'hoteles' ? 'hotel-booking' : ['ropa','joyeria','belleza','fotografia'].includes(config.storeCategory || '') ? 'fashion-editorial' : ['servicios','clinicas','talleres','educacion','eventos','transporte','lavanderia','opticas','construccion'].includes(config.storeCategory || '') ? 'service-booking' : 'classic-store');
-  const gridColsClass = activeLayout === 'grocery-market' ? 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-4' : ['property-portal','vehicle-market','travel-booking','hotel-booking'].includes(activeLayout) ? 'grid-cols-1 sm:grid-cols-2' : activeLayout === 'restaurant-menu' ? 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-2' : config.gridColumns === 2 ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3';
+  const productDisplayMode = config.productDisplayMode || 'grid';
+  const gridColsClass = productDisplayMode === 'list' ? 'grid-cols-1' : productDisplayMode === 'compact' || productDisplayMode === 'mosaic' ? 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-4' : activeLayout === 'grocery-market' ? 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-4' : ['property-portal','vehicle-market','travel-booking','hotel-booking'].includes(activeLayout) ? 'grid-cols-1 sm:grid-cols-2' : activeLayout === 'restaurant-menu' ? 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-2' : config.gridColumns === 2 ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3';
 
   const handleCopyStoreLink = async () => {
     try {
@@ -600,23 +616,34 @@ export function StorefrontView({
               )}
             </div>
           ) : (
-            <div className={`grid ${gridColsClass} gap-6 lg:gap-8`}>
-              {filteredProducts.map((product) => (
-                <CategoryProductCard
-                  key={product.id}
-                  product={product}
-                  config={config}
-                  categoryId={config.storeCategory}
-                  layout={activeLayout}
-                  radius={radius}
-                  categoryAction={activeLayout === 'property-portal' ? 'Ver propiedad' : activeLayout === 'vehicle-market' ? 'Consultar vehículo' : activeLayout === 'travel-booking' ? 'Consultar paquete' : activeLayout === 'hotel-booking' ? 'Consultar habitación' : activeLayout === 'service-booking' ? 'Solicitar información' : categoryAction}
-                  requestOnly={requestOnlyCategories.has(config.storeCategory || '') || ['property-portal','vehicle-market','travel-booking','hotel-booking','service-booking'].includes(activeLayout)}
-                  onOpen={handleOpenProduct}
-                  onQuickAdd={onQuickAdd}
-                  onShare={(item) => void handleShareProduct(item)}
-                />
-              ))}
-            </div>
+            config.storeCategory === 'restaurante' ? (
+              <div className="space-y-10">
+                {restaurantMenuSections.map(([section, items]) => (
+                  <section key={section} aria-label={section} className="space-y-4">
+                    <div className="flex items-end justify-between gap-3 border-b border-[var(--hairline)] pb-3">
+                      <div><h2 className="text-xl sm:text-2xl font-semibold text-[var(--ink)]">{section}</h2><p className="text-xs text-[var(--ink-muted)]">{items.length} {items.length === 1 ? 'opción' : 'opciones'}</p></div>
+                    </div>
+                    <div data-product-display={productDisplayMode} className={`grid ${gridColsClass} ${productDisplayMode === 'compact' || productDisplayMode === 'list' ? 'gap-3' : 'gap-6 lg:gap-8'} ${productDisplayMode === 'mosaic' ? '[&>*:nth-child(6n+1)]:sm:col-span-2 [&>*:nth-child(6n+1)]:lg:row-span-2' : ''}`}>
+                      {items.map((product) => (
+                  <CategoryProductCard key={product.id} product={product} config={config} categoryId={config.storeCategory} layout={activeLayout} radius={radius}
+                    categoryAction={activeLayout === 'property-portal' ? 'Ver propiedad' : activeLayout === 'vehicle-market' ? 'Consultar vehículo' : activeLayout === 'travel-booking' ? 'Consultar paquete' : activeLayout === 'hotel-booking' ? 'Consultar habitación' : activeLayout === 'service-booking' ? 'Solicitar información' : categoryAction}
+                    requestOnly={requestOnlyCategories.has(config.storeCategory || '') || ['property-portal','vehicle-market','travel-booking','hotel-booking','service-booking'].includes(activeLayout)}
+                    onOpen={handleOpenProduct} onQuickAdd={onQuickAdd} onShare={(item) => void handleShareProduct(item)} />
+                ))}
+                    </div>
+                  </section>
+                ))}
+              </div>
+            ) : (
+              <div data-product-display={productDisplayMode} className={`grid ${gridColsClass} ${productDisplayMode === 'compact' || productDisplayMode === 'list' ? 'gap-3' : 'gap-6 lg:gap-8'} ${productDisplayMode === 'mosaic' ? '[&>*:nth-child(6n+1)]:sm:col-span-2 [&>*:nth-child(6n+1)]:lg:row-span-2' : ''}`}>
+                {filteredProducts.map((product) => (
+                  <CategoryProductCard key={product.id} product={product} config={config} categoryId={config.storeCategory} layout={activeLayout} radius={radius}
+                    categoryAction={activeLayout === 'property-portal' ? 'Ver propiedad' : activeLayout === 'vehicle-market' ? 'Consultar vehículo' : activeLayout === 'travel-booking' ? 'Consultar paquete' : activeLayout === 'hotel-booking' ? 'Consultar habitación' : activeLayout === 'service-booking' ? 'Solicitar información' : categoryAction}
+                    requestOnly={requestOnlyCategories.has(config.storeCategory || '') || ['property-portal','vehicle-market','travel-booking','hotel-booking','service-booking'].includes(activeLayout)}
+                    onOpen={handleOpenProduct} onQuickAdd={onQuickAdd} onShare={(item) => void handleShareProduct(item)} />
+                ))}
+              </div>
+            )
           )}
         </section>
 
