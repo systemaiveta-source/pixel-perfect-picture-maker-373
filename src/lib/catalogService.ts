@@ -455,7 +455,7 @@ export async function createAccountAndStore(payload: OnboardingPayload): Promise
     id: 'restaurant-demo-pizza',
     name: 'Pizza personal de prueba',
     category: 'Pizzas',
-    price: 180,
+    price: payload.currency === 'NIO' ? 180 : 5.99,
     description: 'Pizza personal recién preparada. Personaliza la receta con tus aderezos, toppings y una bebida adicional antes de agregarla al pedido.',
     imageUrl: 'https://images.unsplash.com/photo-1513104890138-7c749659a591?auto=format&fit=crop&w=1200&q=85',
     variants: ['Masa tradicional', 'Masa delgada'],
@@ -475,12 +475,12 @@ export async function createAccountAndStore(payload: OnboardingPayload): Promise
           minSelections: 0,
           maxSelections: 6,
           options: [
-            { id: 'ranch', name: 'Aderezo ranch', price: 15 },
-            { id: 'chipotle', name: 'Aderezo chipotle', price: 15 },
-            { id: 'chile', name: 'Chips de chile', price: 10 },
+            { id: 'ranch', name: 'Aderezo ranch', price: payload.currency === 'NIO' ? 15 : 0.5 },
+            { id: 'chipotle', name: 'Aderezo chipotle', price: payload.currency === 'NIO' ? 15 : 0.5 },
+            { id: 'chile', name: 'Chips de chile', price: payload.currency === 'NIO' ? 10 : 0.35 },
             { id: 'onion', name: 'Cebolla extra', price: 0, included: true },
-            { id: 'cheese', name: 'Queso extra', price: 35 },
-            { id: 'olives', name: 'Aceitunas', price: 20 }
+            { id: 'cheese', name: 'Queso extra', price: payload.currency === 'NIO' ? 35 : 1.15 },
+            { id: 'olives', name: 'Aceitunas', price: payload.currency === 'NIO' ? 20 : 0.65 }
           ]
         },
         {
@@ -491,9 +491,9 @@ export async function createAccountAndStore(payload: OnboardingPayload): Promise
           minSelections: 0,
           maxSelections: 1,
           options: [
-            { id: 'cola', name: 'Refresco cola 500 ml', price: 35 },
-            { id: 'orange-soda', name: 'Refresco naranja 500 ml', price: 35 },
-            { id: 'water', name: 'Agua 600 ml', price: 20 }
+            { id: 'cola', name: 'Refresco cola 500 ml', price: payload.currency === 'NIO' ? 35 : 1.15 },
+            { id: 'orange-soda', name: 'Refresco naranja 500 ml', price: payload.currency === 'NIO' ? 35 : 1.15 },
+            { id: 'water', name: 'Agua 600 ml', price: payload.currency === 'NIO' ? 20 : 0.65 }
           ]
         }
       ])
