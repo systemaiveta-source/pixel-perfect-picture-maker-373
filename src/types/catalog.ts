@@ -295,6 +295,8 @@ export interface OrderItemRecord {
   quantity: number;
   unitPrice: number;
   subtotal: number;
+  selectedExtras?: Array<{ name: string; unitPrice: number }>;
+  extrasAmount?: number;
   unitCostSnapshot?: number;
   createdAt?: unknown;
 }
