@@ -35,6 +35,19 @@ const money = (price: number, currency?: string) => {
   }
 };
 
+const SHOWCASE_PRODUCTS: PublicMarketplaceProduct[] = [
+  { id: 'showcase-restaurante-1', storeId: '', storeName: 'Ejemplo de restaurante', storeSlug: '', storeCategory: 'restaurante', storeLogoUrl: '', name: 'Hamburguesa clásica', category: 'Hamburguesas', description: 'Carne a la parrilla, queso, vegetales frescos y papas.', imageUrl: 'https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=640&auto=format&fit=crop&q=85', price: 185, currency: 'NIO', consultationsCount: 0 },
+  { id: 'showcase-restaurante-2', storeId: '', storeName: 'Ejemplo de restaurante', storeSlug: '', storeCategory: 'restaurante', storeLogoUrl: '', name: 'Pizza familiar', category: 'Pizzas', description: 'Pizza horneada con queso mozzarella y salsa de la casa.', imageUrl: 'https://images.unsplash.com/photo-1513104890138-7c749659a591?w=640&auto=format&fit=crop&q=85', price: 360, currency: 'NIO', consultationsCount: 0 },
+  { id: 'showcase-restaurante-3', storeId: '', storeName: 'Ejemplo de restaurante', storeSlug: '', storeCategory: 'restaurante', storeLogoUrl: '', name: 'Bowl fresco', category: 'Ensaladas', description: 'Vegetales frescos, aguacate y aderezo ligero.', imageUrl: 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=640&auto=format&fit=crop&q=85', price: 145, currency: 'NIO', consultationsCount: 0 },
+  { id: 'showcase-restaurante-4', storeId: '', storeName: 'Ejemplo de restaurante', storeSlug: '', storeCategory: 'restaurante', storeLogoUrl: '', name: 'Tacos de la casa', category: 'Comida típica', description: 'Tres tacos preparados al momento con acompañamiento.', imageUrl: 'https://images.unsplash.com/photo-155150 asdasd', price: 160, currency: 'NIO', consultationsCount: 0 },
+  { id: 'showcase-restaurante-5', storeId: '', storeName: 'Ejemplo de restaurante', storeSlug: '', storeCategory: 'restaurante', storeLogoUrl: '', name: 'Pollo a la parrilla', category: 'Platos fuertes', description: 'Pollo asado con guarnición y ensalada fresca.', imageUrl: 'https://images.unsplash.com/photo-1532550907401-a500c9a57435?w=640&auto=format&fit=crop&q=85', price: 220, currency: 'NIO', consultationsCount: 0 },
+  { id: 'showcase-supermercado-1', storeId: '', storeName: 'Ejemplo de minisúper', storeSlug: '', storeCategory: 'supermercado', storeLogoUrl: '', name: 'Canasta de frutas frescas', category: 'Frutas y verduras', description: 'Selección de frutas de temporada para toda la familia.', imageUrl: 'https://images.unsplash.com/photo-1542838132-92c53300491e?w=640&auto=format&fit=crop&q=85', price: 220, currency: 'NIO', consultationsCount: 0 },
+  { id: 'showcase-supermercado-2', storeId: '', storeName: 'Ejemplo de minisúper', storeSlug: '', storeCategory: 'supermercado', storeLogoUrl: '', name: 'Leche entera', category: 'Lácteos', description: 'Leche entera para el desayuno y uso diario.', imageUrl: 'https://images.unsplash.com/photo-1563636619-e9143da7973b?w=640&auto=format&fit=crop&q=85', price: 48, currency: 'NIO', consultationsCount: 0 },
+  { id: 'showcase-supermercado-3', storeId: '', storeName: 'Ejemplo de minisúper', storeSlug: '', storeCategory: 'supermercado', storeLogoUrl: '', name: 'Pan recién horneado', category: 'Panadería', description: 'Pan suave, ideal para acompañar tus comidas.', imageUrl: 'https://images.unsplash.com/photo-1509440159596-0249088772ff?w=640&auto=format&fit=crop&q=85', price: 55, currency: 'NIO', consultationsCount: 0 },
+  { id: 'showcase-supermercado-4', storeId: '', storeName: 'Ejemplo de minisúper', storeSlug: '', storeCategory: 'supermercado', storeLogoUrl: '', name: 'Café molido', category: 'Abarrotes', description: 'Café tostado y molido para preparar en casa.', imageUrl: 'https://images.unsplash.com/photo-155 coffee', price: 125, currency: 'NIO', consultationsCount: 0 },
+  { id: 'showcase-supermercado-5', storeId: '', storeName: 'Ejemplo de minisúper', storeSlug: '', storeCategory: 'supermercado', storeLogoUrl: '', name: 'Arroz familiar', category: 'Abarrotes', description: 'Arroz de consumo diario en presentación familiar.', imageUrl: 'https://images.unsplash.com/photo-1586201375761-83865001e31c?w=640&auto=format&fit=crop&q=85', price: 42, currency: 'NIO', consultationsCount: 0 },
+];
+
 const distanceBetween = (store: StoreRecord, buyer: { latitude: number; longitude: number } | null) => {
   if (!buyer || store.latitude == null || store.longitude == null) return Number.POSITIVE_INFINITY;
   const radians = (degrees: number) => degrees * Math.PI / 180;
@@ -145,6 +158,26 @@ export function LandingPage({
       categoryLabel(a).localeCompare(categoryLabel(b), 'es')
     );
   }, [matchingProducts]);
+
+  // When the marketplace is still growing, show clearly labelled sample items
+  // for restaurants and mini-supermarkets so the desktop product carousels look complete.
+  // Samples are presentation-only: they are never written to Supabase or linked to a fake store.
+  const displayCategoryGroups = useMemo(() => {
+    const grouped = new Map(storeCategoryGroups);
+    if (showFavorites || term || countryFilter !== 'all') return storeCategoryGroups;
+    for (const category of ['restaurante', 'supermercado']) {
+      if (marketplaceCategory !== 'Todo' && marketplaceCategory !== category) continue;
+      const current = grouped.get(category) || [];
+      if (current.length < 5) {
+        const samples = SHOWCASE_PRODUCTS.filter((product) => product.storeCategory === category)
+          .slice(0, 5 - current.length);
+        grouped.set(category, [...current, ...samples]);
+      }
+    }
+    return Array.from(grouped.entries()).sort(([a], [b]) =>
+      categoryLabel(a).localeCompare(categoryLabel(b), 'es')
+    );
+  }, [storeCategoryGroups, showFavorites, term, countryFilter, marketplaceCategory]);
 
   const directoryCategoryGroups = useMemo(() => {
     const grouped = new Map<string, StoreRecord[]>();
@@ -323,8 +356,8 @@ export function LandingPage({
             </div>
             <button type="button" onClick={() => setShowFavorites((value) => !value)} className={`inline-flex min-h-10 items-center gap-2 rounded-full border px-4 text-xs font-bold transition ${showFavorites ? 'border-[#267A45] bg-[#EAF3E8] text-[#267A45]' : 'border-[#E3E8E1] bg-white text-[#626B63] hover:border-[#267A45]'}`}><Heart className={`h-4 w-4 ${showFavorites ? 'fill-current' : ''}`} />Favoritos</button>
           </div>
-          {storeCategoryGroups.length ? <div className="space-y-8">
-            {storeCategoryGroups.map(([category, products]) => (
+          {displayCategoryGroups.length ? <div className="space-y-8">
+            {displayCategoryGroups.map(([category, products]) => (
               <section key={category} aria-label={`Productos de comercios: ${categoryLabel(category)}`} className="min-w-0">
                 <div className="mb-3 flex items-center justify-between gap-3">
                   <div className="min-w-0"><h3 className="truncate text-base font-extrabold text-[#273128] sm:text-lg">{categoryLabel(category)}</h3><p className="mt-0.5 text-[11px] text-[#858D85]">{products.length} {products.length === 1 ? 'artículo' : 'artículos'}</p></div>
@@ -335,15 +368,15 @@ export function LandingPage({
                     const store = storeById.get(product.storeId);
                     return <article key={product.id} className="group w-[184px] shrink-0 snap-start overflow-hidden rounded-[1.15rem] border border-[#E3E9E1] bg-white shadow-[0_3px_14px_rgba(25,48,28,0.045)] transition duration-200 hover:-translate-y-1 hover:border-[#C6D9C4] hover:shadow-[0_12px_30px_rgba(25,48,28,0.11)] sm:w-[218px]">
                       <div className="relative">
-                        <button type="button" onClick={() => onNavigate(`/tienda/${product.storeSlug}`)} aria-label={`Ver ${product.name}`} className="block w-full text-left">
-                          {product.imageUrl ? <ResilientImage src={product.imageUrl} alt={product.name} fallbackTitle={product.name} className="aspect-square w-full bg-[#F1F3EF] object-cover transition duration-300 group-hover:scale-[1.02]" /> : <div className="flex aspect-square w-full items-center justify-center bg-[#F0F4ED] text-4xl">🛍️</div>}
+                        <button type="button" onClick={() => onNavigate(product.storeSlug ? `/tienda/${product.storeSlug}` : `/categoria/${product.storeCategory}`)} aria-label={`Ver ${product.name}`} className="block w-full text-left">
+                          {product.imageUrl ? <ResilientImage src={product.imageUrl} alt={product.name} fallbackTitle={product.name} className="aspect-square w-full bg-[#F1F3EF] object-cover transition duration-300 group-hover:scale-[1.02]" /> : <div className="flex aspect-square w-full items-center justify-center bg-[#F0F4ED] text-4xl">🛍️</div>}{product.id.startsWith('showcase-') && <span className="absolute left-2 top-2 rounded-full bg-[#FFF4D6] px-2.5 py-1 text-[9px] font-extrabold uppercase tracking-wide text-[#805B16]">Ejemplo</span>}
                         </button>
-                        <button type="button" onClick={() => toggleFavorite(product.id)} aria-label={favorites.includes(product.id) ? 'Quitar de favoritos' : 'Agregar a favoritos'} className="absolute right-2 top-2 grid h-8 w-8 place-items-center rounded-full bg-white/95 text-[#606B61] shadow-sm transition hover:text-[#D94C4C]"><Heart className={`h-4 w-4 ${favorites.includes(product.id) ? 'fill-[#E65B5B] text-[#E65B5B]' : ''}`} /></button>
+                        {!product.id.startsWith('showcase-') && <button type="button" onClick={() => toggleFavorite(product.id)} aria-label={favorites.includes(product.id) ? 'Quitar de favoritos' : 'Agregar a favoritos'} className="absolute right-2 top-2 grid h-8 w-8 place-items-center rounded-full bg-white/95 text-[#606B61] shadow-sm transition hover:text-[#D94C4C]"><Heart className={`h-4 w-4 ${favorites.includes(product.id) ? 'fill-[#E65B5B] text-[#E65B5B]' : ''}`} /></button>}
                       </div>
-                      <button type="button" onClick={() => onNavigate(`/tienda/${product.storeSlug}`)} className="block w-full p-3 text-left">
+                      <button type="button" onClick={() => onNavigate(product.storeSlug ? `/tienda/${product.storeSlug}` : `/categoria/${product.storeCategory}`)} className="block w-full p-3 text-left">
                         <span className="mb-3 flex min-w-0 items-center gap-2.5 rounded-xl border border-[#EDF1EB] bg-[#F8FAF7] p-2">
                           {(product.storeLogoUrl || store?.logoUrl) ? <ResilientImage src={product.storeLogoUrl || store?.logoUrl || ''} alt={`Logo de ${product.storeName}`} fallbackTitle={product.storeName} className="h-11 w-11 shrink-0 rounded-xl border border-[#E4EAE2] bg-white p-1.5 object-contain shadow-[0_2px_7px_rgba(25,48,28,0.08)]" /> : <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-[#E4EAE2] bg-white text-[#267A45] shadow-sm"><Store className="h-3.5 w-3.5" /></span>}
-                          <span className="min-w-0 flex-1 line-clamp-2 text-[11px] font-extrabold leading-snug text-[#465248]">{product.storeName}</span>
+                          <span className="min-w-0 flex-1 line-clamp-2 text-[11px] font-extrabold leading-snug text-[#465248]">{product.id.startsWith('showcase-') ? 'Producto de muestra · WhatsShop' : product.storeName}</span>
                         </span>
                         <span className="block min-h-10 line-clamp-2 text-sm font-bold leading-5 text-[#293229]">{product.name}</span>
                         <span className="mt-2 block text-sm font-extrabold text-[#267A45]">{money(product.price, product.currency)}</span>
