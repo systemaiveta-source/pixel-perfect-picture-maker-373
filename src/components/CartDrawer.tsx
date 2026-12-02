@@ -12,6 +12,7 @@ import {
   type OrderCustomerDetails,
 } from '../utils/catalogHelpers';
 import { ResilientImage } from './ResilientImage';
+import { getRestaurantSelectedOptions } from '../utils/restaurantOptions';
 
 interface CartDrawerProps {
   open: boolean;
@@ -114,7 +115,7 @@ export function CartDrawer({
     .filter((entry): entry is CartItem & { product: CatalogProduct } => entry !== null);
 
   const subtotalAmount = enrichedItems.reduce(
-    (sum, entry) => sum + (entry.product.price + parseRestaurantExtras(entry.product.categoryData?.extras).filter((extra) => (entry.selectedExtras || []).includes(extra.name)).reduce((extraSum, extra) => extraSum + extra.price, 0)) * entry.quantity,
+    (sum, entry) => sum + (entry.product.price + parseRestaurantExtras(entry.product.categoryData?.extras).filter((extra) => (entry.selectedExtras || []).includes(extra.name)).reduce((extraSum, extra) => extraSum + extra.price, 0) + getRestaurantSelectedOptions(entry.product.categoryData?.optionGroups, entry.selectedExtras || []).reduce((extraSum, extra) => extraSum + extra.price, 0)) * entry.quantity,
     0
   );
   const selectedShipping = shippingMethods.find(method => method.enabled && method.name === customer.shippingMethod);
@@ -298,7 +299,7 @@ export function CartDrawer({
                         <p className="text-xs text-[var(--ink-muted)]">{entry.variant}</p>
                       )}
                       {(entry.selectedExtras || []).length > 0 && (
-                        <div className="text-[11px] text-[var(--ink-muted)]">Extras: {parseRestaurantExtras(entry.product.categoryData?.extras).filter((extra) => entry.selectedExtras?.includes(extra.name)).map((extra) => `${extra.name} (+${formatPrice(extra.price, config.currency)})`).join(', ')}</div>
+                        <div className="text-[11px] text-[var(--ink-muted)]">Opciones: {[...parseRestaurantExtras(entry.product.categoryData?.extras).filter((extra) => entry.selectedExtras?.includes(extra.name)), ...getRestaurantSelectedOptions(entry.product.categoryData?.optionGroups, entry.selectedExtras || [])].map((extra) => `${extra.name} (+${formatPrice(extra.price, config.currency)})`).join(', ')}</div>
                       )}
                       <div className="flex items-center justify-between pt-1">
                         <div className={`inline-flex items-center border border-[var(--hairline)] ${radius}`}>
@@ -328,7 +329,7 @@ export function CartDrawer({
                         </div>
                         {config.showPrices && (
                           <span className="text-sm font-semibold tabular-nums">
-                            {formatPrice((entry.product.price + parseRestaurantExtras(entry.product.categoryData?.extras).filter((extra) => (entry.selectedExtras || []).includes(extra.name)).reduce((sum, extra) => sum + extra.price, 0)) * entry.quantity, config.currency)}
+                            {formatPrice((entry.product.price + parseRestaurantExtras(entry.product.categoryData?.extras).filter((extra) => (entry.selectedExtras || []).includes(extra.name)).reduce((sum, extra) => sum + extra.price, 0) + getRestaurantSelectedOptions(entry.product.categoryData?.optionGroups, entry.selectedExtras || []).reduce((sum, extra) => sum + extra.price, 0)) * entry.quantity, config.currency)}
                           </span>
                         )}
                       </div>
