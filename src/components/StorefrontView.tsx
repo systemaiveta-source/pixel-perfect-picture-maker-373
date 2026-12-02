@@ -494,7 +494,7 @@ export function StorefrontView({
           </section>
         )}
 
-        <CategoryStorefrontSections categoryId={config.storeCategory} storeName={config.storeName} layout={config.storefrontLayout || 'auto'} onQuickSearch={(query) => { setSelectedCategory('Todos'); setSearchQuery(query); }} />
+        <CategoryStorefrontSections categoryId={config.storeCategory} storeName={config.storeName} layout={config.storefrontLayout || 'auto'} heroImageUrl={config.heroImageUrl} onQuickSearch={(query) => { setSelectedCategory('Todos'); setSearchQuery(query); }} />
 
         {/* Search & Category Filter Toolbar */}
         <section
