@@ -160,6 +160,18 @@ export function StudioEditor({
   const publicUrl = buildSocialPreviewUrl(config);
   const atProductLimit = products.length >= planLimits.maxProducts;
 
+  const categoryFieldCoverage = useMemo(() => categoryExperience.fields.map((field) => {
+    const completed = products.filter((product) => String(product.categoryData?.[field.key] || '').trim().length > 0).length;
+    return { ...field, completed, total: products.length, percent: products.length ? Math.round((completed / products.length) * 100) : 0 };
+  }), [categoryExperience.fields, products]);
+
+  const categoryCatalogSummary = useMemo(() => ({
+    available: products.filter((product) => product.stockStatus === 'available').length,
+    preorder: products.filter((product) => product.stockStatus === 'preorder').length,
+    outOfStock: products.filter((product) => product.stockStatus === 'out_of_stock').length,
+    incomplete: products.filter((product) => categoryExperience.fields.some((field) => !String(product.categoryData?.[field.key] || '').trim())).length,
+  }), [categoryExperience.fields, products]);
+
   const parsedBulkPreview = useMemo(() => {
     if (!bulkText.trim()) return [];
     return parseBulkWhatsAppCatalogText(bulkText, STARTER_IMAGES[0].url);
@@ -756,6 +768,32 @@ export function StudioEditor({
             {/* TAB 1: DESIGN */}
             {activeTab === 'design' && (
               <div className="space-y-7">
+                <section className="rounded-xl border border-emerald-900/15 bg-emerald-50/40 p-4 space-y-4">
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div>
+                      <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-emerald-800">Operación de {categoryExperience.collectionLabel.toLocaleLowerCase()}</p>
+                      <h2 className="mt-1 text-sm font-semibold text-neutral-900">Control de calidad del catálogo</h2>
+                      <p className="mt-1 text-xs text-neutral-600">Revisa disponibilidad y qué tan completas están las fichas de tus {categoryExperience.itemLabel}s.</p>
+                    </div>
+                    <button type="button" onClick={() => setActiveTab('products')} className="min-h-[36px] rounded-lg bg-neutral-900 px-3 py-2 text-xs font-semibold text-white hover:bg-neutral-700">Revisar catálogo →</button>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                    <div className="rounded-lg border border-black/5 bg-white p-3"><p className="text-[10px] text-neutral-500">Total</p><p className="mt-1 text-xl font-semibold tabular-nums text-neutral-900">{products.length}</p></div>
+                    <div className="rounded-lg border border-black/5 bg-white p-3"><p className="text-[10px] text-neutral-500">Disponibles</p><p className="mt-1 text-xl font-semibold tabular-nums text-emerald-700">{categoryCatalogSummary.available}</p></div>
+                    <div className="rounded-lg border border-black/5 bg-white p-3"><p className="text-[10px] text-neutral-500">Agotados</p><p className="mt-1 text-xl font-semibold tabular-nums text-rose-700">{categoryCatalogSummary.outOfStock}</p></div>
+                    <div className="rounded-lg border border-black/5 bg-white p-3"><p className="text-[10px] text-neutral-500">Fichas por completar</p><p className="mt-1 text-xl font-semibold tabular-nums text-amber-700">{categoryCatalogSummary.incomplete}</p></div>
+                  </div>
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between gap-2"><h3 className="text-xs font-semibold text-neutral-800">Datos propios de tu actividad</h3><span className="text-[10px] text-neutral-500">Completitud por campo</span></div>
+                    {categoryFieldCoverage.map((field) => (
+                      <div key={field.key} className="space-y-1">
+                        <div className="flex items-center justify-between gap-3 text-[11px]"><span className="font-medium text-neutral-700">{field.label}</span><span className="tabular-nums text-neutral-500">{field.completed}/{field.total}</span></div>
+                        <div className="h-1.5 overflow-hidden rounded-full bg-black/10"><div className="h-full rounded-full bg-emerald-700 transition-all" style={{ width: field.percent + '%' }} /></div>
+                      </div>
+                    ))}
+                    {products.length === 0 && <p className="text-[11px] text-neutral-500">Agrega tu primer {categoryExperience.itemLabel} para comenzar a medir la calidad de las fichas.</p>}
+                  </div>
+                </section>
                 <section className="space-y-3">
                   <div className="flex items-center justify-between">
                     <h2 className="text-xs font-semibold text-neutral-900">
