@@ -1258,14 +1258,19 @@ export async function requestSubscriptionUpgrade(profile: UserProfile, store: St
   return fromSupabaseRow<PaymentRequestRecord>(data);
 }
 
-export function subscribeStoreMembership(storeId: string, onChange: () => void): () => void {
+export type StoreMembershipChangeSource = 'store' | 'payment_request';
+
+export function subscribeStoreMembership(
+  storeId: string,
+  onChange: (source: StoreMembershipChangeSource) => void
+): () => void {
   let active = true;
   const channel = supabase.channel('store-membership-' + storeId)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'stores', filter: 'id=eq.' + storeId }, () => {
-      if (active) onChange();
+      if (active) onChange('store');
     })
     .on('postgres_changes', { event: '*', schema: 'public', table: 'payment_requests', filter: 'store_id=eq.' + storeId }, () => {
-      if (active) onChange();
+      if (active) onChange('payment_request');
     })
     .subscribe();
   return () => {
