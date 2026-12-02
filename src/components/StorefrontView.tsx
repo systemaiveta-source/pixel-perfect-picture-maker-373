@@ -153,24 +153,24 @@ export function StorefrontView({
   const shareableStoreUrl = buildSocialPreviewUrl(config);
   const whatsappShareUrl = buildWhatsAppShareCatalogUrl(config, shareableStoreUrl);
 
-  const requestOnlyCategories = new Set(['viajes', 'inmobiliaria', 'hoteles', 'vehiculos', 'servicios', 'clinicas', 'talleres', 'construccion', 'transporte', 'educacion', 'eventos', 'fotografia', 'lavanderia', 'opticas', 'mascotas', 'imprenta']);
+  const requestOnlyCategories = new Set(['viajes', 'inmobiliaria', 'hoteles', 'vehiculos', 'renta-autos', 'servicios', 'clinicas', 'talleres', 'construccion', 'transporte', 'educacion', 'eventos', 'fotografia', 'lavanderia', 'opticas', 'mascotas', 'imprenta']);
   const categoryAction = requestOnlyCategories.has(config.storeCategory || '')
-    ? (config.storeCategory === 'inmobiliaria' ? 'Ver propiedad' : config.storeCategory === 'vehiculos' ? 'Ver vehículo' : config.storeCategory === 'hoteles' ? 'Ver habitación' : config.storeCategory === 'viajes' ? 'Consultar paquete' : config.storeCategory === 'clinicas' ? 'Ver servicio' : 'Solicitar información')
+    ? (config.storeCategory === 'inmobiliaria' ? 'Ver propiedad' : config.storeCategory === 'vehiculos' ? 'Ver vehículo' : config.storeCategory === 'renta-autos' ? 'Consultar renta' : config.storeCategory === 'hoteles' ? 'Ver habitación' : config.storeCategory === 'viajes' ? 'Consultar paquete' : config.storeCategory === 'clinicas' ? 'Ver servicio' : 'Solicitar información')
     : config.storeCategory === 'restaurante' || config.storeCategory === 'panaderia'
       ? 'Agregar al pedido'
       : 'Agregar';
   const ratioClass = config.imageRatio === '1:1' ? 'aspect-square' : 'aspect-[4/3]';
-  const categoryImageRatio = config.storeCategory === 'viajes' || config.storeCategory === 'inmobiliaria' || config.storeCategory === 'hoteles' || config.storeCategory === 'fotografia'
+  const categoryImageRatio = config.storeCategory === 'viajes' || config.storeCategory === 'inmobiliaria' || config.storeCategory === 'hoteles' || config.storeCategory === 'renta-autos' || config.storeCategory === 'fotografia'
     ? 'aspect-[16/10]'
     : config.storeCategory === 'joyeria' || config.storeCategory === 'ropa' || config.storeCategory === 'belleza'
       ? 'aspect-square'
       : ratioClass;
-  const activeLayout = config.storefrontLayout && config.storefrontLayout !== 'auto' ? config.storefrontLayout : (config.storeCategory === 'restaurante' || config.storeCategory === 'panaderia' ? 'restaurant-menu' : ['supermercado','frutas-verduras','carniceria','bebidas','agropecuario'].includes(config.storeCategory || '') ? 'grocery-market' : config.storeCategory === 'inmobiliaria' ? 'property-portal' : config.storeCategory === 'vehiculos' ? 'vehicle-market' : config.storeCategory === 'viajes' ? 'travel-booking' : config.storeCategory === 'hoteles' ? 'hotel-booking' : ['ropa','joyeria','belleza','fotografia'].includes(config.storeCategory || '') ? 'fashion-editorial' : ['servicios','clinicas','talleres','educacion','eventos','transporte','lavanderia','opticas','construccion'].includes(config.storeCategory || '') ? 'service-booking' : 'classic-store');
+  const activeLayout = config.storefrontLayout && config.storefrontLayout !== 'auto' ? config.storefrontLayout : (config.storeCategory === 'restaurante' || config.storeCategory === 'panaderia' ? 'restaurant-menu' : ['supermercado','frutas-verduras','carniceria','bebidas','agropecuario'].includes(config.storeCategory || '') ? 'grocery-market' : config.storeCategory === 'inmobiliaria' ? 'property-portal' : config.storeCategory === 'vehiculos' ? 'vehicle-market' : config.storeCategory === 'renta-autos' ? 'rental-car-booking' : config.storeCategory === 'viajes' ? 'travel-booking' : config.storeCategory === 'hoteles' ? 'hotel-booking' : ['ropa','joyeria','belleza','fotografia'].includes(config.storeCategory || '') ? 'fashion-editorial' : ['servicios','clinicas','talleres','educacion','eventos','transporte','lavanderia','opticas','construccion'].includes(config.storeCategory || '') ? 'service-booking' : 'classic-store');
   const productDisplayMode = config.productDisplayMode || 'grid';
   const carouselConfig = config.imageCarousel;
   const showCarousel = Boolean(carouselConfig?.enabled && carouselConfig.images?.length);
   const imageCarousel = showCarousel ? <StorefrontImageCarousel config={carouselConfig!} storeName={config.storeName} /> : null;
-  const gridColsClass = productDisplayMode === 'list' ? 'grid-cols-1' : productDisplayMode === 'compact' || productDisplayMode === 'mosaic' ? 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-4' : activeLayout === 'grocery-market' ? 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-4' : ['property-portal','vehicle-market','travel-booking','hotel-booking'].includes(activeLayout) ? 'grid-cols-1 sm:grid-cols-2' : activeLayout === 'restaurant-menu' ? 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-2' : config.gridColumns === 2 ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3';
+  const gridColsClass = productDisplayMode === 'list' ? 'grid-cols-1' : productDisplayMode === 'compact' || productDisplayMode === 'mosaic' ? 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-4' : activeLayout === 'grocery-market' ? 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-4' : ['property-portal','vehicle-market','rental-car-booking','travel-booking','hotel-booking'].includes(activeLayout) ? 'grid-cols-1 sm:grid-cols-2' : activeLayout === 'restaurant-menu' ? 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-2' : config.gridColumns === 2 ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3';
 
   const handleCopyStoreLink = async () => {
     try {
@@ -362,7 +362,7 @@ export function StorefrontView({
                   type="search"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder={activeLayout === "property-portal" ? "Buscar por zona, propiedad o tipo..." : activeLayout === "vehicle-market" ? "Buscar marca, modelo o año..." : activeLayout === "travel-booking" ? "Buscar destino o paquete..." : activeLayout === "hotel-booking" ? "Buscar habitación o servicio..." : activeLayout === "restaurant-menu" ? "Buscar plato o bebida..." : activeLayout === "grocery-market" ? "Buscar frutas, verduras o productos..." : "Buscar producto o SKU..."}
+                  placeholder={activeLayout === "property-portal" ? "Buscar por zona, propiedad o tipo..." : activeLayout === "vehicle-market" ? "Buscar marca, modelo o año..." : activeLayout === "travel-booking" ? "Buscar destino o paquete..." : activeLayout === "hotel-booking" ? "Buscar habitación o servicio..." : activeLayout === "rental-car-booking" ? "Buscar marca, modelo o tipo de auto..." : activeLayout === "restaurant-menu" ? "Buscar plato o bebida..." : activeLayout === "grocery-market" ? "Buscar frutas, verduras o productos..." : "Buscar producto o SKU..."}
                   aria-label="Buscar producto"
                   className={`w-full min-h-[40px] pl-10 pr-3.5 py-2 text-sm bg-[var(--surface)] border border-[var(--hairline)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)] ${radius}`}
                 />
@@ -462,8 +462,8 @@ export function StorefrontView({
                     <div data-product-display={productDisplayMode} className={`grid ${gridColsClass} ${productDisplayMode === 'compact' || productDisplayMode === 'list' ? 'gap-3' : 'gap-6 lg:gap-8'} ${productDisplayMode === 'mosaic' ? '[&>*:nth-child(6n+1)]:sm:col-span-2 [&>*:nth-child(6n+1)]:lg:row-span-2' : ''}`}>
                       {items.map((product) => (
                   <CategoryProductCard key={product.id} product={product} config={config} categoryId={config.storeCategory} layout={activeLayout} radius={radius}
-                    categoryAction={activeLayout === 'property-portal' ? 'Ver propiedad' : activeLayout === 'vehicle-market' ? 'Consultar vehículo' : activeLayout === 'travel-booking' ? 'Consultar paquete' : activeLayout === 'hotel-booking' ? 'Consultar habitación' : activeLayout === 'service-booking' ? 'Solicitar información' : categoryAction}
-                    requestOnly={requestOnlyCategories.has(config.storeCategory || '') || ['property-portal','vehicle-market','travel-booking','hotel-booking','service-booking'].includes(activeLayout)}
+                    categoryAction={activeLayout === 'property-portal' ? 'Ver propiedad' : activeLayout === 'vehicle-market' ? 'Consultar vehículo' : activeLayout === 'travel-booking' ? 'Consultar paquete' : activeLayout === 'hotel-booking' ? 'Consultar habitación' : activeLayout === 'rental-car-booking' ? 'Consultar renta' : activeLayout === 'service-booking' ? 'Solicitar información' : categoryAction}
+                    requestOnly={requestOnlyCategories.has(config.storeCategory || '') || ['property-portal','vehicle-market','rental-car-booking','travel-booking','hotel-booking','service-booking'].includes(activeLayout)}
                     onOpen={handleOpenProduct} onQuickAdd={onQuickAdd} onShare={(item) => void handleShareProduct(item)} />
                 ))}
                     </div>
@@ -474,8 +474,8 @@ export function StorefrontView({
               <div data-product-display={productDisplayMode} className={`grid ${gridColsClass} ${productDisplayMode === 'compact' || productDisplayMode === 'list' ? 'gap-3' : 'gap-6 lg:gap-8'} ${productDisplayMode === 'mosaic' ? '[&>*:nth-child(6n+1)]:sm:col-span-2 [&>*:nth-child(6n+1)]:lg:row-span-2' : ''}`}>
                 {filteredProducts.map((product) => (
                   <CategoryProductCard key={product.id} product={product} config={config} categoryId={config.storeCategory} layout={activeLayout} radius={radius}
-                    categoryAction={activeLayout === 'property-portal' ? 'Ver propiedad' : activeLayout === 'vehicle-market' ? 'Consultar vehículo' : activeLayout === 'travel-booking' ? 'Consultar paquete' : activeLayout === 'hotel-booking' ? 'Consultar habitación' : activeLayout === 'service-booking' ? 'Solicitar información' : categoryAction}
-                    requestOnly={requestOnlyCategories.has(config.storeCategory || '') || ['property-portal','vehicle-market','travel-booking','hotel-booking','service-booking'].includes(activeLayout)}
+                    categoryAction={activeLayout === 'property-portal' ? 'Ver propiedad' : activeLayout === 'vehicle-market' ? 'Consultar vehículo' : activeLayout === 'travel-booking' ? 'Consultar paquete' : activeLayout === 'hotel-booking' ? 'Consultar habitación' : activeLayout === 'rental-car-booking' ? 'Consultar renta' : activeLayout === 'service-booking' ? 'Solicitar información' : categoryAction}
+                    requestOnly={requestOnlyCategories.has(config.storeCategory || '') || ['property-portal','vehicle-market','rental-car-booking','travel-booking','hotel-booking','service-booking'].includes(activeLayout)}
                     onOpen={handleOpenProduct} onQuickAdd={onQuickAdd} onShare={(item) => void handleShareProduct(item)} />
                 ))}
               </div>
