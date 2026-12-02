@@ -225,7 +225,10 @@ export function buildOrderSummaryText(
     if (!product) continue;
     const selectedExtras = parseRestaurantExtras(product.categoryData?.extras).filter((extra) => (item.selectedExtras || []).includes(extra.name));
     const configuredOptions = getRestaurantSelectedOptions(product.categoryData?.optionGroups, item.selectedExtras || []);
-    const extrasUnit = selectedExtras.reduce((sum, extra) => sum + extra.price, 0) + configuredOptions.reduce((sum, extra) => sum + extra.price, 0);
+    const linkedProductExtras = (item.selectedExtras || []).filter(value => value.startsWith('linked-product-extra::'))
+      .map(value => products.find(extra => extra.id === value.slice('linked-product-extra::'.length)))
+      .filter((extra): extra is CatalogProduct => Boolean(extra));
+    const extrasUnit = selectedExtras.reduce((sum, extra) => sum + extra.price, 0) + configuredOptions.reduce((sum, extra) => sum + extra.price, 0) + linkedProductExtras.reduce((sum, extra) => sum + extra.price, 0);
     const subtotal = (product.price + extrasUnit) * item.quantity;
     total += subtotal;
     const variantStr = item.variant ? ` (${item.variant})` : '';
@@ -234,10 +237,10 @@ export function buildOrderSummaryText(
       ? ` — ${formatPrice(subtotal, config.currency)}`
       : '';
     lines.push(`• ${item.quantity}x ${product.name}${variantStr}${skuStr}${priceStr}`);
-    for (const extra of [...selectedExtras, ...configuredOptions]) lines.push(`  + ${extra.name}: ${formatPrice(extra.price * item.quantity, config.currency)}`);
+    for (const extra of [...selectedExtras, ...configuredOptions, ...linkedProductExtras]) lines.push(`  + ${extra.name}: ${formatPrice(extra.price * item.quantity, config.currency)}`);
     if (product.categoryData) {
       for (const [key, value] of Object.entries(product.categoryData)) {
-        if (key === 'optionGroups' || key === 'extras') continue;
+        if (key === 'optionGroups' || key === 'extras' || key === 'linkedExtraProductIds') continue;
         const cleanValue = String(value || '').trim();
         if (cleanValue) lines.push(`  ${getCategoryDataLabel(config.storeCategory, key)}: ${cleanValue}`);
       }
