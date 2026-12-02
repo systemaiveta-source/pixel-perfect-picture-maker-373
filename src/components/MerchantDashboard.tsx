@@ -1,6 +1,7 @@
 import {
   ArrowLeft,
   BarChart3,
+  BookOpen,
   Check,
   Clock,
   Copy,
@@ -89,6 +90,7 @@ import { STORE_CATEGORIES } from '../data/storeCategories';
 import { supabase } from '../lib/supabase';
 import { StoreMembershipStatus } from './StoreMembershipStatus';
 import { AdvertisingCampaignManager } from './AdvertisingComponents';
+import { AccountingDashboard } from './AccountingDashboard';
 
 interface MerchantDashboardProps {
   profile: UserProfile;
@@ -104,7 +106,7 @@ interface MerchantDashboardProps {
   onNavigate: (path: string) => void;
 }
 
-type DashboardSection = 'overview' | 'orders' | 'agents' | 'checkout' | 'membership' | 'advertising' | 'editor';
+type DashboardSection = 'overview' | 'orders' | 'agents' | 'checkout' | 'membership' | 'advertising' | 'accounting' | 'editor';
 
 export function MerchantDashboard({
   profile,
@@ -1005,6 +1007,10 @@ export function MerchantDashboard({
     );
   }
 
+  if (section === 'accounting' && store) {
+    return <div className="min-h-screen bg-[#FAF9F6] px-4 py-6 text-[#171716] sm:px-6 lg:px-8"><div className="mx-auto max-w-7xl"><AccountingDashboard store={store} settings={settings} orders={orders} onExit={() => setSection('overview')} /></div></div>;
+  }
+
   const publicUrl = getEffectivePublicUrl(config);
   const shareableStoreUrl = buildSocialPreviewUrl(config);
   const shareWhatsAppUrl = buildWhatsAppShareCatalogUrl(config, shareableStoreUrl);
@@ -1342,6 +1348,14 @@ export function MerchantDashboard({
             >
               <FileSpreadsheet className="w-4 h-4" />
               <span>Administración avanzada</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setSection('accounting')}
+              className={`min-h-[40px] px-4 py-2 inline-flex items-center gap-2 text-xs font-semibold rounded-lg border border-[#1B5E3A]/20 bg-[#F2F8F2] text-[#1B5E3A] hover:bg-[#E8F3E8] cursor-pointer ${section === 'accounting' ? 'ring-2 ring-[#1B5E3A]/30' : ''}`}
+            >
+              <BookOpen className="w-4 h-4" />
+              <span>Contabilidad</span>
             </button>
           </div>
 
