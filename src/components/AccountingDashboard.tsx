@@ -5,10 +5,15 @@ import type { StoreRecord, StoreSettingsRecord, OrderRecord } from '../types/cat
 
 type Account = { id: string; account_code: string; name: string; account_type: string; normal_balance: string; is_system: boolean; is_active: boolean };
 type Journal = { id: string; journal_date: string; description: string; reference: string; source_type: string; status: string; currency: string; total_debit: number; total_credit: number };
-type JournalLine = { journal_id: string; account_id: string; debit: number; credit: number; description: string };
+type JournalLine = { id: string; journal_id: string; account_id: string; debit: number; credit: number; description: string };
 type Expense = { id: string; expense_date: string; vendor_name: string; description: string; amount: number; currency: string; reference: string; payment_method: string };
 type Contact = { id: string; contact_type: string; name: string; email: string; phone: string; tax_id: string };
 type AccountingDocument = { id: string; document_type: string; document_number: string; issue_date: string; due_date: string | null; currency: string; subtotal: number; tax_total: number; total: number; amount_paid: number; status: string; contact_id: string | null };
+type InventoryProduct = { id: string; name: string; sku: string; stock_quantity: number | null; cost_price: number; reorder_level: number; stock_status: string };
+type InventoryMovement = { id: string; product_id: string; movement_type: string; movement_date: string; quantity: number; unit_cost: number; total_cost: number; reference: string; notes: string };
+type BankReconciliation = { id: string; account_id: string; period_start: string; period_end: string; opening_balance: number; closing_balance: number; status: string };
+type BankStatementLine = { id: string; reconciliation_id: string; transaction_date: string; description: string; reference: string; debit: number; credit: number; matched_journal_line_id: string | null };
+type PeriodClosure = { id: string; period_start: string; period_end: string; closed_at: string };
 
 const money = (amount: number, currency: string) => {
   try { return new Intl.NumberFormat(undefined, { style: 'currency', currency: currency || 'USD', maximumFractionDigits: 2 }).format(Number(amount || 0)); }
@@ -32,6 +37,17 @@ export function AccountingDashboard({ store, settings, orders, onExit }: Props) 
   const [expenses, setExpenses] = useState<Expense[]>([]);
   const [documents, setDocuments] = useState<AccountingDocument[]>([]);
   const [contacts, setContacts] = useState<Contact[]>([]);
+  const [inventoryProducts, setInventoryProducts] = useState<InventoryProduct[]>([]);
+  const [inventoryMovements, setInventoryMovements] = useState<InventoryMovement[]>([]);
+  const [bankReconciliations, setBankReconciliations] = useState<BankReconciliation[]>([]);
+  const [bankStatementLines, setBankStatementLines] = useState<BankStatementLine[]>([]);
+  const [periodClosures, setPeriodClosures] = useState<PeriodClosure[]>([]);
+  const [costDrafts, setCostDrafts] = useState<Record<string, { cost: string; reorder: string }>>({});
+  const [inventoryForm, setInventoryForm] = useState({ productId: '', type: 'purchase', quantity: '', unitCost: '', offsetAccount: '', date: today(), reference: '', notes: '' });
+  const [bankRecForm, setBankRecForm] = useState({ accountId: '', start: new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString().slice(0,10), end: today(), opening: '', closing: '' });
+  const [bankLineForm, setBankLineForm] = useState({ date: today(), description: '', reference: '', debit: '', credit: '' });
+  const [selectedBankRecId, setSelectedBankRecId] = useState('');
+  const [periodForm, setPeriodForm] = useState({ start: new Date(new Date().getFullYear(), 0, 1).toISOString().slice(0,10), end: today() });
   const [selectedDocumentId, setSelectedDocumentId] = useState('');
   const [documentForm, setDocumentForm] = useState({ type: 'sales_invoice', number: '', issueDate: today(), dueDate: '', contactId: '', description: '', quantity: '1', unitPrice: '', taxRate: '0', notes: '' });
   const [contactForm, setContactForm] = useState({ type: 'both', name: '', email: '', phone: '', taxId: '' });
@@ -58,13 +74,18 @@ export function AccountingDashboard({ store, settings, orders, onExit }: Props) 
         store_id: store.id, owner_uid: store.ownerUid, currency: settings?.currency || currency || 'USD',
       }, { onConflict: 'store_id', ignoreDuplicates: true });
       if (setupError) throw setupError;
-      const [settingsResult, accountResult, journalResult, expenseResult, documentResult, contactResult] = await Promise.all([
+      const [settingsResult, accountResult, journalResult, expenseResult, documentResult, contactResult, productResult, movementResult, bankRecResult, bankLineResult, closureResult] = await Promise.all([
         supabase.from('accounting_settings').select('*').eq('store_id', store.id).single(),
         supabase.from('accounting_accounts').select('*').eq('store_id', store.id).order('account_code'),
         supabase.from('accounting_journals').select('*').eq('store_id', store.id).order('journal_date', { ascending: false }).limit(500),
         supabase.from('accounting_expenses').select('*').eq('store_id', store.id).order('expense_date', { ascending: false }).limit(500),
         supabase.from('accounting_documents').select('*').eq('store_id', store.id).order('issue_date', { ascending: false }).limit(500),
         supabase.from('accounting_contacts').select('*').eq('store_id', store.id).order('name'),
+        supabase.from('products').select('id,name,sku,stock_quantity,cost_price,reorder_level,stock_status').eq('store_id', store.id).order('name'),
+        supabase.from('accounting_inventory_movements').select('*').eq('store_id', store.id).order('movement_date', { ascending: false }).limit(500),
+        supabase.from('accounting_bank_reconciliations').select('*').eq('store_id', store.id).order('period_end', { ascending: false }),
+        supabase.from('accounting_bank_statement_lines').select('*').eq('store_id', store.id).order('transaction_date', { ascending: false }).limit(1000),
+        supabase.from('accounting_period_closures').select('*').eq('store_id', store.id).order('period_end', { ascending: false }),
       ]);
       if (settingsResult.error) throw settingsResult.error;
       if (accountResult.error) throw accountResult.error;
@@ -72,6 +93,11 @@ export function AccountingDashboard({ store, settings, orders, onExit }: Props) 
       if (expenseResult.error) throw expenseResult.error;
       if (documentResult.error) throw documentResult.error;
       if (contactResult.error) throw contactResult.error;
+      if (productResult.error) throw productResult.error;
+      if (movementResult.error) throw movementResult.error;
+      if (bankRecResult.error) throw bankRecResult.error;
+      if (bankLineResult.error) throw bankLineResult.error;
+      if (closureResult.error) throw closureResult.error;
       const nextAccounts = (accountResult.data || []) as Account[];
       const nextJournals = (journalResult.data || []) as Journal[];
       setAccounts(nextAccounts);
@@ -79,13 +105,22 @@ export function AccountingDashboard({ store, settings, orders, onExit }: Props) 
       setExpenses((expenseResult.data || []) as Expense[]);
       setDocuments((documentResult.data || []) as AccountingDocument[]);
       setContacts((contactResult.data || []) as Contact[]);
+      const nextProducts = (productResult.data || []) as InventoryProduct[];
+      setInventoryProducts(nextProducts);
+      setCostDrafts(Object.fromEntries(nextProducts.map((product) => [product.id, { cost: String(product.cost_price ?? 0), reorder: String(product.reorder_level ?? 0) }])));
+      setInventoryMovements((movementResult.data || []) as InventoryMovement[]);
+      setBankReconciliations((bankRecResult.data || []) as BankReconciliation[]);
+      setBankStatementLines((bankLineResult.data || []) as BankStatementLine[]);
+      setPeriodClosures((closureResult.data || []) as PeriodClosure[]);
+      if (!inventoryForm.productId && nextProducts[0]) setInventoryForm((current) => ({ ...current, productId: nextProducts[0].id }));
+      if (!bankRecForm.accountId && nextAccounts.find((account) => account.account_code === '1010')) setBankRecForm((current) => ({ ...current, accountId: nextAccounts.find((account) => account.account_code === '1010')!.id }));
       setCurrency(settingsResult.data.currency || 'USD');
       setTaxName(settingsResult.data.tax_name || '');
       setTaxRate(String(settingsResult.data.tax_rate ?? 0));
       setInvoicePrefix(settingsResult.data.invoice_prefix || 'FAC');
       const ids = nextJournals.map((journal) => journal.id);
       if (ids.length) {
-        const { data: lineRows, error: lineError } = await supabase.from('accounting_journal_lines').select('journal_id,account_id,debit,credit,description').eq('store_id', store.id).in('journal_id', ids);
+        const { data: lineRows, error: lineError } = await supabase.from('accounting_journal_lines').select('id,journal_id,account_id,debit,credit,description').eq('store_id', store.id).in('journal_id', ids);
         if (lineError) throw lineError;
         setLines((lineRows || []) as JournalLine[]);
       } else setLines([]);
@@ -109,25 +144,30 @@ export function AccountingDashboard({ store, settings, orders, onExit }: Props) 
   }, [journals, period]);
 
   const totals = useMemo(() => {
-    const ids = new Set(filteredJournals.map((entry) => entry.id));
-    const rows = lines.filter((line) => ids.has(line.journal_id));
-    const byAccount = new Map(accounts.map((account) => [account.id, { account, debit: 0, credit: 0 }]));
-    for (const line of rows) {
-      const item = byAccount.get(line.account_id);
-      if (item) { item.debit += Number(line.debit); item.credit += Number(line.credit); }
-    }
+    const reportCurrency = currency || settings?.currency || 'USD';
+    const periodIds = new Set(filteredJournals.filter((entry) => entry.currency === reportCurrency && entry.status === 'posted').map((entry) => entry.id));
+    const allIds = new Set(journals.filter((entry) => entry.currency === reportCurrency && entry.status === 'posted').map((entry) => entry.id));
+    const periodRows = lines.filter((line) => periodIds.has(line.journal_id));
+    const allRows = lines.filter((line) => allIds.has(line.journal_id));
+    const periodBalances = new Map(accounts.map((account) => [account.id, { account, debit: 0, credit: 0 }]));
+    const allBalances = new Map(accounts.map((account) => [account.id, { account, debit: 0, credit: 0 }]));
+    for (const line of periodRows) { const item = periodBalances.get(line.account_id); if (item) { item.debit += Number(line.debit); item.credit += Number(line.credit); } }
+    for (const line of allRows) { const item = allBalances.get(line.account_id); if (item) { item.debit += Number(line.debit); item.credit += Number(line.credit); } }
     let income = 0, costs = 0, expensesTotal = 0, assets = 0, liabilities = 0, equity = 0;
-    for (const item of byAccount.values()) {
+    for (const item of periodBalances.values()) {
       const netDebit = item.debit - item.credit;
       if (item.account.account_type === 'income') income += -netDebit;
       if (item.account.account_type === 'cost_of_sales') costs += netDebit;
       if (item.account.account_type === 'expense') expensesTotal += netDebit;
+    }
+    for (const item of allBalances.values()) {
+      const netDebit = item.debit - item.credit;
       if (item.account.account_type === 'asset') assets += netDebit;
       if (item.account.account_type === 'liability') liabilities += -netDebit;
       if (item.account.account_type === 'equity') equity += -netDebit;
     }
-    return { income, costs, expenses: expensesTotal, profit: income - costs - expensesTotal, assets, liabilities, equity, debit: rows.reduce((sum, line) => sum + Number(line.debit), 0), credit: rows.reduce((sum, line) => sum + Number(line.credit), 0) };
-  }, [filteredJournals, lines, accounts]);
+    return { income, costs, expenses: expensesTotal, profit: income - costs - expensesTotal, assets, liabilities, equity, debit: periodRows.reduce((sum, line) => sum + Number(line.debit), 0), credit: periodRows.reduce((sum, line) => sum + Number(line.credit), 0) };
+  }, [filteredJournals, journals, lines, accounts, currency, settings?.currency]);
 
   const pendingOrders = orders.filter((order) => order.status !== 'cancelled' && order.status !== 'completed' && order.paymentStatus !== 'verified');
   const outstanding = pendingOrders.reduce((sum, order) => sum + Number(order.totalAmount || 0), 0);
@@ -238,8 +278,141 @@ export function AccountingDashboard({ store, settings, orders, onExit }: Props) 
     finally { setSaving(false); }
   };
 
+  const saveProductCost = async (productId: string) => {
+    setSaving(true); setError(''); setNotice('');
+    try {
+      const draft = costDrafts[productId];
+      const cost = Number(draft?.cost);
+      const reorder = Number(draft?.reorder);
+      if (!Number.isFinite(cost) || cost < 0 || !Number.isInteger(reorder) || reorder < 0) throw new Error('Costo o nivel mínimo no válido.');
+      const { error: updateError } = await supabase.from('products').update({ cost_price: cost, reorder_level: reorder, updated_at: new Date().toISOString() }).eq('id', productId).eq('store_id', store.id).eq('owner_uid', store.ownerUid);
+      if (updateError) throw updateError;
+      setNotice('Costo y nivel mínimo del producto actualizados.');
+      await load();
+    } catch (cause) { setError(cause instanceof Error ? cause.message : 'No se pudo actualizar el producto.'); }
+    finally { setSaving(false); }
+  };
+
+  const saveInventoryMovement = async (event: FormEvent) => {
+    event.preventDefault(); setSaving(true); setError(''); setNotice('');
+    try {
+      const { error: rpcError } = await supabase.rpc('record_accounting_inventory_movement', {
+        p_store_id: store.id, p_product_id: inventoryForm.productId, p_movement_type: inventoryForm.type,
+        p_quantity: Number(inventoryForm.quantity), p_unit_cost: Number(inventoryForm.unitCost),
+        p_offset_account_id: inventoryForm.offsetAccount, p_movement_date: inventoryForm.date,
+        p_reference: inventoryForm.reference, p_notes: inventoryForm.notes,
+      });
+      if (rpcError) throw rpcError;
+      setInventoryForm((current) => ({ ...current, quantity: '', unitCost: '', reference: '', notes: '' }));
+      setNotice('Movimiento de inventario registrado y contabilizado.');
+      await load();
+    } catch (cause) { setError(cause instanceof Error ? cause.message : 'No se pudo registrar el movimiento.'); }
+    finally { setSaving(false); }
+  };
+
+  const createBankReconciliation = async (event: FormEvent) => {
+    event.preventDefault(); setSaving(true); setError(''); setNotice('');
+    try {
+      const { data, error: insertError } = await supabase.from('accounting_bank_reconciliations').insert({
+        store_id: store.id, owner_uid: store.ownerUid, account_id: bankRecForm.accountId,
+        period_start: bankRecForm.start, period_end: bankRecForm.end,
+        opening_balance: Number(bankRecForm.opening), closing_balance: Number(bankRecForm.closing),
+      }).select('id').single();
+      if (insertError) throw insertError;
+      setSelectedBankRecId(data.id);
+      setBankLineForm({ date: bankRecForm.start, description: '', reference: '', debit: '', credit: '' });
+      setNotice('Conciliación bancaria creada. Ahora agrega los movimientos del estado de cuenta.');
+      await load();
+    } catch (cause) { setError(cause instanceof Error ? cause.message : 'No se pudo crear la conciliación.'); }
+    finally { setSaving(false); }
+  };
+
+  const saveBankStatementLine = async (event: FormEvent) => {
+    event.preventDefault(); setSaving(true); setError(''); setNotice('');
+    try {
+      const rec = bankReconciliations.find((item) => item.id === selectedBankRecId);
+      if (!rec) throw new Error('Selecciona una conciliación abierta.');
+      const debit = Number(bankLineForm.debit || 0);
+      const credit = Number(bankLineForm.credit || 0);
+      if ((debit > 0) === (credit > 0)) throw new Error('Indica un importe en Débito o en Crédito, pero no en ambos.');
+      if (bankLineForm.date < rec.period_start || bankLineForm.date > rec.period_end) throw new Error('La fecha está fuera del período conciliado.');
+      const { error: insertError } = await supabase.from('accounting_bank_statement_lines').insert({
+        reconciliation_id: rec.id, store_id: store.id, owner_uid: store.ownerUid,
+        transaction_date: bankLineForm.date, description: bankLineForm.description.trim(),
+        reference: bankLineForm.reference.trim(), debit, credit,
+      });
+      if (insertError) throw insertError;
+      setBankLineForm((current) => ({ ...current, description: '', reference: '', debit: '', credit: '' }));
+      setNotice('Movimiento del estado bancario agregado.');
+      await load();
+    } catch (cause) { setError(cause instanceof Error ? cause.message : 'No se pudo agregar el movimiento bancario.'); }
+    finally { setSaving(false); }
+  };
+
+  const matchBankLine = async (statementLineId: string, journalLineId: string) => {
+    setSaving(true); setError(''); setNotice('');
+    try {
+      const { error: rpcError } = await supabase.rpc('match_accounting_bank_statement_line', { p_store_id: store.id, p_statement_line_id: statementLineId, p_journal_line_id: journalLineId });
+      if (rpcError) throw rpcError;
+      setNotice('Movimiento bancario conciliado.');
+      await load();
+    } catch (cause) { setError(cause instanceof Error ? cause.message : 'No se pudo conciliar el movimiento.'); }
+    finally { setSaving(false); }
+  };
+
+  const finishBankReconciliation = async () => {
+    setSaving(true); setError(''); setNotice('');
+    try {
+      const { error: rpcError } = await supabase.rpc('complete_accounting_bank_reconciliation', { p_store_id: store.id, p_reconciliation_id: selectedBankRecId });
+      if (rpcError) throw rpcError;
+      setNotice('Conciliación bancaria completada y bloqueada.');
+      await load();
+    } catch (cause) { setError(cause instanceof Error ? cause.message : 'No se pudo completar la conciliación.'); }
+    finally { setSaving(false); }
+  };
+
+  const closePeriod = async (event: FormEvent) => {
+    event.preventDefault(); setSaving(true); setError(''); setNotice('');
+    try {
+      const { error: rpcError } = await supabase.rpc('close_accounting_period', { p_store_id: store.id, p_period_start: periodForm.start, p_period_end: periodForm.end });
+      if (rpcError) throw rpcError;
+      setNotice('Período cerrado. Se generó el asiento de cierre y ya no admite nuevos movimientos.');
+      await load();
+    } catch (cause) { setError(cause instanceof Error ? cause.message : 'No se pudo cerrar el período.'); }
+    finally { setSaving(false); }
+  };
+
+  const exportCsv = (filename: string, rows: string[][]) => {
+    const csv = '\\uFEFF' + rows.map((row) => row.map((value) => '"' + String(value ?? '').replace(/"/g, '""') + '"').join(';')).join('\\r\\n');
+    const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+    const anchor = document.createElement('a'); anchor.href = url; anchor.download = filename; anchor.click(); URL.revokeObjectURL(url);
+  };
+
+  const exportJournal = () => {
+    const journalRows = [['Fecha','Asiento','Descripción','Cuenta','Débito','Crédito','Moneda']];
+    for (const entry of journals.filter((item) => item.currency === currentCurrency)) {
+      for (const line of lines.filter((item) => item.journal_id === entry.id)) {
+        const account = accounts.find((item) => item.id === line.account_id);
+        journalRows.push([entry.journal_date, entry.id, entry.description, account ? account.account_code + ' ' + account.name : '', String(line.debit), String(line.credit), entry.currency]);
+      }
+    }
+    exportCsv('libro-diario-whatsapp.csv', journalRows);
+  };
+
+  const exportTrialBalance = () => {
+    const journalIds = new Set(journals.filter((item) => item.currency === currentCurrency && item.status === 'posted').map((item) => item.id));
+    const rows = [['Código','Cuenta','Tipo','Débitos','Créditos','Saldo']];
+    for (const account of accounts) {
+      const accountLines = lines.filter((line) => line.account_id === account.id && journalIds.has(line.journal_id));
+      const debit = accountLines.reduce((sum,line) => sum + Number(line.debit),0);
+      const credit = accountLines.reduce((sum,line) => sum + Number(line.credit),0);
+      rows.push([account.account_code,account.name,account.account_type,debit.toFixed(2),credit.toFixed(2),(debit-credit).toFixed(2)]);
+    }
+    exportCsv('balance-comprobacion-whatsapp.csv',rows);
+  };
+
   const nav = [
-    ['overview','Resumen'],['expenses','Gastos'],['documents','Facturas y compras'],['contacts','Contactos'],['journal','Libro diario'],['accounts','Plan de cuentas'],['receivables','Por cobrar'],['reports','Informes'],
+    ['overview','Resumen'],['expenses','Gastos'],['documents','Facturas y compras'],['contacts','Contactos'],['inventory','Inventario'],['bank','Conciliación bancaria'],['journal','Libro diario'],['accounts','Plan de cuentas'],['receivables','Por cobrar'],['closing','Cierres'],['reports','Informes'],
   ] as const;
 
   return <div className="space-y-5">
@@ -305,6 +478,48 @@ export function AccountingDashboard({ store, settings, orders, onExit }: Props) 
         <form onSubmit={saveContact} className="space-y-3 rounded-xl border border-black/10 bg-white p-4"><h2 className="font-semibold">Nuevo cliente o proveedor</h2><label className="block text-xs font-medium">Tipo<select value={contactForm.type} onChange={(e) => setContactForm({...contactForm,type:e.target.value})} className="mt-1 min-h-10 w-full rounded-lg border px-3 text-sm"><option value="customer">Cliente</option><option value="supplier">Proveedor</option><option value="both">Ambos</option></select></label><label className="block text-xs font-medium">Nombre<input required value={contactForm.name} onChange={(e) => setContactForm({...contactForm,name:e.target.value})} className="mt-1 min-h-10 w-full rounded-lg border px-3 text-sm"/></label><label className="block text-xs font-medium">Correo<input type="email" value={contactForm.email} onChange={(e) => setContactForm({...contactForm,email:e.target.value})} className="mt-1 min-h-10 w-full rounded-lg border px-3 text-sm"/></label><label className="block text-xs font-medium">Teléfono<input value={contactForm.phone} onChange={(e) => setContactForm({...contactForm,phone:e.target.value})} className="mt-1 min-h-10 w-full rounded-lg border px-3 text-sm"/></label><label className="block text-xs font-medium">Identificación fiscal<input value={contactForm.taxId} onChange={(e) => setContactForm({...contactForm,taxId:e.target.value})} className="mt-1 min-h-10 w-full rounded-lg border px-3 text-sm"/></label><button disabled={saving} className="min-h-10 w-full rounded-lg bg-[#171716] px-4 text-sm font-semibold text-white">Guardar contacto</button></form>
         <section className="rounded-xl border border-black/10 bg-white p-4"><h2 className="font-semibold">Directorio de contactos</h2><div className="mt-3 divide-y">{contacts.map((contact) => <div key={contact.id} className="py-3"><p className="text-sm font-semibold">{contact.name}</p><p className="text-xs text-[#5C5B57]">{contact.contact_type} · {contact.email || 'Sin correo'} · {contact.phone || 'Sin teléfono'} · {contact.tax_id || 'Sin identificación fiscal'}</p></div>)}{contacts.length===0 && <p className="py-5 text-sm text-[#5C5B57]">Todavía no tienes contactos.</p>}</div></section>
       </div>}
+      {tab === 'inventory' && <div className="space-y-4">
+        <section className="rounded-xl border border-black/10 bg-white p-4">
+          <h2 className="font-semibold">Valoración y control de inventario</h2>
+          <p className="mt-1 text-xs text-[#5C5B57]">Define el costo de adquisición y el nivel mínimo de cada producto. Las compras y ajustes generan asientos automáticos y actualizan existencias.</p>
+          <div className="mt-3 overflow-x-auto"><table className="w-full min-w-[680px] text-left text-xs"><thead className="bg-neutral-50"><tr>{['Producto','SKU','Existencia','Costo unitario','Mínimo','Acción'].map((h) => <th key={h} className="px-3 py-3">{h}</th>)}</tr></thead><tbody>{inventoryProducts.map((product) => <tr key={product.id} className="border-t"><td className="px-3 py-3 font-medium">{product.name}</td><td className="px-3 py-3">{product.sku || '—'}</td><td className="px-3 py-3">{product.stock_quantity ?? 'No controlado'}</td><td className="px-3 py-3"><input aria-label="Costo unitario" type="number" min="0" step="0.01" value={costDrafts[product.id]?.cost ?? '0'} onChange={(e) => setCostDrafts((current) => ({...current,[product.id]:{...current[product.id],cost:e.target.value}}))} className="w-28 rounded-md border px-2 py-2"/></td><td className="px-3 py-3"><input aria-label="Nivel mínimo" type="number" min="0" step="1" value={costDrafts[product.id]?.reorder ?? '0'} onChange={(e) => setCostDrafts((current) => ({...current,[product.id]:{...current[product.id],reorder:e.target.value}}))} className="w-20 rounded-md border px-2 py-2"/></td><td className="px-3 py-3"><button type="button" disabled={saving} onClick={() => void saveProductCost(product.id)} className="rounded-md border px-3 py-2 font-semibold">Guardar</button></td></tr>)}</tbody></table>{inventoryProducts.length===0 && <p className="p-4 text-sm text-[#5C5B57]">No hay productos en esta tienda.</p>}</div>
+        </section>
+        <form onSubmit={saveInventoryMovement} className="grid gap-3 rounded-xl border border-black/10 bg-white p-4 sm:grid-cols-2 xl:grid-cols-4">
+          <h3 className="font-semibold sm:col-span-2 xl:col-span-4">Registrar compra o ajuste de existencias</h3>
+          <label className="text-xs font-medium">Producto<select required value={inventoryForm.productId} onChange={(e) => setInventoryForm({...inventoryForm,productId:e.target.value})} className="mt-1 min-h-10 w-full rounded-lg border px-3 text-sm">{inventoryProducts.map((p) => <option key={p.id} value={p.id}>{p.name} · {p.sku}</option>)}</select></label>
+          <label className="text-xs font-medium">Movimiento<select value={inventoryForm.type} onChange={(e) => setInventoryForm({...inventoryForm,type:e.target.value,offsetAccount:''})} className="mt-1 min-h-10 w-full rounded-lg border px-3 text-sm"><option value="purchase">Compra / entrada</option><option value="adjustment_in">Ajuste positivo</option><option value="adjustment_out">Merma / ajuste negativo</option></select></label>
+          <label className="text-xs font-medium">Cantidad<input required type="number" min="1" step="1" value={inventoryForm.quantity} onChange={(e) => setInventoryForm({...inventoryForm,quantity:e.target.value})} className="mt-1 min-h-10 w-full rounded-lg border px-3 text-sm"/></label>
+          <label className="text-xs font-medium">Costo unitario<input required type="number" min="0" step="0.01" value={inventoryForm.unitCost} onChange={(e) => setInventoryForm({...inventoryForm,unitCost:e.target.value})} className="mt-1 min-h-10 w-full rounded-lg border px-3 text-sm"/></label>
+          <label className="text-xs font-medium">Contrapartida<select required value={inventoryForm.offsetAccount} onChange={(e) => setInventoryForm({...inventoryForm,offsetAccount:e.target.value})} className="mt-1 min-h-10 w-full rounded-lg border px-3 text-sm"><option value="">Seleccionar cuenta</option>{accounts.filter((a) => a.is_active && (inventoryForm.type==='purchase' ? ['1000','1010','2000'].includes(a.account_code) : inventoryForm.type==='adjustment_in' ? ['income','equity'].includes(a.account_type) : ['expense','cost_of_sales'].includes(a.account_type))).map((a) => <option key={a.id} value={a.id}>{a.account_code} · {a.name}</option>)}</select></label>
+          <label className="text-xs font-medium">Fecha<input type="date" required value={inventoryForm.date} onChange={(e) => setInventoryForm({...inventoryForm,date:e.target.value})} className="mt-1 min-h-10 w-full rounded-lg border px-3 text-sm"/></label>
+          <label className="text-xs font-medium">Referencia<input value={inventoryForm.reference} onChange={(e) => setInventoryForm({...inventoryForm,reference:e.target.value})} className="mt-1 min-h-10 w-full rounded-lg border px-3 text-sm"/></label>
+          <label className="text-xs font-medium">Notas<input value={inventoryForm.notes} onChange={(e) => setInventoryForm({...inventoryForm,notes:e.target.value})} className="mt-1 min-h-10 w-full rounded-lg border px-3 text-sm"/></label>
+          <button disabled={saving || inventoryProducts.length===0} className="min-h-10 rounded-lg bg-[#1B5E3A] px-4 text-sm font-semibold text-white sm:col-span-2 xl:col-span-4">{saving ? 'Guardando…' : 'Registrar movimiento y contabilizar'}</button>
+        </form>
+        <section className="rounded-xl border border-black/10 bg-white p-4"><h3 className="font-semibold">Movimientos recientes de inventario</h3><div className="mt-3 divide-y">{inventoryMovements.map((m) => <div key={m.id} className="flex flex-wrap justify-between gap-2 py-3 text-sm"><div><p className="font-medium">{inventoryProducts.find((p) => p.id===m.product_id)?.name || (m.movement_type==='sale' ? 'Costo de artículos vendidos' : 'Producto')}</p><p className="text-xs text-[#5C5B57]">{dateLabel(m.movement_date)} · {m.movement_type} · {m.reference || 'Sin referencia'}</p></div><span className="font-semibold">{m.quantity} unidades · {money(m.total_cost,currentCurrency)}</span></div>)}{inventoryMovements.length===0 && <p className="py-4 text-sm text-[#5C5B57]">No hay movimientos de inventario.</p>}</div></section>
+      </div>}
+      {tab === 'bank' && <div className="space-y-4">
+        <form onSubmit={createBankReconciliation} className="grid gap-3 rounded-xl border border-black/10 bg-white p-4 sm:grid-cols-2 xl:grid-cols-5">
+          <h2 className="font-semibold sm:col-span-2 xl:col-span-5">Nueva conciliación bancaria</h2>
+          <label className="text-xs font-medium">Cuenta bancaria<select required value={bankRecForm.accountId} onChange={(e) => setBankRecForm({...bankRecForm,accountId:e.target.value})} className="mt-1 min-h-10 w-full rounded-lg border px-3 text-sm"><option value="">Seleccionar banco</option>{accounts.filter((a) => a.is_active && a.account_type==='asset' && ['1010'].includes(a.account_code)).map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</select></label>
+          <label className="text-xs font-medium">Desde<input type="date" required value={bankRecForm.start} onChange={(e) => setBankRecForm({...bankRecForm,start:e.target.value})} className="mt-1 min-h-10 w-full rounded-lg border px-3 text-sm"/></label>
+          <label className="text-xs font-medium">Hasta<input type="date" required value={bankRecForm.end} onChange={(e) => setBankRecForm({...bankRecForm,end:e.target.value})} className="mt-1 min-h-10 w-full rounded-lg border px-3 text-sm"/></label>
+          <label className="text-xs font-medium">Saldo inicial<input type="number" step="0.01" required value={bankRecForm.opening} onChange={(e) => setBankRecForm({...bankRecForm,opening:e.target.value})} className="mt-1 min-h-10 w-full rounded-lg border px-3 text-sm"/></label>
+          <label className="text-xs font-medium">Saldo final del banco<input type="number" step="0.01" required value={bankRecForm.closing} onChange={(e) => setBankRecForm({...bankRecForm,closing:e.target.value})} className="mt-1 min-h-10 w-full rounded-lg border px-3 text-sm"/></label>
+          <button disabled={saving} className="min-h-10 rounded-lg bg-[#171716] px-4 text-sm font-semibold text-white sm:col-span-2 xl:col-span-5">Crear conciliación</button>
+        </form>
+        <section className="rounded-xl border border-black/10 bg-white p-4"><div className="flex flex-wrap items-center justify-between gap-2"><h3 className="font-semibold">Conciliaciones guardadas</h3><select value={selectedBankRecId} onChange={(e) => setSelectedBankRecId(e.target.value)} className="min-h-10 rounded-lg border px-3 text-sm"><option value="">Selecciona una conciliación</option>{bankReconciliations.map((r) => <option key={r.id} value={r.id}>{r.period_start} a {r.period_end} · {accounts.find((a) => a.id===r.account_id)?.name} · {r.status}</option>)}</select></div>
+          {selectedBankRecId && (() => { const rec=bankReconciliations.find((r) => r.id===selectedBankRecId); if(!rec) return null; const rows=bankStatementLines.filter((l) => l.reconciliation_id===rec.id); return <div className="mt-4 space-y-4">
+            {rec.status==='open' && <form onSubmit={saveBankStatementLine} className="grid gap-2 rounded-lg bg-neutral-50 p-3 sm:grid-cols-2 xl:grid-cols-5"><h4 className="font-semibold sm:col-span-2 xl:col-span-5">Agregar línea del estado bancario</h4><input required type="date" value={bankLineForm.date} onChange={(e) => setBankLineForm({...bankLineForm,date:e.target.value})} className="min-h-10 rounded-lg border px-3 text-sm"/><input required placeholder="Descripción" value={bankLineForm.description} onChange={(e) => setBankLineForm({...bankLineForm,description:e.target.value})} className="min-h-10 rounded-lg border px-3 text-sm"/><input placeholder="Referencia" value={bankLineForm.reference} onChange={(e) => setBankLineForm({...bankLineForm,reference:e.target.value})} className="min-h-10 rounded-lg border px-3 text-sm"/><input type="number" min="0" step="0.01" placeholder="Débito / depósito" value={bankLineForm.debit} onChange={(e) => setBankLineForm({...bankLineForm,debit:e.target.value})} className="min-h-10 rounded-lg border px-3 text-sm"/><input type="number" min="0" step="0.01" placeholder="Crédito / retiro" value={bankLineForm.credit} onChange={(e) => setBankLineForm({...bankLineForm,credit:e.target.value})} className="min-h-10 rounded-lg border px-3 text-sm"/><button disabled={saving} className="min-h-10 rounded-lg bg-[#1B5E3A] px-3 text-sm font-semibold text-white sm:col-span-2 xl:col-span-5">Agregar movimiento</button></form>}
+            <div className="overflow-x-auto"><table className="w-full min-w-[760px] text-left text-xs"><thead className="bg-neutral-50"><tr>{['Fecha','Descripción','Débito','Crédito','Conciliación','Movimiento contable'].map((h) => <th key={h} className="px-3 py-3">{h}</th>)}</tr></thead><tbody>{rows.map((line) => { const candidates=lines.filter((l) => l.account_id===rec.account_id && !l.id.includes('none') && journals.some((j) => j.id===l.journal_id && j.journal_date===line.transaction_date && j.status==='posted') && Number(l.debit)===Number(line.debit) && Number(l.credit)===Number(line.credit)); return <tr key={line.id} className="border-t"><td className="px-3 py-3">{dateLabel(line.transaction_date)}</td><td className="px-3 py-3">{line.description}</td><td className="px-3 py-3">{money(line.debit,currentCurrency)}</td><td className="px-3 py-3">{money(line.credit,currentCurrency)}</td><td className="px-3 py-3">{line.matched_journal_line_id ? 'Conciliado' : 'Pendiente'}</td><td className="px-3 py-3">{!line.matched_journal_line_id && rec.status==='open' ? <select defaultValue="" onChange={(e) => { if(e.target.value) void matchBankLine(line.id,e.target.value); }} className="max-w-[280px] rounded-md border px-2 py-2"><option value="">Elegir coincidencia exacta</option>{candidates.map((candidate) => <option key={candidate.id} value={candidate.id}>{journals.find((j) => j.id===candidate.journal_id)?.description} · {money(candidate.debit || candidate.credit,currentCurrency)}</option>)}</select> : '—'}</td></tr>; })}</tbody></table></div>
+            <div className="flex flex-wrap justify-between gap-3 text-sm"><p>Movimientos: {rows.length} · Pendientes: {rows.filter((l) => !l.matched_journal_line_id).length}</p>{rec.status==='open' ? <button type="button" disabled={saving || rows.length===0} onClick={() => void finishBankReconciliation()} className="min-h-10 rounded-lg bg-[#171716] px-4 text-white">Completar conciliación</button> : <span className="font-semibold text-emerald-700">Conciliación cerrada</span>}</div>
+          </div>; })()}
+        </section>
+      </div>}
+      {tab === 'closing' && <div className="space-y-4">
+        <form onSubmit={closePeriod} className="grid gap-3 rounded-xl border border-black/10 bg-white p-4 sm:grid-cols-3"><h2 className="font-semibold sm:col-span-3">Cierre contable de período</h2><label className="text-xs font-medium">Desde<input required type="date" value={periodForm.start} onChange={(e) => setPeriodForm({...periodForm,start:e.target.value})} className="mt-1 min-h-10 w-full rounded-lg border px-3 text-sm"/></label><label className="text-xs font-medium">Hasta<input required type="date" value={periodForm.end} onChange={(e) => setPeriodForm({...periodForm,end:e.target.value})} className="mt-1 min-h-10 w-full rounded-lg border px-3 text-sm"/></label><div className="flex items-end"><button disabled={saving} className="min-h-10 w-full rounded-lg bg-[#171716] px-4 text-sm font-semibold text-white">Cerrar período y generar asiento</button></div><p className="text-xs text-[#5C5B57] sm:col-span-3">El cierre verifica los asientos, traspasa el resultado a resultados acumulados y bloquea nuevos movimientos con fecha dentro del período. Los ajustes posteriores deben registrarse en un período abierto.</p></form>
+        <section className="rounded-xl border border-black/10 bg-white p-4"><h3 className="font-semibold">Períodos cerrados</h3><div className="mt-3 divide-y">{periodClosures.map((item) => <div key={item.id} className="flex flex-wrap justify-between gap-2 py-3 text-sm"><span>{dateLabel(item.period_start)} a {dateLabel(item.period_end)}</span><span className="text-xs text-[#5C5B57]">Cerrado {new Date(item.closed_at).toLocaleString()}</span></div>)}{periodClosures.length===0 && <p className="py-4 text-sm text-[#5C5B57]">No hay períodos cerrados.</p>}</div></section>
+      </div>}
       {tab === 'journal' && <section className="overflow-hidden rounded-xl border border-black/10 bg-white"><div className="border-b p-4"><h2 className="font-semibold">Libro diario · Partida doble</h2><p className="text-xs text-[#5C5B57]">Cada asiento conserva el mismo total de débitos y créditos.</p></div><div className="overflow-x-auto"><table className="w-full min-w-[700px] text-left text-xs"><thead className="bg-neutral-50"><tr>{['Fecha','Descripción','Origen','Referencia','Débito','Crédito','Estado'].map((h) => <th key={h} className="px-3 py-3 font-semibold">{h}</th>)}</tr></thead><tbody>{journals.map((entry) => <tr key={entry.id} className="border-t"><td className="px-3 py-3">{dateLabel(entry.journal_date)}</td><td className="px-3 py-3 font-medium">{entry.description}</td><td className="px-3 py-3">{entry.source_type}</td><td className="px-3 py-3">{entry.reference || '—'}</td><td className="px-3 py-3 tabular-nums">{money(entry.total_debit,entry.currency)}</td><td className="px-3 py-3 tabular-nums">{money(entry.total_credit,entry.currency)}</td><td className="px-3 py-3">{entry.status}</td></tr>)}</tbody></table></div></section>}
       {tab === 'accounts' && <div className="space-y-4">
         <form onSubmit={saveAccount} className="grid gap-2 rounded-xl border border-black/10 bg-white p-4 sm:grid-cols-4"><input required placeholder="Código (ej. 6040)" value={newAccount.code} onChange={(e) => setNewAccount({...newAccount,code:e.target.value})} className="min-h-10 rounded-lg border px-3 text-sm"/><input required placeholder="Nombre de cuenta" value={newAccount.name} onChange={(e) => setNewAccount({...newAccount,name:e.target.value})} className="min-h-10 rounded-lg border px-3 text-sm"/><select value={newAccount.type} onChange={(e) => setNewAccount({...newAccount,type:e.target.value})} className="min-h-10 rounded-lg border px-3 text-sm"><option value="asset">Activo</option><option value="liability">Pasivo</option><option value="equity">Patrimonio</option><option value="income">Ingreso</option><option value="cost_of_sales">Costo de ventas</option><option value="expense">Gasto</option></select><button disabled={saving} className="min-h-10 rounded-lg bg-[#171716] px-3 text-sm font-semibold text-white">Agregar cuenta</button></form>
@@ -312,10 +527,10 @@ export function AccountingDashboard({ store, settings, orders, onExit }: Props) 
       </div>}
       {tab === 'receivables' && <section className="overflow-hidden rounded-xl border border-black/10 bg-white"><div className="border-b p-4"><h2 className="font-semibold">Pedidos pendientes de cobro</h2><p className="text-xs text-[#5C5B57]">Pedidos no cancelados ni entregados que todavía no figuran como pago verificado.</p></div><div className="divide-y">{pendingOrders.map((order) => <div key={order.id} className="flex flex-wrap items-center justify-between gap-3 p-4 text-sm"><div><p className="font-medium">Pedido #{order.id.slice(-8).toUpperCase()} · {order.customerName}</p><p className="text-xs text-[#5C5B57]">{dateLabel(String(order.createdAt || '').slice(0,10))} · {order.paymentMethod || 'Pago por coordinar'} · {order.paymentStatus || 'Pendiente'}</p></div><strong>{money(order.totalAmount,order.currency)}</strong></div>)}{pendingOrders.length === 0 && <p className="p-5 text-sm text-[#5C5B57]">No hay pedidos pendientes de cobro.</p>}</div></section>}
       {tab === 'reports' && <div className="space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="font-semibold">Informes financieros</h2><select value={period} onChange={(e) => setPeriod(e.target.value as typeof period)} className="min-h-10 rounded-lg border bg-white px-3 text-sm"><option value="month">Mes actual</option><option value="quarter">Trimestre actual</option><option value="year">Año actual</option><option value="all">Todo el historial</option></select></div>
+        <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="font-semibold">Informes financieros</h2><div className="flex flex-wrap gap-2"><button type="button" onClick={exportJournal} className="min-h-10 rounded-lg border px-3 text-xs font-semibold">Exportar libro diario CSV</button><button type="button" onClick={exportTrialBalance} className="min-h-10 rounded-lg border px-3 text-xs font-semibold">Exportar balance de comprobación</button><select value={period} onChange={(e) => setPeriod(e.target.value as typeof period)} className="min-h-10 rounded-lg border bg-white px-3 text-sm"><option value="month">Mes actual</option><option value="quarter">Trimestre actual</option><option value="year">Año actual</option><option value="all">Todo el historial</option></select></div></div>
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">{[['Ingresos',totals.income],['Costo de ventas',totals.costs],['Gastos operativos',totals.expenses],['Utilidad neta',totals.profit]].map(([label,value]) => <div key={String(label)} className="rounded-xl border bg-white p-4"><p className="text-xs text-[#5C5B57]">{label}</p><p className="mt-2 text-lg font-semibold">{money(Number(value),currentCurrency)}</p></div>)}</div>
         <section className="rounded-xl border bg-white p-4"><h3 className="font-semibold">Estado de resultados</h3><dl className="mt-3 space-y-3 text-sm">{[['Ingresos operativos',totals.income],['(-) Costo de ventas',-totals.costs],['(-) Gastos operativos',-totals.expenses],['Utilidad / pérdida neta',totals.profit]].map(([label,value]) => <div key={String(label)} className="flex justify-between gap-3 border-b pb-2"><dt>{label}</dt><dd className="font-semibold tabular-nums">{money(Number(value),currentCurrency)}</dd></div>)}</dl></section>
-        <section className="rounded-xl border bg-white p-4"><h3 className="font-semibold">Balance general resumido</h3><dl className="mt-3 grid gap-3 sm:grid-cols-3 text-sm">{[['Activos',totals.assets],['Pasivos',totals.liabilities],['Patrimonio registrado',totals.equity]].map(([label,value]) => <div key={String(label)}><dt className="text-xs text-[#5C5B57]">{label}</dt><dd className="mt-1 font-semibold">{money(Number(value),currentCurrency)}</dd></div>)}</dl><p className="mt-3 text-xs text-[#5C5B57]">Los informes se calculan a partir de los asientos contabilizados y de la moneda configurada para la tienda.</p></section>
+        <section className="rounded-xl border bg-white p-4"><h3 className="font-semibold">Balance de comprobación</h3><div className="mt-3 overflow-x-auto"><table className="w-full min-w-[620px] text-left text-xs"><thead className="bg-neutral-50"><tr>{['Código','Cuenta','Débitos','Créditos','Saldo'].map((h) => <th key={h} className="px-3 py-2">{h}</th>)}</tr></thead><tbody>{accounts.map((account) => { const ids=new Set(journals.filter((j) => j.currency===currentCurrency && j.status==='posted').map((j) => j.id)); const rows=lines.filter((line) => line.account_id===account.id && ids.has(line.journal_id)); const debit=rows.reduce((sum,line) => sum+Number(line.debit),0); const credit=rows.reduce((sum,line) => sum+Number(line.credit),0); return <tr key={account.id} className="border-t"><td className="px-2 py-2">{account.account_code}</td><td className="px-2 py-2">{account.name}</td><td className="px-2 py-2">{money(debit,currentCurrency)}</td><td className="px-2 py-2">{money(credit,currentCurrency)}</td><td className="px-2 py-2 font-semibold">{money(debit-credit,currentCurrency)}</td></tr>; })}</tbody></table></div></section><section className="rounded-xl border bg-white p-4"><h3 className="font-semibold">Balance general resumido</h3><dl className="mt-3 grid gap-3 sm:grid-cols-3 text-sm">{[['Activos',totals.assets],['Pasivos',totals.liabilities],['Patrimonio registrado',totals.equity]].map(([label,value]) => <div key={String(label)}><dt className="text-xs text-[#5C5B57]">{label}</dt><dd className="mt-1 font-semibold">{money(Number(value),currentCurrency)}</dd></div>)}</dl><p className="mt-3 text-xs text-[#5C5B57]">Los informes se calculan a partir de los asientos contabilizados y de la moneda configurada para la tienda.</p></section>
         <form onSubmit={saveSettings} className="grid gap-3 rounded-xl border bg-white p-4 sm:grid-cols-2"><h3 className="font-semibold sm:col-span-2">Configuración contable y fiscal</h3><label className="text-xs font-medium">Moneda ISO 4217<input value={currency} onChange={(e) => setCurrency(e.target.value.toUpperCase().slice(0,3))} maxLength={3} required className="mt-1 min-h-10 w-full rounded-lg border px-3 text-sm"/></label><label className="text-xs font-medium">Nombre del impuesto<input value={taxName} onChange={(e) => setTaxName(e.target.value)} placeholder="IVA / impuesto local" className="mt-1 min-h-10 w-full rounded-lg border px-3 text-sm"/></label><label className="text-xs font-medium">Tasa fiscal (%)<input type="number" min="0" max="100" step="0.0001" value={taxRate} onChange={(e) => setTaxRate(e.target.value)} className="mt-1 min-h-10 w-full rounded-lg border px-3 text-sm"/></label><label className="text-xs font-medium">Prefijo de facturas<input value={invoicePrefix} onChange={(e) => setInvoicePrefix(e.target.value)} className="mt-1 min-h-10 w-full rounded-lg border px-3 text-sm"/></label><button disabled={saving} className="min-h-10 rounded-lg bg-[#171716] px-4 text-sm font-semibold text-white sm:col-span-2">Guardar configuración</button></form>
       </div>}
     </>}
