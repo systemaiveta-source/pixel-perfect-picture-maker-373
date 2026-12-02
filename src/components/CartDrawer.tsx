@@ -8,6 +8,7 @@ import {
   buildWhatsAppOrderUrl,
   formatPrice,
   getRadiusClass,
+  parseRestaurantExtras,
   type OrderCustomerDetails,
 } from '../utils/catalogHelpers';
 import { ResilientImage } from './ResilientImage';
@@ -18,8 +19,8 @@ interface CartDrawerProps {
   config: CatalogConfig;
   products: CatalogProduct[];
   cartItems: CartItem[];
-  onUpdateQuantity: (productId: string, variant: string, delta: number) => void;
-  onRemoveItem: (productId: string, variant: string) => void;
+  onUpdateQuantity: (productId: string, variant: string, delta: number, selectedExtras?: string[]) => void;
+  onRemoveItem: (productId: string, variant: string, selectedExtras?: string[]) => void;
   onClearCart: () => void;
   paymentEnabled?: boolean;
   paymentMethods?: StoreCheckoutPaymentMethod[];
@@ -113,7 +114,7 @@ export function CartDrawer({
     .filter((entry): entry is CartItem & { product: CatalogProduct } => entry !== null);
 
   const subtotalAmount = enrichedItems.reduce(
-    (sum, entry) => sum + entry.product.price * entry.quantity,
+    (sum, entry) => sum + (entry.product.price + parseRestaurantExtras(entry.product.categoryData?.extras).filter((extra) => (entry.selectedExtras || []).includes(extra.name)).reduce((extraSum, extra) => extraSum + extra.price, 0)) * entry.quantity,
     0
   );
   const selectedShipping = shippingMethods.find(method => method.enabled && method.name === customer.shippingMethod);
@@ -268,7 +269,7 @@ export function CartDrawer({
               <ul className="divide-y divide-[var(--hairline)]">
                 {enrichedItems.map((entry) => (
                   <li
-                    key={`${entry.productId}-${entry.variant}`}
+                    key={`${entry.productId}-${entry.variant}-${(entry.selectedExtras || []).join('|')}`}
                     className="py-4 first:pt-0 flex gap-4 items-start"
                   >
                     <div className={`w-20 h-20 shrink-0 overflow-hidden bg-[var(--surface-muted)] ${radius}`}>
@@ -286,7 +287,7 @@ export function CartDrawer({
                         </h3>
                         <button
                           type="button"
-                          onClick={() => onRemoveItem(entry.productId, entry.variant)}
+                          onClick={() => onRemoveItem(entry.productId, entry.variant, entry.selectedExtras || [])}
                           aria-label={`Eliminar ${entry.product.name}`}
                           className="p-1 text-[var(--ink-muted)] hover:text-[var(--ink)] transition-colors cursor-pointer"
                         >
@@ -296,12 +297,15 @@ export function CartDrawer({
                       {entry.variant && (
                         <p className="text-xs text-[var(--ink-muted)]">{entry.variant}</p>
                       )}
+                      {(entry.selectedExtras || []).length > 0 && (
+                        <div className="text-[11px] text-[var(--ink-muted)]">Extras: {parseRestaurantExtras(entry.product.categoryData?.extras).filter((extra) => entry.selectedExtras?.includes(extra.name)).map((extra) => `${extra.name} (+${formatPrice(extra.price, config.currency)})`).join(', ')}</div>
+                      )}
                       <div className="flex items-center justify-between pt-1">
                         <div className={`inline-flex items-center border border-[var(--hairline)] ${radius}`}>
                           <button
                             type="button"
                             onClick={() =>
-                              onUpdateQuantity(entry.productId, entry.variant, -1)
+                              onUpdateQuantity(entry.productId, entry.variant, -1, entry.selectedExtras || [])
                             }
                             aria-label="Reducir cantidad"
                             className="w-8 h-8 flex items-center justify-center hover:bg-[var(--surface-muted)] cursor-pointer"
@@ -314,7 +318,7 @@ export function CartDrawer({
                           <button
                             type="button"
                             onClick={() =>
-                              onUpdateQuantity(entry.productId, entry.variant, 1)
+                              onUpdateQuantity(entry.productId, entry.variant, 1, entry.selectedExtras || [])
                             }
                             aria-label="Aumentar cantidad"
                             className="w-8 h-8 flex items-center justify-center hover:bg-[var(--surface-muted)] cursor-pointer"
@@ -324,7 +328,7 @@ export function CartDrawer({
                         </div>
                         {config.showPrices && (
                           <span className="text-sm font-semibold tabular-nums">
-                            {formatPrice(entry.product.price * entry.quantity, config.currency)}
+                            {formatPrice((entry.product.price + parseRestaurantExtras(entry.product.categoryData?.extras).filter((extra) => (entry.selectedExtras || []).includes(extra.name)).reduce((sum, extra) => sum + extra.price, 0)) * entry.quantity, config.currency)}
                           </span>
                         )}
                       </div>
