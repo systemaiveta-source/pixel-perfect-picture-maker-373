@@ -650,7 +650,7 @@ export function PlatformAdminPanel({ onNavigate, onSignOut }: PlatformAdminPanel
             },
             { id: 'share' as AdminTab, label: 'Compartir sistema' },
             { id: 'agents' as AdminTab, label: 'Promotores comerciales' },
-            { id: 'live' as AdminTab, label: 'Analítica global' },
+            { id: 'live' as AdminTab, label: 'Rendimiento internacional' },
             { id: 'users' as AdminTab, label: `Usuarios (${profiles.length})` },
             { id: 'stores' as AdminTab, label: `Catálogos (${stores.length})` },
             { id: 'orders' as AdminTab, label: `Pedidos (${orders.length})` },
@@ -674,7 +674,7 @@ export function PlatformAdminPanel({ onNavigate, onSignOut }: PlatformAdminPanel
         </div>
 
         {tab === 'agents' && <SalesAgentsManager />}
-        {tab === 'live' && <LivePlatformMonitor />}
+        {tab === 'live' && <LivePlatformMonitor stores={stores} orders={orders} paymentRequests={paymentRequests} />}
 
         {/* SHARE PLATFORM TAB */}
         {tab === 'share' && (

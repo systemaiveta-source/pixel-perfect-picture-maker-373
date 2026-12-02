@@ -710,7 +710,7 @@ export function StudioEditor({
               { id: 'design' as StudioTab, label: 'Diseño', icon: Palette },
               { id: 'brand' as StudioTab, label: 'Negocio', icon: SlidersHorizontal },
               { id: 'whatsapp' as StudioTab, label: 'Compartir', icon: MessageCircle },
-              { id: 'import' as StudioTab, label: 'Importar', icon: FileUp },
+              { id: 'import' as StudioTab, label: 'Administración avanzada', icon: FileSpreadsheet },
             ].map((tab) => {
               const Icon = tab.icon;
               const active = activeTab === tab.id;
@@ -1529,6 +1529,10 @@ export function StudioEditor({
             {/* TAB 4: IMPORT & STORE BACKUP (NO PUBLIC SOURCE EXPORT) */}
             {activeTab === 'import' && (
               <div className="space-y-6">
+                <header className="rounded-xl border border-[#1B5E3A]/20 bg-[#F2F8F2] p-4 space-y-1">
+                  <h2 className="text-sm font-semibold text-[#1B5E3A]">Administración avanzada</h2>
+                  <p className="text-xs leading-relaxed text-[#315B42]">Importa y exporta tu catálogo, actualiza productos en bloque mediante SKU y controla existencias y disponibilidad. Los cambios se aplican únicamente a esta tienda y respetan los límites de tu plan.</p>
+                </header>
                 <section className="p-4 rounded-lg bg-neutral-50 border border-black/10 space-y-3">
                   <h2 className="text-xs font-semibold text-neutral-900">
                     Tu catálogo en WhatsApp Business
@@ -1552,7 +1556,7 @@ export function StudioEditor({
                     <FileSpreadsheet className="w-4 h-4 text-[#1B5E3A]" />
                     <h2 className="text-xs font-semibold text-neutral-900">Importación y exportación avanzada (Excel / CSV)</h2>
                   </div>
-                  <p className="text-xs leading-relaxed text-neutral-600">Descarga el catálogo en CSV compatible con Excel. Edita el archivo y vuelve a importarlo. Los SKU existentes se actualizan; los nuevos se agregan. La importación valida categoría, precio, existencias y límites antes de guardar.</p>
+                  <p className="text-xs leading-relaxed text-neutral-600">Exporta tu catálogo a CSV compatible con Excel, edita cientos de filas y vuelve a importarlo. Los SKU existentes se actualizan en bloque; los nuevos se agregan. Se validan categorías, precios, existencias y límites antes de guardar.</p>
                   <div className="grid grid-cols-2 gap-2">
                     <button type="button" onClick={handleExportCsv} className="min-h-[40px] rounded-lg border border-black/15 px-3 py-2 text-xs font-medium inline-flex items-center justify-center gap-1.5"><Download className="w-3.5 h-3.5" />Exportar CSV</button>
                     <button type="button" onClick={() => csvImportInputRef.current?.click()} className="min-h-[40px] rounded-lg bg-[#1B5E3A] text-white px-3 py-2 text-xs font-medium inline-flex items-center justify-center gap-1.5"><Upload className="w-3.5 h-3.5" />Importar CSV</button>
