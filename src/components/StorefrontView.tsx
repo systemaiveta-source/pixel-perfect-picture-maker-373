@@ -616,7 +616,7 @@ export function StorefrontView({
               )}
             </div>
           ) : (
-            {config.storeCategory === 'restaurante' ? (
+            config.storeCategory === 'restaurante' ? (
               <div className="space-y-10">
                 {restaurantMenuSections.map(([section, items]) => (
                   <section key={section} aria-label={section} className="space-y-4">
@@ -643,7 +643,7 @@ export function StorefrontView({
                     onOpen={handleOpenProduct} onQuickAdd={onQuickAdd} onShare={(item) => void handleShareProduct(item)} />
                 ))}
               </div>
-            )}
+            )
           )}
         </section>
 
