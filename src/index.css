@@ -4035,3 +4035,19 @@ html.dark .category-product-card__specs { background:var(--surface-muted); borde
   .category-product-card__specs { gap:.45rem; padding:.65rem; }
   .category-product-card__specs dd { font-size:.68rem; }
 }
+
+
+/* Storefront banners now inherit each merchant's own theme; category skins must not
+   impose a dark/blue background or decorative rounded silhouette. */
+.category-storefront__hero {
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  color: inherit;
+  min-height: 0;
+}
+.category-storefront__trust {
+  background: var(--surface) !important;
+  color: var(--ink-muted) !important;
+  border-color: var(--hairline) !important;
+}
