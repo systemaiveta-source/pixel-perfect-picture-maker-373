@@ -51,7 +51,6 @@ describe('restaurant option groups', () => {
     expect(getRestaurantSelectionPrice(groups, selected)).toBe(50);
   });
 
-
   test('resolves cart option tokens to saved labels and prices', () => {
     const selected = [
       'restaurant-option::size::large',
@@ -77,5 +76,25 @@ describe('restaurant option groups', () => {
       restaurantSelectionKey('extras', 'bacon'),
       restaurantSelectionKey('extras', 'onion'),
     ])).toContain('máximo 2');
+  });
+
+  test('rejects stale or unavailable selections and excludes them from totals', () => {
+    const groups = parseRestaurantOptionGroups(JSON.stringify([{
+      id: 'sauce',
+      title: 'Salsa',
+      mode: 'multiple',
+      required: false,
+      options: [
+        { id: 'hot', name: 'Picante', price: 10, available: true },
+        { id: 'mayo', name: 'Mayonesa', price: 5, available: false },
+      ],
+    }]));
+    expect(validateRestaurantSelections(groups, ['sauce::mayo'])).toContain('ya no está disponible');
+    expect(getRestaurantSelectionPrice(groups, ['sauce::mayo'])).toBe(0);
+  });
+
+  test('does not accept unknown option IDs', () => {
+    const groups = parseRestaurantOptionGroups(config);
+    expect(validateRestaurantSelections(groups, ['extras::not-real'])).toContain('ya no está disponible');
   });
 });
