@@ -4,6 +4,7 @@ interface Props { categoryId?: string | null; storeName: string; layout?: Storef
 
 const categoryLayout = (id?: string | null): StorefrontLayoutId => {
   if (id === 'restaurante' || id === 'panaderia') return 'restaurant-menu';
+  if (id === 'tienda') return 'variety-store';
   if (['supermercado','frutas-verduras','carniceria','bebidas','agropecuario'].includes(id || '')) return 'grocery-market';
   if (id === 'inmobiliaria') return 'property-portal';
   if (id === 'vehiculos') return 'vehicle-market';
@@ -17,6 +18,7 @@ const categoryLayout = (id?: string | null): StorefrontLayoutId => {
 const copy: Record<Exclude<StorefrontLayoutId, 'auto'>, { eyebrow: string; title: string; intro: string; action: string; chips: string[]; symbol: string; }> = {
   'grocery-market': { eyebrow:'MERCADO EN LÍNEA · FRESCO Y LOCAL', title:'Todo fresco, directo a tu hogar', intro:'Explora frutas, verduras, carnes y productos por sección. Elige tus productos y prepara tu compra.', action:'Comprar productos frescos', chips:['Frutas','Verduras','Hortalizas','Productos de temporada'], symbol:'🥬' },
   'restaurant-menu': { eyebrow:'MENÚ DIGITAL · PEDIDOS DIRECTOS', title:'Sabores preparados para ti', intro:'Descubre el menú, revisa especialidades y adicionales y arma tu pedido para recoger o recibir.', action:'Explorar el menú', chips:['Entradas','Platos fuertes','Bebidas','Postres'], symbol:'🍽️' },
+  'variety-store': { eyebrow:'TIENDA · NOVEDADES Y SELECCIÓN', title:'Encuentra algo que te encante', intro:'Explora novedades, favoritos y promociones en un catálogo organizado para descubrir fácilmente cada producto.', action:'Descubrir productos', chips:['Recién llegados','Más vendidos','Ofertas','Colecciones'], symbol:'🏪' },
   'property-portal': { eyebrow:'PORTAL INMOBILIARIO', title:'Encuentra tu próximo espacio', intro:'Explora casas, apartamentos, terrenos y locales en venta o alquiler. Revisa fotografías y características de cada propiedad.', action:'Explorar propiedades', chips:['Comprar','Alquilar','Casas','Apartamentos','Terrenos'], symbol:'🏡' },
   'vehicle-market': { eyebrow:'INVENTARIO DE VEHÍCULOS', title:'Encuentra el vehículo que buscas', intro:'Compara marcas, modelos, años, kilometraje y condiciones. Consulta disponibilidad y coordina una visita o prueba.', action:'Ver vehículos disponibles', chips:['Autos','SUV','Camionetas','Motos','Comerciales'], symbol:'🚘' },
   'travel-booking': { eyebrow:'AGENCIA DE VIAJES · DESTINOS Y PAQUETES', title:'Tu próxima aventura comienza aquí', intro:'Descubre destinos, compara paquetes, consulta fechas de salida y conoce qué incluye cada experiencia.', action:'Descubrir viajes', chips:['Playa','Aventura','Internacional','Escapadas'], symbol:'✈️' },
@@ -83,7 +85,9 @@ export function CategoryStorefrontSections({ categoryId, storeName, layout = 'au
     action: heroDesign.ctaLabel ?? defaults.action,
     chips: heroDesign.chips ?? defaults.chips,
   };
-  const defaultCards = resolved === 'restaurant-menu'
+  const defaultCards = categoryId === 'tienda'
+    ? [{ icon: '✨', title: 'Recién llegados', description: 'Descubre los productos que acaban de llegar a la tienda' }, { icon: '⭐', title: 'Favoritos de clientes', description: 'Una selección de artículos populares y recomendados' }, { icon: '🏷️', title: 'Ofertas especiales', description: 'Encuentra promociones y oportunidades de temporada' }]
+    : resolved === 'restaurant-menu'
     ? [{ icon: '🍔', title: 'Favoritos de la casa', description: 'Hamburguesas y platos preparados al momento' }, { icon: '🍕', title: 'Arma tu pedido', description: 'Elige tamaños y agrega tus extras favoritos' }, { icon: '🛵', title: 'Entrega o retiro', description: 'Selecciona cómo quieres recibir tu pedido al finalizar' }]
     : resolved === 'grocery-market'
       ? [{ icon: '🥬', title: 'Frescos del día', description: 'Frutas, verduras y productos seleccionados' }, { icon: '🏷️', title: 'Ofertas y ahorro', description: 'Promociones visibles en cada producto' }, { icon: '🚚', title: 'Entrega o retiro', description: 'Elige la modalidad disponible al finalizar tu compra' }]
