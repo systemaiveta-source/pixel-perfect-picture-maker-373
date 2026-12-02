@@ -159,6 +159,7 @@ export function StudioEditor({
   const [csvMessage, setCsvMessage] = useState<string | null>(null);
 
   const categoryExperience = getCategoryExperience(store.storeCategory);
+  const isRestaurantStore = store.storeCategory === 'restaurante';
   const publicUrl = buildSocialPreviewUrl(config);
   const atProductLimit = products.length >= planLimits.maxProducts;
 
@@ -935,7 +936,7 @@ export function StudioEditor({
                   </div>
 
                   <div className="space-y-2">
-                    <span className="text-xs text-neutral-600">Estilo de portada</span>
+                    <div><span className="text-xs font-medium text-neutral-800">{isRestaurantStore ? "Estilo de portada del restaurante" : "Estilo de portada"}</span><p className="mt-1 text-[10px] text-neutral-500">Selecciona una variante y comprueba el resultado en la vista previa. El diseño se adapta automáticamente a móvil, tablet y escritorio.</p></div>
                     <div className="grid grid-cols-3 gap-2">
                       {(
                         [
