@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { supabase } from '../lib/supabase';
 
 type ReleaseNote = { version: string; date: string; title: string; changes: string[] };
 
@@ -8,6 +9,7 @@ export function UpdateAvailable() {
   const [loading, setLoading] = useState(false);
   const [waitingWorker, setWaitingWorker] = useState<ServiceWorker | null>(null);
   const [updating, setUpdating] = useState(false);
+  const [isPlatformAdmin, setIsPlatformAdmin] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -24,20 +26,36 @@ export function UpdateAvailable() {
         if (active) setLoading(false);
       }
     };
-    void loadHistory();
-    if (!('serviceWorker' in navigator)) return () => { active = false; };
     const inspect = async () => {
       try {
         const registration = await navigator.serviceWorker.getRegistration('/');
         if (registration && active && registration.waiting && navigator.serviceWorker.controller) setWaitingWorker(registration.waiting);
       } catch (error) { console.warn('WhatsShop update inspection failed:', error); }
     };
-    void inspect();
+    };
+    const verifyAdmin = async () => {
+      try {
+        const { data, error } = await supabase.rpc('is_platform_admin');
+        const allowed = !error && data === true;
+        if (!active) return;
+        setIsPlatformAdmin(allowed);
+        if (!allowed) { setReleases([]); setOpen(false); return; }
+        await loadHistory();
+        if ('serviceWorker' in navigator) await inspect();
+      } catch {
+        if (active) { setIsPlatformAdmin(false); setReleases([]); setOpen(false); }
+      }
+    };
     const handleControllerChange = () => { setWaitingWorker(null); setUpdating(false); };
-    navigator.serviceWorker.addEventListener('controllerchange', handleControllerChange);
+    if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('controllerchange', handleControllerChange);
+    const { data: authListener } = supabase.auth.onAuthStateChange(() => {
+      queueMicrotask(() => { void verifyAdmin(); });
+    });
+    void verifyAdmin();
     return () => {
       active = false;
-      navigator.serviceWorker.removeEventListener('controllerchange', handleControllerChange);
+      authListener.subscription.unsubscribe();
+      if ('serviceWorker' in navigator) navigator.serviceWorker.removeEventListener('controllerchange', handleControllerChange);
     };
   }, []);
 
@@ -46,6 +64,8 @@ export function UpdateAvailable() {
     setUpdating(true);
     waitingWorker.postMessage({ type: 'WHATSSHOP_SKIP_WAITING' });
   };
+
+  if (!isPlatformAdmin) return null;
 
   return (
     <>
