@@ -170,7 +170,9 @@ export function StorefrontView({
   const carouselConfig = config.imageCarousel;
   const showCarousel = Boolean(carouselConfig?.enabled && carouselConfig.images?.length);
   const imageCarousel = showCarousel ? <StorefrontImageCarousel config={carouselConfig!} storeName={config.storeName} /> : null;
-  const gridColsClass = productDisplayMode === 'list' ? 'grid-cols-1' : productDisplayMode === 'compact' || productDisplayMode === 'mosaic' ? 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-4' : activeLayout === 'grocery-market' ? 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-4' : ['property-portal','vehicle-market','rental-car-booking','travel-booking','hotel-booking'].includes(activeLayout) ? 'grid-cols-1 sm:grid-cols-2' : activeLayout === 'restaurant-menu' ? 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-2' : config.gridColumns === 2 ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3';
+  // Column sizing is handled by responsive CSS (auto-fit/minmax) so every
+  // catalog mode adapts to the actual available width, not only device labels.
+  const gridColsClass = 'grid-cols-1';
 
   const handleCopyStoreLink = async () => {
     try {
@@ -459,7 +461,7 @@ export function StorefrontView({
                     <div className="flex items-end justify-between gap-3 border-b border-[var(--hairline)] pb-3">
                       <div><h2 className="text-xl sm:text-2xl font-semibold text-[var(--ink)]">{section}</h2><p className="text-xs text-[var(--ink-muted)]">{items.length} {items.length === 1 ? 'opción' : 'opciones'}</p></div>
                     </div>
-                    <div data-product-display={productDisplayMode} className={`grid ${gridColsClass} ${productDisplayMode === 'compact' || productDisplayMode === 'list' ? 'gap-3' : 'gap-6 lg:gap-8'} ${productDisplayMode === 'mosaic' ? '[&>*:nth-child(6n+1)]:sm:col-span-2 [&>*:nth-child(6n+1)]:lg:row-span-2' : ''}`}>
+                    <div className={`catalog-products-grid grid ${gridColsClass} ${productDisplayMode === 'compact' || productDisplayMode === 'list' ? 'gap-3' : 'gap-4 sm:gap-5 lg:gap-6'}`} data-product-display={productDisplayMode}>
                       {items.map((product) => (
                   <CategoryProductCard key={product.id} product={product} config={config} categoryId={config.storeCategory} layout={activeLayout} radius={radius}
                     categoryAction={activeLayout === 'property-portal' ? 'Ver propiedad' : activeLayout === 'vehicle-market' ? 'Consultar vehículo' : activeLayout === 'travel-booking' ? 'Consultar paquete' : activeLayout === 'hotel-booking' ? 'Consultar habitación' : activeLayout === 'rental-car-booking' ? 'Consultar renta' : activeLayout === 'service-booking' ? 'Solicitar información' : categoryAction}
@@ -471,7 +473,7 @@ export function StorefrontView({
                 ))}
               </div>
             ) : (
-              <div data-product-display={productDisplayMode} className={`grid ${gridColsClass} ${productDisplayMode === 'compact' || productDisplayMode === 'list' ? 'gap-3' : 'gap-6 lg:gap-8'} ${productDisplayMode === 'mosaic' ? '[&>*:nth-child(6n+1)]:sm:col-span-2 [&>*:nth-child(6n+1)]:lg:row-span-2' : ''}`}>
+              <div className={`catalog-products-grid grid ${gridColsClass} ${productDisplayMode === 'compact' || productDisplayMode === 'list' ? 'gap-3' : 'gap-4 sm:gap-5 lg:gap-6'}`} data-product-display={productDisplayMode}>
                 {filteredProducts.map((product) => (
                   <CategoryProductCard key={product.id} product={product} config={config} categoryId={config.storeCategory} layout={activeLayout} radius={radius}
                     categoryAction={activeLayout === 'property-portal' ? 'Ver propiedad' : activeLayout === 'vehicle-market' ? 'Consultar vehículo' : activeLayout === 'travel-booking' ? 'Consultar paquete' : activeLayout === 'hotel-booking' ? 'Consultar habitación' : activeLayout === 'rental-car-booking' ? 'Consultar renta' : activeLayout === 'service-booking' ? 'Solicitar información' : categoryAction}
