@@ -68,17 +68,20 @@ export function ProductModal({
   const restaurantExtras = config.storeCategory === 'restaurante' ? parseRestaurantExtras(product.categoryData?.extras) : [];
   const extrasUnitPrice = restaurantExtras.filter((extra) => selectedExtras.includes(extra.name)).reduce((sum, extra) => sum + extra.price, 0);
   const requestOnlyCategories = new Set([
-    'viajes', 'inmobiliaria', 'hoteles', 'servicios', 'clinicas', 'talleres',
+    'viajes', 'inmobiliaria', 'hoteles', 'vehiculos', 'servicios', 'clinicas', 'talleres',
     'construccion', 'transporte', 'educacion', 'eventos', 'fotografia',
     'lavanderia', 'opticas', 'mascotas', 'imprenta',
   ]);
-  const isRequestOnly = requestOnlyCategories.has(config.storeCategory || '');
-  const requestLabel = config.storeCategory === 'viajes'
-    ? 'Consultar este paquete'
-    : config.storeCategory === 'inmobiliaria'
+  const layoutRequestOnly = ['property-portal','vehicle-market','travel-booking','hotel-booking','service-booking'].includes(config.storefrontLayout || '');
+  const isRequestOnly = requestOnlyCategories.has(config.storeCategory || '') || layoutRequestOnly;
+  const requestLabel = config.storeCategory === 'vehiculos' || config.storefrontLayout === 'vehicle-market'
+    ? 'Consultar este vehículo'
+    : config.storefrontLayout === 'property-portal' || config.storeCategory === 'inmobiliaria'
       ? 'Consultar esta propiedad'
-      : config.storeCategory === 'hoteles'
-      ? 'Consultar disponibilidad'
+      : config.storefrontLayout === 'hotel-booking' || config.storeCategory === 'hoteles'
+        ? 'Consultar disponibilidad'
+        : config.storefrontLayout === 'travel-booking' || config.storeCategory === 'viajes'
+          ? 'Consultar este paquete'
       : config.storeCategory === 'clinicas'
         ? 'Solicitar cita o información'
         : config.storeCategory === 'talleres'
