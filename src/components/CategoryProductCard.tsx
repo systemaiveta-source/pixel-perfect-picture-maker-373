@@ -32,9 +32,9 @@ export function CategoryProductCard({ product, config, categoryId, radius, categ
   const action = isOut ? 'No disponible' : categoryAction;
 
   return (
-    <article className={`category-product-card category-product-card--${isFood ? 'food' : isStay ? 'stay' : isTravel ? 'travel' : isProperty ? 'property' : isVehicle ? 'vehicle' : isBook ? 'book' : isService ? 'service' : isProduce ? 'produce' : 'retail'} group flex flex-col min-w-0 bg-[var(--surface)] border border-[var(--hairline)] overflow-hidden transition-transform duration-200 hover:-translate-y-0.5 ${radius}`}>
+    <article className={`category-product-card category-product-card--${isProduce ? 'produce' : isFood ? 'food' : isStay ? 'stay' : isTravel ? 'travel' : isProperty ? 'property' : isVehicle ? 'vehicle' : isBook ? 'book' : isService ? 'service' : 'retail'} group flex flex-col min-w-0 bg-[var(--surface)] border border-[var(--hairline)] overflow-hidden transition-transform duration-200 hover:-translate-y-0.5 ${radius}`}>
       <button type="button" onClick={() => onOpen(product)} className="relative block w-full text-left overflow-hidden bg-[var(--surface-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]">
-        <div className={`category-product-card__media ${isBook ? 'aspect-[3/4]' : isFood ? 'aspect-[5/4]' : isStay || isTravel || isProperty ? 'aspect-[16/10]' : 'aspect-[4/3]'}`}>
+        <div className={`category-product-card__media ${isBook ? 'aspect-[3/4]' : isFood ? 'aspect-[5/4]' : isStay || isTravel || isProperty || isVehicle ? 'aspect-[16/10]' : 'aspect-[4/3]'}`}>
           <ResilientImage src={product.imageUrl} alt={product.name} fallbackTitle={product.name} className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.035]" />
         </div>
         {discounted && <span className="absolute top-3 left-3 rounded-full bg-[var(--accent)] text-[var(--accent-ink)] px-3 py-1 text-[10px] font-semibold">Oferta</span>}
@@ -85,7 +85,7 @@ export function CategoryProductCard({ product, config, categoryId, radius, categ
             {value(product, 'format') && <p>{value(product, 'format')}</p>}
           </div>
         )}
-        {!isFood && !isStay && !isTravel && !isProperty && !isBook && fields.length > 0 && (
+        {!isFood && !isStay && !isTravel && !isProperty && !isVehicle && !isBook && fields.length > 0 && (
           <div className="flex flex-wrap gap-1.5">
             {fields.map(([key, fieldValue]) => <span key={key} className="max-w-full rounded-full border border-[var(--hairline)] bg-[var(--surface-muted)] px-2.5 py-1 text-[10px] text-[var(--ink-muted)]"><strong className="text-[var(--ink)]">{key.replace(/_/g, ' ')}:</strong> {String(fieldValue)}</span>)}
           </div>
