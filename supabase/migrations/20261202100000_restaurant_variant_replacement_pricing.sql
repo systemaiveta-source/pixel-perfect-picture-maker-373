@@ -26,6 +26,7 @@ declare
   v_line_subtotal numeric;
   v_replacement_delta numeric;
   v_is_replacement boolean;
+  v_replacement_selected boolean := false;
 begin
   if jsonb_typeof(p_items) <> 'array' or jsonb_array_length(p_items) = 0 then
     raise exception 'El pedido no contiene productos.';
@@ -106,9 +107,10 @@ begin
         end if;
 
         if starts_with(v_extra #>> '{}', 'restaurant-option::') and coalesce(v_is_replacement, false) then
-          if v_replacement_delta <> 0 then
+          if v_replacement_selected then
             raise exception 'Solo puedes elegir un tamaño por producto.';
           end if;
+          v_replacement_selected := true;
           v_replacement_delta := v_price - v_product.price;
           v_line_extras := v_line_extras || jsonb_build_array(
             jsonb_build_object('name', v_name, 'unitPrice', v_price, 'pricingMode', 'replace')
