@@ -173,6 +173,13 @@ export function ProductModal({
               <p className="text-[15px] leading-relaxed text-[var(--ink-muted)]">
                 {product.description}
               </p>
+              {product.categoryData && Object.entries(product.categoryData).some(([, value]) => String(value || '').trim()) && (
+                <dl className="grid grid-cols-1 sm:grid-cols-2 gap-2 rounded-xl border border-[var(--hairline)] bg-[var(--surface-muted)] p-3">
+                  {Object.entries(product.categoryData).filter(([, value]) => String(value || '').trim()).map(([key, value]) => (
+                    <div key={key} className="min-w-0"><dt className="text-[10px] font-semibold uppercase tracking-wide text-[var(--ink-muted)]">{key.replace(/_/g, ' ')}</dt><dd className="text-xs text-[var(--ink)] break-words">{value}</dd></div>
+                  ))}
+                </dl>
+              )}
 
               {product.variants.length > 0 && (
                 <div className="pt-2 space-y-2.5">
