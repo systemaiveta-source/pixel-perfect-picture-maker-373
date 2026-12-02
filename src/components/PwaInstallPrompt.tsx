@@ -178,6 +178,7 @@ export function PwaInstallPrompt() {
     };
     const handleInstalled = () => {
       if (installingAppKey.current !== appKey) return;
+      void recordPwaInstall(appKey, 'appinstalled');
       setInstalled(true);
       try {
         window.localStorage.setItem(`whatsshop:pwa-installed:${appKey}`, 'true');
