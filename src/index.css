@@ -3821,3 +3821,74 @@ html.dark .category-directory button[aria-label="Activar modo oscuro"] {
 .category-product-card--category-otros { border-radius:.8rem; }
 .category-product-card--category-otros .category-product-card__media { aspect-ratio:4/3; }
 .category-product-card--category-otros .category-product-card__body { border-top:1px solid var(--hairline); }
+
+
+/* WhatsShop Studio: responsive tabs and complete dark-mode contrast. */
+.studio-editor-shell {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: clip;
+}
+.studio-editor-shell > * { min-width: 0; max-width: 100%; }
+.studio-editor-tabs { width: 100%; min-width: 0; }
+.studio-editor-tab { min-width: 0; max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+.studio-editor-shell input,
+.studio-editor-shell select,
+.studio-editor-shell textarea,
+.studio-editor-shell button { min-width: 0; }
+@media (max-width: 380px) {
+  .studio-editor-tabs { gap: .2rem; padding-left: .4rem; padding-right: .4rem; }
+  .studio-editor-tab { padding-left: .15rem; padding-right: .15rem; font-size: 9px; }
+  .studio-editor-tab svg { width: 14px; height: 14px; }
+}
+html.dark .studio-editor-shell {
+  background: var(--canvas) !important;
+  color: var(--ink) !important;
+}
+html.dark .studio-editor-shell [class*="bg-white"],
+html.dark .studio-editor-shell [class*="bg-neutral-50"],
+html.dark .studio-editor-shell [class*="bg-neutral-100"],
+html.dark .studio-editor-shell [class*="bg-neutral-200"],
+html.dark .studio-editor-shell [class*="bg-[#F5F5F4]"] {
+  background-color: var(--surface) !important;
+}
+html.dark .studio-editor-shell [class*="text-neutral-900"],
+html.dark .studio-editor-shell [class*="text-[#171716]"],
+html.dark .studio-editor-shell [class*="text-black"] {
+  color: var(--ink) !important;
+}
+html.dark .studio-editor-shell [class*="text-neutral-700"],
+html.dark .studio-editor-shell [class*="text-neutral-600"],
+html.dark .studio-editor-shell [class*="text-neutral-500"],
+html.dark .studio-editor-shell [class*="text-[#315B42]"],
+html.dark .studio-editor-shell [class*="text-[#1B5E3A]"] {
+  color: var(--ink-muted) !important;
+}
+html.dark .studio-editor-shell [class*="border-black/"],
+html.dark .studio-editor-shell [class*="border-neutral-"] {
+  border-color: var(--hairline) !important;
+}
+html.dark .studio-editor-shell [class*="bg-[#F2F8F2]"],
+html.dark .studio-editor-shell [class*="bg-emerald-50"] {
+  background-color: #1b3025 !important;
+}
+html.dark .studio-editor-shell [class*="bg-[#171716]"] {
+  background-color: #e8f1eb !important;
+  color: #142019 !important;
+}
+html.dark .studio-editor-shell [class*="bg-neutral-200/"] {
+  background-color: #0d1410 !important;
+}
+html.dark .studio-editor-shell input,
+html.dark .studio-editor-shell textarea,
+html.dark .studio-editor-shell select {
+  background-color: #18211c !important;
+  color: #F3F7F4 !important;
+  border-color: rgba(255,255,255,.18) !important;
+}
+html.dark .studio-editor-shell input::placeholder,
+html.dark .studio-editor-shell textarea::placeholder { color: #AAB8AF !important; }
+html.dark .studio-editor-shell .studio-editor-tabs { background-color: #141d17 !important; }
+html.dark .studio-editor-shell .studio-editor-tab:not(.bg-\\[\\#171716\\]) { color: #C5D0C8; }
+html.dark .studio-editor-shell .studio-editor-tab:hover { background-color: #26342b !important; }
