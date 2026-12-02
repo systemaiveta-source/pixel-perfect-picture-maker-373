@@ -170,12 +170,17 @@ export function AccountingDashboard({ store, settings, orders, onExit }: Props) 
       if (item.account.account_type === 'cost_of_sales') costs += netDebit;
       if (item.account.account_type === 'expense') expensesTotal += netDebit;
     }
+    let unclosedEarnings = 0;
     for (const item of allBalances.values()) {
       const netDebit = item.debit - item.credit;
       if (item.account.account_type === 'asset') assets += netDebit;
       if (item.account.account_type === 'liability') liabilities += -netDebit;
       if (item.account.account_type === 'equity') equity += -netDebit;
+      if (item.account.account_type === 'income') unclosedEarnings -= netDebit;
+      if (item.account.account_type === 'expense' || item.account.account_type === 'cost_of_sales') unclosedEarnings -= netDebit;
     }
+    // Profit/loss in still-open periods is part of equity until the period is closed.
+    equity += unclosedEarnings;
     return { income, costs, expenses: expensesTotal, profit: income - costs - expensesTotal, assets, liabilities, equity, debit: periodRows.reduce((sum, line) => sum + Number(line.debit), 0), credit: periodRows.reduce((sum, line) => sum + Number(line.credit), 0) };
   }, [filteredJournals, journals, lines, accounts, currency, settings?.currency, period, reportRange]);
 
