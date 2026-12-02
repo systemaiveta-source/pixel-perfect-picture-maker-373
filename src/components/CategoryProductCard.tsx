@@ -22,7 +22,7 @@ const fieldLabels: Record<string, string> = {
   prescription:'Condición de venta', sizes:'Tallas / porciones', colors:'Colores', material:'Material', specifications:'Especificaciones',
   warranty:'Garantía', dimensions:'Medidas', author:'Autor', publisher:'Editorial', isbn:'ISBN', measure:'Medida', unit:'Unidad',
   species:'Especie', age_weight:'Edad / peso', vehicle_compatibility:'Compatibilidad', part_number:'N.º de parte',
-  condition:'Condición', daily_rate:'Tarifa por día', deposit:'Depósito', mileage_policy:'Kilometraje incluido', insurance:'Seguro', pickup_location:'Lugar de entrega', rental_requirements:'Requisitos de alquiler', passengers:'Pasajeros', skin_type:'Tipo de piel', shade:'Tono', volume:'Contenido', origin:'Origen', cut:'Corte',
+  condition:'Condición', nightly_rate:'Tarifa por noche', room_size:'Tamaño de habitación', room_rules:'Reglas de habitación', meal_plan:'Plan de alimentación', price_per_person:'Precio por viajero', travel_type:'Tipo de viaje', group_size:'Tamaño del grupo', accommodation:'Hospedaje', itinerary:'Itinerario', booking_requirements:'Requisitos de reserva', construction_year:'Año de construcción', property_reference:'Código de propiedad', financing:'Financiamiento', daily_rate:'Tarifa por día', deposit:'Depósito', mileage_policy:'Kilometraje incluido', insurance:'Seguro', pickup_location:'Lugar de entrega', rental_requirements:'Requisitos de alquiler', passengers:'Pasajeros', skin_type:'Tipo de piel', shade:'Tono', volume:'Contenido', origin:'Origen', cut:'Corte',
   cleaning:'Preparación', purity:'Pureza', sport:'Disciplina', age:'Edad recomendada', safety:'Seguridad',
   flowers:'Flores incluidas', occasion:'Ocasión', destination:'Destino', duration:'Duración', includes:'Incluye',
   departure:'Salida', travel_dates:'Fechas', operation:'Operación', property_type:'Tipo de propiedad', area:'Área',
@@ -71,8 +71,8 @@ export function CategoryProductCard({ product, config, categoryId, layout, radiu
     artesanias:['material','origin','dimensions','customization'], 'segunda-mano':['condition','brand','model','year'],
     mayorista:['brand','unit','packaging','minimum_order'], restaurante:['ingredients','sizes','sides','preparation'],
     supermercado:['brand','unit','origin','expiry'], tienda:['brand','material','model'], vehiculos:['brand','model','year','mileage','transmission','fuel','condition'],
-    viajes:['destination','duration','includes','departure','travel_dates'], hoteles:['room_type','capacity','beds','amenities','availability'],
-    inmobiliaria:['operation','property_type','bedrooms_bathrooms','area','location'], servicios:['duration','delivery','requirements','coverage'],
+    viajes:['destination','travel_type','duration','price_per_person','travel_dates','departure','transport','includes','itinerary','group_size','accommodation','booking_requirements'], hoteles:['room_type','capacity','beds','nightly_rate','amenities','availability','checkin','meal_plan','room_rules'],
+    inmobiliaria:['operation','property_type','bedrooms_bathrooms','area','location','price_conditions','parking','features','legal_status','availability','construction_year','financing'], servicios:['duration','delivery','requirements','coverage'],
     'otros':['brand','material','model']
   };
   const detailFields = (preferredDetailKeys[categoryId || ''] || fields.map(([key]) => key))
