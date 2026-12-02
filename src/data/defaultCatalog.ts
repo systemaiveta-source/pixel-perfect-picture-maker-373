@@ -136,6 +136,7 @@ export const DEFAULT_CATALOG_STATE: CatalogState = {
     themePreset: 'ivory-botanical',
     fontPairing: 'editorial-serif',
     heroLayout: 'split',
+    storefrontLayout: 'auto',
     gridColumns: 3,
     imageRatio: '4:3',
     cardRadius: 'soft',
