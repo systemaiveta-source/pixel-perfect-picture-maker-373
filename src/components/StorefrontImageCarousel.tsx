@@ -25,13 +25,15 @@ export function StorefrontImageCarousel({ config, storeName }: Props) {
   const radius = config.radius === 'none' ? '0px' : config.radius === 'small' ? '10px' : config.radius === 'large' ? '24px' : '16px';
   const move = (delta: number) => setActive(current => (current + delta + images.length) % images.length);
 
+  const ratio = (config.ratio || '16:7').replace(':', ' / ');
+
   return (
-    <section aria-label={`Galería de presentación de ${storeName}`} className="mx-auto w-full min-w-0 max-w-[1040px] px-4 py-4 sm:px-6 sm:py-5">
-      <div className="relative mx-auto w-full min-w-0 overflow-hidden border border-black/[0.06] shadow-[0_12px_35px_rgba(20,35,24,.08)]" style={{ height: 'clamp(132px, 20vw, 220px)', backgroundColor: config.backgroundColor || '#f3f4f6', borderRadius: radius }}>
+    <section aria-label={`Galería de presentación de ${storeName}`} className="mx-auto w-full min-w-0 max-w-6xl px-3 py-5 sm:px-6 sm:py-7">
+      <div className="relative mx-auto w-full min-w-0 overflow-hidden border border-black/[0.07] shadow-[0_16px_42px_rgba(20,35,24,.10)] ring-1 ring-black/[0.025]" style={{ aspectRatio: ratio, backgroundColor: config.backgroundColor || '#f3f4f6', borderRadius: radius }}>
         <div className="flex h-full w-full transition-transform duration-700 ease-in-out motion-reduce:transition-none" style={{ transform: `translate3d(-${active * 100}%, 0, 0)` }}>
           {images.map((image, index) => (
-            <div key={image.url} className="relative flex h-full min-w-full shrink-0 items-center justify-center px-2 py-2 sm:px-4 sm:py-3">
-              <img src={image.url} alt={image.alt || `Imagen ${index + 1} de ${storeName}`} loading={index === active ? 'eager' : 'lazy'} decoding="async" className="h-full w-full object-contain" />
+            <div key={image.url} className="relative flex h-full min-w-full shrink-0 items-center justify-center p-2 sm:p-4 md:p-5">
+              <img src={image.url} alt={image.alt || `Imagen ${index + 1} de ${storeName}`} loading={index === active ? 'eager' : 'lazy'} decoding="async" className="block h-full w-full object-contain object-center" />
             </div>
           ))}
         </div>
