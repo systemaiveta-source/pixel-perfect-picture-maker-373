@@ -493,18 +493,9 @@ export function MerchantDashboard({
             categories,
             productRecords
           );
-          setStore((prev) =>
-            prev
-              ? {
-                  ...prev,
-                  storeName: nextConfig.storeName,
-                  whatsappNumber: (nextConfig.whatsappNumber ?? '').trim().slice(0, 25) || prev.whatsappNumber,
-                  tagline: nextConfig.tagline,
-                  logoUrl: nextConfig.logoUrl || '',
-                  published: nextPublished,
-                }
-              : prev
-          );
+          // Cosmetic editor changes must not replace the selected store object.
+          // Replacing it here caused unnecessary dashboard subscriptions/rerenders
+          // while the editor was still active.
           setSaveStatus('saved');
         } catch {
           setSaveStatus('error');
