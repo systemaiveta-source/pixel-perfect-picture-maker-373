@@ -104,6 +104,7 @@ export function getRestaurantReplacementPrice(groups: RestaurantOptionGroup[], s
   return replacement;
 }
 
+/** Resolve a replacement-price variant as the unit base; add-on groups stay additive. */
 export function getRestaurantUnitBasePrice(productPrice: number, raw: string | undefined, selectedValues: string[]): number {
   const keys = selectedValues.map(value =>
     value.startsWith('restaurant-option::') ? value.slice('restaurant-option::'.length) : value
