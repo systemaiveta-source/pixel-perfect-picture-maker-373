@@ -3439,3 +3439,31 @@ html.dark .category-directory button[aria-label="Activar modo oscuro"] {
   .category-experience__points span { font-size: .67rem; }
   .category-experience__action { width: 100%; justify-content: center; }
 }
+
+
+/* Distinct visual systems for category product cards */
+.category-product-card { min-width: 0; }
+.category-product-card__media { width: 100%; overflow: hidden; }
+.category-product-card--food { border-radius: 1.15rem 1.15rem .55rem .55rem; box-shadow: 0 8px 24px rgba(90,55,25,.08); }
+.category-product-card--food .category-product-card__body { gap: .7rem; }
+.category-product-card--food .category-product-card__media { border-bottom: 3px solid var(--accent); }
+.category-product-card--stay { border-radius: 1.2rem; box-shadow: 0 10px 30px rgba(25,65,100,.09); }
+.category-product-card--stay .category-product-card__media,
+.category-product-card--travel .category-product-card__media { aspect-ratio: 16 / 10; }
+.category-product-card--travel { border-radius: 1.35rem; box-shadow: 0 12px 32px rgba(25,65,100,.1); }
+.category-product-card--travel .category-product-card__body { background: linear-gradient(180deg, var(--surface), var(--surface-muted)); }
+.category-product-card--property { border-radius: .65rem 1.1rem .65rem .65rem; box-shadow: 0 9px 26px rgba(30,45,35,.09); }
+.category-product-card--property .category-product-card__media { aspect-ratio: 16 / 10; }
+.category-product-card--property .category-product-card__body { border-top: 3px solid var(--accent); }
+.category-product-card--book { border-radius: .3rem; box-shadow: 5px 7px 0 var(--surface-muted), 0 8px 22px rgba(30,30,30,.08); }
+.category-product-card--book .category-product-card__media { width: min(100%, 15rem); margin-inline: auto; padding: .75rem .75rem 0; background: var(--surface); }
+.category-product-card--book .category-product-card__media img { box-shadow: 3px 5px 12px rgba(0,0,0,.18); }
+.category-product-card--service { border-radius: .75rem; box-shadow: 0 5px 18px rgba(40,45,60,.06); }
+.category-product-card--service .category-product-card__media { aspect-ratio: 5 / 3; }
+.category-product-card--service .category-product-card__body { border-top: 1px solid var(--hairline); }
+.category-product-card--retail { border-radius: .9rem; }
+.category-product-card--retail .category-product-card__media { aspect-ratio: 4 / 3; }
+@media (max-width: 640px) {
+  .category-product-card--book .category-product-card__media { width: min(100%, 11rem); }
+  .category-product-card__body { padding: .9rem; }
+}
