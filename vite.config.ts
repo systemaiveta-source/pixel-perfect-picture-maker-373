@@ -33,16 +33,23 @@ export default defineConfig(() => {
           // Make the service-worker script change on every production build.
           // Browsers then detect a new deployment even when public/sw.js itself
           // was not edited, install it, and activate it via skipWaiting().
+          // The build marker is the entry script file name written into
+          // index.html. The running bundle compares it with its own URL, so the
+          // marker can never disagree with the deployed code (a timestamp could,
+          // because the config may be evaluated more than once per build).
+          const indexHtml = fs.readFileSync(path.join(distDir, 'index.html'), 'utf8');
+          const entryMatch = indexHtml.match(/<script[^>]+type="module"[^>]+src="([^"]+\.js)"/);
+          const deployedBuildId = entryMatch ? entryMatch[1] : whatsShopBuildId;
           const serviceWorkerPath = path.join(distDir, 'sw.js');
           if (fs.existsSync(serviceWorkerPath)) {
-            fs.appendFileSync(serviceWorkerPath, `\n// WhatsShop build version: ${whatsShopBuildId}\n`);
+            fs.appendFileSync(serviceWorkerPath, `\n// WhatsShop build version: ${deployedBuildId}\n`);
           }
           // Every deployment publishes an uncached build marker. Already-open
           // tabs poll this endpoint and reload themselves as soon as production
           // changes, even if a browser delays the service-worker update check.
           fs.writeFileSync(
             path.join(distDir, 'version.json'),
-            JSON.stringify({ buildId: whatsShopBuildId, builtAt: new Date().toISOString() }) + '\n',
+            JSON.stringify({ buildId: deployedBuildId, builtAt: new Date().toISOString() }) + '\n',
             'utf8'
           );
         },

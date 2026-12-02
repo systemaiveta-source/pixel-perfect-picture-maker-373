@@ -100,6 +100,9 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) {
 // without service-worker support. Open tabs and installed PWAs refresh themselves
 // after deployment without clearing storage or signing users out.
 window.addEventListener('load', () => {
+  if (!import.meta.env.PROD) return;
+  // The deployed marker is the entry script path; this module is that script.
+  const runningBuildId = new URL(import.meta.url).pathname;
   let reloadStarted = false;
   const checkProductionBuild = async () => {
     if (reloadStarted || document.visibilityState === 'hidden') return;
@@ -111,7 +114,7 @@ window.addEventListener('load', () => {
       });
       if (!response.ok) return;
       const deployed = await response.json() as { buildId?: string };
-      if (deployed.buildId && deployed.buildId !== __WHATSSHOP_BUILD_ID__) {
+      if (deployed.buildId && deployed.buildId !== runningBuildId) {
         reloadStarted = true;
         window.location.reload();
       }
