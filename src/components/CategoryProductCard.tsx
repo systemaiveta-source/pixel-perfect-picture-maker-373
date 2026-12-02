@@ -22,6 +22,8 @@ export function CategoryProductCard({ product, config, categoryId, radius, categ
   const discounted = typeof product.compareAtPrice === 'number' && product.compareAtPrice > product.price;
   const fields = Object.entries(product.categoryData || {}).filter(([, v]) => String(v || '').trim()).slice(0, 3);
   const isFood = ['restaurante', 'panaderia', 'supermercado', 'carniceria', 'frutas-verduras', 'bebidas'].includes(categoryId || '');
+  const isProduce = categoryId === 'frutas-verduras';
+  const isVehicle = categoryId === 'vehiculos';
   const isStay = categoryId === 'hoteles';
   const isTravel = categoryId === 'viajes';
   const isProperty = categoryId === 'inmobiliaria';
@@ -30,12 +32,13 @@ export function CategoryProductCard({ product, config, categoryId, radius, categ
   const action = isOut ? 'No disponible' : categoryAction;
 
   return (
-    <article className={`category-product-card category-product-card--${isFood ? 'food' : isStay ? 'stay' : isTravel ? 'travel' : isProperty ? 'property' : isBook ? 'book' : isService ? 'service' : 'retail'} group flex flex-col min-w-0 bg-[var(--surface)] border border-[var(--hairline)] overflow-hidden transition-transform duration-200 hover:-translate-y-0.5 ${radius}`}>
+    <article className={`category-product-card category-product-card--${isFood ? 'food' : isStay ? 'stay' : isTravel ? 'travel' : isProperty ? 'property' : isVehicle ? 'vehicle' : isBook ? 'book' : isService ? 'service' : isProduce ? 'produce' : 'retail'} group flex flex-col min-w-0 bg-[var(--surface)] border border-[var(--hairline)] overflow-hidden transition-transform duration-200 hover:-translate-y-0.5 ${radius}`}>
       <button type="button" onClick={() => onOpen(product)} className="relative block w-full text-left overflow-hidden bg-[var(--surface-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]">
         <div className={`category-product-card__media ${isBook ? 'aspect-[3/4]' : isFood ? 'aspect-[5/4]' : isStay || isTravel || isProperty ? 'aspect-[16/10]' : 'aspect-[4/3]'}`}>
           <ResilientImage src={product.imageUrl} alt={product.name} fallbackTitle={product.name} className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.035]" />
         </div>
         {discounted && <span className="absolute top-3 left-3 rounded-full bg-[var(--accent)] text-[var(--accent-ink)] px-3 py-1 text-[10px] font-semibold">Oferta</span>}
+        {isVehicle && value(product, 'year') && <span className="absolute top-3 left-3 rounded-full bg-[var(--surface)]/95 px-3 py-1 text-[10px] font-semibold text-[var(--ink)]">{value(product, 'year')}</span>}
         {isProperty && value(product, 'operation') && <span className="absolute top-3 right-3 rounded-full bg-[var(--surface)]/95 px-3 py-1 text-[10px] font-semibold text-[var(--ink)]">{value(product, 'operation')}</span>}
       </button>
 
@@ -49,6 +52,7 @@ export function CategoryProductCard({ product, config, categoryId, radius, categ
           <p className="mt-1.5 text-xs leading-relaxed text-[var(--ink-muted)] line-clamp-3">{product.description}</p>
         </button>
 
+        {isProduce && (value(product, 'origin') || value(product, 'unit') || value(product, 'freshness')) && <div className="flex flex-wrap gap-1.5 text-xs">{value(product, 'origin') && <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-emerald-800">Origen: {value(product, 'origin')}</span>}{value(product, 'unit') && <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-emerald-800">Por {value(product, 'unit')}</span>}{value(product, 'freshness') && <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-emerald-800">{value(product, 'freshness')}</span>}</div>}
         {isFood && (value(product, 'ingredients') || value(product, 'sides') || value(product, 'sizes')) && (
           <div className="rounded-lg bg-[var(--surface-muted)] px-3 py-2 text-xs text-[var(--ink-muted)] space-y-1">
             {value(product, 'ingredients') && <p><strong className="text-[var(--ink)]">Ingredientes:</strong> {value(product, 'ingredients')}</p>}
@@ -64,9 +68,10 @@ export function CategoryProductCard({ product, config, categoryId, radius, categ
             {value(product, 'amenities') && <span className="col-span-2 line-clamp-2">{value(product, 'amenities')}</span>}
           </div>
         )}
-        {(isTravel || isProperty) && (
+        {(isTravel || isProperty || isVehicle) && (
           <div className="grid grid-cols-2 gap-2 text-xs text-[var(--ink-muted)]">
             {(value(product, 'destination') || value(product, 'location')) && <span className="col-span-2 inline-flex items-center gap-1"><MapPin className="w-3.5 h-3.5 shrink-0" />{value(product, 'destination') || value(product, 'location')}</span>}
+            {isVehicle && value(product, 'brand') && <span>{value(product, 'brand')}</span>}{isVehicle && value(product, 'model') && <span>{value(product, 'model')}</span>}{isVehicle && value(product, 'mileage') && <span>{value(product, 'mileage')} km</span>}{isVehicle && value(product, 'transmission') && <span>{value(product, 'transmission')}</span>}{isVehicle && value(product, 'fuel') && <span>{value(product, 'fuel')}</span>}{isVehicle && value(product, 'condition') && <span>{value(product, 'condition')}</span>}
             {value(product, 'duration') && <span className="inline-flex items-center gap-1"><Clock3 className="w-3.5 h-3.5" />{value(product, 'duration')}</span>}{value(product, 'departure') && <span className="col-span-2">Salida: {value(product, 'departure')}</span>}{value(product, 'travel_dates') && <span className="col-span-2 inline-flex items-center gap-1"><CalendarDays className="w-3.5 h-3.5" />{value(product, 'travel_dates')}</span>}{value(product, 'includes') && <span className="col-span-2 line-clamp-2">Incluye: {value(product, 'includes')}</span>}
             {value(product, 'bedrooms_bathrooms') && <span className="inline-flex items-center gap-1"><BedDouble className="w-3.5 h-3.5" />{value(product, 'bedrooms_bathrooms')}</span>}
             {value(product, 'area') && <span className="inline-flex items-center gap-1"><Ruler className="w-3.5 h-3.5" />{value(product, 'area')}</span>}
