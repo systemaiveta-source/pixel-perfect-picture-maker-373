@@ -20,11 +20,14 @@ export default defineConfig(() => {
       {
         name: 'copy-unbundled-src-assets',
         apply: 'build',
-        closeBundle(error?: Error): void {
-          if (error) {
+        writeBundle(outputOptions): void {
+          // Run only after Vite has written the bundle. closeBundle can run
+          // even when output files were never emitted, which made the
+          // post-build marker step fail with ENOENT on Render.
+          const distDir = path.resolve(outputOptions.dir || 'dist');
+          if (!fs.existsSync(path.join(distDir, 'index.html'))) {
             return;
           }
-          const distDir = path.resolve(__dirname, 'dist');
           const srcAssets = path.resolve(__dirname, 'src/assets');
           const distAssets = path.resolve(distDir, 'src/assets');
           if (fs.existsSync(distDir) && fs.existsSync(srcAssets)) {
