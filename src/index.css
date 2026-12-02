@@ -3695,3 +3695,129 @@ html.dark .category-directory button[aria-label="Activar modo oscuro"] {
 .category-storefront--category-otros .category-storefront__hero { background:linear-gradient(120deg,#283b36,#46675b 62%,#b5c9bd); color:#f7fff9; border-radius:1rem; border:0; }
 .category-storefront--category-otros .category-storefront__intro { color:#d8e9df; }
 .category-storefront--category-otros .category-storefront__symbol { background:#ffffff20; }
+
+
+/* Product-card art direction for every business category. */
+.category-product-card--category-restaurante { border-radius:1.2rem 1.2rem .4rem .4rem; }
+.category-product-card--category-restaurante .category-product-card__media { aspect-ratio:5/4; }
+.category-product-card--category-restaurante .category-product-card__body { border-top:3px solid #b96b3c; }
+.category-product-card--category-supermercado { border-radius:.55rem; }
+.category-product-card--category-supermercado .category-product-card__media { aspect-ratio:1/1; }
+.category-product-card--category-supermercado .category-product-card__body { border-top:2px solid #5b9863; }
+.category-product-card--category-tienda { border-radius:.8rem; }
+.category-product-card--category-tienda .category-product-card__media { aspect-ratio:4/3; }
+.category-product-card--category-tienda .category-product-card__body { border-top:1px solid var(--hairline); }
+.category-product-card--category-farmacia { border-radius:.8rem; }
+.category-product-card--category-farmacia .category-product-card__media { aspect-ratio:4/3; }
+.category-product-card--category-farmacia .category-product-card__body { border-top:3px solid #4c9cae; }
+.category-product-card--category-ropa { border-radius:0; }
+.category-product-card--category-ropa .category-product-card__media { aspect-ratio:4/5; }
+.category-product-card--category-ropa .category-product-card__body { border-top:0; }
+.category-product-card--category-tecnologia { border-radius:.55rem; }
+.category-product-card--category-tecnologia .category-product-card__media { aspect-ratio:5/4; }
+.category-product-card--category-tecnologia .category-product-card__body { border-top:3px solid #5279b6; }
+.category-product-card--category-belleza { border-radius:1.5rem 0; }
+.category-product-card--category-belleza .category-product-card__media { aspect-ratio:4/5; }
+.category-product-card--category-belleza .category-product-card__body { border-top:0; }
+.category-product-card--category-hogar { border-radius:1.2rem; }
+.category-product-card--category-hogar .category-product-card__media { aspect-ratio:4/3; }
+.category-product-card--category-hogar .category-product-card__body { border-top:2px solid #b28b61; }
+.category-product-card--category-libreria { border-radius:.3rem; }
+.category-product-card--category-libreria .category-product-card__media { aspect-ratio:3/4; }
+.category-product-card--category-libreria .category-product-card__body { border-top:0; }
+.category-product-card--category-ferreteria { border-radius:.45rem; }
+.category-product-card--category-ferreteria .category-product-card__media { aspect-ratio:5/4; }
+.category-product-card--category-ferreteria .category-product-card__body { border-top:3px solid #b38b31; }
+.category-product-card--category-mascotas { border-radius:1.1rem; }
+.category-product-card--category-mascotas .category-product-card__media { aspect-ratio:4/3; }
+.category-product-card--category-mascotas .category-product-card__body { border-top:2px solid #83a96c; }
+.category-product-card--category-automotriz { border-radius:.55rem; }
+.category-product-card--category-automotriz .category-product-card__media { aspect-ratio:5/4; }
+.category-product-card--category-automotriz .category-product-card__body { border-top:3px solid #667e91; }
+.category-product-card--category-vehiculos { border-radius:.9rem; }
+.category-product-card--category-vehiculos .category-product-card__media { aspect-ratio:16/10; }
+.category-product-card--category-vehiculos .category-product-card__body { border-top:3px solid #627f90; }
+.category-product-card--category-servicios { border-radius:.65rem; }
+.category-product-card--category-servicios .category-product-card__media { aspect-ratio:5/3; }
+.category-product-card--category-servicios .category-product-card__body { border-top:1px solid var(--hairline); }
+.category-product-card--category-panaderia { border-radius:1.3rem 1.3rem .4rem .4rem; }
+.category-product-card--category-panaderia .category-product-card__media { aspect-ratio:5/4; }
+.category-product-card--category-panaderia .category-product-card__body { border-top:3px solid #c68b54; }
+.category-product-card--category-carniceria { border-radius:.55rem; }
+.category-product-card--category-carniceria .category-product-card__media { aspect-ratio:5/4; }
+.category-product-card--category-carniceria .category-product-card__body { border-top:3px solid #a94f4f; }
+.category-product-card--category-frutas-verduras { border-radius:1rem .35rem; }
+.category-product-card--category-frutas-verduras .category-product-card__media { aspect-ratio:1/1; }
+.category-product-card--category-frutas-verduras .category-product-card__body { border-top:3px solid #6eaa62; }
+.category-product-card--category-bebidas { border-radius:1.4rem; }
+.category-product-card--category-bebidas .category-product-card__media { aspect-ratio:4/5; }
+.category-product-card--category-bebidas .category-product-card__body { border-top:2px solid #688fc4; }
+.category-product-card--category-joyeria { border-radius:0; }
+.category-product-card--category-joyeria .category-product-card__media { aspect-ratio:4/5; }
+.category-product-card--category-joyeria .category-product-card__body { border-top:1px solid #c7ad62; }
+.category-product-card--category-deportes { border-radius:.8rem; }
+.category-product-card--category-deportes .category-product-card__media { aspect-ratio:5/4; }
+.category-product-card--category-deportes .category-product-card__body { border-top:3px solid #4b91aa; }
+.category-product-card--category-jugueteria { border-radius:1.3rem; }
+.category-product-card--category-jugueteria .category-product-card__media { aspect-ratio:1/1; }
+.category-product-card--category-jugueteria .category-product-card__body { border-top:2px solid #c5a24d; }
+.category-product-card--category-floreria { border-radius:1.8rem .3rem; }
+.category-product-card--category-floreria .category-product-card__media { aspect-ratio:4/5; }
+.category-product-card--category-floreria .category-product-card__body { border-top:2px solid #b7799c; }
+.category-product-card--category-hoteles { border-radius:.45rem; }
+.category-product-card--category-hoteles .category-product-card__media { aspect-ratio:16/10; }
+.category-product-card--category-hoteles .category-product-card__body { border-top:3px solid #ad987d; }
+.category-product-card--category-viajes { border-radius:1.25rem; }
+.category-product-card--category-viajes .category-product-card__media { aspect-ratio:16/10; }
+.category-product-card--category-viajes .category-product-card__body { border-top:3px solid #54aeb1; }
+.category-product-card--category-transporte { border-radius:.55rem; }
+.category-product-card--category-transporte .category-product-card__media { aspect-ratio:5/3; }
+.category-product-card--category-transporte .category-product-card__body { border-top:3px solid #73818e; }
+.category-product-card--category-educacion { border-radius:.25rem; }
+.category-product-card--category-educacion .category-product-card__media { aspect-ratio:3/4; }
+.category-product-card--category-educacion .category-product-card__body { border-top:3px solid #7d85ba; }
+.category-product-card--category-inmobiliaria { border-radius:.5rem 1.1rem; }
+.category-product-card--category-inmobiliaria .category-product-card__media { aspect-ratio:16/10; }
+.category-product-card--category-inmobiliaria .category-product-card__body { border-top:3px solid #5d91ae; }
+.category-product-card--category-agropecuario { border-radius:1.1rem .35rem; }
+.category-product-card--category-agropecuario .category-product-card__media { aspect-ratio:1/1; }
+.category-product-card--category-agropecuario .category-product-card__body { border-top:3px solid #8ca84e; }
+.category-product-card--category-industrial { border-radius:.3rem; }
+.category-product-card--category-industrial .category-product-card__media { aspect-ratio:5/4; }
+.category-product-card--category-industrial .category-product-card__body { border-top:3px solid #7d8992; }
+.category-product-card--category-imprenta { border-radius:.35rem 1.1rem; }
+.category-product-card--category-imprenta .category-product-card__media { aspect-ratio:4/3; }
+.category-product-card--category-imprenta .category-product-card__body { border-top:3px solid #8980bc; }
+.category-product-card--category-fotografia { border-radius:0; }
+.category-product-card--category-fotografia .category-product-card__media { aspect-ratio:16/10; }
+.category-product-card--category-fotografia .category-product-card__body { border-top:0; }
+.category-product-card--category-talleres { border-radius:.55rem; }
+.category-product-card--category-talleres .category-product-card__media { aspect-ratio:5/3; }
+.category-product-card--category-talleres .category-product-card__body { border-top:3px solid #a27a5b; }
+.category-product-card--category-construccion { border-radius:.4rem 1.1rem; }
+.category-product-card--category-construccion .category-product-card__media { aspect-ratio:5/3; }
+.category-product-card--category-construccion .category-product-card__body { border-top:3px solid #b58b6a; }
+.category-product-card--category-clinicas { border-radius:1rem; }
+.category-product-card--category-clinicas .category-product-card__media { aspect-ratio:4/3; }
+.category-product-card--category-clinicas .category-product-card__body { border-top:3px solid #5a9b91; }
+.category-product-card--category-opticas { border-radius:1.4rem 0; }
+.category-product-card--category-opticas .category-product-card__media { aspect-ratio:4/5; }
+.category-product-card--category-opticas .category-product-card__body { border-top:2px solid #729ab7; }
+.category-product-card--category-lavanderia { border-radius:1.2rem; }
+.category-product-card--category-lavanderia .category-product-card__media { aspect-ratio:5/3; }
+.category-product-card--category-lavanderia .category-product-card__body { border-top:3px solid #6da7ba; }
+.category-product-card--category-eventos { border-radius:1.4rem 1.4rem .4rem .4rem; }
+.category-product-card--category-eventos .category-product-card__media { aspect-ratio:16/10; }
+.category-product-card--category-eventos .category-product-card__body { border-top:3px solid #a27bb2; }
+.category-product-card--category-artesanias { border-radius:1.1rem .3rem; }
+.category-product-card--category-artesanias .category-product-card__media { aspect-ratio:4/3; }
+.category-product-card--category-artesanias .category-product-card__body { border-top:3px solid #b58b5e; }
+.category-product-card--category-segunda-mano { border-radius:.5rem; }
+.category-product-card--category-segunda-mano .category-product-card__media { aspect-ratio:4/3; }
+.category-product-card--category-segunda-mano .category-product-card__body { border-top:2px dashed #7b9b89; }
+.category-product-card--category-mayorista { border-radius:.4rem; }
+.category-product-card--category-mayorista .category-product-card__media { aspect-ratio:1/1; }
+.category-product-card--category-mayorista .category-product-card__body { border-top:3px solid #7395b2; }
+.category-product-card--category-otros { border-radius:.8rem; }
+.category-product-card--category-otros .category-product-card__media { aspect-ratio:4/3; }
+.category-product-card--category-otros .category-product-card__body { border-top:1px solid var(--hairline); }
