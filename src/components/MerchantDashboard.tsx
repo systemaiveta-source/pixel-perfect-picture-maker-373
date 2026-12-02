@@ -91,6 +91,7 @@ import { supabase } from '../lib/supabase';
 import { StoreMembershipStatus } from './StoreMembershipStatus';
 import { AdvertisingCampaignManager } from './AdvertisingComponents';
 import { AccountingDashboard } from './AccountingDashboard';
+import { StoreTeamRolesManager } from './StoreTeamRolesManager';
 
 interface MerchantDashboardProps {
   profile: UserProfile;
@@ -106,7 +107,7 @@ interface MerchantDashboardProps {
   onNavigate: (path: string) => void;
 }
 
-type DashboardSection = 'overview' | 'orders' | 'agents' | 'checkout' | 'membership' | 'advertising' | 'accounting' | 'editor';
+type DashboardSection = 'overview' | 'orders' | 'agents' | 'checkout' | 'membership' | 'advertising' | 'accounting' | 'editor' | 'team';
 
 export function MerchantDashboard({
   profile,
@@ -1336,6 +1337,9 @@ export function MerchantDashboard({
             {(isAdmin || store?.ownerUid === profile.uid) && <button type="button" onClick={() => setSection('membership')} className={'min-h-[40px] px-4 py-2 inline-flex items-center gap-2 text-xs font-medium rounded-lg cursor-pointer ' + (section === 'membership' ? 'bg-[#171716] text-white' : 'text-[#5C5B57] hover:text-[#171716]')}>
               <ShieldCheck className="w-4 h-4" /><span>Planes y membresía</span>
             </button>}
+            {!isAdmin && store?.ownerUid === profile.uid && <button type="button" onClick={() => setSection('team')} className={'min-h-[40px] px-4 py-2 inline-flex items-center gap-2 text-xs font-medium rounded-lg cursor-pointer ' + (section === 'team' ? 'bg-[#171716] text-white' : 'text-[#5C5B57] hover:text-[#171716]')}>
+              <Users className="w-4 h-4" /><span>Equipo y permisos</span>
+            </button>}
 {(isAdmin || store?.ownerUid === profile.uid) && <button
               type="button"
               onClick={() => setSection('checkout')}
@@ -1386,6 +1390,10 @@ export function MerchantDashboard({
           </button>
         </div>
 
+
+        {section === 'team' && store && !isAdmin && store.ownerUid === profile.uid && (
+          <StoreTeamRolesManager key={store.id} storeId={store.id} />
+        )}
 
         {section === 'advertising' && store && (
           <AdvertisingCampaignManager store={store} pricing={platformPlans?.advertisingPricing || { category: { day: 5, week: 15, month: 25 }, homepage: { day: 10, week: 20, month: 50 } }} />
