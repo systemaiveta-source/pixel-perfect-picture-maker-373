@@ -720,7 +720,7 @@ export function StudioEditor({
           }`}
         >
           {/* Tab Strip */}
-          <div className="px-3 pt-3 pb-2 border-b border-black/10 grid grid-cols-5 gap-1 bg-neutral-50/70">
+          <div className="studio-editor-tabs px-2 sm:px-3 pt-3 pb-2 border-b border-black/10 grid grid-cols-5 gap-1 bg-neutral-50/70">
             {[
               { id: 'products' as StudioTab, label: 'Productos', icon: Store },
               { id: 'design' as StudioTab, label: 'Diseño', icon: Palette },
@@ -738,14 +738,14 @@ export function StudioEditor({
                     setActiveTab(tab.id);
                     setEditingProduct(null);
                   }}
-                  className={`min-h-[40px] px-1.5 py-2 flex items-center justify-center gap-1 text-[11px] font-medium rounded-lg transition-colors whitespace-nowrap cursor-pointer ${
+                  className={`studio-editor-tab min-h-[42px] min-w-0 px-1 py-2 flex flex-col sm:flex-row items-center justify-center gap-1 text-[10px] sm:text-[11px] leading-tight font-medium rounded-lg transition-colors cursor-pointer ${
                     active
                       ? 'bg-[#171716] text-white'
                       : 'text-neutral-600 hover:text-neutral-900 hover:bg-black/5'
                   }`}
                 >
                   <Icon className="w-3.5 h-3.5 shrink-0" />
-                  <span>{tab.label}</span>
+                  <span className="min-w-0 max-w-full text-center whitespace-normal break-words">{tab.id === 'import' ? <><span className="hidden sm:inline">Administración avanzada</span><span className="sm:hidden">Admin.</span></> : tab.label}</span>
                 </button>
               );
             })}
@@ -1612,9 +1612,9 @@ export function StudioEditor({
             {/* TAB 4: IMPORT & STORE BACKUP (NO PUBLIC SOURCE EXPORT) */}
             {activeTab === 'import' && (
               <div className="space-y-6">
-                <header className="rounded-xl border border-[#1B5E3A]/20 bg-[#F2F8F2] p-4 space-y-1">
+                <header className="min-w-0 w-full max-w-full overflow-hidden rounded-xl border border-[#1B5E3A]/20 bg-[#F2F8F2] p-3 sm:p-4 space-y-1 break-words">
                   <h2 className="text-sm font-semibold text-[#1B5E3A]">Administración avanzada</h2>
-                  <p className="text-xs leading-relaxed text-[#315B42]">Importa y exporta tu catálogo, actualiza productos en bloque mediante SKU y controla existencias y disponibilidad. Los cambios se aplican únicamente a esta tienda y respetan los límites de tu plan.</p>
+                  <p className="min-w-0 text-xs leading-relaxed text-[#315B42] [overflow-wrap:anywhere]">Importa y exporta tu catálogo, actualiza productos en bloque mediante SKU y controla existencias y disponibilidad. Los cambios se aplican únicamente a esta tienda y respetan los límites de tu plan.</p>
                 </header>
                 <section className="p-4 rounded-lg bg-neutral-50 border border-black/10 space-y-3">
                   <h2 className="text-xs font-semibold text-neutral-900">
