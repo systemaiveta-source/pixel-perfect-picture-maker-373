@@ -63,6 +63,6 @@ describe('restaurant option groups', () => {
       restaurantSelectionKey('extras', 'cheese'),
       restaurantSelectionKey('extras', 'bacon'),
       restaurantSelectionKey('extras', 'onion'),
-     ]))).toContain('máximo 2');
+    ])).toContain('máximo 2');
   });
 });
