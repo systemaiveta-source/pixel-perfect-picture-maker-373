@@ -624,7 +624,7 @@ export function StorefrontView({
                       <div><h2 className="text-xl sm:text-2xl font-semibold text-[var(--ink)]">{section}</h2><p className="text-xs text-[var(--ink-muted)]">{items.length} {items.length === 1 ? 'opción' : 'opciones'}</p></div>
                     </div>
                     <div data-product-display={productDisplayMode} className={`grid ${gridColsClass} ${productDisplayMode === 'compact' || productDisplayMode === 'list' ? 'gap-3' : 'gap-6 lg:gap-8'} ${productDisplayMode === 'mosaic' ? '[&>*:nth-child(6n+1)]:sm:col-span-2 [&>*:nth-child(6n+1)]:lg:row-span-2' : ''}`}>
-                      {(productsToShow: typeof filteredProducts) => productsToShow.map((product) => (
+                      {items.map((product) => (
                   <CategoryProductCard key={product.id} product={product} config={config} categoryId={config.storeCategory} layout={activeLayout} radius={radius}
                     categoryAction={activeLayout === 'property-portal' ? 'Ver propiedad' : activeLayout === 'vehicle-market' ? 'Consultar vehículo' : activeLayout === 'travel-booking' ? 'Consultar paquete' : activeLayout === 'hotel-booking' ? 'Consultar habitación' : activeLayout === 'service-booking' ? 'Solicitar información' : categoryAction}
                     requestOnly={requestOnlyCategories.has(config.storeCategory || '') || ['property-portal','vehicle-market','travel-booking','hotel-booking','service-booking'].includes(activeLayout)}
@@ -636,7 +636,7 @@ export function StorefrontView({
               </div>
             ) : (
               <div data-product-display={productDisplayMode} className={`grid ${gridColsClass} ${productDisplayMode === 'compact' || productDisplayMode === 'list' ? 'gap-3' : 'gap-6 lg:gap-8'} ${productDisplayMode === 'mosaic' ? '[&>*:nth-child(6n+1)]:sm:col-span-2 [&>*:nth-child(6n+1)]:lg:row-span-2' : ''}`}>
-                {(productsToShow: typeof filteredProducts) => productsToShow.map((product) => (
+                {filteredProducts.map((product) => (
                   <CategoryProductCard key={product.id} product={product} config={config} categoryId={config.storeCategory} layout={activeLayout} radius={radius}
                     categoryAction={activeLayout === 'property-portal' ? 'Ver propiedad' : activeLayout === 'vehicle-market' ? 'Consultar vehículo' : activeLayout === 'travel-booking' ? 'Consultar paquete' : activeLayout === 'hotel-booking' ? 'Consultar habitación' : activeLayout === 'service-booking' ? 'Solicitar información' : categoryAction}
                     requestOnly={requestOnlyCategories.has(config.storeCategory || '') || ['property-portal','vehicle-market','travel-booking','hotel-booking','service-booking'].includes(activeLayout)}
