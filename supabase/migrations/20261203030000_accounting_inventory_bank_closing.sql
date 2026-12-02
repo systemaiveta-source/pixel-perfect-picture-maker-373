@@ -91,6 +91,7 @@ create policy accounting_bank_lines_owner_select on public.accounting_bank_state
 create policy accounting_bank_lines_owner_insert on public.accounting_bank_statement_lines for insert to authenticated with check (owner_uid=(select auth.uid()) and private.owns_store(store_id));
 create policy accounting_bank_lines_owner_update on public.accounting_bank_statement_lines for update to authenticated using (owner_uid=(select auth.uid()) and private.owns_store(store_id)) with check (owner_uid=(select auth.uid()) and private.owns_store(store_id));
 create policy accounting_period_owner_select on public.accounting_period_closures for select to authenticated using (owner_uid=(select auth.uid()));
+create policy accounting_period_owner_insert on public.accounting_period_closures for insert to authenticated with check (owner_uid=(select auth.uid()) and private.owns_store(store_id));
 
 grant select,insert,update on public.accounting_inventory_movements,public.accounting_bank_reconciliations,public.accounting_bank_statement_lines,public.accounting_period_closures to authenticated;
 grant select,update on public.products to authenticated;
@@ -162,7 +163,7 @@ declare
 begin
  if v_uid is null or not private.owns_store(p_store_id) then raise exception 'No tienes permiso para cambiar el inventario de esta tienda.'; end if;
  if p_movement_type not in ('purchase','adjustment_in','adjustment_out') then raise exception 'Tipo de movimiento no válido.'; end if;
- if p_quantity is null or p_quantity<=0 or p_unit_cost is null or p_unit_cost<0 then raise exception 'Cantidad y costo no válidos.'; end if;
+ if p_quantity is null or p_quantity<=0 or p_quantity<>trunc(p_quantity) or p_unit_cost is null or p_unit_cost<0 then raise exception 'La cantidad debe ser un entero positivo y el costo no puede ser negativo.'; end if;
  if exists(select 1 from public.accounting_period_closures c where c.store_id=p_store_id and coalesce(p_movement_date,current_date) between c.period_start and c.period_end) then raise exception 'El período contable está cerrado.'; end if;
  select * into v_product from public.products where id=p_product_id and store_id=p_store_id and owner_uid=v_uid for update;
  if not found then raise exception 'Producto no encontrado en esta tienda.'; end if;
@@ -175,7 +176,8 @@ begin
  v_total:=round(p_quantity*p_unit_cost,2);
  v_new_stock:=coalesce(v_product.stock_quantity,0)+case when p_movement_type='adjustment_out' then -p_quantity else p_quantity end;
  if v_new_stock<0 then raise exception 'El movimiento dejaría inventario negativo.'; end if;
- update public.products set stock_quantity=v_new_stock::integer,cost_price=p_unit_cost,
+ update public.products set stock_quantity=v_new_stock::integer,
+   cost_price=case when p_movement_type='purchase' and v_new_stock>0 then round(((coalesce(v_product.stock_quantity,0)*coalesce(v_product.cost_price,0))+(p_quantity*p_unit_cost))/v_new_stock,2) else v_product.cost_price end,
    stock_status=case when v_new_stock>0 then 'available' else 'out_of_stock' end,updated_at=now()
  where id=p_product_id and store_id=p_store_id;
  insert into public.accounting_journals(store_id,owner_uid,journal_date,description,reference,source_type,status,currency,total_debit,total_credit,created_by,posted_at)
@@ -249,6 +251,7 @@ begin
  if not private.owns_store(p_store_id) then raise exception 'No tienes permiso para conciliar esta tienda.'; end if;
  select * into v_line from public.accounting_bank_statement_lines where id=p_statement_line_id and store_id=p_store_id and owner_uid=auth.uid() for update;
  if not found or v_line.matched_journal_line_id is not null then raise exception 'Movimiento bancario no disponible o ya conciliado.'; end if;
+ if not exists(select 1 from public.accounting_bank_reconciliations r where r.id=v_line.reconciliation_id and r.store_id=p_store_id and r.status='open') then raise exception 'La conciliación bancaria ya está cerrada.'; end if;
  select * into v_jline from public.accounting_journal_lines where id=p_journal_line_id and store_id=p_store_id and owner_uid=auth.uid();
  if not found then raise exception 'Movimiento contable no encontrado.'; end if;
  select * into v_journal from public.accounting_journals where id=v_jline.journal_id and store_id=p_store_id and status='posted';
@@ -258,6 +261,22 @@ begin
  update public.accounting_bank_statement_lines set matched_journal_line_id=p_journal_line_id,matched_at=now() where id=p_statement_line_id;
 end $$;
 grant execute on function public.match_accounting_bank_statement_line(text,uuid,uuid) to authenticated;
+
+create or replace function public.complete_accounting_bank_reconciliation(p_store_id text,p_reconciliation_id uuid)
+returns void language plpgsql security invoker set search_path=public as $
+declare v_rec public.accounting_bank_reconciliations%rowtype; v_unmatched integer; v_calculated numeric(16,2);
+begin
+ if not private.owns_store(p_store_id) then raise exception 'No tienes permiso para cerrar esta conciliación.'; end if;
+ select * into v_rec from public.accounting_bank_reconciliations where id=p_reconciliation_id and store_id=p_store_id and owner_uid=auth.uid() for update;
+ if not found or v_rec.status<>'open' then raise exception 'Conciliación no disponible.'; end if;
+ select count(*) into v_unmatched from public.accounting_bank_statement_lines where reconciliation_id=v_rec.id and store_id=p_store_id and matched_journal_line_id is null;
+ if v_unmatched>0 then raise exception 'Hay movimientos bancarios pendientes de conciliar.'; end if;
+ select v_rec.opening_balance+coalesce(sum(debit-credit),0) into v_calculated from public.accounting_bank_statement_lines where reconciliation_id=v_rec.id and store_id=p_store_id;
+ if round(v_calculated,2)<>round(v_rec.closing_balance,2) then raise exception 'El saldo final del estado de cuenta no coincide con el saldo calculado (%).',v_calculated; end if;
+ update public.accounting_bank_reconciliations set status='completed',completed_at=now() where id=v_rec.id;
+end $;
+grant execute on function public.complete_accounting_bank_reconciliation(text,uuid) to authenticated;
+
 
 create or replace function public.close_accounting_period(p_store_id text,p_period_start date,p_period_end date)
 returns uuid language plpgsql security invoker set search_path=public as $$
@@ -276,7 +295,7 @@ begin
    select id into v_retained from public.accounting_accounts where store_id=p_store_id and account_code='3100';
    if v_retained is null then raise exception 'Falta la cuenta de resultados acumulados.'; end if;
    insert into public.accounting_journals(store_id,owner_uid,journal_date,description,reference,source_type,status,currency,total_debit,total_credit,created_by,posted_at)
-   values(p_store_id,v_uid,p_period_end,'Cierre de resultados del período',p_period_start||' a '||p_period_end,'adjustment','posted',coalesce((select currency from public.accounting_settings where store_id=p_store_id),'USD'),greatest(v_income,0)+greatest(v_expense,0),greatest(v_income,0)+greatest(v_expense,0),v_uid,now())
+   values(p_store_id,v_uid,p_period_end,'Cierre de resultados del período',p_period_start||' a '||p_period_end,'adjustment','posted',coalesce((select currency from public.accounting_settings where store_id=p_store_id),'USD'),greatest(v_income,v_expense,0),greatest(v_income,v_expense,0),v_uid,now())
    returning id into v_journal;
    insert into public.accounting_journal_lines(journal_id,store_id,owner_uid,account_id,description,debit,credit)
    select v_journal,p_store_id,v_uid,a.id,'Cierre de cuenta de resultados',greatest(sum(l.credit-l.debit),0),greatest(sum(l.debit-l.credit),0)
