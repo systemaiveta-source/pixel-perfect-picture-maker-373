@@ -167,61 +167,80 @@ export function storeToCatalogConfig(
   store: StoreRecord,
   settings: StoreSettingsRecord
 ): CatalogConfig {
+  // Older stores can contain nullable fields from before newer storefront
+  // settings were introduced. Normalize at the data boundary so one legacy
+  // value cannot crash every public storefront during React rendering.
+  const storeName = String(store.storeName || 'Mi Catálogo');
+  const slug = String(store.slug || '');
+  const whatsappNumber = String(store.whatsappNumber || '');
   const origin = getShareableOrigin();
-  const digits = sanitizePhoneDigits(store.whatsappNumber);
+  const digits = sanitizePhoneDigits(whatsappNumber);
+  const rawCarousel = settings.imageCarousel as CatalogConfig['imageCarousel'] | null | undefined;
+  const imageCarousel = rawCarousel && typeof rawCarousel === 'object'
+    ? {
+        ...rawCarousel,
+        enabled: Boolean(rawCarousel.enabled),
+        images: Array.isArray(rawCarousel.images)
+          ? rawCarousel.images.filter((image) => image && typeof image.url === 'string' && image.url.trim()).slice(0, 4)
+          : [],
+      }
+    : { enabled: false, images: [], position: 'after-hero' as const, ratio: '16:9' as const, backgroundColor: '#f3f4f6', radius: 'medium' as const, autoplay: false };
   return {
-    storeName: store.storeName,
+    storeName,
     storeCategory: store.storeCategory || 'tienda',
     storefrontLayout: settings.storefrontLayout || 'auto',
-    tagline: store.tagline,
-    logoUrl: store.logoUrl || '',
-    whatsappNumber: store.whatsappNumber,
+    tagline: String(store.tagline || ''),
+    logoUrl: String(store.logoUrl || ''),
+    whatsappNumber,
     whatsappCatalogUrl: `https://wa.me/c/${digits}`,
-    publicCatalogUrl: origin ? `${origin}/tienda/${store.slug}` : `/tienda/${store.slug}`,
-    storyTitle: settings.storyTitle,
-    storyBody: settings.storyBody,
-    locationLine: settings.locationLine,
-    hoursLine: settings.hoursLine,
-    currency: settings.currency,
-    showPrices: settings.showPrices,
-    showOutOfStock: settings.showOutOfStock,
-    showSku: settings.showSku,
-    deliveryNote: settings.deliveryNote,
-    orderGreeting: settings.orderGreeting,
-    heroImageUrl: settings.heroImageUrl,
-    heroCtaLabel: settings.heroCtaLabel,
-    heroDesign: settings.heroDesign || {},
-    imageCarousel: settings.imageCarousel || { enabled: false, images: [], position: 'after-hero', ratio: '16:9', backgroundColor: '#f3f4f6', radius: 'medium', autoplay: false },
-    themePreset: settings.themePreset,
+    publicCatalogUrl: origin ? `${origin}/tienda/${slug}` : `/tienda/${slug}`,
+    storyTitle: String(settings.storyTitle || storeName),
+    storyBody: String(settings.storyBody || ''),
+    locationLine: String(settings.locationLine || ''),
+    hoursLine: String(settings.hoursLine || ''),
+    currency: settings.currency || 'NIO',
+    showPrices: settings.showPrices !== false,
+    showOutOfStock: settings.showOutOfStock !== false,
+    showSku: Boolean(settings.showSku),
+    deliveryNote: String(settings.deliveryNote || ''),
+    orderGreeting: String(settings.orderGreeting || ''),
+    heroImageUrl: String(settings.heroImageUrl || ''),
+    heroCtaLabel: String(settings.heroCtaLabel || 'Explorar catálogo'),
+    heroDesign: settings.heroDesign && typeof settings.heroDesign === 'object' ? settings.heroDesign : {},
+    imageCarousel,
+    themePreset: settings.themePreset || 'ivory-botanical',
     customAccent: settings.customAccent || undefined,
-    fontPairing: settings.fontPairing,
-    heroLayout: settings.heroLayout,
-    gridColumns: settings.gridColumns,
+    fontPairing: settings.fontPairing || 'editorial-serif',
+    heroLayout: settings.heroLayout || 'centered',
+    gridColumns: settings.gridColumns === 2 ? 2 : 3,
     productDisplayMode: settings.productDisplayMode || 'grid',
-    imageRatio: settings.imageRatio,
-    cardRadius: settings.cardRadius,
-    announcementText: settings.announcementText,
-    showAnnouncement: settings.showAnnouncement,
+    imageRatio: settings.imageRatio || '4:3',
+    cardRadius: settings.cardRadius || 'rounded',
+    announcementText: String(settings.announcementText || ''),
+    showAnnouncement: Boolean(settings.showAnnouncement && String(settings.announcementText || '').trim()),
   };
 }
 
 export function recordToCatalogProduct(rec: ProductRecord): CatalogProduct {
+  const categoryData = rec.categoryData && typeof rec.categoryData === 'object' && !Array.isArray(rec.categoryData)
+    ? rec.categoryData
+    : {};
   return {
-    id: rec.id,
-    name: rec.name,
-    category: rec.category,
-    price: rec.price,
-    compareAtPrice: rec.compareAtPrice > 0 ? rec.compareAtPrice : undefined,
-    description: rec.description,
-    imageUrl: rec.imageUrl,
-    galleryUrls: rec.galleryUrls || [],
-    variants: rec.variants || [],
-    sku: rec.sku,
-    stockStatus: rec.stockStatus,
-    featured: rec.featured,
-    consultationsCount: rec.consultationsCount || 0,
+    id: String(rec.id || ''),
+    name: String(rec.name || 'Producto'),
+    category: String(rec.category || 'Otros'),
+    price: Number.isFinite(Number(rec.price)) ? Number(rec.price) : 0,
+    compareAtPrice: Number(rec.compareAtPrice) > 0 ? Number(rec.compareAtPrice) : undefined,
+    description: String(rec.description || ''),
+    imageUrl: String(rec.imageUrl || ''),
+    galleryUrls: Array.isArray(rec.galleryUrls) ? rec.galleryUrls.filter((url): url is string => typeof url === 'string' && Boolean(url.trim())) : [],
+    variants: Array.isArray(rec.variants) ? rec.variants.filter((variant): variant is string => typeof variant === 'string' && Boolean(variant.trim())) : [],
+    sku: String(rec.sku || ''),
+    stockStatus: rec.stockStatus || 'available',
+    featured: Boolean(rec.featured),
+    consultationsCount: Number(rec.consultationsCount || 0),
     stockQuantity: rec.stockQuantity ?? null,
-    categoryData: rec.categoryData || {},
+    categoryData,
   };
 }
 
