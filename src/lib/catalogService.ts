@@ -583,7 +583,7 @@ export async function createAccountAndStore(payload: OnboardingPayload): Promise
       : `Hola ${safeStoreName}, te comparto mi pedido:`.slice(0, 200),
     hero_image_url: (payload.heroImageUrl || '').trim().slice(0, 500) || (isRestaurantStore ? '' : cfg.heroImageUrl),
     hero_cta_label: isRestaurantStore ? 'Explorar menú' : cfg.heroCtaLabel,
-    hero_design: { height: 'large', alignment: 'left', image_position: 'center', background_color: '#111827', text_color: '#ffffff', radius: 'large', overlay: 35 },
+    hero_design: { height: 'large', alignment: 'left', imagePosition: 'center', backgroundColor: '#111827', textColor: '#ffffff', radius: 'large', overlay: 35 },
     theme_preset: isRestaurantStore ? 'nicaragua-forest' : cfg.themePreset,
     custom_accent: '', font_pairing: isRestaurantStore ? 'modern-sans' : cfg.fontPairing,
     hero_layout: isRestaurantStore ? 'centered' : cfg.heroLayout,
