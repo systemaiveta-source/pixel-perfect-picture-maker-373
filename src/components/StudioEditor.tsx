@@ -872,6 +872,26 @@ export function StudioEditor({
                     Estructura de la vitrina
                   </h2>
 
+                  <div className="space-y-2 rounded-xl border border-emerald-900/15 bg-emerald-50/60 p-3">
+                    <div>
+                      <h3 className="text-xs font-semibold text-neutral-900">Experiencia de la tienda</h3>
+                      <p className="mt-1 text-[11px] leading-relaxed text-neutral-600">Elige una estructura completa. En automático, WhatsShop adapta la tienda a la categoría comercial.</p>
+                    </div>
+                    <select value={config.storefrontLayout || 'auto'} onChange={(e) => onUpdateConfig({ storefrontLayout: e.target.value as CatalogConfig['storefrontLayout'] })} className="w-full min-h-[42px] rounded-lg border border-black/15 bg-white px-3 py-2 text-xs">
+                      <option value="auto">Automático según categoría</option>
+                      <option value="grocery-market">Mercado / supermercado online</option>
+                      <option value="restaurant-menu">Restaurante / menú digital</option>
+                      <option value="property-portal">Portal inmobiliario</option>
+                      <option value="vehicle-market">Concesionario / venta de vehículos</option>
+                      <option value="travel-booking">Agencia de viajes / paquetes</option>
+                      <option value="hotel-booking">Hotel / reservas de hospedaje</option>
+                      <option value="fashion-editorial">Moda / tienda editorial</option>
+                      <option value="service-booking">Servicios / citas</option>
+                      <option value="classic-store">Tienda clásica</option>
+                    </select>
+                    <p className="text-[10px] text-neutral-500">La selección se guarda en la configuración de esta tienda y no modifica los productos ni el inventario.</p>
+                  </div>
+
                   <div className="space-y-2">
                     <span className="text-xs text-neutral-600">Estilo de portada</span>
                     <div className="grid grid-cols-3 gap-2">
