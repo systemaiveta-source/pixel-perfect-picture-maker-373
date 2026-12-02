@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import {
   getRestaurantSelectionPrice,
+  getRestaurantSelectedOptions,
   parseRestaurantOptionGroups,
   restaurantSelectionKey,
   validateRestaurantSelections,
@@ -48,6 +49,18 @@ describe('restaurant option groups', () => {
       restaurantSelectionKey('extras', 'bacon'),
     ];
     expect(getRestaurantSelectionPrice(groups, selected)).toBe(50);
+  });
+
+
+  test('resolves cart option tokens to saved labels and prices', () => {
+    const selected = [
+      'restaurant-option::size::large',
+      'restaurant-option::extras::cheese',
+    ];
+    expect(getRestaurantSelectedOptions(config, selected)).toEqual([
+      { name: 'Tamaño / Familiar', price: 75 },
+      { name: 'Extras / Queso extra', price: 20 },
+    ]);
   });
 
   test('enforces required choices and selection limits', () => {
