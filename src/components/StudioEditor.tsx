@@ -959,6 +959,26 @@ export function StudioEditor({
                     </div>
                   </div>
 
+                  <div className="space-y-2">
+                    <span className="text-xs font-medium text-neutral-700">Presentación de productos</span>
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                      {([
+                        { id: 'mosaic', label: 'Mosaico', hint: 'Destacados grandes' },
+                        { id: 'grid', label: 'Cuadrícula', hint: 'Tarjetas equilibradas' },
+                        { id: 'list', label: 'Lista', hint: 'Más detalles' },
+                        { id: 'compact', label: 'Compacto', hint: 'Más productos' },
+                      ] as const).map((mode) => (
+                        <button key={mode.id} type="button" onClick={() => onUpdateConfig({ productDisplayMode: mode.id })}
+                          aria-pressed={(config.productDisplayMode || 'grid') === mode.id}
+                          className={`min-h-[58px] rounded-lg border px-2 py-2 text-left transition-colors cursor-pointer ${(config.productDisplayMode || 'grid') === mode.id ? 'border-[#171716] bg-[#171716] text-white' : 'border-black/10 text-neutral-700 hover:bg-neutral-50'}`}>
+                          <span className="block text-xs font-semibold">{mode.label}</span>
+                          <span className={`mt-1 block text-[9px] ${(config.productDisplayMode || 'grid') === mode.id ? 'text-white/70' : 'text-neutral-500'}`}>{mode.hint}</span>
+                        </button>
+                      ))}
+                    </div>
+                    <p className="text-[10px] text-neutral-500">Se guarda para esta tienda y se adapta a móviles y computadoras.</p>
+                  </div>
+
                   <div className="grid grid-cols-2 gap-4">
                     <div className="space-y-2">
                       <span className="text-xs text-neutral-600">Columnas</span>
