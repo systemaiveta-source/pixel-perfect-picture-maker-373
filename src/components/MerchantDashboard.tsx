@@ -748,6 +748,21 @@ export function MerchantDashboard({
     await handleSaveProduct(copy, true);
   };
 
+  const handleApplyCsvProducts = async (items: Array<{ product: CatalogProduct; isNew: boolean }>) => {
+    if (!store || !config) return;
+    setSaveStatus('saving');
+    let nextRecords = [...productRecords];
+    for (const item of items) {
+      const saved = await upsertProductRecord(store, item.product, item.isNew);
+      nextRecords = item.isNew
+        ? [saved, ...nextRecords]
+        : nextRecords.map((record) => record.id === saved.id ? saved : record);
+    }
+    setProductRecords(nextRecords);
+    await saveStoreAndSettings(store, config, store.published, categories, nextRecords);
+    setSaveStatus('saved');
+  };
+
   const handleImportProducts = async (items: CatalogProduct[]) => {
     if (!store || !config) return;
     setSaveStatus('saving');
@@ -976,6 +991,7 @@ export function MerchantDashboard({
         onDeleteProduct={handleDeleteProduct}
         onDuplicateProduct={handleDuplicateProduct}
         onImportProducts={handleImportProducts}
+        onApplyCsvProducts={handleApplyCsvProducts}
         onSaveCategory={handleSaveCategory}
         onDeleteCategory={handleDeleteCategory}
         onStorageAdded={handleStorageAdded}
