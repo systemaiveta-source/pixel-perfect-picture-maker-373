@@ -137,7 +137,7 @@ export function CategoryProductCard({ product, config, categoryId, layout, radiu
             {value(product, 'format') && <p>{value(product, 'format')}</p>}
           </div>
         )}
-        {!isFood && !isStay && !isTravel && !isProperty && !isVehicle && !isRentalCar && !isBook && detailFields.length > 0 && (
+        {!isFood && !isStay && !isTravel && !isProperty && !isVehicle && !isBook && detailFields.length > 0 && (
           <dl className={`category-product-card__specs category-product-card__specs--${categoryId || 'otros'}`}>
             {detailFields.map(([key, fieldValue]) => <div key={key}><dt>{labelFor(key)}</dt><dd>{fieldValue}</dd></div>)}
           </dl>
