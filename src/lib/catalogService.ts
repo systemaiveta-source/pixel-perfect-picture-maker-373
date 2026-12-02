@@ -820,16 +820,32 @@ export async function saveStoreAndSettings(
   store: StoreRecord, config: CatalogConfig, published: boolean,
   categories: CategoryRecord[], products: ProductRecord[]
 ): Promise<void> {
+  const { data: authData } = await supabase.auth.getUser();
+  const isStoreOwner = authData.user?.id === store.ownerUid;
+  let canEditSettings = isStoreOwner;
+  if (!isStoreOwner && authData.user?.id) {
+    const { data: accessRow } = await supabase.from('store_user_role_assignments')
+      .select('store_access_roles(permissions)')
+      .eq('store_id', store.id)
+      .eq('user_id', authData.user.id)
+      .eq('is_active', true)
+      .maybeSingle();
+    const linkedRole = accessRow?.store_access_roles as { permissions?: Record<string, string[]> } | null;
+    canEditSettings = (linkedRole?.permissions?.settings || []).includes('edit');
+  }
   const effectivePublished = store.status === 'active' ? published : false;
   const isPublic = effectivePublished && store.status === 'active';
-  const { error: storeError } = await supabase.from('stores').update({
-    store_name: config.storeName.trim().slice(0,80) || store.storeName,
-    whatsapp_number: (config.whatsappNumber ?? '').trim().slice(0,25) || store.whatsappNumber,
-    tagline: config.tagline.trim().slice(0,240), logo_url: (config.logoUrl || '').slice(0,500),
-    published: effectivePublished, products_count: products.length,
-  }).eq('id',store.id).eq('owner_uid',store.ownerUid);
-  if (storeError) throw new Error(storeError.message);
-  const { error: settingsError } = await supabase.from('store_settings').update({
+  if (isStoreOwner) {
+    const { error: storeError } = await supabase.from('stores').update({
+      store_name: config.storeName.trim().slice(0,80) || store.storeName,
+      whatsapp_number: (config.whatsappNumber ?? '').trim().slice(0,25) || store.whatsappNumber,
+      tagline: config.tagline.trim().slice(0,240), logo_url: (config.logoUrl || '').slice(0,500),
+      published: effectivePublished, products_count: products.length,
+    }).eq('id',store.id).eq('owner_uid',store.ownerUid);
+    if (storeError) throw new Error(storeError.message);
+  }
+  if (canEditSettings) {
+    const { error: settingsError } = await supabase.from('store_settings').update({
     is_public:isPublic, story_title:config.storyTitle.trim().slice(0,140),
     story_body:config.storyBody.trim().slice(0,600), location_line:config.locationLine.trim().slice(0,140),
     hours_line:config.hoursLine.trim().slice(0,120), currency:config.currency,
@@ -840,9 +856,10 @@ export async function saveStoreAndSettings(
     font_pairing:config.fontPairing, hero_layout:config.heroLayout, grid_columns:config.gridColumns,
     image_ratio:config.imageRatio, card_radius:config.cardRadius,
     announcement_text:config.announcementText.trim().slice(0,160), show_announcement:config.showAnnouncement,
-  }).eq('store_id',store.id).eq('owner_uid',store.ownerUid);
-  if (settingsError) throw new Error(settingsError.message);
-  if (published !== store.published) {
+    }).eq('store_id',store.id).eq('owner_uid',store.ownerUid);
+    if (settingsError) throw new Error(settingsError.message);
+  }
+  if (isStoreOwner && published !== store.published) {
     const [cats,prods]=await Promise.all([
       supabase.from('categories').update({is_public:isPublic}).eq('store_id',store.id).eq('owner_uid',store.ownerUid),
       supabase.from('products').update({is_public:isPublic}).eq('store_id',store.id).eq('owner_uid',store.ownerUid),
