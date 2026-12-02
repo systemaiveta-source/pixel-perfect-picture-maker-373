@@ -62,6 +62,21 @@ export function ProductModal({
   const radius = getRadiusClass(config.cardRadius);
   const categoryFields = getCategoryExperience(config.storeCategory).fields;
   const isOutOfStock = product.stockStatus === 'out_of_stock';
+  const requestOnlyCategories = new Set([
+    'inmobiliaria', 'hoteles', 'servicios', 'clinicas', 'talleres',
+    'construccion', 'transporte', 'educacion', 'eventos', 'fotografia',
+    'lavanderia', 'opticas', 'mascotas', 'imprenta',
+  ]);
+  const isRequestOnly = requestOnlyCategories.has(config.storeCategory || '');
+  const requestLabel = config.storeCategory === 'inmobiliaria'
+    ? 'Consultar esta propiedad'
+    : config.storeCategory === 'hoteles'
+      ? 'Consultar disponibilidad'
+      : config.storeCategory === 'clinicas'
+        ? 'Solicitar cita o información'
+        : config.storeCategory === 'talleres'
+          ? 'Solicitar servicio'
+          : 'Solicitar información';
   const directWhatsAppUrl = buildSingleProductWhatsAppUrl(
     config,
     product,
@@ -237,20 +252,22 @@ export function ProductModal({
                   </button>
                 </div>
 
-                <button
-                  type="button"
-                  disabled={isOutOfStock}
-                  onClick={() => {
-                    onAddToCart(product, selectedVariant, quantity);
-                    onClose();
-                  }}
-                  className={`flex-1 min-h-[44px] px-5 py-2.5 inline-flex items-center justify-center gap-2 text-sm font-medium transition-opacity cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed ${radius} bg-[var(--accent)] text-[var(--accent-ink)] hover:opacity-90`}
-                >
-                  <ShoppingBag className="w-4 h-4" />
-                  <span className="whitespace-nowrap">
-                    {isOutOfStock ? 'Agotado' : 'Agregar a la bolsa'}
-                  </span>
-                </button>
+                {!isRequestOnly && (
+                  <button
+                    type="button"
+                    disabled={isOutOfStock}
+                    onClick={() => {
+                      onAddToCart(product, selectedVariant, quantity);
+                      onClose();
+                    }}
+                    className={`flex-1 min-h-[44px] px-5 py-2.5 inline-flex items-center justify-center gap-2 text-sm font-medium transition-opacity cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed ${radius} bg-[var(--accent)] text-[var(--accent-ink)] hover:opacity-90`}
+                  >
+                    <ShoppingBag className="w-4 h-4" />
+                    <span className="whitespace-nowrap">
+                      {isOutOfStock ? 'Agotado' : 'Agregar a la bolsa'}
+                    </span>
+                  </button>
+                )}
               </div>
 
               <a
@@ -261,7 +278,7 @@ export function ProductModal({
                 className={`w-full min-h-[44px] px-5 py-2.5 inline-flex items-center justify-center gap-2 text-sm font-medium border border-[var(--hairline)] bg-[var(--surface-muted)] text-[var(--ink)] hover:opacity-85 transition-opacity ${radius}`}
               >
                 <MessageCircle className="w-4 h-4" />
-                <span>Pedir directo por WhatsApp</span>
+                <span>{isRequestOnly ? requestLabel : 'Pedir directo por WhatsApp'}</span>
               </a>
 
               {config.deliveryNote && (
