@@ -448,7 +448,12 @@ export async function createAccountAndStore(payload: OnboardingPayload): Promise
   }
 
   const existingProfile = await getProfile(payload.uid);
-  const starterProducts = payload.seedStarterProducts ? DEFAULT_CATALOG_STATE.products.slice(0, 3) : [];
+  // Restaurant stores start with a real menu structure, not unrelated generic demo products.
+  // Merchants add their own dishes and prices from the dashboard.
+  const isRestaurantStore = payload.storeCategory === 'restaurante';
+  const starterProducts = payload.seedStarterProducts && !isRestaurantStore
+    ? DEFAULT_CATALOG_STATE.products.slice(0, 3)
+    : [];
   const safeOwnerName = payload.ownerName.trim().length >= 2 ? payload.ownerName.trim().slice(0, 100) : 'Propietario';
   const safeStoreName = payload.storeName.trim().length >= 2 ? payload.storeName.trim().slice(0, 80) : 'Mi Catálogo';
   const now = new Date();
@@ -511,17 +516,31 @@ export async function createAccountAndStore(payload: OnboardingPayload): Promise
   const cfg = DEFAULT_CATALOG_STATE.config;
   const settingsRow = {
     store_id: cleanSlug, owner_uid: payload.uid, is_public: isPublished,
-    story_title: safeStoreName.slice(0, 140),
-    story_body: 'Atención personalizada y pedidos rápidos directamente desde nuestro catálogo.',
-    location_line: 'Envíos rápidos · Atención directa por WhatsApp',
+    story_title: isRestaurantStore ? `Bienvenidos a ${safeStoreName}`.slice(0, 140) : safeStoreName.slice(0, 140),
+    story_body: isRestaurantStore
+      ? 'Descubre nuestro menú, elige tus platos favoritos y personaliza tu pedido. Preparamos cada orden con atención y cuidado.'
+      : 'Atención personalizada y pedidos rápidos directamente desde nuestro catálogo.',
+    location_line: isRestaurantStore ? 'Visítanos o solicita tu pedido a domicilio' : 'Envíos rápidos · Atención directa por WhatsApp',
     hours_line: cfg.hoursLine, currency: payload.currency, show_prices: true,
-    show_out_of_stock: true, show_sku: true, delivery_note: cfg.deliveryNote,
-    order_greeting: `Hola ${safeStoreName}, te comparto mi pedido:`.slice(0, 200),
-    hero_image_url: (payload.heroImageUrl || '').trim().slice(0, 500) || cfg.heroImageUrl,
-    hero_cta_label: cfg.heroCtaLabel, theme_preset: cfg.themePreset,
-    custom_accent: '', font_pairing: cfg.fontPairing, hero_layout: cfg.heroLayout,
-    grid_columns: cfg.gridColumns, product_display_mode: cfg.productDisplayMode || 'grid', image_ratio: cfg.imageRatio, card_radius: cfg.cardRadius, storefront_layout: cfg.storefrontLayout || 'auto',
-    announcement_text: 'Catálogo oficial · Envíos rápidos y pedidos por WhatsApp',
+    show_out_of_stock: true, show_sku: !isRestaurantStore, delivery_note: isRestaurantStore
+      ? 'Consulta las opciones de entrega y retiro disponibles para tu pedido.'
+      : cfg.deliveryNote,
+    order_greeting: isRestaurantStore
+      ? `Hola ${safeStoreName}, quiero realizar este pedido:`.slice(0, 200)
+      : `Hola ${safeStoreName}, te comparto mi pedido:`.slice(0, 200),
+    hero_image_url: (payload.heroImageUrl || '').trim().slice(0, 500) || (isRestaurantStore ? '' : cfg.heroImageUrl),
+    hero_cta_label: isRestaurantStore ? 'Explorar menú' : cfg.heroCtaLabel,
+    theme_preset: isRestaurantStore ? 'nicaragua-forest' : cfg.themePreset,
+    custom_accent: '', font_pairing: isRestaurantStore ? 'modern-sans' : cfg.fontPairing,
+    hero_layout: isRestaurantStore ? 'centered' : cfg.heroLayout,
+    grid_columns: isRestaurantStore ? 2 : cfg.gridColumns,
+    product_display_mode: isRestaurantStore ? 'grid' : (cfg.productDisplayMode || 'grid'),
+    image_ratio: isRestaurantStore ? '1:1' : cfg.imageRatio,
+    card_radius: isRestaurantStore ? 'rounded' : cfg.cardRadius,
+    storefront_layout: isRestaurantStore ? 'restaurant-menu' : 'auto',
+    announcement_text: isRestaurantStore
+      ? 'Menú preparado para ti · Haz tu pedido directamente desde WhatsShop'
+      : 'Catálogo oficial · Envíos rápidos y pedidos por WhatsApp',
     show_announcement: true,
   };
   const { error: settingsError } = await supabase.from('store_settings').insert(settingsRow);
@@ -530,7 +549,23 @@ export async function createAccountAndStore(payload: OnboardingPayload): Promise
     throw new Error(settingsError.message);
   }
 
-  const categoryNames = Array.from(new Set(starterProducts.length ? starterProducts.map(p => p.category) : ['Destacados', 'General']));
+  const restaurantMenuCategories = [
+    'Desayunos',
+    'Entradas',
+    'Platos principales',
+    'Hamburguesas',
+    'Pizzas',
+    'Acompañamientos',
+    'Bebidas',
+    'Postres',
+  ];
+  const categoryNames = Array.from(new Set(
+    starterProducts.length
+      ? starterProducts.map((product) => product.category)
+      : isRestaurantStore
+        ? restaurantMenuCategories
+        : ['Destacados', 'General']
+  ));
   const categoryRows = categoryNames.map((name, index) => ({
     id: makeId('cat'), store_id: cleanSlug, owner_uid: payload.uid,
     is_public: isPublished, name: name.slice(0, 60), sort_order: index + 1,
