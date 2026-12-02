@@ -198,15 +198,31 @@ export function LivePlatformMonitor({ stores, orders, paymentRequests }: LivePla
           {metricCard('Visitantes ahora', visitors.length, 'Sesiones conectadas en tiempo real', <Radio className="h-4 w-4" />)}
           {metricCard('Comercios registrados', stores.filter((store) => store.createdAt && new Date(String(store.createdAt)).getTime() >= since).length, 'Tiendas creadas en el período', <Store className="h-4 w-4" />)}
           {metricCard('Membresías aprobadas', periodPayments.length, 'Contrataciones confirmadas', <CreditCard className="h-4 w-4" />)}
-          {metricCard('Ingresos de membresías', '
-
+          {metricCard('Ingresos de membresías', '$' + membershipRevenueUsd.toFixed(2) + ' USD', 'Pagos aprobados', <CreditCard className="h-4 w-4" />)}
+          {metricCard('Ventas completadas', completedSales, 'Pedidos completados', <Store className="h-4 w-4" />)}
+          {metricCard('Actividad registrada', periodEvents.length, 'Eventos globales del período', <Activity className="h-4 w-4" />)}
+        </div>
+        <div className="rounded-xl border border-black/10 bg-white p-4 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="text-sm font-semibold">Evolución diaria, semanal y mensual</h3>
+            <div className="flex gap-1">{(["daily","weekly","monthly"] as const).map((mode) => <button key={mode} type="button" onClick={() => setTrendMode(mode)} className={trendMode === mode ? "rounded-lg px-3 py-2 text-xs bg-[#171716] text-white" : "rounded-lg px-3 py-2 text-xs border border-black/10 text-[#5C5B57]"}>{mode === "daily" ? "Diaria" : mode === "weekly" ? "Semanal" : "Mensual"}</button>)}</div>
+          </div>
+          <div className="flex flex-wrap gap-3 text-[10px] text-[#666]"><span>Visitas</span><span>Comercios</span><span>Membresías</span><span>Ventas</span></div>
+          <div className="flex items-end gap-2 h-40 overflow-x-auto border-b border-black/10 pb-1">
+            {trendBuckets.map((item) => <div key={item.key} className="min-w-[38px] flex-1 h-full flex flex-col justify-end items-center gap-1">
+              <div className="w-full h-[112px] flex items-end justify-center gap-0.5">
+                {[item.visits,item.stores,item.memberships,item.sales].map((value,index) => <div key={index} title={["Visitas","Comercios","Membresías","Ventas"][index] + ": " + value} className={["w-1/5 max-w-3 rounded-t-sm bg-sky-500","w-1/5 max-w-3 rounded-t-sm bg-emerald-500","w-1/5 max-w-3 rounded-t-sm bg-violet-500","w-1/5 max-w-3 rounded-t-sm bg-amber-500"][index]} style={{height: (value ? Math.max(4,value/maxTrendValue*100) : 0) + "%"}} />)}
+              </div><span className="text-[9px] text-[#777] whitespace-nowrap">{item.label}</span>
+            </div>)}
+          </div>
+        </div>
         <div className="rounded-xl border border-black/10 bg-white p-4 space-y-3">
           <h3 className="text-sm font-semibold flex items-center gap-2"><CreditCard className="h-4 w-4" /> Embudo de membresías</h3>
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
             <div className="rounded-lg bg-[#FAF9F6] p-3"><p className="text-[11px] text-[#666]">Planes seleccionados</p><p className="mt-1 text-xl font-semibold">{asCount(selectedPlans.length)}</p></div>
             <div className="rounded-lg bg-[#FAF9F6] p-3"><p className="text-[11px] text-[#666]">Checkout iniciado</p><p className="mt-1 text-xl font-semibold">{asCount(startedSessions.size)}</p></div>
             <div className="rounded-lg bg-[#FAF9F6] p-3"><p className="text-[11px] text-[#666]">Solicitudes enviadas</p><p className="mt-1 text-xl font-semibold">{asCount(paymentSubmissions.length)}</p></div>
-            <div className="rounded-lg bg-[#FAF9F6] p-3"><p className="text-[11px] text-[#666]">Membresías aprobadas</p><p className="mt-1 text-xl font-semibold">{asCount(paidMemberships.length)}</p></div>
+            <div className="rounded-lg bg-[#FAF9F6] p-3"><p className="text-[11px] text-[#666]">Membresías aprobadas</p><p className="mt-1 text-xl font-semibold">{asCount(periodPayments.length)}</p></div>
           </div>
           <div className="flex flex-wrap items-center justify-between gap-2 border-t border-black/5 pt-3 text-xs">
             <span className="inline-flex items-center gap-2 text-[#5C5B57]"><TrendingDown className="h-4 w-4" /> Posibles abandonos del proceso</span>
@@ -220,69 +236,6 @@ export function LivePlatformMonitor({ stores, orders, paymentRequests }: LivePla
             <h3 className="text-sm font-semibold flex items-center gap-2"><Globe2 className="h-4 w-4" /> Visitantes por país</h3>
             {countries.length === 0 ? <p className="py-4 text-xs text-[#777]">Todavía no hay datos por país en este período.</p> : <>
               <div className="overflow-x-auto"><table className="w-full min-w-[700px] text-xs"><thead><tr className="border-b border-black/10 text-left text-[10px] text-[#777]"><th className="py-2">País</th><th className="py-2 text-right">Visitantes</th><th className="py-2 text-right">Comercios</th><th className="py-2 text-right">Membresías</th><th className="py-2 text-right">Ingresos USD</th><th className="py-2 text-right">Ventas</th><th className="py-2 text-right">Actividad</th></tr></thead><tbody>{countries.map((country) => <tr key={country.code} className="border-b border-black/5"><td className="py-2 font-medium">{country.name}</td><td className="py-2 text-right tabular-nums">{asCount(country.visitors)}</td><td className="py-2 text-right tabular-nums">{asCount(country.stores)}</td><td className="py-2 text-right tabular-nums">{asCount(country.memberships)}</td><td className="py-2 text-right tabular-nums">${country.membershipUsd.toFixed(2)}</td><td className="py-2 text-right tabular-nums">{asCount(country.sales)}</td><td className="py-2 text-right tabular-nums">{asCount(country.activity)}</td></tr>)}</tbody></table></div>
-            </>}
-            <p className="text-[10px] text-[#888]">El país se identifica con el código telefónico declarado por la cuenta o tienda cuando está disponible. Las visitas anónimas pueden figurar como no identificadas. Las tiendas se cuentan de forma única.</p>
-          </div>
-          <div className="rounded-xl border border-black/10 bg-white p-4 space-y-3">
-            <h3 className="text-sm font-semibold flex items-center gap-2"><Activity className="h-4 w-4" /> Personas navegando ahora</h3>
-            {visitors.length === 0 ? <p className="text-xs text-[#777] py-4">No hay visitantes conectados en este momento.</p> : <div className="space-y-2 max-h-[360px] overflow-y-auto">
-              {visitors.map((visitor, index) => <div key={visitor.visitor_id || index} className="flex items-center justify-between gap-3 border-b border-black/5 pb-2 text-xs"><span className="min-w-0 truncate">{visitor.route || '/'}</span><span className="shrink-0 text-[#777]">{visitor.role === 'merchant' ? 'Comercio' : visitor.role === 'agent' ? 'Agente' : 'Visitante'}</span></div>)}
-            </div>}
-          </div>
-        </div>
-
-        <div className="rounded-xl border border-black/10 bg-white p-4 space-y-3">
-          <h3 className="text-sm font-semibold flex items-center gap-2"><Activity className="h-4 w-4" /> Registro global en tiempo real</h3>
-          {periodEvents.length === 0 ? <p className="text-xs text-[#777] py-4">Todavía no hay eventos registrados.</p> : <div className="space-y-2 max-h-[420px] overflow-y-auto">
-            {periodEvents.slice(0, 100).map((event) => <div key={event.id} className="flex items-start justify-between gap-3 border-b border-black/5 pb-2 text-xs"><div className="min-w-0"><p className="font-medium">{labels[event.event_type] || event.event_type}</p>{event.route && <p className="mt-0.5 text-[#777] truncate">{event.route}</p>}</div><time className="shrink-0 text-[#777] tabular-nums">{formatTime(event.created_at)}</time></div>)}
-          </div>}
-        </div>
-      </>}
-    </section>
-  );
-}
- + membershipRevenueUsd.toFixed(2) + ' USD', 'Pagos aprobados', <CreditCard className="h-4 w-4" />)}
-          {metricCard('Ventas completadas', completedSales, 'Pedidos completados', <Store className="h-4 w-4" />)}
-          {metricCard('Actividad registrada', periodEvents.length, 'Eventos globales del período', <Activity className="h-4 w-4" />)}
-        </div>
-        <div className="rounded-xl border border-black/10 bg-white p-4 space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="text-sm font-semibold">Evolución diaria, semanal y mensual</h3>
-            <div className="flex gap-1">{(['daily','weekly','monthly'] as const).map((mode) => <button key={mode} type="button" onClick={() => setTrendMode(mode)} className={`rounded-lg px-3 py-2 text-xs ${trendMode === mode ? 'bg-[#171716] text-white' : 'border border-black/10 text-[#5C5B57]'}`}>{mode === 'daily' ? 'Diaria' : mode === 'weekly' ? 'Semanal' : 'Mensual'}</button>)}</div>
-          </div>
-          <div className="flex flex-wrap gap-3 text-[10px] text-[#666]"><span>Visitas</span><span>Comercios</span><span>Membresías</span><span>Ventas</span></div>
-          <div className="flex items-end gap-2 h-40 overflow-x-auto border-b border-black/10 pb-1">
-            {trendBuckets.map((item) => <div key={item.key} className="min-w-[38px] flex-1 h-full flex flex-col justify-end items-center gap-1">
-              <div className="w-full h-[112px] flex items-end justify-center gap-0.5">
-                {[item.visits,item.stores,item.memberships,item.sales].map((value,index) => <div key={index} title={`${['Visitas','Comercios','Membresías','Ventas'][index]}: ${value}`} className={`w-1/5 max-w-3 rounded-t-sm ${['bg-sky-500','bg-emerald-500','bg-violet-500','bg-amber-500'][index]}`} style={{height: value ? `${Math.max(4,value/maxTrendValue*100)}%` : '0%'}} />)}
-              </div><span className="text-[9px] text-[#777] whitespace-nowrap">{item.label}</span>
-            </div>)}
-          </div>
-        </div>
-
-        <div className="rounded-xl border border-black/10 bg-white p-4 space-y-3">
-          <h3 className="text-sm font-semibold flex items-center gap-2"><CreditCard className="h-4 w-4" /> Embudo de membresías</h3>
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-            <div className="rounded-lg bg-[#FAF9F6] p-3"><p className="text-[11px] text-[#666]">Planes seleccionados</p><p className="mt-1 text-xl font-semibold">{asCount(selectedPlans.length)}</p></div>
-            <div className="rounded-lg bg-[#FAF9F6] p-3"><p className="text-[11px] text-[#666]">Checkout iniciado</p><p className="mt-1 text-xl font-semibold">{asCount(startedSessions.size)}</p></div>
-            <div className="rounded-lg bg-[#FAF9F6] p-3"><p className="text-[11px] text-[#666]">Solicitudes enviadas</p><p className="mt-1 text-xl font-semibold">{asCount(paymentSubmissions.length)}</p></div>
-            <div className="rounded-lg bg-[#FAF9F6] p-3"><p className="text-[11px] text-[#666]">Membresías aprobadas</p><p className="mt-1 text-xl font-semibold">{asCount(paidMemberships.length)}</p></div>
-          </div>
-          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-black/5 pt-3 text-xs">
-            <span className="inline-flex items-center gap-2 text-[#5C5B57]"><TrendingDown className="h-4 w-4" /> Posibles abandonos del proceso</span>
-            <strong>{asCount(abandoned)} · {abandonRate}% de sesiones que iniciaron el checkout</strong>
-          </div>
-          <p className="text-[10px] text-[#888]">El abandono se estima por sesión: inicio de checkout sin envío de solicitud. No equivale a un pago rechazado ni a un carrito de productos.</p>
-        </div>
-
-        <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
-          <div className="rounded-xl border border-black/10 bg-white p-4 space-y-3">
-            <h3 className="text-sm font-semibold flex items-center gap-2"><Globe2 className="h-4 w-4" /> Visitantes por país</h3>
-            {countries.length === 0 ? <p className="py-4 text-xs text-[#777]">Todavía no hay datos por país en este período.</p> : <>
-              <div className="grid grid-cols-[1fr_72px_72px] gap-2 border-b border-black/10 pb-2 text-[10px] font-semibold text-[#777]"><span>País</span><span className="text-right">Visitantes</span><span className="text-right">Tiendas</span></div>
-              <div className="space-y-2 max-h-[360px] overflow-y-auto">
-                {countries.map((country) => <div key={country.code} className="grid grid-cols-[1fr_72px_72px] gap-2 border-b border-black/5 pb-2 text-xs"><span>{country.name}</span><strong className="text-right tabular-nums">{asCount(country.visitors)}</strong><strong className="text-right tabular-nums">{asCount(country.stores)}</strong></div>)}
-              </div>
             </>}
             <p className="text-[10px] text-[#888]">El país se identifica con el código telefónico declarado por la cuenta o tienda cuando está disponible. Las visitas anónimas pueden figurar como no identificadas. Las tiendas se cuentan de forma única.</p>
           </div>
