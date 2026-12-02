@@ -153,7 +153,7 @@ function getCategoryDataLabel(category: string | undefined, key: string): string
 export interface RestaurantExtraOption { name: string; price: number }
 
 export function parseRestaurantExtras(raw: string | undefined): RestaurantExtraOption[] {
-  return (raw || '').split(/[\\n,;]+/).map((line) => {
+  return (raw || '').split(/[\n,;]+/).map((line) => {
     const separator = line.indexOf(':');
     if (separator < 1) return null;
     const name = line.slice(0, separator).trim();
