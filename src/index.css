@@ -4051,3 +4051,41 @@ html.dark .category-product-card__specs { background:var(--surface-muted); borde
   color: var(--ink-muted) !important;
   border-color: var(--hairline) !important;
 }
+
+
+/* Tiendas y variedades: escaparate editorial limpio, adaptable a la identidad de cada comercio. */
+.category-storefront--variety-store .category-storefront__hero {
+  background: var(--surface) !important;
+  color: var(--ink) !important;
+  border: 1px solid var(--hairline) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+.category-storefront--variety-store .category-storefront__intro { color: var(--ink-muted) !important; }
+.category-storefront--variety-store .category-storefront__symbol {
+  background: var(--surface-muted) !important;
+  color: var(--accent) !important;
+  border: 1px solid var(--hairline);
+  border-radius: 0 !important;
+}
+.category-storefront--variety-store .category-storefront__chips button {
+  border-radius: 0 !important;
+  background: var(--surface-muted) !important;
+  border-color: var(--hairline) !important;
+  color: var(--ink) !important;
+}
+.category-storefront--category-tienda .category-product-card {
+  border-radius: 0;
+  border-color: var(--hairline);
+  box-shadow: none;
+  transition: transform .2s ease, box-shadow .2s ease;
+}
+.category-storefront--category-tienda .category-product-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 12px 28px rgba(20, 30, 40, .08);
+}
+.category-storefront--category-tienda .category-product-card__media { aspect-ratio: 4 / 5; }
+.category-storefront--category-tienda .category-product-card__body { border-top: 1px solid var(--hairline); }
+@media (max-width: 640px) {
+  .category-storefront--variety-store .category-storefront__hero { padding: 1.15rem !important; }
+}
