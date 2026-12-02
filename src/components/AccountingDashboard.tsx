@@ -25,7 +25,7 @@ interface Props {
 }
 
 export function AccountingDashboard({ store, settings, orders, onExit }: Props) {
-  const [tab, setTab] = useState<'overview' | 'expenses' | 'journal' | 'accounts' | 'reports' | 'receivables'>('overview');
+  const [tab, setTab] = useState<'overview' | 'expenses' | 'documents' | 'contacts' | 'journal' | 'accounts' | 'reports' | 'receivables'>('overview');
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [journals, setJournals] = useState<Journal[]>([]);
   const [lines, setLines] = useState<JournalLine[]>([]);
