@@ -1107,15 +1107,21 @@ export function StudioEditor({
                   </button>
                 </div>
 
+                <section className="rounded-xl border border-indigo-200 bg-indigo-50/70 p-3 space-y-2">
+                  <div><h3 className="text-xs font-bold text-indigo-950">Presentación del catálogo</h3><p className="text-[11px] text-indigo-800">Elige cómo se mostrarán los artículos en esta tienda, sin importar su categoría comercial.</p></div>
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                    {([{id:'mosaic',label:'Mosaico'},{id:'grid',label:'Cuadrícula'},{id:'list',label:'Lista'},{id:'compact',label:'Compacto'}] as const).map(mode => <button key={mode.id} type="button" aria-pressed={(config.productDisplayMode || 'grid') === mode.id} onClick={() => onUpdateConfig({productDisplayMode:mode.id})} className={`min-h-11 rounded-lg border px-3 py-2 text-xs font-semibold transition-colors ${(config.productDisplayMode || 'grid') === mode.id ? 'border-indigo-900 bg-indigo-900 text-white' : 'border-indigo-200 bg-white text-indigo-950 hover:bg-indigo-100'}`}>{mode.label}</button>)}
+                  </div>
+                </section>
                 {/* Category Manager Accordion */}
-                <div className="border border-black/10 rounded-lg bg-neutral-50/70">
+                <div className="border border-emerald-300 rounded-lg bg-emerald-50/80 shadow-sm">
                   <button
                     type="button"
                     onClick={() => setShowCategoryManager((v) => !v)}
-                    className="w-full px-3.5 py-2.5 flex items-center justify-between text-xs font-medium text-neutral-800 cursor-pointer"
+                    className="w-full min-h-12 px-3.5 py-3 flex items-center justify-between text-sm font-bold text-emerald-950 cursor-pointer"
                   >
                     <span className="inline-flex items-center gap-2">
-                      <Tag className="w-3.5 h-3.5 text-neutral-600" />
+                      <Tag className="w-4 h-4 text-emerald-800" />
                       <span>Categorías ({categories.length})</span>
                     </span>
                     <span className="text-[11px] text-neutral-500">
@@ -1130,14 +1136,14 @@ export function StudioEditor({
                           type="text"
                           value={newCategoryName}
                           onChange={(e) => setNewCategoryName(e.target.value)}
-                          placeholder="Nueva categoría..."
-                          className="flex-1 px-3 py-2 text-xs rounded-lg border border-black/15 bg-white focus:outline-none focus:ring-2 focus:ring-[#171716]"
+                          placeholder="Escribe el nombre de la categoría..."
+                          className="min-w-0 flex-1 px-3 py-2.5 text-sm rounded-lg border border-emerald-300 bg-white text-neutral-900 placeholder:text-neutral-500 focus:outline-none focus:ring-2 focus:ring-emerald-600"
                         />
                         <button
                           type="button"
                           onClick={handleAddCategory}
                           disabled={!newCategoryName.trim()}
-                          className="min-h-[34px] px-3 py-1.5 text-xs font-medium rounded-lg bg-[#171716] text-white disabled:opacity-40 cursor-pointer"
+                          className="min-h-[40px] px-4 py-2 text-xs font-bold rounded-lg bg-emerald-700 text-white shadow-sm hover:bg-emerald-800 disabled:opacity-40 cursor-pointer shrink-0"
                         >
                           Agregar
                         </button>
@@ -1358,6 +1364,28 @@ export function StudioEditor({
                     </section>
                   )}
 
+                  {store.storeCategory === 'restaurante' && (
+                    <section className="rounded-xl border border-orange-200 bg-orange-50/70 p-4 space-y-3">
+                      <div><h3 className="text-sm font-semibold text-orange-950">Complementos del plato desde tu catálogo</h3><p className="text-[11px] leading-relaxed text-orange-900">Primero crea cada bebida, extra o postre como artículo con su propio precio. Aquí solo los vinculas; el cliente los podrá agregar y el sistema tomará el precio de ese artículo.</p></div>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        {products.filter(p => p.id !== editingProduct.id && p.stockStatus !== 'out_of_stock' && p.price >= 0).map(extra => {
+                          const linked = (() => { try { return JSON.parse(editingProduct.categoryData?.linkedExtraProductIds || '[]') as string[]; } catch { return []; } })();
+                          const checked = linked.includes(extra.id);
+                          return <label key={extra.id} className="flex min-w-0 items-center gap-2 rounded-lg border border-orange-200 bg-white p-2.5 text-xs cursor-pointer">
+                            <input type="checkbox" checked={checked} onChange={e => {
+                              const current = (() => { try { return JSON.parse(editingProduct.categoryData?.linkedExtraProductIds || '[]') as string[]; } catch { return []; } })();
+                              const next = e.target.checked ? [...current, extra.id] : current.filter(id => id !== extra.id);
+                              setEditingProduct({...editingProduct,categoryData:{...(editingProduct.categoryData || {}),linkedExtraProductIds:JSON.stringify(next)}});
+                            }} className="h-4 w-4 accent-orange-700"/>
+                            <span className="min-w-0 flex-1"><span className="block truncate font-semibold text-neutral-900">{extra.name}</span><span className="block text-[10px] text-neutral-600">{extra.category} · {formatPrice(extra.price,config.currency)}</span></span>
+                            <span className="shrink-0 font-semibold text-orange-900">{formatPrice(extra.price,config.currency)}</span>
+                          </label>;
+                        })}
+                      </div>
+                      {products.filter(p => p.id !== editingProduct.id && p.stockStatus !== 'out_of_stock').length === 0 && <p className="rounded-lg bg-white p-3 text-xs text-neutral-600">Crea primero productos como bebidas, postres o complementos. Aparecerán aquí para vincularlos.</p>}
+                      <p className="text-[10px] text-orange-900">El precio y la disponibilidad se leen del producto original. Si el administrador cambia su precio, el complemento usa el precio actualizado.</p>
+                    </section>
+                  )}
                   {store.storeCategory === 'restaurante' && (
                     <section className="rounded-xl border border-orange-900/15 bg-orange-50/60 p-4 space-y-2.5">
                       <div>
