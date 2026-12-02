@@ -62,7 +62,7 @@ describe('restaurant option groups', () => {
       'restaurant-option::extras::cheese',
     ];
     expect(getRestaurantSelectedOptions(config, selected)).toEqual([
-      { name: 'Tamaño / Familiar', price: 0 },
+      { name: 'Tamaño / Familiar', price: 500 },
       { name: 'Extras / Queso extra', price: 20 },
     ]);
   });
