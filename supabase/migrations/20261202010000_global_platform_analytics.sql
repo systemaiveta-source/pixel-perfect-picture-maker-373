@@ -43,3 +43,56 @@ drop trigger if exists platform_membership_payment_approved on public.payment_re
 create trigger platform_membership_payment_approved
 after update of status on public.payment_requests
 for each row execute function public.capture_membership_payment_activity();
+
+
+-- Keep a non-sensitive internal store reference so country-level merchant counts are distinct.
+alter table public.platform_activity
+  add column if not exists entity_id text;
+
+create or replace function public.capture_platform_activity()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  activity_kind text;
+  activity_label text;
+  activity_country text;
+  activity_entity text;
+  related_store_id text;
+begin
+  if tg_table_name = 'consultations' then
+    activity_kind := 'consultation';
+    activity_label := 'Consulta de producto';
+    related_store_id := new.store_id;
+  elsif tg_table_name = 'orders' then
+    activity_kind := 'order';
+    activity_label := 'Nuevo pedido';
+    related_store_id := new.store_id;
+  elsif tg_table_name = 'stores' then
+    activity_kind := 'store';
+    activity_label := case when tg_op = 'INSERT' then 'Nueva tienda' else 'Tienda actualizada' end;
+    activity_country := coalesce(new.store_country_code, new.country_code);
+    activity_entity := new.id;
+  elsif tg_table_name = 'products' then
+    activity_kind := 'product';
+    activity_label := case when tg_op = 'INSERT' then 'Nuevo producto' else 'Producto actualizado' end;
+    related_store_id := new.store_id;
+  else
+    return new;
+  end if;
+
+  if activity_country is null and related_store_id is not null then
+    select coalesce(store_country_code, country_code)
+      into activity_country
+      from public.stores
+      where id = related_store_id;
+  end if;
+
+  insert into public.platform_activity (event_type, route, actor_uid, country_code, entity_id)
+  values (activity_kind, activity_label, auth.uid(), activity_country, activity_entity);
+
+  return new;
+end;
+$$;
