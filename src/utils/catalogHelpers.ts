@@ -6,6 +6,7 @@ import type {
   CurrencyCode,
   OrderStatus,
 } from '../types/catalog';
+import { getCategoryExperience } from '../data/categoryExperiences';
 
 export const DEFAULT_PUBLIC_APP_ORIGIN = 'https://whatsshop.app';
 export const SOCIAL_PREVIEW_FUNCTION_URL = 'https://uozukxwezkqpfhjlzwjz.supabase.co/functions/v1/social-preview';
@@ -144,6 +145,11 @@ export function buildWhatsAppCatalogUrl(config: CatalogConfig): string {
   return `https://wa.me/c/${sanitizePhoneDigits(config.whatsappNumber)}`;
 }
 
+function getCategoryDataLabel(category: string | undefined, key: string): string {
+  const field = getCategoryExperience(category || '').fields.find((item) => item.key === key);
+  return field?.label || key.replace(/_/g, ' ');
+}
+
 export function buildSingleProductWhatsAppUrl(
   config: CatalogConfig,
   product: CatalogProduct,
@@ -166,7 +172,7 @@ export function buildSingleProductWhatsAppUrl(
   if (product.categoryData) {
     for (const [key, value] of Object.entries(product.categoryData)) {
       const cleanValue = String(value || '').trim();
-      if (cleanValue) lines.push(`  ${key.replace(/_/g, ' ')}: ${cleanValue}`);
+      if (cleanValue) lines.push(`  ${getCategoryDataLabel(config.storeCategory, key)}: ${cleanValue}`);
     }
   }
   if (imageLink) {
