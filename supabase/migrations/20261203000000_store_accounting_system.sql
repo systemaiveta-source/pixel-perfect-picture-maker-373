@@ -267,7 +267,7 @@ declare
   v_sales_account uuid;
   v_paid boolean;
 begin
-  v_paid := (new.payment_status = 'verified') or (new.status = 'completed' and coalesce(new.payment_status,'not_required') = 'not_required');
+  v_paid := (coalesce(new.payment_status,'not_required') = 'verified') or (new.status = 'completed' and coalesce(new.payment_status,'not_required') = 'not_required');
   if not v_paid or new.status = 'cancelled' or new.total_amount <= 0 then return new; end if;
   if not exists (select 1 from public.stores s where s.id = new.store_id and s.owner_uid = new.owner_uid) then return new; end if;
 
@@ -301,5 +301,33 @@ drop trigger if exists orders_accounting_sale_post on public.orders;
 create trigger orders_accounting_sale_post
 after insert or update of payment_status, status on public.orders
 for each row execute function public.post_completed_store_sale_to_ledger();
+
+
+-- Bring already-paid historical orders into the ledger exactly once.
+insert into public.accounting_settings(store_id,owner_uid,currency)
+select distinct s.id,s.owner_uid,coalesce(nullif(o.currency,''),'USD')
+from public.stores s
+join public.orders o on o.store_id=s.id and o.owner_uid=s.owner_uid
+where o.total_amount > 0 and o.status <> 'cancelled'
+  and (o.payment_status='verified' or (o.status='completed' and coalesce(o.payment_status,'not_required')='not_required'))
+on conflict (store_id) do nothing;
+
+insert into public.accounting_journals(store_id,owner_uid,journal_date,description,reference,source_type,source_id,status,currency,total_debit,total_credit,created_by,posted_at)
+select o.store_id,o.owner_uid,(o.created_at at time zone 'UTC')::date,'Venta WhatsShop #'||right(o.id,8),o.id,'sale',o.id,'posted',coalesce(nullif(o.currency,''),'USD'),o.total_amount,o.total_amount,o.owner_uid,now()
+from public.orders o
+where o.total_amount > 0 and o.status <> 'cancelled'
+  and (o.payment_status='verified' or (o.status='completed' and coalesce(o.payment_status,'not_required')='not_required'))
+on conflict (store_id,source_type,source_id) where source_id is not null do nothing;
+
+insert into public.accounting_journal_lines(journal_id,store_id,owner_uid,account_id,description,debit,credit)
+select j.id,j.store_id,j.owner_uid,a.id,'Cobro de venta '||j.source_id,j.total_debit,0
+from public.accounting_journals j
+join public.accounting_accounts a on a.store_id=j.store_id and a.account_code='1000'
+where j.source_type='sale' and not exists (select 1 from public.accounting_journal_lines l where l.journal_id=j.id)
+union all
+select j.id,j.store_id,j.owner_uid,a.id,'Ingreso por venta '||j.source_id,0,j.total_credit
+from public.accounting_journals j
+join public.accounting_accounts a on a.store_id=j.store_id and a.account_code='4000'
+where j.source_type='sale' and not exists (select 1 from public.accounting_journal_lines l where l.journal_id=j.id);
 
 grant select, insert, update, delete on public.accounting_settings, public.accounting_accounts, public.accounting_journals, public.accounting_journal_lines, public.accounting_contacts, public.accounting_documents, public.accounting_document_lines, public.accounting_payments, public.accounting_expenses to authenticated;
