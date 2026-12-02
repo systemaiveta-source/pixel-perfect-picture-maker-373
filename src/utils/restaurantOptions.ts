@@ -13,6 +13,8 @@ export interface RestaurantOptionGroup {
   title: string;
   mode: RestaurantChoiceMode;
   required: boolean;
+  /** replace: selected option becomes the product base price; add: option is an extra. */
+  priceMode?: 'replace' | 'add';
   minSelections?: number;
   maxSelections?: number;
   options: RestaurantOption[];
@@ -62,6 +64,9 @@ export function parseRestaurantOptionGroups(raw: string | undefined): Restaurant
         title,
         mode,
         required: Boolean(group.required),
+        priceMode: group.priceMode === 'replace' || group.priceMode === 'add'
+          ? group.priceMode
+          : (/size|tamañ|tamano|porción|porcion/i.test(`${group.id} ${title}`) ? 'replace' : 'add'),
         minSelections,
         maxSelections: Math.min(requestedMax, mode === 'single' ? 1 : options.length),
         options,
@@ -82,9 +87,24 @@ export function getRestaurantSelectionPrice(
 ): number {
   const selected = new Set(selectedKeys);
   return groups.reduce((total, group) => total + group.options.reduce((groupTotal, option) => {
-    if (!option.available || !selected.has(restaurantSelectionKey(group.id, option.id))) return groupTotal;
+    if (group.priceMode === 'replace' || !option.available || !selected.has(restaurantSelectionKey(group.id, option.id))) return groupTotal;
     return groupTotal + (option.included ? 0 : option.price);
   }, 0), 0);
+}
+
+/** A selected replace-group option overrides the product's base price. */
+export function getRestaurantSelectedBasePrice(
+  groups: RestaurantOptionGroup[],
+  selectedKeys: string[],
+  fallbackPrice: number,
+): number {
+  const selected = new Set(selectedKeys);
+  for (const group of groups) {
+    if (group.priceMode !== 'replace') continue;
+    const option = group.options.find((item) => item.available !== false && selected.has(restaurantSelectionKey(group.id, item.id)));
+    if (option) return option.price;
+  }
+  return fallbackPrice;
 }
 
 export function validateRestaurantSelections(
@@ -157,6 +177,6 @@ export function getRestaurantSelectedOptions(raw: string | undefined, selectedVa
     .filter((option) => option.available !== false && selected.has(`restaurant-option::${group.id}::${option.id}`))
     .map((option) => ({
       name: `${group.title} / ${option.name}`,
-      price: option.included ? 0 : option.price,
+      price: group.priceMode === 'replace' || option.included ? 0 : option.price,
     })));
 }
