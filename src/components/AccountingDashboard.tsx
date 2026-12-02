@@ -112,11 +112,12 @@ export function AccountingDashboard({ store, settings, orders, onExit }: Props) 
       setBankReconciliations((bankRecResult.data || []) as BankReconciliation[]);
       setBankStatementLines((bankLineResult.data || []) as BankStatementLine[]);
       setPeriodClosures((closureResult.data || []) as PeriodClosure[]);
-      if (!inventoryForm.productId && nextProducts[0]) setInventoryForm((current) => ({ ...current, productId: nextProducts[0].id }));
-      if (!bankRecForm.accountId && nextAccounts.find((account) => account.account_code === '1010')) setBankRecForm((current) => ({ ...current, accountId: nextAccounts.find((account) => account.account_code === '1010')!.id }));
+      if (nextProducts[0]) setInventoryForm((current) => current.productId ? current : ({ ...current, productId: nextProducts[0].id }));
+      if (nextAccounts.find((account) => account.account_code === '1010')) setBankRecForm((current) => current.accountId ? current : ({ ...current, accountId: nextAccounts.find((account) => account.account_code === '1010')!.id }));
       setCurrency(settingsResult.data.currency || 'USD');
       setTaxName(settingsResult.data.tax_name || '');
       setTaxRate(String(settingsResult.data.tax_rate ?? 0));
+      setDocumentForm((current) => ({ ...current, taxRate: current.taxRate === '0' ? String(settingsResult.data.tax_rate ?? 0) : current.taxRate }));
       setInvoicePrefix(settingsResult.data.invoice_prefix || 'FAC');
       const ids = nextJournals.map((journal) => journal.id);
       if (ids.length) {
@@ -481,7 +482,7 @@ export function AccountingDashboard({ store, settings, orders, onExit }: Props) 
       {tab === 'inventory' && <div className="space-y-4">
         <section className="rounded-xl border border-black/10 bg-white p-4">
           <h2 className="font-semibold">Valoración y control de inventario</h2>
-          <p className="mt-1 text-xs text-[#5C5B57]">Define el costo de adquisición y el nivel mínimo de cada producto. Las compras y ajustes generan asientos automáticos y actualizan existencias.</p>
+          <p className="mt-1 text-xs text-[#5C5B57]">Define el costo de adquisición y el nivel mínimo de cada producto. Las compras y ajustes generan asientos automáticos y actualizan existencias. El costo de ventas se registra cuando el pedido queda completado y todos sus artículos tienen costo unitario configurado.</p>
           <div className="mt-3 overflow-x-auto"><table className="w-full min-w-[680px] text-left text-xs"><thead className="bg-neutral-50"><tr>{['Producto','SKU','Existencia','Costo unitario','Mínimo','Acción'].map((h) => <th key={h} className="px-3 py-3">{h}</th>)}</tr></thead><tbody>{inventoryProducts.map((product) => <tr key={product.id} className="border-t"><td className="px-3 py-3 font-medium">{product.name}</td><td className="px-3 py-3">{product.sku || '—'}</td><td className="px-3 py-3">{product.stock_quantity ?? 'No controlado'}</td><td className="px-3 py-3"><input aria-label="Costo unitario" type="number" min="0" step="0.01" value={costDrafts[product.id]?.cost ?? '0'} onChange={(e) => setCostDrafts((current) => ({...current,[product.id]:{...current[product.id],cost:e.target.value}}))} className="w-28 rounded-md border px-2 py-2"/></td><td className="px-3 py-3"><input aria-label="Nivel mínimo" type="number" min="0" step="1" value={costDrafts[product.id]?.reorder ?? '0'} onChange={(e) => setCostDrafts((current) => ({...current,[product.id]:{...current[product.id],reorder:e.target.value}}))} className="w-20 rounded-md border px-2 py-2"/></td><td className="px-3 py-3"><button type="button" disabled={saving} onClick={() => void saveProductCost(product.id)} className="rounded-md border px-3 py-2 font-semibold">Guardar</button></td></tr>)}</tbody></table>{inventoryProducts.length===0 && <p className="p-4 text-sm text-[#5C5B57]">No hay productos en esta tienda.</p>}</div>
         </section>
         <form onSubmit={saveInventoryMovement} className="grid gap-3 rounded-xl border border-black/10 bg-white p-4 sm:grid-cols-2 xl:grid-cols-4">
