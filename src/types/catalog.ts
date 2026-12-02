@@ -250,6 +250,8 @@ export interface ProductRecord {
   featured: boolean;
   consultationsCount: number;
   stockQuantity?: number | null;
+  costPrice?: number;
+  reorderLevel?: number;
   createdAt?: unknown;
   updatedAt?: unknown;
 }
@@ -289,6 +291,7 @@ export interface OrderItemRecord {
   quantity: number;
   unitPrice: number;
   subtotal: number;
+  unitCostSnapshot?: number;
   createdAt?: unknown;
 }
 
