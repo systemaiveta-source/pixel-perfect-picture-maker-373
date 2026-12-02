@@ -26,6 +26,7 @@ import { ProductModal } from './ProductModal';
 import { StorefrontView } from './StorefrontView';
 import { StoreReviewsManager } from './StoreReviewsManager';
 import { searchMetadata } from '../utils/searchMetadata';
+import { supabase } from '../lib/supabase';
 
 interface PublicStorePageProps {
   slug: string;
@@ -127,33 +128,81 @@ export function PublicStorePage({
     }
   }, [cartItems, cartStorageKey]);
 
+  const [storeId, setStoreId] = useState<string | null>(null);
+  const loadBundleRef = useRef<(silent: boolean) => void>(() => {});
+
   useEffect(() => {
     let active = true;
-    setLoading(true);
-    getStoreBundle(slug, true)
-      .then((res) => {
-        if (!active) return;
-        if (!res || !res.store.published || res.store.status !== 'active') {
-          setBundle(null);
-          return;
-        }
-        setBundle({
-          store: res.store,
-          settings: res.settings,
-          categories: res.categories,
-          products: res.products.map(recordToCatalogProduct),
+    let requestSeq = 0;
+    const load = (silent: boolean) => {
+      const seq = ++requestSeq;
+      if (!silent) setLoading(true);
+      // Always ask the server for fresh catalog data so merchant changes show
+      // up without clearing caches or reinstalling the app.
+      getStoreBundle(slug, true)
+        .then((res) => {
+          if (!active || seq !== requestSeq) return;
+          if (!res || !res.store.published || res.store.status !== 'active') {
+            setBundle(null);
+            setStoreId(null);
+            return;
+          }
+          setStoreId(res.store.id);
+          setBundle({
+            store: res.store,
+            settings: res.settings,
+            categories: res.categories,
+            products: res.products.map(recordToCatalogProduct),
+          });
+        })
+        .catch(() => {
+          if (active && !silent) setBundle(null);
+        })
+        .finally(() => {
+          if (active && !silent) setLoading(false);
         });
-      })
-      .catch(() => {
-        if (active) setBundle(null);
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
+    };
+    loadBundleRef.current = load;
+    load(false);
+    const refresh = () => {
+      if (document.visibilityState === 'visible') load(true);
+    };
+    document.addEventListener('visibilitychange', refresh);
+    window.addEventListener('focus', refresh);
+    window.addEventListener('online', refresh);
+    window.addEventListener('pageshow', refresh);
+    const intervalId = window.setInterval(refresh, 60_000);
     return () => {
       active = false;
+      document.removeEventListener('visibilitychange', refresh);
+      window.removeEventListener('focus', refresh);
+      window.removeEventListener('online', refresh);
+      window.removeEventListener('pageshow', refresh);
+      window.clearInterval(intervalId);
     };
   }, [slug]);
+
+  useEffect(() => {
+    // Live catalog: reload when the merchant edits the store, products,
+    // categories or settings.
+    if (!storeId) return;
+    let timer: number | undefined;
+    const schedule = () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => loadBundleRef.current(true), 400);
+    };
+    const channel = supabase.channel('public-store-live-' + storeId);
+    channel
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'stores', filter: 'id=eq.' + storeId }, schedule)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'products', filter: 'store_id=eq.' + storeId }, schedule)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'categories', filter: 'store_id=eq.' + storeId }, schedule)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'store_settings', filter: 'store_id=eq.' + storeId }, schedule)
+      .subscribe();
+    return () => {
+      window.clearTimeout(timer);
+      void supabase.removeChannel(channel);
+    };
+  }, [storeId]);
 
   const config = useMemo(() => {
     if (!bundle) return null;
