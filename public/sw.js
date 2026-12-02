@@ -1,4 +1,4 @@
-const CACHE_NAME = 'whatsshop-shell-v12';
+const CACHE_NAME = 'whatsshop-shell-v13';
 const CACHE_PREFIX = 'whatsshop-shell-';
 const APP_SHELL = ['/manifest.webmanifest', '/whatsapp-icon.svg', '/favicon.svg', '/whatsshop-app-icon.svg', '/whatsshop-logo.svg'];
 
