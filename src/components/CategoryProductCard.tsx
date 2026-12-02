@@ -22,7 +22,7 @@ const fieldLabels: Record<string, string> = {
   prescription:'Condición de venta', sizes:'Tallas / porciones', colors:'Colores', material:'Material', specifications:'Especificaciones',
   warranty:'Garantía', dimensions:'Medidas', author:'Autor', publisher:'Editorial', isbn:'ISBN', measure:'Medida', unit:'Unidad',
   species:'Especie', age_weight:'Edad / peso', vehicle_compatibility:'Compatibilidad', part_number:'N.º de parte',
-  condition:'Condición', skin_type:'Tipo de piel', shade:'Tono', volume:'Contenido', origin:'Origen', cut:'Corte',
+  condition:'Condición', nightly_rate:'Tarifa por noche', room_size:'Tamaño de habitación', room_rules:'Reglas de habitación', meal_plan:'Plan de alimentación', price_per_person:'Precio por viajero', travel_type:'Tipo de viaje', group_size:'Tamaño del grupo', accommodation:'Hospedaje', itinerary:'Itinerario', booking_requirements:'Requisitos de reserva', construction_year:'Año de construcción', property_reference:'Código de propiedad', financing:'Financiamiento', daily_rate:'Tarifa por día', deposit:'Depósito', mileage_policy:'Kilometraje incluido', insurance:'Seguro', pickup_location:'Lugar de entrega', rental_requirements:'Requisitos de alquiler', passengers:'Pasajeros', skin_type:'Tipo de piel', shade:'Tono', volume:'Contenido', origin:'Origen', cut:'Corte',
   cleaning:'Preparación', purity:'Pureza', sport:'Disciplina', age:'Edad recomendada', safety:'Seguridad',
   flowers:'Flores incluidas', occasion:'Ocasión', destination:'Destino', duration:'Duración', includes:'Incluye',
   departure:'Salida', travel_dates:'Fechas', operation:'Operación', property_type:'Tipo de propiedad', area:'Área',
@@ -45,6 +45,7 @@ export function CategoryProductCard({ product, config, categoryId, layout, radiu
   const isProduce = categoryId === 'frutas-verduras';
   const isGrocery = ['supermercado','carniceria','frutas-verduras','bebidas','agropecuario'].includes(categoryId || '') || layout === 'grocery-market';
   const isVehicle = categoryId === 'vehiculos' || layout === 'vehicle-market';
+  const isRentalCar = categoryId === 'renta-autos' || layout === 'rental-car-booking';
   const isStay = categoryId === 'hoteles' || layout === 'hotel-booking';
   const isTravel = categoryId === 'viajes' || layout === 'travel-booking';
   const isProperty = categoryId === 'inmobiliaria' || layout === 'property-portal';
@@ -70,8 +71,9 @@ export function CategoryProductCard({ product, config, categoryId, layout, radiu
     artesanias:['material','origin','dimensions','customization'], 'segunda-mano':['condition','brand','model','year'],
     mayorista:['brand','unit','packaging','minimum_order'], restaurante:['ingredients','sizes','sides','preparation'],
     supermercado:['brand','unit','origin','expiry'], tienda:['brand','material','model'], vehiculos:['brand','model','year','mileage','transmission','fuel','condition'],
-    viajes:['destination','duration','includes','departure','travel_dates'], hoteles:['room_type','capacity','beds','amenities','availability'],
-    inmobiliaria:['operation','property_type','bedrooms_bathrooms','area','location'], servicios:['duration','delivery','requirements','coverage'],
+    'renta-autos':['brand','model','year','transmission','fuel','passengers','daily_rate','deposit','mileage_policy','insurance','pickup_location','rental_requirements','availability'],
+    viajes:['destination','travel_type','duration','price_per_person','travel_dates','departure','transport','includes','itinerary','group_size','accommodation','booking_requirements'], hoteles:['room_type','capacity','beds','nightly_rate','amenities','availability','checkin','meal_plan','room_rules'],
+    inmobiliaria:['operation','property_type','bedrooms_bathrooms','area','location','price_conditions','parking','features','legal_status','availability','construction_year','financing'], servicios:['duration','delivery','requirements','coverage'],
     'otros':['brand','material','model']
   };
   const detailFields = (preferredDetailKeys[categoryId || ''] || fields.map(([key]) => key))
@@ -80,9 +82,9 @@ export function CategoryProductCard({ product, config, categoryId, layout, radiu
     .slice(0, 4);
 
   return (
-    <article className={`category-product-card category-product-card--${isProduce ? 'produce' : isFood ? 'food' : isGrocery ? 'grocery' : isStay ? 'stay' : isTravel ? 'travel' : isProperty ? 'property' : isVehicle ? 'vehicle' : isBook ? 'book' : isService ? 'service' : 'retail'} category-product-card--category-${(categoryId || 'otros').replace(/[^a-z0-9-]/g, '')} category-product-card--display-${displayMode} group ${displayMode === 'list' ? 'flex flex-row items-stretch' : 'flex flex-col'} min-w-0 bg-[var(--surface)] border border-[var(--hairline)] overflow-hidden transition-transform duration-200 hover:-translate-y-0.5 ${radius}`}>
+    <article className={`category-product-card category-product-card--${isProduce ? 'produce' : isFood ? 'food' : isGrocery ? 'grocery' : isStay ? 'stay' : isTravel ? 'travel' : isProperty ? 'property' : isRentalCar ? 'rental' : isVehicle ? 'vehicle' : isBook ? 'book' : isService ? 'service' : 'retail'} category-product-card--category-${(categoryId || 'otros').replace(/[^a-z0-9-]/g, '')} category-product-card--display-${displayMode} group ${displayMode === 'list' ? 'flex flex-row items-stretch' : 'flex flex-col'} min-w-0 bg-[var(--surface)] border border-[var(--hairline)] overflow-hidden transition-transform duration-200 hover:-translate-y-0.5 ${radius}`}>
       <button type="button" onClick={() => onOpen(product)} className={`relative block text-left overflow-hidden bg-[var(--surface-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] ${displayMode === 'list' ? 'w-32 sm:w-52 shrink-0' : 'w-full'}`}>
-        <div className={`category-product-card__media ${displayMode === 'list' ? 'w-32 sm:w-52 shrink-0 aspect-square' : displayMode === 'compact' ? 'aspect-square' : isBook ? 'aspect-[3/4]' : isFood ? 'aspect-[5/4]' : isStay || isTravel || isProperty || isVehicle ? 'aspect-[16/10]' : 'aspect-[4/3]'}`}>
+        <div className={`category-product-card__media ${displayMode === 'list' ? 'w-32 sm:w-52 shrink-0 aspect-square' : displayMode === 'compact' ? 'aspect-square' : isBook ? 'aspect-[3/4]' : isFood ? 'aspect-[5/4]' : isStay || isTravel || isProperty || isVehicle || isRentalCar ? 'aspect-[16/10]' : 'aspect-[4/3]'}`}>
           <ResilientImage src={product.imageUrl} alt={product.name} fallbackTitle={product.name} className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.035]" />
         </div>
         {discounted && <span className="absolute top-3 left-3 rounded-full bg-[var(--accent)] text-[var(--accent-ink)] px-3 py-1 text-[10px] font-semibold">Oferta</span>}
@@ -116,10 +118,13 @@ export function CategoryProductCard({ product, config, categoryId, layout, radiu
             {value(product, 'amenities') && <span className="col-span-2 line-clamp-2">{value(product, 'amenities')}</span>}
           </div>
         )}
-        {(isTravel || isProperty || isVehicle) && (
+        {(isTravel || isProperty || isVehicle || isRentalCar) && (
           <div className="grid grid-cols-2 gap-2 text-xs text-[var(--ink-muted)]">
             {(value(product, 'destination') || value(product, 'location')) && <span className="col-span-2 inline-flex items-center gap-1"><MapPin className="w-3.5 h-3.5 shrink-0" />{value(product, 'destination') || value(product, 'location')}</span>}
-            {isVehicle && value(product, 'brand') && <span>{value(product, 'brand')}</span>}{isVehicle && value(product, 'model') && <span>{value(product, 'model')}</span>}{isVehicle && value(product, 'mileage') && <span>{value(product, 'mileage')} km</span>}{isVehicle && value(product, 'transmission') && <span>{value(product, 'transmission')}</span>}{isVehicle && value(product, 'fuel') && <span>{value(product, 'fuel')}</span>}{isVehicle && value(product, 'condition') && <span>{value(product, 'condition')}</span>}
+            {(isVehicle || isRentalCar) && value(product, 'brand') && <span>{value(product, 'brand')}</span>}{(isVehicle || isRentalCar) && value(product, 'model') && <span>{value(product, 'model')}</span>}{isVehicle && value(product, 'mileage') && <span>{value(product, 'mileage')} km</span>}{(isVehicle || isRentalCar) && value(product, 'transmission') && <span>{value(product, 'transmission')}</span>}{(isVehicle || isRentalCar) && value(product, 'fuel') && <span>{value(product, 'fuel')}</span>}{isVehicle && value(product, 'condition') && <span>{value(product, 'condition')}</span>}
+            {isRentalCar && value(product, 'passengers') && <span>{value(product, 'passengers')} pasajeros</span>}
+            {isRentalCar && value(product, 'daily_rate') && <span>Por día: {value(product, 'daily_rate')}</span>}
+            {isRentalCar && value(product, 'availability') && <span className="col-span-2 inline-flex items-center gap-1"><CalendarDays className="w-3.5 h-3.5" />{value(product, 'availability')}</span>}
             {value(product, 'duration') && <span className="inline-flex items-center gap-1"><Clock3 className="w-3.5 h-3.5" />{value(product, 'duration')}</span>}{value(product, 'departure') && <span className="col-span-2">Salida: {value(product, 'departure')}</span>}{value(product, 'travel_dates') && <span className="col-span-2 inline-flex items-center gap-1"><CalendarDays className="w-3.5 h-3.5" />{value(product, 'travel_dates')}</span>}{value(product, 'includes') && <span className="col-span-2 line-clamp-2">Incluye: {value(product, 'includes')}</span>}
             {value(product, 'bedrooms_bathrooms') && <span className="inline-flex items-center gap-1"><BedDouble className="w-3.5 h-3.5" />{value(product, 'bedrooms_bathrooms')}</span>}
             {value(product, 'area') && <span className="inline-flex items-center gap-1"><Ruler className="w-3.5 h-3.5" />{value(product, 'area')}</span>}
