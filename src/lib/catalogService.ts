@@ -451,9 +451,61 @@ export async function createAccountAndStore(payload: OnboardingPayload): Promise
   // Restaurant stores start with a real menu structure, not unrelated generic demo products.
   // Merchants add their own dishes and prices from the dashboard.
   const isRestaurantStore = payload.storeCategory === 'restaurante';
-  const starterProducts = payload.seedStarterProducts && !isRestaurantStore
-    ? DEFAULT_CATALOG_STATE.products.slice(0, 3)
-    : [];
+  const restaurantPizzaDemo: CatalogProduct = {
+    id: 'restaurant-demo-pizza',
+    name: 'Pizza personal de prueba',
+    category: 'Pizzas',
+    price: payload.currency === 'NIO' ? 180 : 5.99,
+    description: 'Pizza personal recién preparada. Personaliza la receta con tus aderezos, toppings y una bebida adicional antes de agregarla al pedido.',
+    imageUrl: 'https://images.unsplash.com/photo-1513104890138-7c749659a591?auto=format&fit=crop&w=1200&q=85',
+    variants: ['Masa tradicional', 'Masa delgada'],
+    sku: 'PIZZA-DEMO-001',
+    stockStatus: 'available',
+    featured: true,
+    categoryData: {
+      menuSection: 'Pizzas',
+      ingredients: 'Salsa de tomate y queso mozzarella',
+      menuNote: 'Producto de demostración editable y eliminable por el administrador de la tienda.',
+      optionGroups: JSON.stringify([
+        {
+          id: 'pizza-extras',
+          title: 'Aderezos y extras',
+          mode: 'multiple',
+          required: false,
+          minSelections: 0,
+          maxSelections: 6,
+          options: [
+            { id: 'ranch', name: 'Aderezo ranch', price: payload.currency === 'NIO' ? 15 : 0.5 },
+            { id: 'chipotle', name: 'Aderezo chipotle', price: payload.currency === 'NIO' ? 15 : 0.5 },
+            { id: 'chile', name: 'Chips de chile', price: payload.currency === 'NIO' ? 10 : 0.35 },
+            { id: 'onion', name: 'Cebolla extra', price: 0, included: true },
+            { id: 'cheese', name: 'Queso extra', price: payload.currency === 'NIO' ? 35 : 1.15 },
+            { id: 'olives', name: 'Aceitunas', price: payload.currency === 'NIO' ? 20 : 0.65 }
+          ]
+        },
+        {
+          id: 'pizza-drink',
+          title: 'Bebida adicional',
+          mode: 'single',
+          required: false,
+          minSelections: 0,
+          maxSelections: 1,
+          options: [
+            { id: 'cola', name: 'Refresco cola 500 ml', price: payload.currency === 'NIO' ? 35 : 1.15 },
+            { id: 'orange-soda', name: 'Refresco naranja 500 ml', price: payload.currency === 'NIO' ? 35 : 1.15 },
+            { id: 'water', name: 'Agua 600 ml', price: payload.currency === 'NIO' ? 20 : 0.65 }
+          ]
+        }
+      ])
+    }
+  };
+  // Every new restaurant starts with one clearly labeled, editable pizza demo
+  // so owners can immediately test the in-product customization and checkout flow.
+  const starterProducts = isRestaurantStore
+    ? [restaurantPizzaDemo]
+    : payload.seedStarterProducts
+      ? DEFAULT_CATALOG_STATE.products.slice(0, 3)
+      : [];
   const safeOwnerName = payload.ownerName.trim().length >= 2 ? payload.ownerName.trim().slice(0, 100) : 'Propietario';
   const safeStoreName = payload.storeName.trim().length >= 2 ? payload.storeName.trim().slice(0, 80) : 'Mi Catálogo';
   const now = new Date();
@@ -560,10 +612,10 @@ export async function createAccountAndStore(payload: OnboardingPayload): Promise
     'Postres',
   ];
   const categoryNames = Array.from(new Set(
-    starterProducts.length
-      ? starterProducts.map((product) => product.category)
-      : isRestaurantStore
-        ? restaurantMenuCategories
+    isRestaurantStore
+      ? [...restaurantMenuCategories, ...starterProducts.map((product) => product.category)]
+      : starterProducts.length
+        ? starterProducts.map((product) => product.category)
         : ['Destacados', 'General']
   ));
   const categoryRows = categoryNames.map((name, index) => ({
@@ -579,6 +631,7 @@ export async function createAccountAndStore(payload: OnboardingPayload): Promise
     sku: `SKU-${String(index + 1).padStart(3, '0')}`,
     stock_status: product.stockStatus === 'available' ? 'in_stock' : product.stockStatus,
     featured: Boolean(product.featured), consultations_count: 0,
+    category_data: product.categoryData || {},
   }));
   const { error: categoryError } = await supabase.from('categories').insert(categoryRows);
   if (categoryError) {
