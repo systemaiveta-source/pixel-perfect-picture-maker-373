@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import type { StorefrontImageCarouselConfig } from '../types/catalog';
 
@@ -6,6 +6,11 @@ interface Props { config: StorefrontImageCarouselConfig; storeName: string; }
 
 export function StorefrontImageCarousel({ config, storeName }: Props) {
   const [active, setActive] = useState(0);
+  useEffect(() => {
+    if (!config.autoplay || config.images.length < 2) return;
+    const timer = window.setInterval(() => setActive(current => (current + 1) % config.images.length), 5000);
+    return () => window.clearInterval(timer);
+  }, [config.autoplay, config.images.length]);
   const images = (config.images || []).slice(0, 4);
   if (!config.enabled || images.length === 0) return null;
   const ratio = config.ratio === '16:7' ? '16 / 7' : config.ratio === '4:3' ? '4 / 3' : config.ratio === '1:1' ? '1 / 1' : '16 / 9';
