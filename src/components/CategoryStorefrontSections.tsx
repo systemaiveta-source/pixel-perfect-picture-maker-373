@@ -113,9 +113,6 @@ export function CategoryStorefrontSections({ categoryId, storeName, layout = 'au
   const overlay = bannerImage ? Math.min(90, Math.max(0, heroDesign.overlay ?? 30)) : 0;
   const bannerTextColor = heroDesign.textColor || (bannerImage ? '#ffffff' : 'var(--ink)');
   const bannerBackgroundColor = heroDesign.backgroundColor || 'var(--surface)';
-  const frameBackground = frameStyle === 'gradient' && frameWidth > 0
-    ? `linear-gradient(${bannerBackgroundColor}, ${bannerBackgroundColor}) padding-box, linear-gradient(135deg, ${frameColor} 0%, ${frameEndColor} 48%, ${frameColor} 100%) border-box`
-    : undefined;
   const cardPosition = heroDesign.cardPosition || 'right';
   const imagePosition = heroDesign.imagePosition || 'center';
   const imageX = imagePosition === 'left' ? '25%' : imagePosition === 'right' ? '75%' : '50%';
