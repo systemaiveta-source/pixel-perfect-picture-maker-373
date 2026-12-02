@@ -5,6 +5,7 @@ import {
   Clock,
   Copy,
   ExternalLink,
+  FileSpreadsheet,
   Eye,
   EyeOff,
   ImagePlus,
@@ -1330,6 +1331,17 @@ export function MerchantDashboard({
             >
               <Palette className="w-4 h-4" />
               <span>Editar catálogo y fotos</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setEditorInitialTab('import');
+                setSection('editor');
+              }}
+              className="min-h-[40px] px-4 py-2 inline-flex items-center gap-2 text-xs font-semibold rounded-lg border border-[#1B5E3A]/20 bg-[#F2F8F2] text-[#1B5E3A] hover:bg-[#E8F3E8] cursor-pointer"
+            >
+              <FileSpreadsheet className="w-4 h-4" />
+              <span>Administración avanzada</span>
             </button>
           </div>
 
