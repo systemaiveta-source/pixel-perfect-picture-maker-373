@@ -139,10 +139,8 @@ export function StorefrontView({
     : config.storeCategory === 'joyeria' || config.storeCategory === 'ropa' || config.storeCategory === 'belleza'
       ? 'aspect-square'
       : ratioClass;
-  const gridColsClass =
-    config.gridColumns === 2
-      ? 'grid-cols-1 sm:grid-cols-2'
-      : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3';
+  const activeLayout = config.storefrontLayout && config.storefrontLayout !== 'auto' ? config.storefrontLayout : (config.storeCategory === 'restaurante' || config.storeCategory === 'panaderia' ? 'restaurant-menu' : ['supermercado','frutas-verduras','carniceria','bebidas','agropecuario'].includes(config.storeCategory || '') ? 'grocery-market' : config.storeCategory === 'inmobiliaria' ? 'property-portal' : config.storeCategory === 'vehiculos' ? 'vehicle-market' : config.storeCategory === 'viajes' ? 'travel-booking' : config.storeCategory === 'hoteles' ? 'hotel-booking' : ['ropa','joyeria','belleza','fotografia'].includes(config.storeCategory || '') ? 'fashion-editorial' : ['servicios','clinicas','talleres','educacion','eventos','transporte','lavanderia','opticas','construccion'].includes(config.storeCategory || '') ? 'service-booking' : 'classic-store');
+  const gridColsClass = activeLayout === 'grocery-market' ? 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-4' : ['property-portal','vehicle-market','travel-booking','hotel-booking'].includes(activeLayout) ? 'grid-cols-1 sm:grid-cols-2' : activeLayout === 'restaurant-menu' ? 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-2' : config.gridColumns === 2 ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3';
 
   const handleCopyStoreLink = async () => {
     try {
@@ -471,7 +469,7 @@ export function StorefrontView({
           </section>
         )}
 
-        <CategoryStorefrontSections categoryId={config.storeCategory} storeName={config.storeName} />
+        <CategoryStorefrontSections categoryId={config.storeCategory} storeName={config.storeName} layout={config.storefrontLayout || 'auto'} />
 
         {/* Search & Category Filter Toolbar */}
         <section
@@ -506,7 +504,7 @@ export function StorefrontView({
                   type="search"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Buscar producto o SKU..."
+                  placeholder={activeLayout === "property-portal" ? "Buscar por zona, propiedad o tipo..." : activeLayout === "vehicle-market" ? "Buscar marca, modelo o año..." : activeLayout === "travel-booking" ? "Buscar destino o paquete..." : activeLayout === "hotel-booking" ? "Buscar habitación o servicio..." : activeLayout === "restaurant-menu" ? "Buscar plato o bebida..." : activeLayout === "grocery-market" ? "Buscar frutas, verduras o productos..." : "Buscar producto o SKU..."}
                   aria-label="Buscar producto"
                   className={`w-full min-h-[40px] pl-10 pr-3.5 py-2 text-sm bg-[var(--surface)] border border-[var(--hairline)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)] ${radius}`}
                 />
