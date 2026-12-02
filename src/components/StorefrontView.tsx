@@ -175,7 +175,6 @@ export function StorefrontView({
   const productDisplayMode = config.productDisplayMode || 'grid';
   const carouselConfig = config.imageCarousel;
   const showCarousel = Boolean(carouselConfig?.enabled && carouselConfig.images?.length);
-  const carouselRadius = carouselConfig?.radius === 'none' ? 'rounded-none' : carouselConfig?.radius === 'small' ? 'rounded-md' : carouselConfig?.radius === 'large' ? 'rounded-3xl' : 'rounded-xl';
   const imageCarousel = showCarousel ? <StorefrontImageCarousel config={carouselConfig!} storeName={config.storeName} /> : null;
   const gridColsClass = productDisplayMode === 'list' ? 'grid-cols-1' : productDisplayMode === 'compact' || productDisplayMode === 'mosaic' ? 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-4' : activeLayout === 'grocery-market' ? 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-4' : ['property-portal','vehicle-market','travel-booking','hotel-booking'].includes(activeLayout) ? 'grid-cols-1 sm:grid-cols-2' : activeLayout === 'restaurant-menu' ? 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-2' : config.gridColumns === 2 ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3';
 
