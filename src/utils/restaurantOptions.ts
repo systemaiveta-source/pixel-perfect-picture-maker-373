@@ -180,6 +180,6 @@ export function getRestaurantSelectedOptions(raw: string | undefined, selectedVa
     .filter((option) => option.available !== false && selected.has(`restaurant-option::${group.id}::${option.id}`))
     .map((option) => ({
       name: `${group.title} / ${option.name}`,
-      price: group.pricingMode === 'replace' || option.included ? 0 : option.price,
+      price: group.pricingMode === 'replace' ? option.price : option.included ? 0 : option.price,
     })));
 }
