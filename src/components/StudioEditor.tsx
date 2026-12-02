@@ -72,6 +72,7 @@ interface StudioEditorProps {
   onDeleteProduct: (productId: string) => Promise<void>;
   onDuplicateProduct: (product: CatalogProduct) => Promise<void>;
   onImportProducts: (items: CatalogProduct[]) => Promise<void>;
+  onApplyCsvProducts: (items: Array<{ product: CatalogProduct; isNew: boolean }>) => Promise<void>;
   onSaveCategory: (name: string, existingId?: string) => Promise<void>;
   onDeleteCategory: (categoryId: string) => Promise<void>;
   onStorageAdded: (addedBytes: number) => void;
@@ -115,6 +116,7 @@ export function StudioEditor({
   onDeleteProduct,
   onDuplicateProduct,
   onImportProducts,
+  onApplyCsvProducts,
   onSaveCategory,
   onDeleteCategory,
   onStorageAdded,
@@ -443,6 +445,7 @@ export function StudioEditor({
       const missing = required.filter((key) => !keys.includes(key));
       if (missing.length) throw new Error('Faltan columnas obligatorias: nombre, categoría y precio.');
       const existingBySku = new Map(products.filter((p) => p.sku.trim()).map((p) => [p.sku.trim().toLowerCase(), p]));
+      const seenSkus = new Set<string>();
       const rows = lines.slice(1).map((line, index) => {
         const cells = parseCsvLine(line, delimiter);
         const row = Object.fromEntries(keys.map((key, i) => [key, cells[i] ?? '']));
@@ -452,6 +455,8 @@ export function StudioEditor({
         const sku = String(row.sku || '').trim();
         const matched = sku ? existingBySku.get(sku.toLowerCase()) : undefined;
         let error: string | undefined;
+        if (sku && seenSkus.has(sku.toLowerCase())) error = 'SKU duplicado dentro del archivo.';
+        if (sku) seenSkus.add(sku.toLowerCase());
         if (!name) error = 'Falta el nombre.';
         else if (!category) error = 'Falta la categoría.';
         else if (!categories.some((item) => item.name.toLowerCase() === category.toLowerCase())) error = 'La categoría no existe en esta tienda.';
@@ -505,7 +510,7 @@ export function StudioEditor({
     setSavingProduct(true);
     setCsvMessage(null);
     try {
-      for (const row of valid) await onSaveProduct(row.product, !row.isUpdate);
+      await onApplyCsvProducts(valid.map(({ product, isUpdate }) => ({ product, isNew: !isUpdate })));
       setCsvMessage(`Importación terminada: ${valid.length} productos procesados; ${valid.filter((row) => row.isUpdate).length} actualizados y ${valid.filter((row) => !row.isUpdate).length} nuevos.`);
       setCsvPreview([]);
     } catch (error) {
