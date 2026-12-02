@@ -151,10 +151,26 @@ export function MerchantDashboard({
     }
   });
   const restoreVerificationDraft = savedVerificationDraft.storeSlug === initialVerificationStoreSlug;
+  const dashboardSectionKey = `whatsshop:dashboard-section:${profile.uid}:${initialVerificationStoreSlug}`;
   const [section, setSection] = useState<DashboardSection>(() => {
     const params = new URLSearchParams(window.location.search);
-    return params.has('pedido') && params.has('accion') ? 'orders' : 'overview';
+    if (params.has('pedido') && params.has('accion')) return 'orders';
+    try {
+      const saved = window.sessionStorage.getItem(dashboardSectionKey);
+      const allowed: DashboardSection[] = ['overview', 'orders', 'agents', 'checkout', 'membership', 'advertising', 'accounting', 'editor', 'team'];
+      if (saved && allowed.includes(saved as DashboardSection)) return saved as DashboardSection;
+    } catch {
+      // Keep the dashboard usable when session storage is unavailable.
+    }
+    return 'overview';
   });
+  useEffect(() => {
+    try {
+      window.sessionStorage.setItem(dashboardSectionKey, section);
+    } catch {
+      // Section persistence is an enhancement; the dashboard remains usable.
+    }
+  }, [dashboardSectionKey, section]);
   const [editorInitialTab, setEditorInitialTab] = useState<StudioTab>('products');
 
   const [store, setStore] = useState<StoreRecord | null>(null);
