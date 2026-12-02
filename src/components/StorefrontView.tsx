@@ -133,7 +133,7 @@ export function StorefrontView({
       if (!grouped.has(section)) grouped.set(section, []);
       grouped.get(section)!.push(product);
     }
-    const preferredOrder = ['Entradas','Platos principales','Menú del día','Combos','Bebidas','Acompañamientos','Postres','Promociones'];
+    const preferredOrder = ['Desayunos','Entradas','Hamburguesas','Pizzas','Platos principales','Menú del día','Combos','Acompañamientos','Bebidas','Postres','Promociones'];
     return [...grouped.entries()].sort(([a], [b]) => {
       const ai = preferredOrder.indexOf(a), bi = preferredOrder.indexOf(b);
       return (ai < 0 ? 99 : ai) - (bi < 0 ? 99 : bi) || a.localeCompare(b, 'es');
