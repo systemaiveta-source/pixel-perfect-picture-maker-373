@@ -221,6 +221,7 @@ export interface StoreSettingsRecord {
   fontPairing: FontPairingId;
   heroLayout: HeroLayoutId;
   gridColumns: 2 | 3;
+  productDisplayMode?: ProductDisplayMode;
   imageRatio: ImageRatioId;
   cardRadius: CardRadiusId;
   announcementText: string;
