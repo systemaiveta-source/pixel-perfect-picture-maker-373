@@ -30,7 +30,7 @@ const copy: Record<Exclude<StorefrontLayoutId, 'auto'>, { eyebrow: string; title
 type CategoryCopy = Partial<{ eyebrow: string; title: string; intro: string; action: string; chips: string[]; symbol: string }>;
 const categoryCopy: Record<string, CategoryCopy> = {
   restaurante:{eyebrow:'RESTAURANTE · MENÚ Y PEDIDOS EN LÍNEA',title:'Pide tus favoritos sin complicaciones',intro:'Explora combos, hamburguesas, pizzas, platos preparados, bebidas y postres. Personaliza tu pedido y elige entrega o retiro.',action:'Ver el menú',chips:['Combos','Hamburguesas','Pizzas','Bebidas'],symbol:'🍲'},
-  supermercado:{eyebrow:'SUPERMERCADO · COMPRA POR DEPARTAMENTOS',title:'Tu compra completa en un solo lugar',intro:'Recorre abarrotes, bebidas, limpieza, frescos y artículos del hogar. Organiza tu compra por departamentos.',action:'Explorar departamentos',chips:['Abarrotes','Lácteos','Limpieza','Hogar'],symbol:'🛒'},
+  supermercado:{eyebrow:'SUPERMERCADO EN LÍNEA · FRESCURA Y BUENOS PRECIOS',title:'Todo lo que tu hogar necesita, en una sola compra',intro:'Compra frutas, verduras, carnes, lácteos, abarrotes y productos del hogar. Revisa presentaciones, precios y disponibilidad; agrega cada artículo a tu carrito y elige entrega o retiro.',action:'Empezar mi compra',chips:['Frutas y verduras','Carnes','Lácteos','Abarrotes','Bebidas','Limpieza','Cuidado personal','Hogar'],symbol:'🛒'},
   tienda:{eyebrow:'TIENDA · NOVEDADES Y VARIEDADES',title:'Encuentra eso que estabas buscando',intro:'Descubre novedades, artículos destacados y productos organizados por categorías para encontrar todo fácilmente.',action:'Descubrir productos',chips:['Novedades','Más vendidos','Ofertas','Colecciones'],symbol:'🏪'},
   farmacia:{eyebrow:'FARMACIA · SALUD Y BIENESTAR',title:'Productos para cuidar de ti',intro:'Consulta presentaciones, concentraciones y disponibilidad. Revisa las indicaciones de venta y solicita orientación al establecimiento.',action:'Consultar productos',chips:['Medicamentos','Cuidado personal','Primeros auxilios','Bienestar'],symbol:'💊'},
   ropa:{eyebrow:'MODA · PRENDAS Y COLECCIONES',title:'Viste tu estilo, a tu manera',intro:'Explora prendas por colección, talla y color. Encuentra combinaciones para cada ocasión y consulta las opciones disponibles.',action:'Ver colección',chips:['Novedades','Mujer','Hombre','Accesorios'],symbol:'👗'},
@@ -117,6 +117,48 @@ export function CategoryStorefrontSections({ categoryId, storeName, layout = 'au
                 <div className="col-span-2 flex items-center gap-3 rounded-2xl border border-white/15 bg-white/10 px-4 py-3 backdrop-blur-md">
                   <span className="text-xl" aria-hidden="true">🛵</span>
                   <div><p className="text-xs font-bold text-white">Entrega o retiro</p><p className="text-[11px] text-white/70">Selecciona cómo quieres recibir tu pedido al finalizar</p></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        ) : resolved === 'grocery-market' ? (
+          <div className="relative isolate min-h-[300px] overflow-hidden rounded-[26px] border border-emerald-900/10 bg-[#123d2b] text-white shadow-[0_22px_60px_-32px_rgba(6,45,28,0.65)] sm:min-h-[350px]">
+            <img
+              src={heroImageUrl || 'https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=1800&q=85'}
+              alt={'Productos frescos y departamentos de ' + storeName}
+              loading="eager"
+              className="absolute inset-0 h-full w-full object-cover"
+            />
+            <div className="absolute inset-0 bg-gradient-to-r from-[#092c1c]/95 via-[#0d3925]/82 to-[#0d3925]/15" />
+            <div className="absolute inset-0 bg-gradient-to-t from-[#092c1c]/45 via-transparent to-transparent" />
+            <div className="relative z-10 grid min-h-[300px] items-center gap-7 px-5 py-8 sm:min-h-[350px] sm:px-9 lg:grid-cols-[1.2fr_.8fr] lg:px-12">
+              <div className="max-w-2xl space-y-4">
+                <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-emerald-200 sm:text-xs">{data.eyebrow}</p>
+                <h2 className="max-w-xl text-3xl font-bold leading-[1.05] tracking-tight text-white sm:text-4xl lg:text-5xl">{data.title}</h2>
+                <p className="max-w-xl text-sm leading-6 text-white/85 sm:text-base">{data.intro}</p>
+                <div className="flex flex-wrap gap-2" aria-label={'Departamentos de ' + storeName}>
+                  {data.chips.map((chip) => (
+                    <button key={chip} type="button" onClick={() => onQuickSearch(chip)} className="min-h-9 rounded-full border border-white/25 bg-white/10 px-3.5 py-2 text-xs font-semibold text-white backdrop-blur transition hover:bg-white/20 focus:outline-none focus:ring-2 focus:ring-emerald-200">{chip}</button>
+                  ))}
+                </div>
+                <a href="#catalogo" className="inline-flex min-h-11 items-center gap-3 rounded-full bg-lime-300 px-5 py-3 text-sm font-bold text-[#123522] shadow-lg transition hover:bg-lime-200">
+                  {data.action}<span aria-hidden="true">→</span>
+                </a>
+              </div>
+              <div className="grid grid-cols-2 gap-3 self-end lg:self-center">
+                <div className="rounded-2xl border border-white/15 bg-black/25 p-4 backdrop-blur-md">
+                  <span className="text-2xl" aria-hidden="true">🥬</span>
+                  <p className="mt-2 text-sm font-bold text-white">Frescos del día</p>
+                  <p className="mt-1 text-xs leading-5 text-white/75">Frutas, verduras y productos seleccionados</p>
+                </div>
+                <div className="rounded-2xl border border-white/15 bg-black/25 p-4 backdrop-blur-md">
+                  <span className="text-2xl" aria-hidden="true">🏷️</span>
+                  <p className="mt-2 text-sm font-bold text-white">Ofertas y ahorro</p>
+                  <p className="mt-1 text-xs leading-5 text-white/75">Promociones visibles en cada producto</p>
+                </div>
+                <div className="col-span-2 flex items-center gap-3 rounded-2xl border border-white/15 bg-white/10 px-4 py-3 backdrop-blur-md">
+                  <span className="text-xl" aria-hidden="true">🚚</span>
+                  <div><p className="text-xs font-bold text-white">Entrega o retiro en tienda</p><p className="text-[11px] text-white/75">Elige la modalidad disponible al finalizar tu compra</p></div>
                 </div>
               </div>
             </div>
