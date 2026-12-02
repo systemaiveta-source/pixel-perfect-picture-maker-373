@@ -7,6 +7,7 @@ import {
   formatPrice,
   getRadiusClass,
   getStockLabel,
+  parseRestaurantExtras,
 } from '../utils/catalogHelpers';
 import { ResilientImage } from './ResilientImage';
 import { getCategoryExperience } from '../data/categoryExperiences';
@@ -16,7 +17,7 @@ interface ProductModalProps {
   ratingSummary?: PublicRatingSummary;
   config: CatalogConfig;
   onClose: () => void;
-  onAddToCart: (product: CatalogProduct, variant: string, quantity: number) => void;
+  onAddToCart: (product: CatalogProduct, variant: string, quantity: number, selectedExtras?: string[]) => void;
   onDirectWhatsAppClick?: (product: CatalogProduct) => void;
 }
 
@@ -31,6 +32,7 @@ export function ProductModal({
   const [selectedVariant, setSelectedVariant] = useState('');
   const [quantity, setQuantity] = useState(1);
   const [activeImage, setActiveImage] = useState('');
+  const [selectedExtras, setSelectedExtras] = useState<string[]>([]);
 
   const allImages = useMemo(() => {
     if (!product) return [];
@@ -44,6 +46,7 @@ export function ProductModal({
     if (product) {
       setSelectedVariant(product.variants[0] || '');
       setQuantity(1);
+      setSelectedExtras([]);
       setActiveImage(product.imageUrl);
     }
   }, [product]);
@@ -62,6 +65,8 @@ export function ProductModal({
   const radius = getRadiusClass(config.cardRadius);
   const categoryFields = getCategoryExperience(config.storeCategory).fields;
   const isOutOfStock = product.stockStatus === 'out_of_stock';
+  const restaurantExtras = config.storeCategory === 'restaurante' ? parseRestaurantExtras(product.categoryData?.extras) : [];
+  const extrasUnitPrice = restaurantExtras.filter((extra) => selectedExtras.includes(extra.name)).reduce((sum, extra) => sum + extra.price, 0);
   const requestOnlyCategories = new Set([
     'inmobiliaria', 'hoteles', 'servicios', 'clinicas', 'talleres',
     'construccion', 'transporte', 'educacion', 'eventos', 'fotografia',
@@ -198,6 +203,21 @@ export function ProductModal({
                 </dl>
               )}
 
+              {restaurantExtras.length > 0 && (
+                <section className="space-y-2 pt-2">
+                  <h3 className="text-xs font-semibold text-[var(--ink)]">Personaliza tu plato · Extras</h3>
+                  <div className="space-y-2 rounded-xl border border-[var(--hairline)] p-3">
+                    {restaurantExtras.map((extra) => (
+                      <label key={extra.name} className="flex items-center justify-between gap-3 text-xs cursor-pointer">
+                        <span className="flex items-center gap-2 min-w-0"><input type="checkbox" checked={selectedExtras.includes(extra.name)} onChange={(e) => setSelectedExtras((current) => e.target.checked ? [...current, extra.name] : current.filter((name) => name !== extra.name))} /><span>{extra.name}</span></span>
+                        <strong className="tabular-nums whitespace-nowrap">+{formatPrice(extra.price, config.currency)}</strong>
+                      </label>
+                    ))}
+                  </div>
+                  <p className="text-xs text-[var(--ink-muted)]">Precio por unidad con extras: {formatPrice(product.price + extrasUnitPrice, config.currency)}</p>
+                </section>
+              )}
+
               {product.variants.length > 0 && (
                 <div className="pt-2 space-y-2.5">
                   <div className="text-xs font-medium text-[var(--ink-muted)]">
@@ -257,7 +277,7 @@ export function ProductModal({
                     type="button"
                     disabled={isOutOfStock}
                     onClick={() => {
-                      onAddToCart(product, selectedVariant, quantity);
+                      onAddToCart(product, selectedVariant, quantity, selectedExtras);
                       onClose();
                     }}
                     className={`flex-1 min-h-[44px] px-5 py-2.5 inline-flex items-center justify-center gap-2 text-sm font-medium transition-opacity cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed ${radius} bg-[var(--accent)] text-[var(--accent-ink)] hover:opacity-90`}
