@@ -68,14 +68,16 @@ export function ProductModal({
   const restaurantExtras = config.storeCategory === 'restaurante' ? parseRestaurantExtras(product.categoryData?.extras) : [];
   const extrasUnitPrice = restaurantExtras.filter((extra) => selectedExtras.includes(extra.name)).reduce((sum, extra) => sum + extra.price, 0);
   const requestOnlyCategories = new Set([
-    'inmobiliaria', 'hoteles', 'servicios', 'clinicas', 'talleres',
+    'viajes', 'inmobiliaria', 'hoteles', 'servicios', 'clinicas', 'talleres',
     'construccion', 'transporte', 'educacion', 'eventos', 'fotografia',
     'lavanderia', 'opticas', 'mascotas', 'imprenta',
   ]);
   const isRequestOnly = requestOnlyCategories.has(config.storeCategory || '');
-  const requestLabel = config.storeCategory === 'inmobiliaria'
-    ? 'Consultar esta propiedad'
-    : config.storeCategory === 'hoteles'
+  const requestLabel = config.storeCategory === 'viajes'
+    ? 'Consultar este paquete'
+    : config.storeCategory === 'inmobiliaria'
+      ? 'Consultar esta propiedad'
+      : config.storeCategory === 'hoteles'
       ? 'Consultar disponibilidad'
       : config.storeCategory === 'clinicas'
         ? 'Solicitar cita o información'
