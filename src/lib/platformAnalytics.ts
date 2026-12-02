@@ -27,7 +27,7 @@ export async function trackPlatformEvent(
     route: route.slice(0, 240),
     visitor_id: visitorId,
     actor_uid: actorUid || null,
-    country_code: countryCode && /^\\+[0-9]{1,4}$/.test(countryCode) ? countryCode : null,
+    country_code: countryCode && /^\+[0-9]{1,4}$/.test(countryCode) ? countryCode : null,
   });
   if (error) console.warn('WhatsShop analytics event could not be recorded:', error.message);
 }
