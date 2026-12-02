@@ -3890,5 +3890,6 @@ html.dark .studio-editor-shell select {
 html.dark .studio-editor-shell input::placeholder,
 html.dark .studio-editor-shell textarea::placeholder { color: #AAB8AF !important; }
 html.dark .studio-editor-shell .studio-editor-tabs { background-color: #141d17 !important; }
-html.dark .studio-editor-shell .studio-editor-tab:not(.bg-\\[\\#171716\\]) { color: #C5D0C8; }
+html.dark .studio-editor-shell .studio-editor-tab { color: #C5D0C8; }
+html.dark .studio-editor-shell .studio-editor-tab[class*="bg-[#171716]"] { color: #FFFFFF !important; background-color: #171716 !important; }
 html.dark .studio-editor-shell .studio-editor-tab:hover { background-color: #26342b !important; }
