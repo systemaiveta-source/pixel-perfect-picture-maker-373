@@ -15,6 +15,7 @@ import { parseRestaurantOptionGroups, restaurantSelectionKey, validateRestaurant
 
 interface ProductModalProps {
   product: CatalogProduct | null;
+  products: CatalogProduct[];
   ratingSummary?: PublicRatingSummary;
   config: CatalogConfig;
   onClose: () => void;
@@ -24,6 +25,7 @@ interface ProductModalProps {
 
 export function ProductModal({
   product,
+  products,
   ratingSummary,
   config,
   onClose,
@@ -67,9 +69,11 @@ export function ProductModal({
   const categoryFields = getCategoryExperience(config.storeCategory).fields;
   const isOutOfStock = product.stockStatus === 'out_of_stock';
   const restaurantExtras = config.storeCategory === 'restaurante' ? parseRestaurantExtras(product.categoryData?.extras) : [];
+  const linkedExtraIds = (() => { try { return JSON.parse(product.categoryData?.linkedExtraProductIds || '[]') as string[]; } catch { return []; } })();
+  const linkedExtras = linkedExtraIds.map(id => products.find(p => p.id === id)).filter((p): p is CatalogProduct => Boolean(p && p.stockStatus !== 'out_of_stock'));
   const restaurantOptionGroups = config.storeCategory === 'restaurante' ? parseRestaurantOptionGroups(product.categoryData?.optionGroups) : [];
   const selectedOptionKeys = selectedExtras.filter((value) => value.startsWith('restaurant-option::')).map((value) => value.slice('restaurant-option::'.length));
-  const extrasUnitPrice = restaurantExtras.filter((extra) => selectedExtras.includes(extra.name)).reduce((sum, extra) => sum + extra.price, 0) + getRestaurantSelectionPrice(restaurantOptionGroups, selectedOptionKeys);
+  const extrasUnitPrice = restaurantExtras.filter((extra) => selectedExtras.includes(extra.name)).reduce((sum, extra) => sum + extra.price, 0) + getRestaurantSelectionPrice(restaurantOptionGroups, selectedOptionKeys) + linkedExtras.filter(extra => selectedExtras.includes('linked-product-extra::' + extra.id)).reduce((sum, extra) => sum + extra.price, 0);
   const requestOnlyCategories = new Set([
     'viajes', 'inmobiliaria', 'hoteles', 'vehiculos', 'servicios', 'clinicas', 'talleres',
     'construccion', 'transporte', 'educacion', 'eventos', 'fotografia',
@@ -211,6 +215,23 @@ export function ProductModal({
                 </dl>
               )}
 
+              {linkedExtras.length > 0 && (
+                <section className="space-y-3 pt-2">
+                  <div><h3 className="text-sm font-semibold text-[var(--ink)]">Agrega bebidas, extras o postres</h3><p className="text-[11px] text-[var(--ink-muted)]">Complementos del menú. Cada precio se toma del artículo publicado por la tienda.</p></div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    {linkedExtras.map(extra => {
+                      const key = 'linked-product-extra::' + extra.id;
+                      const checked = selectedExtras.includes(key);
+                      return <label key={extra.id} className="flex items-center gap-3 rounded-xl border border-[var(--hairline)] p-2.5 cursor-pointer">
+                        <input type="checkbox" checked={checked} onChange={e => setSelectedExtras(current => e.target.checked ? [...current,key] : current.filter(value => value !== key))} className="h-4 w-4 accent-[var(--accent)]"/>
+                        <ResilientImage src={extra.imageUrl} alt={extra.name} className="h-12 w-12 rounded-lg object-cover"/>
+                        <span className="min-w-0 flex-1"><span className="block truncate text-xs font-semibold">{extra.name}</span><span className="block text-[10px] text-[var(--ink-muted)]">{extra.category}</span></span>
+                        <strong className="shrink-0 text-xs">{formatPrice(extra.price,config.currency)}</strong>
+                      </label>;
+                    })}
+                  </div>
+                </section>
+              )}
               {restaurantOptionGroups.length > 0 && (
                 <section className="space-y-3 pt-2">
                   <div><h3 className="text-sm font-semibold text-[var(--ink)]">Personaliza tu pedido</h3><p className="text-[11px] text-[var(--ink-muted)]">Elige las opciones de este producto. Los adicionales se suman automáticamente.</p></div>
@@ -326,8 +347,9 @@ export function ProductModal({
                       const selectionError = validateRestaurantSelections(restaurantOptionGroups, selectedOptionKeys);
                       if (selectionError) { window.alert(selectionError); return; }
                       const encodedOptions = selectedOptionKeys.map((key) => 'restaurant-option::' + key);
+                      const linkedProductExtras = selectedExtras.filter(value => value.startsWith('linked-product-extra::'));
                       const legacyExtras = selectedExtras.filter((value) => !value.startsWith('restaurant-option::'));
-                      onAddToCart(product, selectedVariant, quantity, [...legacyExtras, ...encodedOptions]);
+                      onAddToCart(product, selectedVariant, quantity, [...legacyExtras, ...encodedOptions, ...linkedProductExtras]);
                       onClose();
                     }}
                     className={`flex-1 min-h-[44px] px-5 py-2.5 inline-flex items-center justify-center gap-2 text-sm font-medium transition-opacity cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed ${radius} bg-[var(--accent)] text-[var(--accent-ink)] hover:opacity-90`}
