@@ -7,6 +7,7 @@ import type {
   OrderStatus,
 } from '../types/catalog';
 import { getCategoryExperience } from '../data/categoryExperiences';
+import { getRestaurantSelectedOptions } from './restaurantOptions';
 
 export const DEFAULT_PUBLIC_APP_ORIGIN = 'https://whatsshop.app';
 export const SOCIAL_PREVIEW_FUNCTION_URL = 'https://uozukxwezkqpfhjlzwjz.supabase.co/functions/v1/social-preview';
@@ -223,7 +224,8 @@ export function buildOrderSummaryText(
     const product = products.find((p) => p.id === item.productId);
     if (!product) continue;
     const selectedExtras = parseRestaurantExtras(product.categoryData?.extras).filter((extra) => (item.selectedExtras || []).includes(extra.name));
-    const extrasUnit = selectedExtras.reduce((sum, extra) => sum + extra.price, 0);
+    const configuredOptions = getRestaurantSelectedOptions(product.categoryData?.optionGroups, item.selectedExtras || []);
+    const extrasUnit = selectedExtras.reduce((sum, extra) => sum + extra.price, 0) + configuredOptions.reduce((sum, extra) => sum + extra.price, 0);
     const subtotal = (product.price + extrasUnit) * item.quantity;
     total += subtotal;
     const variantStr = item.variant ? ` (${item.variant})` : '';
@@ -232,7 +234,7 @@ export function buildOrderSummaryText(
       ? ` — ${formatPrice(subtotal, config.currency)}`
       : '';
     lines.push(`• ${item.quantity}x ${product.name}${variantStr}${skuStr}${priceStr}`);
-    for (const extra of selectedExtras) lines.push(`  + ${extra.name}: ${formatPrice(extra.price * item.quantity, config.currency)}`);
+    for (const extra of [...selectedExtras, ...configuredOptions]) lines.push(`  + ${extra.name}: ${formatPrice(extra.price * item.quantity, config.currency)}`);
     if (product.categoryData) {
       for (const [key, value] of Object.entries(product.categoryData)) {
         const cleanValue = String(value || '').trim();
