@@ -738,14 +738,16 @@ export function StudioEditor({
                     setActiveTab(tab.id);
                     setEditingProduct(null);
                   }}
-                  className={`studio-editor-tab min-h-[42px] min-w-0 px-1 py-2 flex flex-col sm:flex-row items-center justify-center gap-1 text-[10px] sm:text-[11px] leading-tight font-medium rounded-lg transition-colors cursor-pointer ${
+                  aria-label={tab.id === 'import' ? 'Administración avanzada' : tab.label}
+                  title={tab.id === 'import' ? 'Administración avanzada' : tab.label}
+                  className={`studio-editor-tab min-h-[46px] min-w-0 w-full px-1.5 py-2 flex flex-col items-center justify-center gap-1 text-[10px] leading-tight font-medium rounded-lg transition-colors cursor-pointer ${
                     active
                       ? 'bg-[#171716] text-white'
                       : 'text-neutral-600 hover:text-neutral-900 hover:bg-black/5'
                   }`}
                 >
                   <Icon className="w-3.5 h-3.5 shrink-0" />
-                  <span className="min-w-0 max-w-full text-center whitespace-normal break-words">{tab.id === 'import' ? <><span className="hidden sm:inline">Administración avanzada</span><span className="sm:hidden">Admin.</span></> : tab.label}</span>
+                  <span className="min-w-0 max-w-full text-center whitespace-normal break-words">{tab.id === 'import' ? 'Avanzado' : tab.label}</span>
                 </button>
               );
             })}
