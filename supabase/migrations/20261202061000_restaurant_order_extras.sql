@@ -80,12 +80,12 @@ begin
 
         -- New option-group selections use stable group/option IDs. The server
         -- resolves names and prices from the product row, never from client values.
-        if left(v_extra #>> '{}', 18) = 'restaurant-option' then
+        if starts_with(v_extra #>> '{}', 'restaurant-option::') then
           select trim(group_data->>'title') || ' / ' || trim(option_data->>'name'),
                  case when coalesce((option_data->>'included')::boolean, false)
                       then 0 else (option_data->>'price')::numeric end
             into v_name, v_price
-            from jsonb_array_elements(coalesce(v_product.category_data->'optionGroups', '[]'::jsonb)) as group_data
+            from jsonb_array_elements(coalesce(nullif(v_product.category_data->>'optionGroups', '')::jsonb, '[]'::jsonb)) as group_data
             cross join lateral jsonb_array_elements(coalesce(group_data->'options', '[]'::jsonb)) as option_data
            where group_data->>'id' = split_part(v_extra #>> '{}', '::', 2)
              and option_data->>'id' = split_part(v_extra #>> '{}', '::', 3)
