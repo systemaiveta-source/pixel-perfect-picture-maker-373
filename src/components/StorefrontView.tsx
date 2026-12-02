@@ -462,8 +462,8 @@ export function StorefrontView({
                     <div data-product-display={productDisplayMode} className={`grid ${gridColsClass} ${productDisplayMode === 'compact' || productDisplayMode === 'list' ? 'gap-3' : 'gap-6 lg:gap-8'} ${productDisplayMode === 'mosaic' ? '[&>*:nth-child(6n+1)]:sm:col-span-2 [&>*:nth-child(6n+1)]:lg:row-span-2' : ''}`}>
                       {items.map((product) => (
                   <CategoryProductCard key={product.id} product={product} config={config} categoryId={config.storeCategory} layout={activeLayout} radius={radius}
-                    categoryAction={activeLayout === 'property-portal' ? 'Ver propiedad' : activeLayout === 'vehicle-market' ? 'Consultar vehículo' : activeLayout === 'travel-booking' ? 'Consultar paquete' : activeLayout === 'hotel-booking' ? 'Consultar habitación' : activeLayout === 'service-booking' ? 'Solicitar información' : categoryAction}
-                    requestOnly={requestOnlyCategories.has(config.storeCategory || '') || ['property-portal','vehicle-market','travel-booking','hotel-booking','service-booking'].includes(activeLayout)}
+                    categoryAction={activeLayout === 'property-portal' ? 'Ver propiedad' : activeLayout === 'vehicle-market' ? 'Consultar vehículo' : activeLayout === 'travel-booking' ? 'Consultar paquete' : activeLayout === 'hotel-booking' ? 'Consultar habitación' : activeLayout === 'rental-car-booking' ? 'Consultar renta' : activeLayout === 'service-booking' ? 'Solicitar información' : categoryAction}
+                    requestOnly={requestOnlyCategories.has(config.storeCategory || '') || ['property-portal','vehicle-market','rental-car-booking','travel-booking','hotel-booking','service-booking'].includes(activeLayout)}
                     onOpen={handleOpenProduct} onQuickAdd={onQuickAdd} onShare={(item) => void handleShareProduct(item)} />
                 ))}
                     </div>
@@ -474,8 +474,8 @@ export function StorefrontView({
               <div data-product-display={productDisplayMode} className={`grid ${gridColsClass} ${productDisplayMode === 'compact' || productDisplayMode === 'list' ? 'gap-3' : 'gap-6 lg:gap-8'} ${productDisplayMode === 'mosaic' ? '[&>*:nth-child(6n+1)]:sm:col-span-2 [&>*:nth-child(6n+1)]:lg:row-span-2' : ''}`}>
                 {filteredProducts.map((product) => (
                   <CategoryProductCard key={product.id} product={product} config={config} categoryId={config.storeCategory} layout={activeLayout} radius={radius}
-                    categoryAction={activeLayout === 'property-portal' ? 'Ver propiedad' : activeLayout === 'vehicle-market' ? 'Consultar vehículo' : activeLayout === 'travel-booking' ? 'Consultar paquete' : activeLayout === 'hotel-booking' ? 'Consultar habitación' : activeLayout === 'service-booking' ? 'Solicitar información' : categoryAction}
-                    requestOnly={requestOnlyCategories.has(config.storeCategory || '') || ['property-portal','vehicle-market','travel-booking','hotel-booking','service-booking'].includes(activeLayout)}
+                    categoryAction={activeLayout === 'property-portal' ? 'Ver propiedad' : activeLayout === 'vehicle-market' ? 'Consultar vehículo' : activeLayout === 'travel-booking' ? 'Consultar paquete' : activeLayout === 'hotel-booking' ? 'Consultar habitación' : activeLayout === 'rental-car-booking' ? 'Consultar renta' : activeLayout === 'service-booking' ? 'Solicitar información' : categoryAction}
+                    requestOnly={requestOnlyCategories.has(config.storeCategory || '') || ['property-portal','vehicle-market','rental-car-booking','travel-booking','hotel-booking','service-booking'].includes(activeLayout)}
                     onOpen={handleOpenProduct} onQuickAdd={onQuickAdd} onShare={(item) => void handleShareProduct(item)} />
                 ))}
               </div>
