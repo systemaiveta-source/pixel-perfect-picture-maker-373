@@ -380,18 +380,18 @@ export function PublicStorePage({
   }, [config]);
 
   const handleAddToCart = useCallback(
-    (product: CatalogProduct, variant: string, quantity: number) => {
+    (product: CatalogProduct, variant: string, quantity: number, selectedExtras: string[] = []) => {
       if (product.stockStatus === 'out_of_stock') return;
       setCartItems((prev) => {
         const idx = prev.findIndex(
-          (item) => item.productId === product.id && item.variant === variant
+          (item) => item.productId === product.id && item.variant === variant && JSON.stringify(item.selectedExtras || []) === JSON.stringify(selectedExtras)
         );
         if (idx >= 0) {
           return prev.map((item, i) =>
             i === idx ? { ...item, quantity: item.quantity + quantity } : item
           );
         }
-        return [...prev, { productId: product.id, variant, quantity }];
+        return [...prev, { productId: product.id, variant, quantity, selectedExtras }];
       });
     },
     []
@@ -406,11 +406,11 @@ export function PublicStorePage({
   );
 
   const handleUpdateCartQuantity = useCallback(
-    (productId: string, variant: string, delta: number) => {
+    (productId: string, variant: string, delta: number, selectedExtras: string[] = []) => {
       setCartItems((prev) =>
         prev
           .map((item) =>
-            item.productId === productId && item.variant === variant
+            item.productId === productId && item.variant === variant && JSON.stringify(item.selectedExtras || []) === JSON.stringify(selectedExtras)
               ? { ...item, quantity: item.quantity + delta }
               : item
           )
@@ -420,10 +420,10 @@ export function PublicStorePage({
     []
   );
 
-  const handleRemoveCartItem = useCallback((productId: string, variant: string) => {
+  const handleRemoveCartItem = useCallback((productId: string, variant: string, selectedExtras: string[] = []) => {
     setCartItems((prev) =>
       prev.filter(
-        (item) => !(item.productId === productId && item.variant === variant)
+        (item) => !(item.productId === productId && item.variant === variant && JSON.stringify(item.selectedExtras || []) === JSON.stringify(selectedExtras))
       )
     );
   }, []);
