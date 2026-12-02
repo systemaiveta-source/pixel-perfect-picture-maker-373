@@ -2072,6 +2072,16 @@ export function MerchantDashboard({
                                     {item.productName}{' '}
                                     {item.variant ? `(${item.variant})` : ''}
                                   </span>
+                                  {Array.isArray(item.selectedExtras) && item.selectedExtras.length > 0 && (
+                                    <span className="block mt-1 text-[11px] leading-relaxed text-[#6B6A65]">
+                                      Extras: {item.selectedExtras.map((extra) => extra.name + ' (+' + formatPrice(extra.unitPrice, order.currency) + ')').join(', ')}
+                                      {typeof item.extrasAmount === 'number' && item.extrasAmount > 0 && (
+                                        <span className="block font-medium text-[#4B4A45]">
+                                          Adicionales: {formatPrice(item.extrasAmount, order.currency)}
+                                        </span>
+                                      )}
+                                    </span>
+                                  )}
                                 </div>
                                 <span className="tabular-nums text-[#5C5B57] shrink-0">
                                   {formatPrice(item.subtotal, order.currency)}
