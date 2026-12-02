@@ -40,6 +40,10 @@ export interface CatalogProduct {
 
 export interface HeroDesignConfig { height?: 'small' | 'medium' | 'large' | 'full'; alignment?: 'left' | 'center' | 'right'; imagePosition?: 'left' | 'center' | 'right' | 'top' | 'bottom'; backgroundColor?: string; textColor?: string; radius?: 'none' | 'small' | 'medium' | 'large'; overlay?: number; }
 
+export type StorefrontCarouselPosition = 'after-hero' | 'before-categories' | 'after-categories' | 'before-products' | 'after-products' | 'bottom';
+export type StorefrontCarouselRatio = '16:9' | '16:7' | '4:3' | '1:1';
+export interface StorefrontImageCarouselConfig { enabled: boolean; images: Array<{ url: string; alt?: string }>; position: StorefrontCarouselPosition; ratio: StorefrontCarouselRatio; backgroundColor: string; radius: 'none' | 'small' | 'medium' | 'large'; autoplay: boolean; }
+
 export interface CatalogConfig {
   storeName: string;
   storeCategory?: string;
@@ -62,6 +66,7 @@ export interface CatalogConfig {
   heroImageUrl: string;
   heroCtaLabel: string;
   heroDesign?: HeroDesignConfig;
+  imageCarousel?: StorefrontImageCarouselConfig;
   themePreset: ThemePresetId;
   customAccent?: string;
   fontPairing: FontPairingId;
@@ -220,6 +225,7 @@ export interface StoreSettingsRecord {
   heroImageUrl: string;
   heroCtaLabel: string;
   heroDesign?: HeroDesignConfig;
+  imageCarousel?: StorefrontImageCarouselConfig;
   themePreset: ThemePresetId;
   customAccent: string;
   fontPairing: FontPairingId;
