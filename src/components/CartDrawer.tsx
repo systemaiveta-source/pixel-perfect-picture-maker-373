@@ -336,7 +336,7 @@ export function CartDrawer({
                         </div>
                         {config.showPrices && (
                           <span className="text-sm font-semibold tabular-nums">
-                            {formatPrice((entry.product.price + parseRestaurantExtras(entry.product.categoryData?.extras).filter((extra) => (entry.selectedExtras || []).includes(extra.name)).reduce((sum, extra) => sum + extra.price, 0) + getRestaurantSelectedOptions(entry.product.categoryData?.optionGroups, entry.selectedExtras || []).reduce((sum, extra) => sum + extra.price, 0) + products.filter(extra => (entry.selectedExtras || []).includes('linked-product-extra::' + extra.id)).reduce((sum, extra) => sum + extra.price, 0)) * entry.quantity, config.currency)}
+                            {formatPrice((getRestaurantUnitBasePrice(entry.product.price, entry.product.categoryData?.optionGroups, entry.selectedExtras || []) + parseRestaurantExtras(entry.product.categoryData?.extras).filter((extra) => (entry.selectedExtras || []).includes(extra.name)).reduce((sum, extra) => sum + extra.price, 0) + getRestaurantSelectionPrice(parseRestaurantOptionGroups(entry.product.categoryData?.optionGroups), (entry.selectedExtras || []).filter(value => value.startsWith('restaurant-option::')).map(value => value.slice('restaurant-option::'.length))) + products.filter(extra => (entry.selectedExtras || []).includes('linked-product-extra::' + extra.id)).reduce((sum, extra) => sum + extra.price, 0)) * entry.quantity, config.currency)}
                           </span>
                         )}
                       </div>
