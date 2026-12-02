@@ -1,5 +1,5 @@
 import { CalendarDays, MapPin, Share2, BedDouble, Clock3, Ruler, Users } from 'lucide-react';
-import type { CatalogConfig, CatalogProduct } from '../types/catalog';
+import type { CatalogConfig, CatalogProduct, StorefrontLayoutId } from '../types/catalog';
 import { formatPrice, getStockLabel } from '../utils/catalogHelpers';
 import { ResilientImage } from './ResilientImage';
 
@@ -7,6 +7,7 @@ interface Props {
   product: CatalogProduct;
   config: CatalogConfig;
   categoryId?: string;
+  layout: StorefrontLayoutId;
   radius: string;
   categoryAction: string;
   requestOnly: boolean;
@@ -17,16 +18,17 @@ interface Props {
 
 const value = (product: CatalogProduct, key: string) => String(product.categoryData?.[key] || '').trim();
 
-export function CategoryProductCard({ product, config, categoryId, radius, categoryAction, requestOnly, onOpen, onQuickAdd, onShare }: Props) {
+export function CategoryProductCard({ product, config, categoryId, layout, radius, categoryAction, requestOnly, onOpen, onQuickAdd, onShare }: Props) {
   const isOut = product.stockStatus === 'out_of_stock';
   const discounted = typeof product.compareAtPrice === 'number' && product.compareAtPrice > product.price;
   const fields = Object.entries(product.categoryData || {}).filter(([, v]) => String(v || '').trim()).slice(0, 3);
-  const isFood = ['restaurante', 'panaderia', 'supermercado', 'carniceria', 'frutas-verduras', 'bebidas'].includes(categoryId || '');
+  const isFood = ['restaurante', 'panaderia', 'supermercado', 'carniceria', 'frutas-verduras', 'bebidas'].includes(categoryId || '') || layout === 'restaurant-menu';
   const isProduce = categoryId === 'frutas-verduras';
-  const isVehicle = categoryId === 'vehiculos';
-  const isStay = categoryId === 'hoteles';
-  const isTravel = categoryId === 'viajes';
-  const isProperty = categoryId === 'inmobiliaria';
+  const isVehicle = categoryId === 'vehiculos' || layout === 'vehicle-market';
+  const isStay = categoryId === 'hoteles' || layout === 'hotel-booking';
+  const isTravel = categoryId === 'viajes' || layout === 'travel-booking';
+  const isProperty = categoryId === 'inmobiliaria' || layout === 'property-portal';
+  const isMenu = categoryId === 'restaurante' || categoryId === 'panaderia' || layout === 'restaurant-menu';
   const isBook = categoryId === 'libreria';
   const isService = ['servicios', 'clinicas', 'talleres', 'educacion', 'fotografia', 'eventos', 'transporte', 'construccion', 'lavanderia', 'imprenta'].includes(categoryId || '');
   const action = isOut ? 'No disponible' : categoryAction;
