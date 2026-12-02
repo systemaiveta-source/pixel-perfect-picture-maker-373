@@ -115,7 +115,7 @@ create trigger accounting_journal_open_period_guard before insert or update of j
 for each row execute function public.assert_accounting_period_open();
 
 create or replace function public.prevent_posted_journal_mutation()
-returns trigger language plpgsql set search_path=public as $$
+returns trigger language plpgsql set search_path=public as $immutable$
 declare v_status text;
 begin
   if tg_table_name='accounting_journals' then
@@ -125,7 +125,7 @@ begin
   select status into v_status from public.accounting_journals where id=old.journal_id and store_id=old.store_id;
   if v_status='posted' then raise exception 'Las líneas de un asiento contabilizado no se pueden editar ni borrar.'; end if;
   if tg_op='DELETE' then return old; else return new; end if;
-end $;
+end $immutable$;
 drop trigger if exists accounting_journals_immutable on public.accounting_journals;
 create trigger accounting_journals_immutable before update or delete on public.accounting_journals
 for each row execute function public.prevent_posted_journal_mutation();
