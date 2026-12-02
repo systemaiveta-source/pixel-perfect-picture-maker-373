@@ -31,6 +31,7 @@ import {
   type OrderCustomerDetails,
 } from '../utils/catalogHelpers';
 import { supabase } from './supabase';
+import { trackPlatformEvent } from './platformAnalytics';
 // Supabase rows use snake_case; the original UI models use camelCase.
 function fromSupabaseRow<T>(row: Record<string, unknown>): T {
   const mapped: Record<string, unknown> = {};
@@ -602,6 +603,7 @@ export async function createAccountAndStore(payload: OnboardingPayload): Promise
       await supabase.from('stores').delete().eq('id', cleanSlug);
       throw new Error(paymentError.message);
     }
+    void trackPlatformEvent('membership_payment_submitted', '/crear', payload.countryCode, payload.uid);
     await logSensitiveAction('SUBMIT_PAYMENT', 'payment_request', cleanSlug,
       `Comprobante recibido para ${payload.durationMonths} meses por ${amountUsd} USD (${payload.annualBilling ? 'anual' : 'mensual'}).`);
   } else {
