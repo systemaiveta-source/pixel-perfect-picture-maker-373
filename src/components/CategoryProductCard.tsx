@@ -34,7 +34,7 @@ export function CategoryProductCard({ product, config, categoryId, layout, radiu
   const action = isOut ? 'No disponible' : categoryAction;
 
   return (
-    <article className={`category-product-card category-product-card--${isProduce ? 'produce' : isFood ? 'food' : isGrocery ? 'grocery' : isStay ? 'stay' : isTravel ? 'travel' : isProperty ? 'property' : isVehicle ? 'vehicle' : isBook ? 'book' : isService ? 'service' : 'retail'} group flex flex-col min-w-0 bg-[var(--surface)] border border-[var(--hairline)] overflow-hidden transition-transform duration-200 hover:-translate-y-0.5 ${radius}`}>
+    <article className={`category-product-card category-product-card--${isProduce ? 'produce' : isFood ? 'food' : isGrocery ? 'grocery' : isStay ? 'stay' : isTravel ? 'travel' : isProperty ? 'property' : isVehicle ? 'vehicle' : isBook ? 'book' : isService ? 'service' : 'retail'} category-product-card--category-${(categoryId || 'otros').replace(/[^a-z0-9-]/g, '')} group flex flex-col min-w-0 bg-[var(--surface)] border border-[var(--hairline)] overflow-hidden transition-transform duration-200 hover:-translate-y-0.5 ${radius}`}>
       <button type="button" onClick={() => onOpen(product)} className="relative block w-full text-left overflow-hidden bg-[var(--surface-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]">
         <div className={`category-product-card__media ${isBook ? 'aspect-[3/4]' : isFood ? 'aspect-[5/4]' : isStay || isTravel || isProperty || isVehicle ? 'aspect-[16/10]' : 'aspect-[4/3]'}`}>
           <ResilientImage src={product.imageUrl} alt={product.name} fallbackTitle={product.name} className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.035]" />
