@@ -58,18 +58,6 @@ export function LivePlatformMonitor() {
         const row = payload.new as ActivityRow;
         setEvents((current) => [row, ...current.filter((item) => item.id !== row.id)].slice(0, 80));
       })
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'consultations' }, () => {
-        if (active) setEvents((current) => [{ id: crypto.randomUUID(), event_type: 'consultation', route: 'Actividad de catálogo', visitor_id: null, created_at: new Date().toISOString() }, ...current].slice(0, 80));
-      })
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'orders' }, () => {
-        if (active) setEvents((current) => [{ id: crypto.randomUUID(), event_type: 'order', route: 'Nuevo pedido', visitor_id: null, created_at: new Date().toISOString() }, ...current].slice(0, 80));
-      })
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'stores' }, () => {
-        if (active) setEvents((current) => [{ id: crypto.randomUUID(), event_type: 'store', route: 'Actualización de tienda', visitor_id: null, created_at: new Date().toISOString() }, ...current].slice(0, 80));
-      })
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'products' }, () => {
-        if (active) setEvents((current) => [{ id: crypto.randomUUID(), event_type: 'product', route: 'Actualización de producto', visitor_id: null, created_at: new Date().toISOString() }, ...current].slice(0, 80));
-      })
       .subscribe((status) => {
         if (active) setConnected(status === 'SUBSCRIBED');
       });
