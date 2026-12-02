@@ -2,11 +2,11 @@
 -- Restaurant add-ons: store a server-validated snapshot on each order line.
 alter table public.products add column if not exists restaurant_extras jsonb not null default '[]'::jsonb;
 alter table public.order_items add column if not exists selected_extras jsonb not null default '[]'::jsonb, add column if not exists extras_amount numeric(12,2) not null default 0;
-do $ begin
+do $$ begin
   if not exists (select 1 from pg_constraint where conname = 'order_items_extras_amount_nonnegative' and conrelid = 'public.order_items'::regclass) then
     alter table public.order_items add constraint order_items_extras_amount_nonnegative check (extras_amount >= 0);
   end if;
-end $;
+end $$;
 
 create or replace function public.submit_public_order_atomic(
   p_store_id text,
