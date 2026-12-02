@@ -216,6 +216,7 @@ export function recordToCatalogProduct(rec: ProductRecord): CatalogProduct {
     featured: rec.featured,
     consultationsCount: rec.consultationsCount || 0,
     stockQuantity: rec.stockQuantity ?? null,
+    categoryData: rec.categoryData || {},
   };
 }
 
@@ -918,6 +919,7 @@ export async function upsertProductRecord(store: StoreRecord, product: CatalogPr
     stock_status: payload.stockStatus === 'available' ? 'in_stock' : payload.stockStatus,
     stock_quantity: payload.stockQuantity,
     featured: payload.featured, consultations_count: isNew ? 0 : payload.consultationsCount,
+    category_data: payload.categoryData,
   };
   const { error } = isNew
     ? await supabase.from('products').insert(row)
