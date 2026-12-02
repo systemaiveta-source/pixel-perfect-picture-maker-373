@@ -3195,3 +3195,103 @@ html.dark .category-directory button[aria-label="Activar modo oscuro"] {
 .dark .studio-editor-shell button:not(.bg-\[\#171716\]) {
   border-color: #3a4b40;
 }
+
+
+/* Category-led storefront identities: preserve each merchant palette while
+   giving each kind of business its own product presentation and rhythm. */
+.storefront-category-restaurante #catalogo article,
+.storefront-category-panaderia #catalogo article,
+.storefront-category-carniceria #catalogo article,
+.storefront-category-frutas-verduras #catalogo article {
+  border-radius: 1.15rem;
+  box-shadow: 0 10px 30px rgba(83,45,20,.07);
+}
+.storefront-category-restaurante #catalogo article > button:first-child > div { aspect-ratio: 4/3; }
+.storefront-category-restaurante #catalogo article > div:last-child { padding: 1.1rem; }
+.storefront-category-restaurante #catalogo article h3 { font-size: 1.05rem; }
+.storefront-category-panaderia #catalogo article,
+.storefront-category-floreria #catalogo article,
+.storefront-category-artesanias #catalogo article {
+  border-radius: 1.35rem; border-width: 0; box-shadow: 0 8px 28px rgba(70,45,28,.09);
+}
+.storefront-category-ropa #catalogo article,
+.storefront-category-belleza #catalogo article,
+.storefront-category-joyeria #catalogo article,
+.storefront-category-opticas #catalogo article {
+  border-radius: .25rem; border-width: 0; box-shadow: none;
+}
+.storefront-category-ropa #catalogo article > button:first-child > div,
+.storefront-category-belleza #catalogo article > button:first-child > div,
+.storefront-category-joyeria #catalogo article > button:first-child > div,
+.storefront-category-opticas #catalogo article > button:first-child > div { aspect-ratio: 4/5; }
+.storefront-category-libreria #catalogo article,
+.storefront-category-educacion #catalogo article {
+  border-radius: .35rem; box-shadow: 0 5px 18px rgba(35,45,70,.07);
+}
+.storefront-category-libreria #catalogo article > button:first-child > div {
+  aspect-ratio: 3/4; max-width: 82%; margin: .85rem auto 0;
+}
+.storefront-category-libreria #catalogo article h3,
+.storefront-category-educacion #catalogo article h3 { font-family: Georgia,'Times New Roman',serif; }
+.storefront-category-viajes #catalogo article,
+.storefront-category-hoteles #catalogo article,
+.storefront-category-inmobiliaria #catalogo article,
+.storefront-category-fotografia #catalogo article {
+  border-radius: 1rem; border-width: 0; box-shadow: 0 12px 32px rgba(20,40,65,.1);
+}
+.storefront-category-viajes #catalogo article > button:first-child > div,
+.storefront-category-hoteles #catalogo article > button:first-child > div,
+.storefront-category-inmobiliaria #catalogo article > button:first-child > div,
+.storefront-category-fotografia #catalogo article > button:first-child > div { aspect-ratio: 16/10; }
+.storefront-category-viajes main > div:first-child {
+  padding-top: 1.5rem; padding-bottom: 1.5rem; border-bottom: 1px solid var(--hairline);
+  background: linear-gradient(110deg,var(--surface),var(--surface-muted));
+}
+.storefront-category-viajes main > div:first-child p:first-child { letter-spacing: .16em; }
+.storefront-category-viajes #catalogo article h3,
+.storefront-category-hoteles #catalogo article h3,
+.storefront-category-inmobiliaria #catalogo article h3 { font-size: 1.05rem; }
+.storefront-category-tecnologia #catalogo article,
+.storefront-category-automotriz #catalogo article,
+.storefront-category-industrial #catalogo article,
+.storefront-category-ferreteria #catalogo article {
+  border-radius: .65rem; box-shadow: 0 4px 16px rgba(15,35,55,.07);
+}
+.storefront-category-tecnologia #catalogo article > button:first-child > div,
+.storefront-category-automotriz #catalogo article > button:first-child > div,
+.storefront-category-industrial #catalogo article > button:first-child > div { aspect-ratio: 5/4; }
+.storefront-category-farmacia #catalogo article,
+.storefront-category-clinicas #catalogo article,
+.storefront-category-mascotas #catalogo article {
+  border-radius: .9rem; box-shadow: 0 6px 22px rgba(15,90,90,.07);
+}
+.storefront-category-supermercado #catalogo article,
+.storefront-category-mayorista #catalogo article,
+.storefront-category-segunda-mano #catalogo article {
+  border-radius: .55rem; box-shadow: 0 3px 12px rgba(25,40,30,.06);
+}
+.storefront-category-supermercado #catalogo article > button:first-child > div,
+.storefront-category-mayorista #catalogo article > button:first-child > div { aspect-ratio: 1/1; }
+.storefront-category-servicios #catalogo article,
+.storefront-category-transporte #catalogo article,
+.storefront-category-talleres #catalogo article,
+.storefront-category-construccion #catalogo article,
+.storefront-category-lavanderia #catalogo article,
+.storefront-category-eventos #catalogo article,
+.storefront-category-imprenta #catalogo article {
+  border-radius: .8rem; box-shadow: 0 7px 20px rgba(35,35,50,.07);
+}
+.storefront-category-hogar #catalogo article,
+.storefront-category-deportes #catalogo article,
+.storefront-category-jugueteria #catalogo article,
+.storefront-category-agropecuario #catalogo article { border-radius: .9rem; }
+.storefront-category-bebidas #catalogo article { border-radius: 1.1rem; }
+.storefront-category-bebidas #catalogo article > button:first-child > div { aspect-ratio: 4/5; }
+.storefront-category-otros #catalogo article { border-radius: .75rem; }
+
+@media (max-width: 640px) {
+  .storefront-page #catalogo > div:first-child { align-items: flex-start; gap: .5rem; flex-wrap: wrap; }
+  .storefront-page #catalogo article > div:last-child { padding: .9rem; }
+  .storefront-page #catalogo article > div:last-child > div:last-child { flex-wrap: wrap; }
+  .storefront-category-libreria #catalogo article > button:first-child > div { max-width: 72%; }
+}
