@@ -56,7 +56,7 @@ import { ResilientImage } from './ResilientImage';
 import { StorefrontView } from './StorefrontView';
 import { WhatsAppPublishPanel } from './WhatsAppPublishPanel';
 import { getCategoryExperience } from '../data/categoryExperiences';
-import { RESTAURANT_OPTIONS_EXAMPLE } from '../utils/restaurantOptions';
+import { RESTAURANT_OPTIONS_EXAMPLE, parseRestaurantOptionGroups } from '../utils/restaurantOptions';
 
 export type StudioTab = 'design' | 'products' | 'whatsapp' | 'import' | 'brand';
 
@@ -1364,11 +1364,35 @@ export function StudioEditor({
                         <h3 className="text-sm font-semibold text-neutral-900">Configurador de opciones del plato</h3>
                         <p className="text-[11px] text-neutral-600">Define grupos de selección, tamaños, ingredientes, extras y precios. El cliente verá estas opciones al abrir el plato.</p>
                       </div>
-                      <textarea rows={13} value={editingProduct.categoryData?.optionGroups || ''} onChange={(e) => setEditingProduct({ ...editingProduct, categoryData: { ...(editingProduct.categoryData || {}), optionGroups: e.target.value } })} placeholder={RESTAURANT_OPTIONS_EXAMPLE} className="w-full rounded-lg border border-black/15 bg-white px-3 py-2.5 font-mono text-[11px] leading-relaxed focus:outline-none focus:ring-2 focus:ring-orange-700" />
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="text-[10px] text-neutral-600">Formato JSON: modo single/multiple, selección mínima/máxima y opciones con precio.</span>
-                        <button type="button" onClick={() => setEditingProduct({ ...editingProduct, categoryData: { ...(editingProduct.categoryData || {}), optionGroups: RESTAURANT_OPTIONS_EXAMPLE } })} className="min-h-[32px] rounded-md border border-orange-900/20 bg-white px-2.5 py-1.5 text-[10px] font-semibold text-orange-900">Cargar ejemplo editable</button>
-                      </div>
+                      {(() => {
+                        const groups = parseRestaurantOptionGroups(editingProduct.categoryData?.optionGroups || RESTAURANT_OPTIONS_EXAMPLE);
+                        const saveGroups = (next: typeof groups) => setEditingProduct({ ...editingProduct, categoryData: { ...(editingProduct.categoryData || {}), optionGroups: JSON.stringify(next) } });
+                        return <div className="space-y-3">
+                          {groups.map((group, groupIndex) => <div key={group.id} className="rounded-lg border border-orange-900/15 bg-white p-3 space-y-3">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <input aria-label="Nombre del grupo" value={group.title} onChange={(e) => saveGroups(groups.map((g,i) => i === groupIndex ? {...g,title:e.target.value} : g))} className="min-w-0 flex-1 rounded-md border border-black/15 px-2.5 py-2 text-sm font-semibold" />
+                              <select aria-label="Tipo de selección" value={group.mode} onChange={(e) => saveGroups(groups.map((g,i) => i === groupIndex ? {...g,mode:e.target.value as 'single'|'multiple',maxSelections:e.target.value === 'single' ? 1 : Math.max(2,g.options.length)} : g))} className="rounded-md border border-black/15 px-2 py-2 text-xs"><option value="single">Una opción</option><option value="multiple">Varias opciones</option></select>
+                              <button type="button" onClick={() => saveGroups(groups.filter((_,i) => i !== groupIndex))} className="rounded-md px-2 py-2 text-xs text-red-700">Eliminar grupo</button>
+                            </div>
+                            <div className="flex flex-wrap items-center gap-3 text-xs">
+                              <label className="flex items-center gap-1.5"><input type="checkbox" checked={group.required} onChange={(e) => saveGroups(groups.map((g,i) => i === groupIndex ? {...g,required:e.target.checked,minSelections:e.target.checked ? Math.max(1,g.minSelections || 0) : 0} : g))}/> Obligatorio</label>
+                              {group.mode === 'multiple' && <label className="flex items-center gap-2">Máximo <input type="number" min="1" max={group.options.length} value={Math.min(group.maxSelections || group.options.length,group.options.length)} onChange={(e) => saveGroups(groups.map((g,i) => i === groupIndex ? {...g,maxSelections:Math.max(1,Math.min(g.options.length,Number(e.target.value)||1))} : g))} className="w-16 rounded border border-black/15 px-2 py-1"/></label>}
+                            </div>
+                            {group.options.map((option, optionIndex) => <div key={option.id} className="grid grid-cols-[minmax(0,1fr)_88px_auto_auto] items-center gap-2">
+                              <input aria-label="Nombre de opción" value={option.name} onChange={(e) => saveGroups(groups.map((g,i) => i === groupIndex ? {...g,options:g.options.map((o,j) => j === optionIndex ? {...o,name:e.target.value} : o)} : g))} className="min-w-0 rounded-md border border-black/15 px-2 py-2 text-xs"/>
+                              <input aria-label="Precio adicional" type="number" min="0" step="any" value={option.price} onChange={(e) => saveGroups(groups.map((g,i) => i === groupIndex ? {...g,options:g.options.map((o,j) => j === optionIndex ? {...o,price:Math.max(0,Number(e.target.value)||0),included:Number(e.target.value)===0} : o)} : g))} className="w-full rounded-md border border-black/15 px-2 py-2 text-xs"/>
+                              <label className="flex items-center gap-1 text-[10px]"><input type="checkbox" checked={option.available !== false} onChange={(e) => saveGroups(groups.map((g,i) => i === groupIndex ? {...g,options:g.options.map((o,j) => j === optionIndex ? {...o,available:e.target.checked} : o)} : g))}/> Activo</label>
+                              <button type="button" aria-label="Eliminar opción" onClick={() => saveGroups(groups.map((g,i) => i === groupIndex ? {...g,options:g.options.filter((_,j) => j !== optionIndex)} : g).filter(g => g.options.length))} className="px-1 text-xs text-red-700">✕</button>
+                            </div>)}
+                            <button type="button" onClick={() => saveGroups(groups.map((g,i) => i === groupIndex ? {...g,options:[...g.options,{id:'option-'+Date.now(),name:'Nueva opción',price:0,included:true,available:true}],maxSelections:g.mode === 'multiple' ? (g.maxSelections || g.options.length)+1 : 1} : g))} className="rounded-md border border-orange-900/20 px-3 py-2 text-xs font-medium text-orange-900">+ Agregar opción</button>
+                          </div>)}
+                          <div className="flex flex-wrap gap-2">
+                            <button type="button" onClick={() => saveGroups([...groups,{id:'group-'+Date.now(),title:'Nuevo grupo',mode:'single',required:false,minSelections:0,maxSelections:1,options:[{id:'option-'+Date.now(),name:'Nueva opción',price:0,included:true,available:true}]}])} className="rounded-md bg-orange-700 px-3 py-2 text-xs font-semibold text-white">+ Agregar grupo</button>
+                            <button type="button" onClick={() => setEditingProduct({...editingProduct,categoryData:{...(editingProduct.categoryData || {}),optionGroups:RESTAURANT_OPTIONS_EXAMPLE}})} className="rounded-md border border-orange-900/20 px-3 py-2 text-xs font-medium text-orange-900">Restaurar ejemplo</button>
+                          </div>
+                          <p className="text-[10px] text-neutral-500">Configura tamaños, términos de cocción, ingredientes, extras o bebidas. Los precios se suman al plato. Desactiva opciones agotadas sin borrarlas.</p>
+                        </div>;
+                      })()}
                     </section>
                   )}
 
