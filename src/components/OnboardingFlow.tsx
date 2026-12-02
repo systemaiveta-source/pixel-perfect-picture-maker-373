@@ -466,7 +466,7 @@ export function OnboardingFlow({ user, existingProfile, onComplete, onCancel }: 
                 <label className="min-h-[88px] p-3 rounded-lg border border-dashed border-black/20 flex items-center gap-3 cursor-pointer"><ImagePlus className="w-5 h-5 text-[#1B5E3A]" /><span className="text-xs">{uploading === 'hero' ? 'Subiendo portada…' : heroImageUrl ? 'Portada cargada · cambiar' : 'Subir portada'}</span><input type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => handleImage(e, 'hero')} disabled={Boolean(uploading)} className="sr-only" /></label>
               </div>
             </section>
-            <button type="submit" type="submit" disabled={submitting || Boolean(uploading)} className="w-full min-h-[48px] px-6 py-3 inline-flex items-center justify-center gap-2 text-sm font-semibold rounded-lg bg-[#1B5E3A] text-white hover:opacity-90 disabled:opacity-50">{submitting ? <><Loader2 className="w-4 h-4 animate-spin" />Procesando…</> : <>{selectedOption.isTrial ? 'Activar prueba gratuita' : 'Enviar comprobante y crear tienda'} <ArrowRight className="w-4 h-4" /></>}</button>
+            <button type="submit" disabled={submitting || Boolean(uploading)} className="w-full min-h-[48px] px-6 py-3 inline-flex items-center justify-center gap-2 text-sm font-semibold rounded-lg bg-[#1B5E3A] text-white hover:opacity-90 disabled:opacity-50">{submitting ? <><Loader2 className="w-4 h-4 animate-spin" />Procesando…</> : <>{selectedOption.isTrial ? 'Activar prueba gratuita' : 'Enviar comprobante y crear tienda'} <ArrowRight className="w-4 h-4" /></>}</button>
           </form>
         </div>
       </div>
