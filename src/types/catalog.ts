@@ -38,6 +38,8 @@ export interface CatalogProduct {
   categoryData?: Record<string, string>;
 }
 
+export interface HeroDesignConfig { height?: 'small' | 'medium' | 'large' | 'full'; alignment?: 'left' | 'center' | 'right'; imagePosition?: 'left' | 'center' | 'right' | 'top' | 'bottom'; backgroundColor?: string; textColor?: string; radius?: 'none' | 'small' | 'medium' | 'large'; overlay?: number; }
+
 export interface CatalogConfig {
   storeName: string;
   storeCategory?: string;
@@ -59,6 +61,7 @@ export interface CatalogConfig {
   orderGreeting: string;
   heroImageUrl: string;
   heroCtaLabel: string;
+  heroDesign?: HeroDesignConfig;
   themePreset: ThemePresetId;
   customAccent?: string;
   fontPairing: FontPairingId;
