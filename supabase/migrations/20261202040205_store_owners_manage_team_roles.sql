@@ -25,11 +25,15 @@ drop policy if exists store_access_roles_owner_manage on public.store_access_rol
 create policy store_access_roles_owner_manage
 on public.store_access_roles for all to authenticated
 using (
-  store_id is not null
+  (select auth.uid()) is not null
+  and coalesce(((select auth.jwt())->>'is_anonymous')::boolean, false) = false
+  and store_id is not null
   and exists (select 1 from public.stores s where s.id = store_access_roles.store_id and s.owner_uid = (select auth.uid()))
 )
 with check (
-  store_id is not null
+  (select auth.uid()) is not null
+  and coalesce(((select auth.jwt())->>'is_anonymous')::boolean, false) = false
+  and store_id is not null
   and created_by = (select auth.uid())
   and exists (select 1 from public.stores s where s.id = store_access_roles.store_id and s.owner_uid = (select auth.uid()))
 );
@@ -46,10 +50,14 @@ drop policy if exists store_user_role_assignments_owner_manage on public.store_u
 create policy store_user_role_assignments_owner_manage
 on public.store_user_role_assignments for all to authenticated
 using (
-  exists (select 1 from public.stores s where s.id = store_user_role_assignments.store_id and s.owner_uid = (select auth.uid()))
+  (select auth.uid()) is not null
+  and coalesce(((select auth.jwt())->>'is_anonymous')::boolean, false) = false
+  and exists (select 1 from public.stores s where s.id = store_user_role_assignments.store_id and s.owner_uid = (select auth.uid()))
 )
 with check (
-  assigned_by = (select auth.uid())
+  (select auth.uid()) is not null
+  and coalesce(((select auth.jwt())->>'is_anonymous')::boolean, false) = false
+  and assigned_by = (select auth.uid())
   and exists (select 1 from public.stores s where s.id = store_user_role_assignments.store_id and s.owner_uid = (select auth.uid()))
   and exists (select 1 from public.store_access_roles r where r.id = store_user_role_assignments.role_id and r.store_id = store_user_role_assignments.store_id)
 );
@@ -61,10 +69,9 @@ security definer
 set search_path = ''
 as $$
 begin
-  if auth.uid() is null or not exists (
-    select 1 from public.stores s
-    where s.id = p_store_id and s.owner_uid = auth.uid()
-  ) then
+  if auth.uid() is null
+     or coalesce((auth.jwt()->>'is_anonymous')::boolean, false)
+     or not exists (select 1 from public.stores s where s.id = p_store_id and s.owner_uid = auth.uid()) then
     raise exception 'No tienes permiso para administrar el equipo de esta tienda';
   end if;
 
@@ -102,6 +109,8 @@ begin
   return new;
 end;
 $$;
+
+revoke all on function private.enforce_store_role_assignment_scope() from public, anon, authenticated;
 
 revoke all on function private.enforce_store_role_assignment_scope() from public, anon, authenticated;
 
