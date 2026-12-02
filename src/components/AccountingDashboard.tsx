@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import type { FormEvent } from 'react';
 import { supabase } from '../lib/supabase';
 import type { StoreRecord, StoreSettingsRecord, OrderRecord } from '../types/catalog';
 
@@ -118,7 +119,7 @@ export function AccountingDashboard({ store, settings, orders, onExit }: Props) 
   const outstanding = pendingOrders.reduce((sum, order) => sum + Number(order.totalAmount || 0), 0);
   const currentCurrency = currency || settings?.currency || 'USD';
 
-  const saveExpense = async (event: React.FormEvent) => {
+  const saveExpense = async (event: FormEvent) => {
     event.preventDefault();
     setSaving(true); setError(''); setNotice('');
     try {
