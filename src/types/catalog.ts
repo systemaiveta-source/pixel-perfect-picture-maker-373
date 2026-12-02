@@ -77,6 +77,7 @@ export interface CartItem {
   productId: string;
   variant: string;
   quantity: number;
+  selectedExtras?: string[];
 }
 
 export interface ThemePalette {
