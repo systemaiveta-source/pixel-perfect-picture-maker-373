@@ -66,6 +66,7 @@ export function StorefrontView({
   const [selectedCategory, setSelectedCategory] = useState<string>('Todos');
   const [searchQuery, setSearchQuery] = useState('');
   const [sortBy, setSortBy] = useState<SortOption>('featured');
+  const [fieldFilters, setFieldFilters] = useState<Record<string, string>>({});
   const [bannerDismissed, setBannerDismissed] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
 
@@ -97,6 +98,8 @@ export function StorefrontView({
       const matchCat =
         selectedCategory === 'Todos' || product.category.trim() === selectedCategory;
       if (!matchCat) return false;
+      const matchesAttributes = Object.entries(fieldFilters).every(([key, selected]) => !selected || String(product.categoryData?.[key] || '') === selected);
+      if (!matchesAttributes) return false;
       if (!query) return true;
       return (
         product.name.toLowerCase().includes(query) ||
@@ -120,7 +123,12 @@ export function StorefrontView({
           return Number(b.featured) - Number(a.featured);
       }
     });
-  }, [visibleProducts, selectedCategory, searchQuery, sortBy]);
+  }, [visibleProducts, selectedCategory, searchQuery, sortBy, fieldFilters]);
+
+  const categoryAttributeFilters = useMemo(() => categoryExperience.fields.map((field) => ({
+    ...field,
+    values: Array.from(new Set(visibleProducts.map((product) => String(product.categoryData?.[field.key] || '').trim()).filter(Boolean))).sort((a, b) => a.localeCompare(b, 'es')),
+  })).filter((field) => field.values.length > 1), [categoryExperience, visibleProducts]);
 
   const whatsappDirectChat = `https://wa.me/${sanitizePhoneDigits(config.whatsappNumber)}`;
   const whatsappCatalogLink = buildWhatsAppCatalogUrl(config);
@@ -523,6 +531,29 @@ export function StorefrontView({
                 <option value="name-asc">Nombre: A–Z</option>
               </select>
             </div>
+            {categoryAttributeFilters.length > 0 && (
+              <div className="mt-3 flex flex-wrap items-center gap-2.5">
+                {categoryAttributeFilters.slice(0, 4).map((field) => (
+                  <label key={field.key} className="min-w-[145px] flex-1 sm:flex-none">
+                    <span className="sr-only">Filtrar por {field.label}</span>
+                    <select
+                      value={fieldFilters[field.key] || ''}
+                      onChange={(e) => setFieldFilters((current) => ({ ...current, [field.key]: e.target.value }))}
+                      aria-label={`Filtrar por ${field.label}`}
+                      className={`w-full min-h-[40px] px-3 py-2 text-xs bg-[var(--surface)] border border-[var(--hairline)] text-[var(--ink)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)] ${radius}`}
+                    >
+                      <option value="">Todos: {field.label}</option>
+                      {field.values.map((option) => <option key={option} value={option}>{option}</option>)}
+                    </select>
+                  </label>
+                ))}
+                {Object.values(fieldFilters).some(Boolean) && (
+                  <button type="button" onClick={() => setFieldFilters({})} className="min-h-[40px] px-3 text-xs font-medium text-[var(--ink-muted)] underline underline-offset-2">
+                    Limpiar filtros
+                  </button>
+                )}
+              </div>
+            )}
           </div>
         </section>
 
