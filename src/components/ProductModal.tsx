@@ -228,9 +228,15 @@ export function ProductModal({
                           return (
                             <label key={option.id} className="flex min-h-9 items-center justify-between gap-3 text-xs cursor-pointer">
                               <span className="flex min-w-0 items-center gap-2"><input type={group.mode === 'single' ? 'radio' : 'checkbox'} name={group.id} checked={checked} onChange={(event) => {
-                                const withoutGroup = selectedExtras.filter((value) => !value.startsWith('restaurant-option::') || !groupKeys.includes(value.slice('restaurant-option::'.length)));
-                                const next = event.target.checked ? [...withoutGroup, 'restaurant-option::' + key] : withoutGroup;
-                                setSelectedExtras(next);
+                                const withoutCurrent = selectedExtras.filter((value) => value !== 'restaurant-option::' + key);
+                                if (group.mode === 'single') {
+                                  const withoutGroup = withoutCurrent.filter((value) => !value.startsWith('restaurant-option::') || !groupKeys.includes(value.slice('restaurant-option::'.length)));
+                                  setSelectedExtras(event.target.checked ? [...withoutGroup, 'restaurant-option::' + key] : withoutGroup);
+                                } else {
+                                  const max = group.maxSelections ?? group.options.length;
+                                  if (event.target.checked && groupSelected.length >= max) return;
+                                  setSelectedExtras(event.target.checked ? [...withoutCurrent, 'restaurant-option::' + key] : withoutCurrent);
+                                }
                               }} /><span>{option.name}{option.included ? ' · Incluido' : ''}</span></span>
                               <strong className="whitespace-nowrap tabular-nums">{option.included || option.price === 0 ? 'Incluido' : '+' + formatPrice(option.price, config.currency)}</strong>
                             </label>
