@@ -2997,3 +2997,201 @@ html.dark .category-directory button[aria-label="Activar modo oscuro"] {
 #productos article > button:last-child > span:first-child img {
   object-position: center;
 }
+
+
+/* WhatsShop merchant dashboard + studio: mobile-safe layout and complete dark theme. */
+@media (max-width: 640px) {
+  .merchant-dashboard-shell,
+  .merchant-dashboard-shell * {
+    min-width: 0;
+  }
+  .merchant-dashboard-header .merchant-header-inner {
+    height: auto !important;
+    min-height: 4rem;
+    align-items: stretch;
+    flex-direction: column;
+    gap: .65rem;
+    padding-top: .65rem;
+    padding-bottom: .75rem;
+  }
+  .merchant-dashboard-header .merchant-header-inner > div:first-child {
+    width: 100%;
+    align-items: flex-start;
+  }
+  .merchant-dashboard-header .merchant-header-inner > div:first-child > div {
+    overflow-wrap: anywhere;
+  }
+  .merchant-dashboard-header .merchant-header-actions {
+    width: 100%;
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .4rem;
+  }
+  .merchant-dashboard-header .merchant-header-actions > * {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    justify-content: center;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-align: center;
+  }
+  .merchant-dashboard-header .merchant-header-actions .merchant-logout {
+    grid-column: 1 / -1;
+  }
+  .merchant-dashboard-shell main {
+    padding-left: max(.7rem, env(safe-area-inset-left, 0px));
+    padding-right: max(.7rem, env(safe-area-inset-right, 0px));
+  }
+  .studio-editor-shell {
+    min-height: 100svh;
+    width: 100%;
+    max-width: 100%;
+    overflow-x: clip;
+  }
+  .studio-editor-toolbar {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    padding-left: .65rem !important;
+    padding-right: .65rem !important;
+    gap: .4rem !important;
+  }
+  .studio-editor-toolbar > div:first-child {
+    flex: 1 1 100%;
+    width: 100%;
+  }
+  .studio-editor-toolbar > div:last-child {
+    width: 100%;
+    display: flex;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    margin-left: 0;
+  }
+  .studio-editor-toolbar button {
+    max-width: 100%;
+    min-width: 0;
+    white-space: normal !important;
+    overflow-wrap: anywhere;
+  }
+  .studio-editor-shell aside {
+    width: 100% !important;
+    max-width: 100%;
+    height: auto !important;
+    min-height: 0;
+    border-right: 0;
+  }
+  .studio-editor-shell aside > div:first-child {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: .2rem;
+    padding-left: .35rem;
+    padding-right: .35rem;
+  }
+  .studio-editor-shell aside > div:first-child button {
+    min-width: 0;
+    min-height: 3rem;
+    flex-direction: column;
+    gap: .15rem;
+    padding: .25rem .1rem;
+    font-size: .58rem;
+    line-height: 1.1;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-align: center;
+  }
+  .studio-editor-shell aside > div:first-child button span {
+    display: block;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+  .studio-editor-shell aside > div:nth-child(2) {
+    padding: .85rem !important;
+    max-height: none;
+    overflow: visible;
+  }
+  .studio-editor-shell .grid {
+    min-width: 0;
+  }
+  .studio-editor-shell input,
+  .studio-editor-shell select,
+  .studio-editor-shell textarea {
+    max-width: 100%;
+    min-width: 0;
+  }
+}
+@media (max-width: 360px) {
+  .studio-editor-shell aside > div:first-child button {
+    font-size: .53rem;
+  }
+  .studio-editor-toolbar button {
+    padding-left: .45rem !important;
+    padding-right: .45rem !important;
+  }
+}
+
+/* Explicit dark-mode surfaces for dashboard/editor controls that previously
+   used fixed light backgrounds and neutral text utilities. */
+.dark .merchant-dashboard-shell {
+  background: #101714 !important;
+  color: #e5eee8 !important;
+}
+.dark .merchant-dashboard-header,
+.dark .merchant-dashboard-shell .bg-white {
+  background-color: #17211c !important;
+  border-color: #34443a !important;
+}
+.dark .merchant-dashboard-shell [class~="bg-[#FAF9F6]"] {
+  background-color: #101714 !important;
+}
+.dark .merchant-dashboard-shell [class~="text-[#171716]"] {
+  color: #e5eee8 !important;
+}
+.dark .merchant-dashboard-shell [class~="text-[#5C5B57]"] {
+  color: #aab9af !important;
+}
+.dark .merchant-dashboard-shell [class~="border-black/10"],
+.dark .merchant-dashboard-shell [class~="border-black/15"] {
+  border-color: #34443a !important;
+}
+.dark .studio-editor-shell {
+  background: #101714 !important;
+  color: #e5eee8 !important;
+}
+.dark .studio-editor-toolbar,
+.dark .studio-editor-shell aside,
+.dark .studio-editor-shell aside > div:first-child {
+  background-color: #17211c !important;
+  color: #e5eee8 !important;
+  border-color: #34443a !important;
+}
+.dark .studio-editor-shell .bg-white,
+.dark .studio-editor-shell .bg-neutral-50,
+.dark .studio-editor-shell .bg-neutral-100 {
+  background-color: #1d2a22 !important;
+}
+.dark .studio-editor-shell .text-neutral-900,
+.dark .studio-editor-shell .text-neutral-800,
+.dark .studio-editor-shell .text-neutral-700 {
+  color: #e5eee8 !important;
+}
+.dark .studio-editor-shell .text-neutral-600,
+.dark .studio-editor-shell .text-neutral-500 {
+  color: #aab9af !important;
+}
+.dark .studio-editor-shell [class*="border-black/"] {
+  border-color: #3a4b40 !important;
+}
+.dark .studio-editor-shell input:not([type="checkbox"]):not([type="color"]),
+.dark .studio-editor-shell select,
+.dark .studio-editor-shell textarea {
+  background-color: #111b15 !important;
+  color: #e5eee8 !important;
+  border-color: #3a4b40 !important;
+}
+.dark .studio-editor-shell input::placeholder,
+.dark .studio-editor-shell textarea::placeholder {
+  color: #91a196 !important;
+}
+.dark .studio-editor-shell button:not(.bg-\[\#171716\]) {
+  border-color: #3a4b40;
+}
