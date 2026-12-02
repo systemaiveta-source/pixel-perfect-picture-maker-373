@@ -6,6 +6,7 @@ import {
   Download,
   ExternalLink,
   FileUp,
+  FileSpreadsheet,
   ImagePlus,
   MessageCircle,
   Monitor,
@@ -147,6 +148,9 @@ export function StudioEditor({
   const heroFileInputRef = useRef<HTMLInputElement>(null);
   const logoFileInputRef = useRef<HTMLInputElement>(null);
   const jsonImportInputRef = useRef<HTMLInputElement>(null);
+  const csvImportInputRef = useRef<HTMLInputElement>(null);
+  const [csvPreview, setCsvPreview] = useState<Array<{ line: number; product: CatalogProduct; isUpdate: boolean; error?: string }>>([]);
+  const [csvMessage, setCsvMessage] = useState<string | null>(null);
 
   const publicUrl = buildSocialPreviewUrl(config);
   const atProductLimit = products.length >= planLimits.maxProducts;
@@ -398,6 +402,134 @@ export function StudioEditor({
         err instanceof Error ? err.message : 'Error al importar productos.'
       );
     }
+  };
+
+
+  const parseCsvLine = (line: string, delimiter: string): string[] => {
+    const values: string[] = [];
+    let value = '';
+    let quoted = false;
+    for (let i = 0; i < line.length; i += 1) {
+      const char = line[i];
+      if (char === '"') {
+        if (quoted && line[i + 1] === '"') { value += '"'; i += 1; }
+        else quoted = !quoted;
+      } else if (char === delimiter && !quoted) {
+        values.push(value.trim()); value = '';
+      } else value += char;
+    }
+    values.push(value.trim());
+    return values;
+  };
+
+  const handleCsvFile = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setCsvMessage(null);
+    setCsvPreview([]);
+    try {
+      if (!/\.csv$/i.test(file.name) && file.type !== 'text/csv') {
+        throw new Error('Selecciona un archivo CSV. Puedes abrir y guardar hojas de Excel como CSV UTF-8.');
+      }
+      const raw = (await file.text()).replace(/^\uFEFF/, '');
+      const lines = raw.split(/\r?\n/).filter((line) => line.trim().length > 0);
+      if (lines.length < 2) throw new Error('El archivo debe incluir encabezados y al menos un producto.');
+      const delimiter = (lines[0].match(/;/g) || []).length > (lines[0].match(/,/g) || []).length ? ';' : ',';
+      const headers = parseCsvLine(lines[0], delimiter).map((v) => v.toLowerCase().replace(/[áà]/g, 'a').replace(/[éè]/g, 'e').replace(/\s+/g, '_'));
+      const required = ['name', 'category', 'price'];
+      const aliases: Record<string, string> = { nombre: 'name', producto: 'name', categoria: 'category', precio: 'price', sku: 'sku', descripcion: 'description', stock: 'stock_quantity', existencias: 'stock_quantity', compare_at_price: 'compare_at_price', precio_anterior: 'compare_at_price', variantes: 'variants', variant: 'variants', estado: 'stock_status' };
+      const keys = headers.map((h) => aliases[h] || h);
+      const missing = required.filter((key) => !keys.includes(key));
+      if (missing.length) throw new Error('Faltan columnas obligatorias: nombre, categoría y precio.');
+      const existingBySku = new Map(products.filter((p) => p.sku.trim()).map((p) => [p.sku.trim().toLowerCase(), p]));
+      const rows = lines.slice(1).map((line, index) => {
+        const cells = parseCsvLine(line, delimiter);
+        const row = Object.fromEntries(keys.map((key, i) => [key, cells[i] ?? '']));
+        const name = String(row.name || '').trim();
+        const category = String(row.category || '').trim();
+        const price = Number(String(row.price || '').replace(/[^0-9,.-]/g, '').replace(',', '.'));
+        const sku = String(row.sku || '').trim();
+        const matched = sku ? existingBySku.get(sku.toLowerCase()) : undefined;
+        let error: string | undefined;
+        if (!name) error = 'Falta el nombre.';
+        else if (!category) error = 'Falta la categoría.';
+        else if (!categories.some((item) => item.name.toLowerCase() === category.toLowerCase())) error = 'La categoría no existe en esta tienda.';
+        else if (!Number.isFinite(price) || price < 0) error = 'Precio inválido.';
+        const stockRaw = String(row.stock_quantity || '').trim();
+        const stockQuantity = stockRaw ? Number(stockRaw) : null;
+        if (!error && stockRaw && (!Number.isInteger(stockQuantity) || (stockQuantity as number) < 0)) error = 'Existencias inválidas.';
+        const statusRaw = String(row.stock_status || '').trim();
+        const stockStatus = (['available', 'preorder', 'out_of_stock'].includes(statusRaw) ? statusRaw : (stockQuantity === 0 ? 'out_of_stock' : 'available')) as CatalogProduct['stockStatus'];
+        const product: CatalogProduct = {
+          ...(matched || {}),
+          id: matched?.id || makeId('prod'),
+          name,
+          category: categories.find((item) => item.name.toLowerCase() === category.toLowerCase())?.name || category,
+          price,
+          compareAtPrice: Number(row.compare_at_price) > 0 ? Number(row.compare_at_price) : undefined,
+          description: String(row.description || ''),
+          imageUrl: matched?.imageUrl || STARTER_IMAGES[0].url,
+          galleryUrls: matched?.galleryUrls || [],
+          variants: String(row.variants || '').split('|').map((v) => v.trim()).filter(Boolean).length ? String(row.variants).split('|').map((v) => v.trim()).filter(Boolean) : (matched?.variants || ['Estándar']),
+          sku,
+          stockQuantity,
+          stockStatus,
+          featured: String(row.featured || '').toLowerCase() === 'true' || String(row.featured || '') === '1',
+          consultationsCount: matched?.consultationsCount || 0,
+        };
+        return { line: index + 2, product, isUpdate: Boolean(matched), error };
+      });
+      const valid = rows.filter((row) => !row.error);
+      const newRows = valid.filter((row) => !row.isUpdate).length;
+      if (products.length + newRows > planLimits.maxProducts) {
+        const allowedNew = Math.max(0, planLimits.maxProducts - products.length);
+        let seenNew = 0;
+        rows.forEach((row) => {
+          if (!row.error && !row.isUpdate) {
+            seenNew += 1;
+            if (seenNew > allowedNew) row.error = 'Supera el límite de productos de tu plan.';
+          }
+        });
+      }
+      setCsvPreview(rows);
+      setCsvMessage(`Vista previa: ${rows.filter((row) => !row.error).length} válidos, ${rows.filter((row) => row.error).length} con errores. Los SKU existentes se actualizarán.`);
+    } catch (error) {
+      setCsvMessage(error instanceof Error ? error.message : 'No se pudo procesar el CSV.');
+    }
+  };
+
+  const handleApplyCsv = async () => {
+    const valid = csvPreview.filter((row) => !row.error);
+    if (!valid.length) return;
+    setSavingProduct(true);
+    setCsvMessage(null);
+    try {
+      for (const row of valid) await onSaveProduct(row.product, !row.isUpdate);
+      setCsvMessage(`Importación terminada: ${valid.length} productos procesados; ${valid.filter((row) => row.isUpdate).length} actualizados y ${valid.filter((row) => !row.isUpdate).length} nuevos.`);
+      setCsvPreview([]);
+    } catch (error) {
+      setCsvMessage(error instanceof Error ? error.message : 'La importación se detuvo por un error al guardar.');
+    } finally {
+      setSavingProduct(false);
+    }
+  };
+
+  const handleExportCsv = () => {
+    const headers = ['sku','name','category','price','compare_at_price','description','stock_quantity','stock_status','featured','variants'];
+    const quote = (value: unknown) => `"${String(value ?? '').replace(/"/g, '""')}"`;
+    const rows = products.map((product) => [
+      product.sku, product.name, product.category, product.price, product.compareAtPrice || '',
+      product.description, product.stockQuantity ?? '', product.stockStatus, product.featured ? 'true' : 'false',
+      (product.variants || []).join('|'),
+    ].map(quote).join(';'));
+    const content = '\\uFEFF' + [headers.join(';'), ...rows].join('\\r\\n');
+    const url = URL.createObjectURL(new Blob([content], { type: 'text/csv;charset=utf-8' }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `whatsshop-${store.slug}-productos.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
   };
 
   const handleImportJson = async (e: ChangeEvent<HTMLInputElement>) => {
@@ -1410,9 +1542,33 @@ export function StudioEditor({
                   </a>
                 </section>
 
+                <section className="p-4 rounded-lg border border-black/10 bg-white space-y-3">
+                  <div className="flex items-center gap-2">
+                    <FileSpreadsheet className="w-4 h-4 text-[#1B5E3A]" />
+                    <h2 className="text-xs font-semibold text-neutral-900">Importación y exportación avanzada (Excel / CSV)</h2>
+                  </div>
+                  <p className="text-xs leading-relaxed text-neutral-600">Descarga el catálogo en CSV compatible con Excel. Edita el archivo y vuelve a importarlo. Los SKU existentes se actualizan; los nuevos se agregan. La importación valida categoría, precio, existencias y límites antes de guardar.</p>
+                  <div className="grid grid-cols-2 gap-2">
+                    <button type="button" onClick={handleExportCsv} className="min-h-[40px] rounded-lg border border-black/15 px-3 py-2 text-xs font-medium inline-flex items-center justify-center gap-1.5"><Download className="w-3.5 h-3.5" />Exportar CSV</button>
+                    <button type="button" onClick={() => csvImportInputRef.current?.click()} className="min-h-[40px] rounded-lg bg-[#1B5E3A] text-white px-3 py-2 text-xs font-medium inline-flex items-center justify-center gap-1.5"><Upload className="w-3.5 h-3.5" />Importar CSV</button>
+                    <input ref={csvImportInputRef} type="file" accept=".csv,text/csv" onChange={handleCsvFile} className="hidden" />
+                  </div>
+                  {csvMessage && <p role="status" className="text-xs text-neutral-700">{csvMessage}</p>}
+                  {csvPreview.length > 0 && <div className="space-y-2">
+                    <div className="flex justify-between text-xs font-medium"><span>Vista previa de {csvPreview.length} filas</span><span>{csvPreview.filter((row) => !row.error).length} listas</span></div>
+                    <div className="max-h-56 overflow-auto rounded-lg border border-black/10 divide-y divide-black/5">
+                      {csvPreview.map((row) => <div key={row.line} className="px-3 py-2 text-xs flex items-start justify-between gap-3">
+                        <div className="min-w-0"><p className="font-medium truncate">Fila {row.line}: {row.product.name || 'Sin nombre'}</p><p className="text-neutral-500">{row.product.sku || 'Sin SKU'} · {row.product.category}</p>{row.error && <p className="text-red-600 mt-1">{row.error}</p>}</div>
+                        <span className="shrink-0 tabular-nums">{row.error ? 'Error' : row.isUpdate ? 'Actualizar' : 'Nuevo'}</span>
+                      </div>)}
+                    </div>
+                    <button type="button" disabled={savingProduct || !csvPreview.some((row) => !row.error)} onClick={() => void handleApplyCsv()} className="w-full min-h-[42px] rounded-lg bg-[#171716] text-white text-xs font-semibold disabled:opacity-50">{savingProduct ? 'Guardando productos…' : `Aplicar ${csvPreview.filter((row) => !row.error).length} filas válidas`}</button>
+                  </div>}
+                </section>
+
                 <section className="space-y-3">
                   <h2 className="text-xs font-semibold text-neutral-900">
-                    Importador rápido por texto o CSV
+                    Importador rápido por texto
                   </h2>
                   <p className="text-xs text-neutral-600 leading-relaxed">
                     Pega una lista de tus productos (uno por línea). Puedes usar{' '}
