@@ -303,14 +303,14 @@ export function MerchantDashboard({
         } else {
           const { data: assignment, error: assignmentError } = await supabase
             .from('store_user_role_assignments')
-            .select('store_access_roles(permissions)')
+            .select('store_access_roles(permissions,is_active)')
             .eq('store_id', bundle.store.id)
             .eq('user_id', profile.uid)
             .eq('is_active', true)
             .maybeSingle();
           if (assignmentError) throw new Error(assignmentError.message);
-          const linkedRole = assignment?.store_access_roles as { permissions?: Record<string, string[]> } | null;
-          setRolePermissions(linkedRole?.permissions || {});
+          const linkedRole = assignment?.store_access_roles as { permissions?: Record<string, string[]>; is_active?: boolean } | null;
+          setRolePermissions(linkedRole?.is_active ? linkedRole.permissions || {} : {});
         }
         setSettings(bundle.settings);
         setConfig(storeToCatalogConfig(bundle.store, bundle.settings));
