@@ -1584,7 +1584,7 @@ export function StudioEditor({
                   <div className="space-y-3 pt-2 border-t border-black/10">
                     <div className="flex items-center justify-between">
                       <label className="text-xs font-medium text-neutral-700">
-                        Fotografía principal
+                        Imagen principal del producto
                       </label>
                       <button
                         type="button"
@@ -1593,7 +1593,7 @@ export function StudioEditor({
                         className="inline-flex items-center gap-1.5 text-xs font-medium text-[#171716] hover:underline cursor-pointer disabled:opacity-40"
                       >
                         <Upload className="w-3.5 h-3.5" />
-                        <span>{uploadingImage ? 'Optimizando...' : 'Subir fotos'}</span>
+                        <span>{uploadingImage ? 'Optimizando imagen...' : 'Reemplazar imagen principal'}</span>
                       </button>
                       <input
                         ref={productFileInputRef}
@@ -1606,7 +1606,7 @@ export function StudioEditor({
                     </div>
 
                     <div className="flex items-center gap-3">
-                      <div className="w-20 h-16 rounded-md overflow-hidden bg-neutral-100 border border-black/10 shrink-0">
+                      <div className="w-24 aspect-square sm:w-28 rounded-xl overflow-hidden bg-neutral-100 border border-black/10 shrink-0">
                         <ResilientImage
                           src={editingProduct.imageUrl}
                           alt={editingProduct.name || 'Vista previa'}
@@ -1645,10 +1645,10 @@ export function StudioEditor({
                                 type="button"
                                 disabled={uploadingImage}
                                 onClick={() => galleryFileInputRef.current?.click()}
-                                className="inline-flex items-center gap-1 text-xs font-medium text-neutral-700 hover:text-neutral-950 cursor-pointer"
+                                className="inline-flex min-h-10 items-center justify-center gap-1 rounded-lg border border-neutral-300 bg-white px-3 text-xs font-semibold text-neutral-800 hover:bg-neutral-50 cursor-pointer disabled:opacity-50"
                               >
                                 <ImagePlus className="w-3.5 h-3.5" />
-                                <span>Agregar fotos ({galleryList.length}/{maxGallery})</span>
+                                <span>Agregar fotos a la galería ({galleryList.length}/{maxGallery})</span>
                               </button>
                             )}
                             <input
