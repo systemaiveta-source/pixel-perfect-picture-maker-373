@@ -9,6 +9,7 @@ import {
   getStockLabel,
 } from '../utils/catalogHelpers';
 import { ResilientImage } from './ResilientImage';
+import { getCategoryExperience } from '../data/categoryExperiences';
 
 interface ProductModalProps {
   product: CatalogProduct | null;
@@ -59,6 +60,7 @@ export function ProductModal({
   if (!product) return null;
 
   const radius = getRadiusClass(config.cardRadius);
+  const categoryFields = getCategoryExperience(config.storeCategory).fields;
   const isOutOfStock = product.stockStatus === 'out_of_stock';
   const directWhatsAppUrl = buildSingleProductWhatsAppUrl(
     config,
@@ -176,7 +178,7 @@ export function ProductModal({
               {product.categoryData && Object.entries(product.categoryData).some(([, value]) => String(value || '').trim()) && (
                 <dl className="grid grid-cols-1 sm:grid-cols-2 gap-2 rounded-xl border border-[var(--hairline)] bg-[var(--surface-muted)] p-3">
                   {Object.entries(product.categoryData).filter(([, value]) => String(value || '').trim()).map(([key, value]) => (
-                    <div key={key} className="min-w-0"><dt className="text-[10px] font-semibold uppercase tracking-wide text-[var(--ink-muted)]">{key.replace(/_/g, ' ')}</dt><dd className="text-xs text-[var(--ink)] break-words">{value}</dd></div>
+                    <div key={key} className="min-w-0"><dt className="text-[10px] font-semibold uppercase tracking-wide text-[var(--ink-muted)]">{categoryFields.find((field) => field.key === key)?.label || key.replace(/_/g, ' ')}</dt><dd className="text-xs text-[var(--ink)] break-words">{value}</dd></div>
                   ))}
                 </dl>
               )}
