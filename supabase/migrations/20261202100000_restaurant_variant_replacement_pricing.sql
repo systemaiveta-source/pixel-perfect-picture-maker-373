@@ -52,6 +52,7 @@ begin
     v_line_extras := '[]'::jsonb;
     v_extra_total := 0;
     v_replacement_delta := 0;
+    v_replacement_selected := false;
 
     if v_item ? 'selectedExtras' then
       if jsonb_typeof(v_item->'selectedExtras') <> 'array' then
