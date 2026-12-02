@@ -55,6 +55,7 @@ import {
 import { ResilientImage } from './ResilientImage';
 import { StorefrontView } from './StorefrontView';
 import { WhatsAppPublishPanel } from './WhatsAppPublishPanel';
+import { getCategoryExperience } from '../data/categoryExperiences';
 
 export type StudioTab = 'design' | 'products' | 'whatsapp' | 'import' | 'brand';
 
@@ -99,6 +100,7 @@ function createEmptyProduct(): CatalogProduct {
     sku: `CAT-${String(Math.floor(100 + Math.random() * 900))}`,
     stockStatus: 'available',
     featured: false,
+    categoryData: {},
   };
 }
 
@@ -154,6 +156,7 @@ export function StudioEditor({
   const [csvPreview, setCsvPreview] = useState<Array<{ line: number; product: CatalogProduct; isUpdate: boolean; error?: string }>>([]);
   const [csvMessage, setCsvMessage] = useState<string | null>(null);
 
+  const categoryExperience = getCategoryExperience(store.storeCategory);
   const publicUrl = buildSocialPreviewUrl(config);
   const atProductLimit = products.length >= planLimits.maxProducts;
 
@@ -195,6 +198,7 @@ export function StudioEditor({
     setEditingProduct({
       ...product,
       galleryUrls: [...(product.galleryUrls || [])],
+      categoryData: { ...(product.categoryData || {}) },
     });
     setIsNewProduct(false);
     setVariantsInput(product.variants.join(', '));
@@ -1018,7 +1022,7 @@ export function StudioEditor({
                     className="min-h-[40px] px-3.5 py-2 inline-flex items-center gap-1.5 text-xs font-medium rounded-lg bg-[#171716] text-white hover:bg-neutral-800 transition-colors cursor-pointer shrink-0"
                   >
                     <Plus className="w-4 h-4" />
-                    <span>Nuevo producto</span>
+                    <span>Nuevo {categoryExperience.itemLabel}</span>
                   </button>
                 </div>
 
@@ -1183,7 +1187,7 @@ export function StudioEditor({
                 <div className="space-y-3.5">
                   <div>
                     <label className="block text-xs font-medium text-neutral-700 mb-1">
-                      Nombre del producto
+                      Nombre del {categoryExperience.itemLabel}
                     </label>
                     <input
                       type="text"
@@ -1191,7 +1195,7 @@ export function StudioEditor({
                       onChange={(e) =>
                         setEditingProduct({ ...editingProduct, name: e.target.value })
                       }
-                      placeholder="Ej. Camisa de Lino Natural"
+                      placeholder={store.storeCategory === 'restaurante' ? 'Ej. Hamburguesa especial' : store.storeCategory === 'inmobiliaria' ? 'Ej. Casa de 3 habitaciones' : `Nombre del ${categoryExperience.itemLabel}`}
                       className="w-full px-3.5 py-2.5 text-sm rounded-lg border border-black/15 focus:outline-none focus:ring-2 focus:ring-[#171716]"
                     />
                   </div>
@@ -1227,6 +1231,18 @@ export function StudioEditor({
                       />
                     </div>
                   </div>
+
+                  <section className="rounded-xl border border-emerald-900/15 bg-emerald-50/50 p-4 space-y-3">
+                    <div><h3 className="text-sm font-semibold text-neutral-900">{categoryExperience.headline}</h3><p className="text-[11px] text-neutral-600">Campos específicos para {categoryExperience.itemLabel} en esta categoría.</p></div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      {categoryExperience.fields.map((field) => (
+                        <label key={field.key} className="block text-xs font-medium text-neutral-700 space-y-1">
+                          <span>{field.label}</span>
+                          <input type="text" value={editingProduct.categoryData?.[field.key] || ''} onChange={(e) => setEditingProduct({ ...editingProduct, categoryData: { ...(editingProduct.categoryData || {}), [field.key]: e.target.value } })} placeholder={field.placeholder} className="w-full px-3 py-2.5 text-sm rounded-lg border border-black/15 bg-white focus:outline-none focus:ring-2 focus:ring-[#171716]" />
+                        </label>
+                      ))}
+                    </div>
+                  </section>
 
                   <div className="grid grid-cols-2 gap-3">
                     <div>
