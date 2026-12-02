@@ -4089,3 +4089,47 @@ html.dark .category-product-card__specs { background:var(--surface-muted); borde
 @media (max-width: 640px) {
   .category-storefront--variety-store .category-storefront__hero { padding: 1.15rem; }
 }
+
+
+/* Storefront hero and presentation carousel: fluid layouts on small screens. */
+@layer components {
+  .category-storefront__hero,
+  .category-storefront__hero-panel {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .category-storefront__hero-panel > * {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .category-storefront__hero-panel img {
+    max-width: 100%;
+  }
+}
+
+@media (max-width: 640px) {
+  .category-storefront__hero-panel {
+    min-height: 220px !important;
+    padding: .85rem !important;
+    gap: .75rem !important;
+  }
+
+  .category-storefront__hero-panel h2 {
+    font-size: clamp(1.35rem, 6vw, 2rem);
+    overflow-wrap: anywhere;
+  }
+
+  .category-storefront__hero-panel button,
+  .category-storefront__hero-panel a {
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .category-storefront__hero-panel > div {
+    min-width: 0;
+  }
+}
