@@ -1,6 +1,6 @@
 import type { StorefrontLayoutId } from '../types/catalog';
 
-interface Props { categoryId?: string | null; storeName: string; layout?: StorefrontLayoutId; }
+interface Props { categoryId?: string | null; storeName: string; layout?: StorefrontLayoutId; onQuickSearch: (query: string) => void; }
 
 const categoryLayout = (id?: string | null): StorefrontLayoutId => {
   if (id === 'restaurante' || id === 'panaderia') return 'restaurant-menu';
@@ -72,7 +72,7 @@ const categoryCopy: Record<string, CategoryCopy> = {
   otros:{eyebrow:'COMERCIO · PRODUCTOS Y SERVICIOS',title:'Descubre lo que este comercio tiene para ti',intro:'Explora la oferta del negocio, consulta detalles y contacta directamente para resolver tus dudas.',action:'Explorar oferta',chips:['Novedades','Destacados','Categorías'],symbol:'✨'}
 };
 
-export function CategoryStorefrontSections({ categoryId, storeName, layout = 'auto' }: Props) {
+export function CategoryStorefrontSections({ categoryId, storeName, layout = 'auto', onQuickSearch }: Props) {
   const resolved = layout === 'auto' ? categoryLayout(categoryId) : layout;
   const base = copy[resolved as Exclude<StorefrontLayoutId, 'auto'>] || copy['classic-store'];
   const data = { ...base, ...categoryCopy[categoryId || 'otros'] };
@@ -83,7 +83,7 @@ export function CategoryStorefrontSections({ categoryId, storeName, layout = 'au
           <p className="category-storefront__eyebrow">{data.eyebrow}</p>
           <h2>{data.title}</h2>
           <p className="category-storefront__intro">{data.intro}</p>
-          <div className="category-storefront__chips">{data.chips.map((chip) => <span key={chip}>{chip}</span>)}</div>
+          <div className="category-storefront__chips" aria-label={`Explorar secciones de ${storeName}`}>{data.chips.map((chip) => <button key={chip} type="button" onClick={() => onQuickSearch(chip)} aria-label={`Buscar ${chip}`}>{chip}</button>)}</div>
           <a href="#catalogo" className="category-storefront__action">{data.action}<span aria-hidden="true"> →</span></a>
         </div>
         <div className="category-storefront__symbol" aria-hidden="true">{data.symbol}</div>
