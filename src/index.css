@@ -4133,3 +4133,98 @@ html.dark .category-product-card__specs { background:var(--surface-muted); borde
     min-width: 0;
   }
 }
+
+
+/* Unified customer storefront theme: the visitor's light/dark choice overrides
+   the merchant palette's neutral surfaces while preserving its brand accent. */
+html.dark .storefront-page {
+  --canvas: #101714 !important;
+  --surface: #18211c !important;
+  --surface-muted: #202b24 !important;
+  --ink: #f3f7f4 !important;
+  --ink-muted: #b7c2ba !important;
+  --hairline: rgba(230, 242, 234, .16) !important;
+  --accent-ink: #ffffff !important;
+  color-scheme: dark;
+  background-color: var(--canvas) !important;
+  color: var(--ink) !important;
+}
+html.dark .storefront-page header,
+html.dark .storefront-page footer,
+html.dark .storefront-page [class*="bg-[var(--surface)]"] {
+  background-color: var(--surface) !important;
+  color: var(--ink);
+}
+html.dark .storefront-page [class*="bg-white"],
+html.dark .storefront-page [class*="bg-gray-50"],
+html.dark .storefront-page [class*="bg-gray-100"],
+html.dark .storefront-page [class*="bg-neutral-50"],
+html.dark .storefront-page [class*="bg-neutral-100"] {
+  background-color: var(--surface) !important;
+  color: var(--ink) !important;
+}
+html.dark .storefront-page [class*="text-gray-900"],
+html.dark .storefront-page [class*="text-gray-800"],
+html.dark .storefront-page [class*="text-neutral-900"],
+html.dark .storefront-page [class*="text-neutral-800"],
+html.dark .storefront-page [class*="text-black"] {
+  color: var(--ink) !important;
+}
+html.dark .storefront-page [class*="text-gray-700"],
+html.dark .storefront-page [class*="text-gray-600"],
+html.dark .storefront-page [class*="text-neutral-700"],
+html.dark .storefront-page [class*="text-neutral-600"] {
+  color: var(--ink-muted) !important;
+}
+html.dark .storefront-page [class*="border-gray-"],
+html.dark .storefront-page [class*="border-neutral-"],
+html.dark .storefront-page [class*="border-black/"] {
+  border-color: var(--hairline) !important;
+}
+html.dark .storefront-page input,
+html.dark .storefront-page select,
+html.dark .storefront-page textarea {
+  color: var(--ink) !important;
+  background-color: #18211c !important;
+  border-color: var(--hairline) !important;
+  color-scheme: dark;
+}
+html.dark .storefront-page input::placeholder,
+html.dark .storefront-page textarea::placeholder {
+  color: #aab8af !important;
+  opacity: 1;
+}
+html.dark .storefront-page option {
+  color: var(--ink);
+  background: var(--surface);
+}
+html.dark .storefront-page button:not([class*="bg-[var(--accent)]"]):not([class*="bg-emerald-"]):not([class*="bg-green-"]),
+html.dark .storefront-page a:not([class*="bg-[var(--accent)]"]) {
+  border-color: var(--hairline);
+}
+html.dark .storefront-page button[class*="bg-white"],
+html.dark .storefront-page button[class*="bg-gray-"],
+html.dark .storefront-page button[class*="bg-neutral-"] {
+  background-color: var(--surface-muted) !important;
+  color: var(--ink) !important;
+}
+html.dark .storefront-page .category-storefront__hero,
+html.dark .storefront-page .category-storefront__trust,
+html.dark .storefront-page .category-product-card,
+html.dark .storefront-page .category-product-card__body,
+html.dark .storefront-page .category-product-card__specs {
+  background-color: var(--surface) !important;
+  color: var(--ink) !important;
+  border-color: var(--hairline) !important;
+}
+html.dark .storefront-page .category-storefront__intro,
+html.dark .storefront-page .category-storefront__trust,
+html.dark .storefront-page .category-product-card__specs dt {
+  color: var(--ink-muted) !important;
+}
+html.dark .storefront-page [role="dialog"],
+html.dark .storefront-page [role="alertdialog"] {
+  color: var(--ink);
+  background-color: var(--surface);
+  border-color: var(--hairline);
+}
