@@ -45,7 +45,53 @@ export function useStoreAppBranding() {
   return useContext(StoreAppBrandingContext);
 }
 
-export function PwaInstallPrompt() {
+
+function detectInstallOs(): string {
+  const ua = navigator.userAgent || '';
+  if (/Android/i.test(ua)) return 'Android';
+  if (/iPhone|iPad|iPod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) return 'iOS';
+  if (/CrOS/i.test(ua)) return 'ChromeOS';
+  if (/Windows/i.test(ua)) return 'Windows';
+  if (/Macintosh|Mac OS X/i.test(ua)) return 'macOS';
+  if (/Linux/i.test(ua)) return 'Linux';
+  return 'Other';
+}
+
+function detectInstallBrowser(): string {
+  const ua = navigator.userAgent || '';
+  if (/SamsungBrowser/i.test(ua)) return 'Samsung Internet';
+  if (/Edg\//i.test(ua)) return 'Edge';
+  if (/OPR\//i.test(ua)) return 'Opera';
+  if (/Firefox\//i.test(ua)) return 'Firefox';
+  if (/CriOS|Chrome\//i.test(ua)) return 'Chrome';
+  if (/Safari\//i.test(ua)) return 'Safari';
+  return 'Other';
+}
+
+async function recordPwaInstall(appScope: string, source: 'appinstalled' | 'standalone_detected') {
+  const markerKey = `whatsshop:pwa-analytics-recorded:${appScope}`;
+  try {
+    if (window.localStorage.getItem(markerKey)) return;
+    const installId = window.localStorage.getItem(`whatsshop:pwa-install-id:${appScope}`) ||
+      (typeof crypto !== 'undefined' && 'randomUUID' in crypto
+        ? crypto.randomUUID()
+        : `ws-${Date.now()}-${Math.random().toString(36).slice(2)}`);
+    window.localStorage.setItem(`whatsshop:pwa-install-id:${appScope}`, installId);
+    const { error } = await supabase.from('pwa_install_events').insert({
+      install_id: installId,
+      app_scope: appScope,
+      os: detectInstallOs(),
+      browser: detectInstallBrowser(),
+      install_source: source,
+    });
+    if (error && error.code !== '23505') throw error;
+    window.localStorage.setItem(markerKey, 'true');
+  } catch (error) {
+    // Keep installation usable if telemetry is unavailable; retry on next launch.
+    console.warn('WhatsShop PWA install telemetry failed:', error);
+  }
+}
+\nexport function PwaInstallPrompt() {
   const { branding } = useStoreAppBranding();
   const [installEvent, setInstallEvent] = useState<InstallPromptEvent | null>(
     () => (window as InstallPromptWindow).__whatsShopInstallPrompt || null
@@ -110,7 +156,7 @@ export function PwaInstallPrompt() {
       return currentPath.toLowerCase() === `/tienda/${appKey.toLowerCase()}`;
     };
     const syncInstalledState = () => {
-      if (installedForThisApp || isStandaloneApp()) setInstalled(true);
+      if (installedForThisApp || isStandaloneApp()) {\n        setInstalled(true);\n        if (isStandaloneApp()) void recordPwaInstall(appKey, 'standalone_detected');\n      }
     };
     setInstalled(installedForThisApp || isStandaloneApp());
     standaloneQuery.addEventListener?.('change', syncInstalledState);
