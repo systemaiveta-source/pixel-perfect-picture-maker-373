@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Activity, Globe2, Radio, Users, CreditCard, TrendingDown, Store, Eye } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 
@@ -112,7 +112,7 @@ export function LivePlatformMonitor() {
     .sort((a, b) => b.visitors - a.visitors);
   const storeEvents = periodEvents.filter((event) => event.event_type === 'store');
   const formatTime = (value: string) => new Date(value).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-  const metricCard = (title: string, value: number | string, detail: string, icon: React.ReactNode) => (
+  const metricCard = (title: string, value: number | string, detail: string, icon: ReactNode) => (
     <div className="rounded-xl border border-black/10 bg-white p-4">
       <div className="flex items-center gap-2 text-xs text-[#5C5B57]">{icon}{title}</div>
       <p className="mt-2 text-2xl font-semibold tabular-nums">{typeof value === 'number' ? asCount(value) : value}</p>
