@@ -25,6 +25,7 @@ import {
   sanitizePhoneDigits,
 } from '../utils/catalogHelpers';
 import { ResilientImage } from './ResilientImage';
+import { getCategoryExperience } from '../data/categoryExperiences';
 
 interface StorefrontViewProps {
   config: CatalogConfig;
@@ -68,6 +69,7 @@ export function StorefrontView({
   const [copiedLink, setCopiedLink] = useState(false);
 
   const radius = getRadiusClass(config.cardRadius);
+  const categoryExperience = getCategoryExperience(config.storeCategory);
 
   const visibleProducts = useMemo(() => {
     return products.filter((p) =>
@@ -233,7 +235,7 @@ export function StorefrontView({
               href="#catalogo"
               className="hover:text-[var(--ink)] transition-colors whitespace-nowrap shrink-0"
             >
-              Catálogo
+              {categoryExperience.collectionLabel}
             </a>
             <a
               href="#categorias"
@@ -282,6 +284,7 @@ export function StorefrontView({
       </header>
 
       <main id="inicio">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-5"><p className="text-xs font-semibold tracking-wide uppercase text-[var(--ink-muted)]">{categoryExperience.headline}</p><p className="mt-1 text-sm text-[var(--ink-muted)]">{categoryExperience.storefrontIntro}</p></div>
         {/* Hero Section */}
         {config.heroLayout === 'split' && (
           <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 lg:py-14">
