@@ -229,13 +229,15 @@ export function OnboardingFlow({ user, existingProfile, onComplete, onCancel }: 
 
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
+    if (submitting) return;
     setError(null);
     const phone = phoneDigits.replace(/\D/g, '');
     if (phone.length < 6) { setError('Ingresa un número de WhatsApp válido con código de país.'); return; }
     if (ownerName.trim().length < 2 || storeName.trim().length < 2) { setError('Completa el nombre del propietario y el nombre de la tienda.'); return; }
     if (storeAddress.trim().length < 6 || city.trim().length < 2) { setError('Ingresa la dirección exacta y la ciudad de tu comercio.'); return; }
     const cleanSlug = slugifyStoreName(slug);
-    if (cleanSlug.length < 3 || slugStatus === 'taken' || slugStatus === 'checking') { setError('El nombre de tu tienda debe generar una dirección disponible de al menos 3 caracteres.'); return; }
+    if (cleanSlug.length < 3) { setError('El enlace de tu tienda debe tener al menos 3 caracteres válidos.'); return; }
+    if (!storeCategory) { setError('Selecciona la categoría de tu comercio.'); return; }
     if ((!selectedOption.isTrial || addVerification) && !receiptImageUrl) { setError('Adjunta una imagen del comprobante de transferencia para continuar.'); return; }
     if ((!selectedOption.isTrial || addVerification) && !selectedPaymentMethod) { setError('No hay un método de pago disponible para este pago. Contacta al administrador.'); return; }
     if (addVerification && (!identityDocumentPath || !businessDocumentPath)) { setError('Para verificar la tienda debes adjuntar el documento de identidad y el registro comercial.'); return; }
@@ -247,6 +249,14 @@ export function OnboardingFlow({ user, existingProfile, onComplete, onCancel }: 
 
     setSubmitting(true);
     try {
+      // Recheck the slug at submit time; the debounced preview may still be pending on mobile.
+      setSlugStatus('checking');
+      const slugAvailable = await checkSlugAvailable(cleanSlug);
+      if (!slugAvailable) {
+        setSlugStatus('taken');
+        throw new Error('Este enlace ya está ocupado. Cambia el nombre de la tienda para continuar.');
+      }
+      setSlugStatus('available');
       const store = await createAccountAndStore({
         uid: user.uid,
         email: user.email || '',
@@ -314,7 +324,7 @@ export function OnboardingFlow({ user, existingProfile, onComplete, onCancel }: 
               {referralStatus === 'loading' && <p className="text-xs text-amber-800">Estamos confirmando que el enlace pertenece a un promotor activo.</p>}
             </section>
           )}
-          <form onSubmit={handleSubmit} className="space-y-5">
+          <form noValidate onSubmit={handleSubmit} className="space-y-5">
             <section className="p-4 rounded-xl bg-[#FAF9F6] border border-black/10 space-y-3">
               <h2 className="text-sm font-semibold flex items-center gap-2"><MessageCircle className="w-4 h-4 text-[#1B5E3A]" />Tu número de WhatsApp</h2>
               <div className="grid grid-cols-1 sm:grid-cols-[180px_1fr] gap-3">
@@ -456,7 +466,7 @@ export function OnboardingFlow({ user, existingProfile, onComplete, onCancel }: 
                 <label className="min-h-[88px] p-3 rounded-lg border border-dashed border-black/20 flex items-center gap-3 cursor-pointer"><ImagePlus className="w-5 h-5 text-[#1B5E3A]" /><span className="text-xs">{uploading === 'hero' ? 'Subiendo portada…' : heroImageUrl ? 'Portada cargada · cambiar' : 'Subir portada'}</span><input type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => handleImage(e, 'hero')} disabled={Boolean(uploading)} className="sr-only" /></label>
               </div>
             </section>
-            <button type="submit" disabled={submitting || Boolean(uploading) || slugStatus === 'checking' || slugStatus === 'taken'} className="w-full min-h-[48px] px-6 py-3 inline-flex items-center justify-center gap-2 text-sm font-semibold rounded-lg bg-[#1B5E3A] text-white hover:opacity-90 disabled:opacity-50">{submitting ? <><Loader2 className="w-4 h-4 animate-spin" />Procesando…</> : <>{selectedOption.isTrial ? 'Activar prueba gratuita' : 'Enviar comprobante y crear tienda'} <ArrowRight className="w-4 h-4" /></>}</button>
+            <button type="submit" type="submit" disabled={submitting || Boolean(uploading)} className="w-full min-h-[48px] px-6 py-3 inline-flex items-center justify-center gap-2 text-sm font-semibold rounded-lg bg-[#1B5E3A] text-white hover:opacity-90 disabled:opacity-50">{submitting ? <><Loader2 className="w-4 h-4 animate-spin" />Procesando…</> : <>{selectedOption.isTrial ? 'Activar prueba gratuita' : 'Enviar comprobante y crear tienda'} <ArrowRight className="w-4 h-4" /></>}</button>
           </form>
         </div>
       </div>
