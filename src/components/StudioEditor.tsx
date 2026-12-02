@@ -58,7 +58,7 @@ import { WhatsAppPublishPanel } from './WhatsAppPublishPanel';
 import { getCategoryExperience } from '../data/categoryExperiences';
 import { RESTAURANT_OPTIONS_EXAMPLE, parseRestaurantOptionGroups } from '../utils/restaurantOptions';
 
-export type StudioTab = 'design' | 'products' | 'whatsapp' | 'import' | 'brand';
+export type StudioTab = 'design' | 'hero' | 'products' | 'whatsapp' | 'import' | 'brand';
 
 interface StudioEditorProps {
   store: StoreRecord;
@@ -723,10 +723,11 @@ export function StudioEditor({
           }`}
         >
           {/* Tab Strip */}
-          <div className="studio-editor-tabs px-2 sm:px-3 pt-3 pb-2 border-b border-black/10 grid grid-cols-5 gap-1 bg-neutral-50/70">
+          <div className="studio-editor-tabs px-2 sm:px-3 pt-3 pb-2 border-b border-black/10 grid grid-cols-6 gap-1 bg-neutral-50/70">
             {[
               { id: 'products' as StudioTab, label: 'Productos', icon: Store },
               { id: 'design' as StudioTab, label: 'Diseño', icon: Palette },
+              { id: 'hero' as StudioTab, label: 'Portada', icon: ImagePlus },
               { id: 'brand' as StudioTab, label: 'Negocio', icon: SlidersHorizontal },
               { id: 'whatsapp' as StudioTab, label: 'Compartir', icon: MessageCircle },
               { id: 'import' as StudioTab, label: 'Administración avanzada', icon: FileSpreadsheet },
@@ -767,6 +768,35 @@ export function StudioEditor({
                 >
                   Cerrar
                 </button>
+              </div>
+            )}
+
+
+            {activeTab === 'hero' && (
+              <div className="space-y-5">
+                <div><p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-emerald-700">Constructor visual</p><h2 className="mt-1 text-lg font-semibold text-neutral-900">Diseña la portada de tu tienda</h2><p className="mt-1 text-xs text-neutral-600">Cada cambio se refleja en la vista previa y se guarda solo para esta tienda.</p></div>
+                <section className="rounded-xl border border-black/10 p-3 space-y-3">
+                  <h3 className="text-xs font-semibold text-neutral-900">Contenido</h3>
+                  <label className="block text-xs font-medium text-neutral-700">Título principal<input value={config.storyTitle} onChange={e=>onUpdateConfig({storyTitle:e.target.value})} className="mt-1 w-full rounded-lg border border-black/15 px-3 py-2 text-sm"/></label>
+                  <label className="block text-xs font-medium text-neutral-700">Descripción<input value={config.tagline} onChange={e=>onUpdateConfig({tagline:e.target.value})} className="mt-1 w-full rounded-lg border border-black/15 px-3 py-2 text-sm"/></label>
+                  <label className="block text-xs font-medium text-neutral-700">Texto del botón<input value={config.heroCtaLabel} onChange={e=>onUpdateConfig({heroCtaLabel:e.target.value})} className="mt-1 w-full rounded-lg border border-black/15 px-3 py-2 text-sm"/></label>
+                  <button type="button" disabled={uploadingImage} onClick={()=>heroFileInputRef.current?.click()} className="w-full rounded-lg bg-neutral-900 px-3 py-2.5 text-xs font-semibold text-white">{uploadingImage?'Subiendo imagen…':'Cambiar imagen de portada'}</button>
+                  <label className="block text-xs font-medium text-neutral-700">URL de imagen<input type="url" value={config.heroImageUrl} onChange={e=>onUpdateConfig({heroImageUrl:e.target.value})} className="mt-1 w-full rounded-lg border border-black/15 px-3 py-2 text-xs"/></label>
+                </section>
+                <section className="rounded-xl border border-black/10 p-3 space-y-3">
+                  <h3 className="text-xs font-semibold text-neutral-900">Distribución y tamaño</h3>
+                  <label className="block text-xs font-medium text-neutral-700">Estilo<select value={config.heroLayout} onChange={e=>onUpdateConfig({heroLayout:e.target.value as HeroLayoutId})} className="mt-1 w-full rounded-lg border border-black/15 px-3 py-2 text-sm"><option value="split">Imagen y texto dividido</option><option value="centered">Centrado</option><option value="compact">Compacto</option></select></label>
+                  <label className="block text-xs font-medium text-neutral-700">Altura<select value={config.heroDesign?.height || 'large'} onChange={e=>onUpdateConfig({heroDesign:{...config.heroDesign,height:e.target.value as 'small'|'medium'|'large'|'full'}})} className="mt-1 w-full rounded-lg border border-black/15 px-3 py-2 text-sm"><option value="small">Baja</option><option value="medium">Media</option><option value="large">Grande</option><option value="full">Pantalla completa</option></select></label>
+                  <label className="block text-xs font-medium text-neutral-700">Alineación del texto<select value={config.heroDesign?.alignment || 'left'} onChange={e=>onUpdateConfig({heroDesign:{...config.heroDesign,alignment:e.target.value as 'left'|'center'|'right'}})} className="mt-1 w-full rounded-lg border border-black/15 px-3 py-2 text-sm"><option value="left">Izquierda</option><option value="center">Centro</option><option value="right">Derecha</option></select></label>
+                  <label className="block text-xs font-medium text-neutral-700">Posición de imagen<select value={config.heroDesign?.imagePosition || 'center'} onChange={e=>onUpdateConfig({heroDesign:{...config.heroDesign,imagePosition:e.target.value as 'left'|'center'|'right'|'top'|'bottom'}})} className="mt-1 w-full rounded-lg border border-black/15 px-3 py-2 text-sm"><option value="left">Izquierda</option><option value="center">Centro</option><option value="right">Derecha</option><option value="top">Arriba</option><option value="bottom">Abajo</option></select></label>
+                </section>
+                <section className="rounded-xl border border-black/10 p-3 space-y-3">
+                  <h3 className="text-xs font-semibold text-neutral-900">Apariencia</h3>
+                  <div className="grid grid-cols-2 gap-3"><label className="text-xs font-medium">Fondo<input type="color" value={config.heroDesign?.backgroundColor || '#111827'} onChange={e=>onUpdateConfig({heroDesign:{...config.heroDesign,backgroundColor:e.target.value}})} className="mt-1 h-10 w-full rounded border border-black/10"/></label><label className="text-xs font-medium">Texto<input type="color" value={config.heroDesign?.textColor || '#ffffff'} onChange={e=>onUpdateConfig({heroDesign:{...config.heroDesign,textColor:e.target.value}})} className="mt-1 h-10 w-full rounded border border-black/10"/></label></div>
+                  <label className="block text-xs font-medium text-neutral-700">Esquinas<select value={config.heroDesign?.radius || 'large'} onChange={e=>onUpdateConfig({heroDesign:{...config.heroDesign,radius:e.target.value as 'none'|'small'|'medium'|'large'}})} className="mt-1 w-full rounded-lg border border-black/15 px-3 py-2 text-sm"><option value="none">Rectas</option><option value="small">Pequeñas</option><option value="medium">Medias</option><option value="large">Redondeadas</option></select></label>
+                  <label className="block text-xs font-medium text-neutral-700">Oscurecimiento: {config.heroDesign?.overlay ?? 35}%<input type="range" min="0" max="80" value={config.heroDesign?.overlay ?? 35} onChange={e=>onUpdateConfig({heroDesign:{...config.heroDesign,overlay:Number(e.target.value)}})} className="mt-2 w-full"/></label>
+                </section>
+                <div className="rounded-lg bg-emerald-50 p-3 text-xs text-emerald-900">Usa Guardar para publicar los cambios. La portada es independiente en cada tienda.</div>
               </div>
             )}
 
