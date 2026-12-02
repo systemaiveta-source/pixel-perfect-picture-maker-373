@@ -1,4 +1,5 @@
 export type RestaurantChoiceMode = 'single' | 'multiple';
+export type RestaurantPricingMode = 'add' | 'replace';
 
 export interface RestaurantOption {
   id: string;
@@ -13,6 +14,7 @@ export interface RestaurantOptionGroup {
   title: string;
   mode: RestaurantChoiceMode;
   required: boolean;
+  pricingMode?: RestaurantPricingMode;
   minSelections?: number;
   maxSelections?: number;
   options: RestaurantOption[];
@@ -62,6 +64,7 @@ export function parseRestaurantOptionGroups(raw: string | undefined): Restaurant
         title,
         mode,
         required: Boolean(group.required),
+        pricingMode: group.pricingMode === 'replace' ? 'replace' : 'add',
         minSelections,
         maxSelections: Math.min(requestedMax, mode === 'single' ? 1 : options.length),
         options,
@@ -81,10 +84,29 @@ export function getRestaurantSelectionPrice(
   selectedKeys: string[],
 ): number {
   const selected = new Set(selectedKeys);
-  return groups.reduce((total, group) => total + group.options.reduce((groupTotal, option) => {
-    if (!option.available || !selected.has(restaurantSelectionKey(group.id, option.id))) return groupTotal;
-    return groupTotal + (option.included ? 0 : option.price);
-  }, 0), 0);
+  return groups.reduce((total, group) => {
+    if (group.pricingMode === 'replace') return total;
+    return total + group.options.reduce((groupTotal, option) => {
+      if (!option.available || !selected.has(restaurantSelectionKey(group.id, option.id))) return groupTotal;
+      return groupTotal + (option.included ? 0 : option.price);
+    }, 0);
+  }, 0);
+}
+
+export function getRestaurantReplacementPrice(groups: RestaurantOptionGroup[], selectedKeys: string[]): number | null {
+  const selected = new Set(selectedKeys);
+  let replacement: number | null = null;
+  for (const group of groups.filter(item => item.pricingMode === 'replace')) {
+    const choices = group.options.filter(option => option.available !== false && selected.has(restaurantSelectionKey(group.id, option.id)));
+    if (choices.length > 1) return null;
+    if (choices.length === 1) replacement = choices[0].price;
+  }
+  return replacement;
+}
+
+export function getRestaurantUnitBasePrice(productPrice: number, raw: string | undefined, selectedValues: string[]): number {
+  const keys = selectedValues.filter(value => value.startsWith('restaurant-option::')).map(value => value.slice('restaurant-option::'.length));
+  return getRestaurantReplacementPrice(parseRestaurantOptionGroups(raw), keys) ?? productPrice;
 }
 
 export function validateRestaurantSelections(
@@ -124,14 +146,15 @@ export const RESTAURANT_OPTIONS_EXAMPLE = JSON.stringify([
   {
     id: 'size',
     title: 'Tamaño',
+    pricingMode: 'replace',
     mode: 'single',
     required: true,
     minSelections: 1,
     maxSelections: 1,
     options: [
-      { id: 'personal', name: 'Personal', price: 0, included: true },
-      { id: 'medium', name: 'Mediana', price: 45 },
-      { id: 'large', name: 'Grande', price: 90 },
+      { id: 'personal', name: 'Pequeña', price: 300 },
+      { id: 'medium', name: 'Mediana', price: 400 },
+      { id: 'large', name: 'Familiar', price: 500 },
     ],
   },
   {
@@ -157,6 +180,6 @@ export function getRestaurantSelectedOptions(raw: string | undefined, selectedVa
     .filter((option) => option.available !== false && selected.has(`restaurant-option::${group.id}::${option.id}`))
     .map((option) => ({
       name: `${group.title} / ${option.name}`,
-      price: option.included ? 0 : option.price,
+      price: group.pricingMode === 'replace' || option.included ? 0 : option.price,
     })));
 }
