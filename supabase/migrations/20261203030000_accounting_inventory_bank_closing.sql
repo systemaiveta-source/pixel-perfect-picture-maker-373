@@ -210,23 +210,24 @@ create trigger order_items_cost_snapshot before insert on public.order_items
 for each row execute function public.capture_order_item_cost_snapshot();
 
 create or replace function public.post_order_inventory_cost()
-returns trigger language plpgsql security definer set search_path=public,private as $$
+returns trigger language plpgsql security definer set search_path=public,private as $cogs$
 declare
  v_order public.orders%rowtype; v_quantity numeric; v_cost numeric; v_inventory uuid; v_cogs uuid; v_journal uuid;
 begin
- if tg_table_name='orders' then v_order:=new;
+ if tg_table_name='orders' then
+   v_order:=new;
  else
    select * into v_order from public.orders where id=new.order_id and store_id=new.store_id;
    if not found then return new; end if;
  end if;
- if v_order.status<>'completed' or coalesce(v_order.payment_status,'not_required') not in ('verified','not_required') then if tg_op='DELETE' then return old; else return new; end if; end if;
- if not exists(select 1 from public.stores s where s.id=v_order.store_id and s.owner_uid=v_order.owner_uid) then if tg_op='DELETE' then return old; else return new; end if; end if;
+ if v_order.status<>'completed' or coalesce(v_order.payment_status,'not_required') not in ('verified','not_required') then return new; end if;
+ if not exists(select 1 from public.stores s where s.id=v_order.store_id and s.owner_uid=v_order.owner_uid) then return new; end if;
  select coalesce(sum(quantity),0),coalesce(sum(quantity*unit_cost_snapshot),0) into v_quantity,v_cost
  from public.order_items where order_id=v_order.id and store_id=v_order.store_id;
- if v_quantity=0 or v_cost=0 then if tg_op='DELETE' then return old; else return new; end if; end if;
+ if v_quantity=0 or v_cost=0 then return new; end if;
  select id into v_inventory from public.accounting_accounts where store_id=v_order.store_id and account_code='1200';
  select id into v_cogs from public.accounting_accounts where store_id=v_order.store_id and account_code='5000';
- if v_inventory is null or v_cogs is null then if tg_op='DELETE' then return old; else return new; end if; end if;
+ if v_inventory is null or v_cogs is null then return new; end if;
  insert into public.accounting_journals(store_id,owner_uid,journal_date,description,reference,source_type,source_id,status,currency,total_debit,total_credit,created_by,posted_at)
  values(v_order.store_id,v_order.owner_uid,(v_order.created_at at time zone 'UTC')::date,'Costo de mercancía vendida #'||right(v_order.id,8),v_order.id,'sale',v_order.id||':cogs','posted',coalesce(nullif((select currency from public.accounting_settings where store_id=v_order.store_id),''),'USD'),v_cost,v_cost,v_order.owner_uid,now())
  on conflict(store_id,source_type,source_id) where source_id is not null do nothing returning id into v_journal;
@@ -237,8 +238,8 @@ begin
    values(v_order.store_id,v_order.owner_uid,'*','sale',(v_order.created_at at time zone 'UTC')::date,v_quantity,v_cost/v_quantity,v_cost,v_order.id,'Costo de artículos vendidos',v_order.id,v_journal)
    on conflict(store_id,movement_type,source_order_id) do nothing;
  end if;
- if tg_op='DELETE' then return old; else return new; end if;
-end $;
+ return new;
+end $cogs$;
 revoke all on function public.post_order_inventory_cost() from public,anon,authenticated;
 drop trigger if exists orders_accounting_inventory_cost on public.orders;
 create trigger orders_accounting_inventory_cost after insert or update of status,payment_status on public.orders
@@ -266,7 +267,7 @@ end $$;
 grant execute on function public.match_accounting_bank_statement_line(text,uuid,uuid) to authenticated;
 
 create or replace function public.complete_accounting_bank_reconciliation(p_store_id text,p_reconciliation_id uuid)
-returns void language plpgsql security invoker set search_path=public as $
+returns void language plpgsql security invoker set search_path=public as $bankrec$
 declare v_rec public.accounting_bank_reconciliations%rowtype; v_unmatched integer; v_calculated numeric(16,2);
 begin
  if not private.owns_store(p_store_id) then raise exception 'No tienes permiso para cerrar esta conciliación.'; end if;
@@ -277,7 +278,7 @@ begin
  select v_rec.opening_balance+coalesce(sum(debit-credit),0) into v_calculated from public.accounting_bank_statement_lines where reconciliation_id=v_rec.id and store_id=p_store_id;
  if round(v_calculated,2)<>round(v_rec.closing_balance,2) then raise exception 'El saldo final del estado de cuenta no coincide con el saldo calculado (%).',v_calculated; end if;
  update public.accounting_bank_reconciliations set status='completed',completed_at=now() where id=v_rec.id;
-end $;
+end $bankrec$;
 grant execute on function public.complete_accounting_bank_reconciliation(text,uuid) to authenticated;
 
 
