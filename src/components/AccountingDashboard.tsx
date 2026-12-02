@@ -56,7 +56,8 @@ export function AccountingDashboard({ store, settings, orders, onExit }: Props) 
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
-  const [period, setPeriod] = useState<'month' | 'quarter' | 'year' | 'all'>('month');
+  const [period, setPeriod] = useState<'month' | 'quarter' | 'year' | 'all' | 'custom'>('month');
+  const [reportRange, setReportRange] = useState({ start: new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString().slice(0,10), end: today() });
   const [expense, setExpense] = useState({ date: today(), vendor: '', description: '', amount: '', category: '', payment: '', reference: '', method: 'cash' });
   const [newAccount, setNewAccount] = useState({ code: '', name: '', type: 'expense' });
   const [currency, setCurrency] = useState(settings?.currency || 'USD');
@@ -138,16 +139,23 @@ export function AccountingDashboard({ store, settings, orders, onExit }: Props) 
   useEffect(() => { void load(); }, [load]);
 
   const filteredJournals = useMemo(() => {
-    const now = new Date();
-    const start = new Date(now.getFullYear(), period === 'year' ? 0 : period === 'quarter' ? Math.floor(now.getMonth() / 3) * 3 : now.getMonth(), 1);
     if (period === 'all') return journals;
-    return journals.filter((entry) => new Date(`${entry.journal_date}T12:00:00`) >= start);
-  }, [journals, period]);
+    const now = new Date();
+    const start = period === 'custom'
+      ? new Date(`${reportRange.start}T00:00:00`)
+      : new Date(now.getFullYear(), period === 'year' ? 0 : period === 'quarter' ? Math.floor(now.getMonth() / 3) * 3 : now.getMonth(), 1);
+    const end = period === 'custom' ? new Date(`${reportRange.end}T23:59:59`) : now;
+    return journals.filter((entry) => {
+      const date = new Date(`${entry.journal_date}T12:00:00`);
+      return date >= start && date <= end;
+    });
+  }, [journals, period, reportRange]);
 
   const totals = useMemo(() => {
     const reportCurrency = currency || settings?.currency || 'USD';
-    const periodIds = new Set(filteredJournals.filter((entry) => entry.currency === reportCurrency && entry.status === 'posted').map((entry) => entry.id));
-    const allIds = new Set(journals.filter((entry) => entry.currency === reportCurrency && entry.status === 'posted').map((entry) => entry.id));
+    const periodIds = new Set(filteredJournals.filter((entry) => entry.currency === reportCurrency && entry.status === 'posted' && entry.description !== 'Cierre de resultados del período').map((entry) => entry.id));
+    const asOfDate = period === 'custom' ? reportRange.end : today();
+    const allIds = new Set(journals.filter((entry) => entry.currency === reportCurrency && entry.status === 'posted' && entry.journal_date <= asOfDate).map((entry) => entry.id));
     const periodRows = lines.filter((line) => periodIds.has(line.journal_id));
     const allRows = lines.filter((line) => allIds.has(line.journal_id));
     const periodBalances = new Map(accounts.map((account) => [account.id, { account, debit: 0, credit: 0 }]));
@@ -168,7 +176,7 @@ export function AccountingDashboard({ store, settings, orders, onExit }: Props) 
       if (item.account.account_type === 'equity') equity += -netDebit;
     }
     return { income, costs, expenses: expensesTotal, profit: income - costs - expensesTotal, assets, liabilities, equity, debit: periodRows.reduce((sum, line) => sum + Number(line.debit), 0), credit: periodRows.reduce((sum, line) => sum + Number(line.credit), 0) };
-  }, [filteredJournals, journals, lines, accounts, currency, settings?.currency]);
+  }, [filteredJournals, journals, lines, accounts, currency, settings?.currency, period, reportRange]);
 
   const pendingOrders = orders.filter((order) => order.status !== 'cancelled' && order.status !== 'completed' && order.paymentStatus !== 'verified');
   const outstanding = pendingOrders.reduce((sum, order) => sum + Number(order.totalAmount || 0), 0);
@@ -400,6 +408,19 @@ export function AccountingDashboard({ store, settings, orders, onExit }: Props) 
     exportCsv('libro-diario-whatsapp.csv', journalRows);
   };
 
+  const exportFinancialSummary = () => {
+    exportCsv('resumen-financiero-whatsapp.csv', [
+      ['Informe','Concepto','Importe','Moneda'],
+      ['Estado de resultados','Ingresos',totals.income.toFixed(2),currentCurrency],
+      ['Estado de resultados','Costo de ventas',totals.costs.toFixed(2),currentCurrency],
+      ['Estado de resultados','Gastos operativos',totals.expenses.toFixed(2),currentCurrency],
+      ['Estado de resultados','Utilidad neta',totals.profit.toFixed(2),currentCurrency],
+      ['Balance general','Activos',totals.assets.toFixed(2),currentCurrency],
+      ['Balance general','Pasivos',totals.liabilities.toFixed(2),currentCurrency],
+      ['Balance general','Patrimonio',totals.equity.toFixed(2),currentCurrency],
+    ]);
+  };
+
   const exportTrialBalance = () => {
     const journalIds = new Set(journals.filter((item) => item.currency === currentCurrency && item.status === 'posted').map((item) => item.id));
     const rows = [['Código','Cuenta','Tipo','Débitos','Créditos','Saldo']];
@@ -528,7 +549,8 @@ export function AccountingDashboard({ store, settings, orders, onExit }: Props) 
       </div>}
       {tab === 'receivables' && <section className="overflow-hidden rounded-xl border border-black/10 bg-white"><div className="border-b p-4"><h2 className="font-semibold">Pedidos pendientes de cobro</h2><p className="text-xs text-[#5C5B57]">Pedidos no cancelados ni entregados que todavía no figuran como pago verificado.</p></div><div className="divide-y">{pendingOrders.map((order) => <div key={order.id} className="flex flex-wrap items-center justify-between gap-3 p-4 text-sm"><div><p className="font-medium">Pedido #{order.id.slice(-8).toUpperCase()} · {order.customerName}</p><p className="text-xs text-[#5C5B57]">{dateLabel(String(order.createdAt || '').slice(0,10))} · {order.paymentMethod || 'Pago por coordinar'} · {order.paymentStatus || 'Pendiente'}</p></div><strong>{money(order.totalAmount,order.currency)}</strong></div>)}{pendingOrders.length === 0 && <p className="p-5 text-sm text-[#5C5B57]">No hay pedidos pendientes de cobro.</p>}</div></section>}
       {tab === 'reports' && <div className="space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="font-semibold">Informes financieros</h2><div className="flex flex-wrap gap-2"><button type="button" onClick={exportJournal} className="min-h-10 rounded-lg border px-3 text-xs font-semibold">Exportar libro diario CSV</button><button type="button" onClick={exportTrialBalance} className="min-h-10 rounded-lg border px-3 text-xs font-semibold">Exportar balance de comprobación</button><select value={period} onChange={(e) => setPeriod(e.target.value as typeof period)} className="min-h-10 rounded-lg border bg-white px-3 text-sm"><option value="month">Mes actual</option><option value="quarter">Trimestre actual</option><option value="year">Año actual</option><option value="all">Todo el historial</option></select></div></div>
+        <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="font-semibold">Informes financieros</h2><div className="flex flex-wrap gap-2"><button type="button" onClick={exportJournal} className="min-h-10 rounded-lg border px-3 text-xs font-semibold">Exportar libro diario CSV</button><button type="button" onClick={exportTrialBalance} className="min-h-10 rounded-lg border px-3 text-xs font-semibold">Exportar balance de comprobación</button><button type="button" onClick={exportFinancialSummary} className="min-h-10 rounded-lg border px-3 text-xs font-semibold">Exportar resumen financiero</button><select value={period} onChange={(e) => setPeriod(e.target.value as typeof period)} className="min-h-10 rounded-lg border bg-white px-3 text-sm"><option value="month">Mes actual</option><option value="quarter">Trimestre actual</option><option value="year">Año actual</option><option value="custom">Rango personalizado</option><option value="all">Todo el historial</option></select></div></div>
+        {period === 'custom' && <div className="grid gap-2 rounded-lg border bg-white p-3 sm:grid-cols-2"><label className="text-xs font-medium">Desde<input type="date" value={reportRange.start} onChange={(e) => setReportRange({...reportRange,start:e.target.value})} className="mt-1 min-h-10 w-full rounded-lg border px-3 text-sm"/></label><label className="text-xs font-medium">Hasta<input type="date" value={reportRange.end} onChange={(e) => setReportRange({...reportRange,end:e.target.value})} className="mt-1 min-h-10 w-full rounded-lg border px-3 text-sm"/></label></div>}
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">{[['Ingresos',totals.income],['Costo de ventas',totals.costs],['Gastos operativos',totals.expenses],['Utilidad neta',totals.profit]].map(([label,value]) => <div key={String(label)} className="rounded-xl border bg-white p-4"><p className="text-xs text-[#5C5B57]">{label}</p><p className="mt-2 text-lg font-semibold">{money(Number(value),currentCurrency)}</p></div>)}</div>
         <section className="rounded-xl border bg-white p-4"><h3 className="font-semibold">Estado de resultados</h3><dl className="mt-3 space-y-3 text-sm">{[['Ingresos operativos',totals.income],['(-) Costo de ventas',-totals.costs],['(-) Gastos operativos',-totals.expenses],['Utilidad / pérdida neta',totals.profit]].map(([label,value]) => <div key={String(label)} className="flex justify-between gap-3 border-b pb-2"><dt>{label}</dt><dd className="font-semibold tabular-nums">{money(Number(value),currentCurrency)}</dd></div>)}</dl></section>
         <section className="rounded-xl border bg-white p-4"><h3 className="font-semibold">Balance de comprobación</h3><div className="mt-3 overflow-x-auto"><table className="w-full min-w-[620px] text-left text-xs"><thead className="bg-neutral-50"><tr>{['Código','Cuenta','Débitos','Créditos','Saldo'].map((h) => <th key={h} className="px-3 py-2">{h}</th>)}</tr></thead><tbody>{accounts.map((account) => { const ids=new Set(journals.filter((j) => j.currency===currentCurrency && j.status==='posted').map((j) => j.id)); const rows=lines.filter((line) => line.account_id===account.id && ids.has(line.journal_id)); const debit=rows.reduce((sum,line) => sum+Number(line.debit),0); const credit=rows.reduce((sum,line) => sum+Number(line.credit),0); return <tr key={account.id} className="border-t"><td className="px-2 py-2">{account.account_code}</td><td className="px-2 py-2">{account.name}</td><td className="px-2 py-2">{money(debit,currentCurrency)}</td><td className="px-2 py-2">{money(credit,currentCurrency)}</td><td className="px-2 py-2 font-semibold">{money(debit-credit,currentCurrency)}</td></tr>; })}</tbody></table></div></section><section className="rounded-xl border bg-white p-4"><h3 className="font-semibold">Balance general resumido</h3><dl className="mt-3 grid gap-3 sm:grid-cols-3 text-sm">{[['Activos',totals.assets],['Pasivos',totals.liabilities],['Patrimonio registrado',totals.equity]].map(([label,value]) => <div key={String(label)}><dt className="text-xs text-[#5C5B57]">{label}</dt><dd className="mt-1 font-semibold">{money(Number(value),currentCurrency)}</dd></div>)}</dl><p className="mt-3 text-xs text-[#5C5B57]">Los informes se calculan a partir de los asientos contabilizados y de la moneda configurada para la tienda.</p></section>
