@@ -171,7 +171,7 @@ export function StorefrontView({
   };
 
   return (
-    <div className="storefront-page w-full min-w-0 min-h-screen overflow-x-clip bg-[var(--canvas)] text-[var(--ink)] transition-colors duration-200">
+    <div data-store-category={config.storeCategory || "tienda"} className={`storefront-page storefront-category-${(config.storeCategory || "tienda").replace(/[^a-z0-9-]/g, "")} w-full min-w-0 min-h-screen overflow-x-clip bg-[var(--canvas)] text-[var(--ink)] transition-colors duration-200`}>
       {config.showAnnouncement && config.announcementText.trim() && !bannerDismissed && (
         <div className="bg-[var(--accent)] text-[var(--accent-ink)] px-4 py-2 text-xs font-medium">
           <div className="max-w-7xl mx-auto flex items-center justify-between gap-4">
@@ -520,11 +520,11 @@ export function StorefrontView({
         >
           <div className="flex items-baseline justify-between mb-6">
             <h2 className="font-display text-2xl font-semibold tracking-tight">
-              {selectedCategory === 'Todos' ? 'Todos los productos' : selectedCategory}
+              {selectedCategory === 'Todos' ? categoryExperience.collectionLabel : selectedCategory}
             </h2>
             <span className="text-xs text-[var(--ink-muted)] tabular-nums">
               {filteredProducts.length}{' '}
-              {filteredProducts.length === 1 ? 'artículo' : 'artículos'}
+              {filteredProducts.length === 1 ? categoryExperience.itemLabel : `${categoryExperience.itemLabel}s`}
             </span>
           </div>
 
@@ -611,6 +611,19 @@ export function StorefrontView({
                         <p className="text-xs leading-relaxed text-[var(--ink-muted)] line-clamp-2">
                           {product.description}
                         </p>
+                        {product.categoryData && Object.entries(product.categoryData).filter(([, value]) => String(value || '').trim()).slice(0, 3).length > 0 && (
+                          <div className="flex flex-wrap gap-1.5 pt-1">
+                            {Object.entries(product.categoryData).filter(([, value]) => String(value || '').trim()).slice(0, 3).map(([key, value]) => {
+                              const field = categoryExperience.fields.find((item) => item.key === key);
+                              return (
+                                <span key={key} className="inline-flex max-w-full rounded-full border border-[var(--hairline)] bg-[var(--surface-muted)] px-2.5 py-1 text-[10px] leading-tight text-[var(--ink-muted)]">
+                                  <strong className="mr-1 font-medium text-[var(--ink)]">{field?.label || key}:</strong>
+                                  <span className="truncate">{value}</span>
+                                </span>
+                              );
+                            })}
+                          </div>
+                        )}
                       </button>
 
                       <div className="pt-3 border-t border-[var(--hairline)] flex items-center justify-between gap-2">
