@@ -27,6 +27,7 @@ export const STORE_CATEGORIES: StoreCategoryOption[] = [
   { id: 'jugueteria', label: 'Jugueterías y bebés', emoji: '🧸' },
   { id: 'floreria', label: 'Florerías y regalos', emoji: '💐' },
   { id: 'hoteles', label: 'Hoteles y hospedaje', emoji: '🏨' },
+  { id: 'viajes', label: 'Agencias de viajes y turismo', emoji: '✈️' },
   { id: 'transporte', label: 'Transporte y mensajería', emoji: '🚚' },
   { id: 'educacion', label: 'Educación y cursos', emoji: '🎓' },
   { id: 'inmobiliaria', label: 'Bienes raíces', emoji: '🏠' },
