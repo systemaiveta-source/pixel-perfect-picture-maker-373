@@ -17,6 +17,24 @@ interface Props {
 }
 
 const value = (product: CatalogProduct, key: string) => String(product.categoryData?.[key] || '').trim();
+const fieldLabels: Record<string, string> = {
+  active_ingredient:'Principio activo', concentration:'Concentración', presentation:'Presentación', laboratory:'Laboratorio',
+  prescription:'Condición de venta', sizes:'Tallas / porciones', colors:'Colores', material:'Material', specifications:'Especificaciones',
+  warranty:'Garantía', dimensions:'Medidas', author:'Autor', publisher:'Editorial', isbn:'ISBN', measure:'Medida', unit:'Unidad',
+  species:'Especie', age_weight:'Edad / peso', vehicle_compatibility:'Compatibilidad', part_number:'N.º de parte',
+  condition:'Condición', skin_type:'Tipo de piel', shade:'Tono', volume:'Contenido', origin:'Origen', cut:'Corte',
+  cleaning:'Preparación', purity:'Pureza', sport:'Disciplina', age:'Edad recomendada', safety:'Seguridad',
+  flowers:'Flores incluidas', occasion:'Ocasión', destination:'Destino', duration:'Duración', includes:'Incluye',
+  departure:'Salida', travel_dates:'Fechas', operation:'Operación', property_type:'Tipo de propiedad', area:'Área',
+  location:'Ubicación', crop:'Cultivo', technical:'Ficha técnica', model:'Modelo', year:'Año', mileage:'Kilometraje',
+  transmission:'Transmisión', fuel:'Combustible', room_type:'Habitación', capacity:'Capacidad', beds:'Camas',
+  amenities:'Servicios', availability:'Disponibilidad', specialty:'Especialidad', professional:'Profesional',
+  lens_type:'Tipo de lente', frame:'Montura', service_type:'Servicio', turnaround:'Entrega', coverage:'Cobertura',
+  flavor:'Sabor', quality:'Calidad', season:'Temporada', customization:'Personalización', lead_time:'Preparación',
+  finishing:'Acabado', deliverables:'Entregables', equipment:'Equipo', problem:'Diagnóstico', project_type:'Proyecto',
+  materials:'Materiales', level:'Nivel', modality:'Modalidad', certificate:'Certificación', brand:'Marca'
+};
+const labelFor = (key: string) => fieldLabels[key] || key.replace(/_/g, ' ').replace(/^./, (letter) => letter.toUpperCase());
 
 export function CategoryProductCard({ product, config, categoryId, layout, radius, categoryAction, requestOnly, onOpen, onQuickAdd, onShare }: Props) {
   const isOut = product.stockStatus === 'out_of_stock';
@@ -89,7 +107,7 @@ export function CategoryProductCard({ product, config, categoryId, layout, radiu
         )}
         {!isFood && !isStay && !isTravel && !isProperty && !isVehicle && !isBook && fields.length > 0 && (
           <div className="flex flex-wrap gap-1.5">
-            {fields.map(([key, fieldValue]) => <span key={key} className="max-w-full rounded-full border border-[var(--hairline)] bg-[var(--surface-muted)] px-2.5 py-1 text-[10px] text-[var(--ink-muted)]"><strong className="text-[var(--ink)]">{key.replace(/_/g, ' ')}:</strong> {String(fieldValue)}</span>)}
+            {fields.map(([key, fieldValue]) => <span key={key} className="max-w-full rounded-full border border-[var(--hairline)] bg-[var(--surface-muted)] px-2.5 py-1 text-[10px] text-[var(--ink-muted)]"><strong className="text-[var(--ink)]">{labelFor(key)}:</strong> {String(fieldValue)}</span>)}
           </div>
         )}
 
