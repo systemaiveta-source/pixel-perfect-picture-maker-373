@@ -30,7 +30,7 @@ export function CategoryStorefrontSections({ categoryId, storeName, layout = 'au
   const resolved = layout === 'auto' ? categoryLayout(categoryId) : layout;
   const data = copy[resolved as Exclude<StorefrontLayoutId, 'auto'>] || copy['classic-store'];
   return (
-    <section data-storefront-layout={resolved} className={`category-storefront category-storefront--${resolved} mx-auto max-w-7xl px-4 pb-8 sm:px-6 lg:px-8`} aria-label={`Experiencia comercial de ${storeName}`}>
+    <section data-storefront-layout={resolved} data-storefront-category={categoryId || "otros"} className={`category-storefront category-storefront--${resolved} category-storefront--category-${(categoryId || "otros").replace(/[^a-z0-9-]/g, "")} mx-auto max-w-7xl px-4 pb-8 sm:px-6 lg:px-8`} aria-label={`Experiencia comercial de ${storeName}`}>
       <div className="category-storefront__hero">
         <div className="category-storefront__copy">
           <p className="category-storefront__eyebrow">{data.eyebrow}</p>
