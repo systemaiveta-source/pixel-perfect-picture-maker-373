@@ -43,6 +43,7 @@ declare
   v_extra_total numeric;
   v_selected_base_price numeric;
   v_is_base_override boolean;
+  v_is_included boolean;
   v_line_extras jsonb;
   v_order_extras numeric := 0;
   v_line_subtotal numeric;
@@ -97,8 +98,9 @@ begin
         elsif starts_with(v_extra #>> '{}', 'restaurant-option::') then
           select trim(group_data->>'title') || ' / ' || trim(option_data->>'name'),
                  (option_data->>'price')::numeric,
-                 coalesce(group_data->>'priceMode', case when lower(coalesce(group_data->>'id','') || ' ' || coalesce(group_data->>'title','')) ~ '(size|tamaño|tamano|porción|porcion)' then 'replace' else 'add' end) = 'replace'
-            into v_name, v_price, v_is_base_override
+                 coalesce(group_data->>'priceMode', case when lower(coalesce(group_data->>'id','') || ' ' || coalesce(group_data->>'title','')) ~ '(size|tamaño|tamano|porción|porcion)' then 'replace' else 'add' end) = 'replace',
+                 coalesce((option_data->>'included')::boolean, false)
+            into v_name, v_price, v_is_base_override, v_is_included
             from jsonb_array_elements(coalesce(nullif(v_product.category_data->>'optionGroups', '')::jsonb, '[]'::jsonb)) as group_data
             cross join lateral jsonb_array_elements(coalesce(group_data->'options', '[]'::jsonb)) as option_data
            where group_data->>'id' = split_part(v_extra #>> '{}', '::', 2)
@@ -125,9 +127,9 @@ begin
         end if;
 
         if starts_with(v_extra #>> '{}', 'restaurant-option::') and coalesce(v_is_base_override, false) then
-          v_selected_base_price := v_price;
+          v_selected_base_price := case when coalesce(v_is_included, false) then 0 else v_price end;
           v_price := 0;
-        elsif starts_with(v_extra #>> '{}', 'restaurant-option::') and coalesce((v_extra->>'included')::boolean, false) then
+        elsif starts_with(v_extra #>> '{}', 'restaurant-option::') and coalesce(v_is_included, false) then
           v_price := 0;
         end if;
         v_extra_total := v_extra_total + v_price;
