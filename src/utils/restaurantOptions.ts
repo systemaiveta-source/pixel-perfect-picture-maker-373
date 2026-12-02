@@ -105,7 +105,9 @@ export function getRestaurantReplacementPrice(groups: RestaurantOptionGroup[], s
 }
 
 export function getRestaurantUnitBasePrice(productPrice: number, raw: string | undefined, selectedValues: string[]): number {
-  const keys = selectedValues.filter(value => value.startsWith('restaurant-option::')).map(value => value.slice('restaurant-option::'.length));
+  const keys = selectedValues.map(value =>
+    value.startsWith('restaurant-option::') ? value.slice('restaurant-option::'.length) : value
+  ).filter(value => value.includes('::'));
   return getRestaurantReplacementPrice(parseRestaurantOptionGroups(raw), keys) ?? productPrice;
 }
 
