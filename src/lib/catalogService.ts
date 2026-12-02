@@ -1482,6 +1482,32 @@ export async function adminUpdateStoreCategory(store: StoreRecord, storeCategory
   return updateStoreCategory(store, storeCategory);
 }
 
+export async function adminCreateStoreForUser(
+  profile: UserProfile,
+  storeName: string,
+  slug: string,
+  storeCategory: string
+): Promise<{ id: string; slug: string }> {
+  if (!isStoreCategory(storeCategory)) throw new Error('Selecciona una categoría comercial válida.');
+  const cleanName = storeName.trim();
+  const cleanSlug = slugifyStoreName(slug);
+  if (cleanName.length < 2 || cleanName.length > 80) throw new Error('El nombre de la tienda debe tener entre 2 y 80 caracteres.');
+  if (!/^[a-z0-9-]{3,60}$/.test(cleanSlug)) throw new Error('El enlace de la tienda no es válido.');
+  const { data, error } = await supabase.rpc('admin_create_store_for_user', {
+    p_owner_uid: profile.uid,
+    p_store_name: cleanName,
+    p_slug: cleanSlug,
+    p_store_category: storeCategory,
+  });
+  if (error) throw new Error(error.message);
+  const row = Array.isArray(data) ? data[0] : data;
+  if (!row?.store_id || !row?.store_slug) throw new Error('La base de datos no confirmó la creación de la tienda.');
+  await logSensitiveAction('ADMIN_CREATE_STORE', 'store', row.store_id,
+    `Tienda /tienda/${row.store_slug} creada por el administrador para ${profile.email} en categoría ${storeCategory}.`);
+  return { id: row.store_id, slug: row.store_slug };
+}
+
+
 export async function adminToggleStoreVisibility(store:StoreRecord,makePublic:boolean):Promise<void>{
   if(store.status!=='active' && makePublic) throw new Error('No se puede publicar una tienda suspendida o pendiente de aprobación.');
   const {data,error}=await supabase.from('stores').update({published:makePublic}).eq('id',store.id).eq('status','active').select('id').maybeSingle();
