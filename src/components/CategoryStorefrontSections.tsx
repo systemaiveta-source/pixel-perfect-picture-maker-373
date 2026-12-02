@@ -103,15 +103,15 @@ export function CategoryStorefrontSections({ categoryId, storeName, layout = 'au
   const frameEndColor = heroDesign.frameEndColor || '#D6B38A';
   const frameStyle = heroDesign.frameStyle || 'gradient';
   const frameBorderStyle = frameStyle === 'double' ? 'double' : frameStyle === 'dashed' ? 'dashed' : frameStyle === 'dotted' ? 'dotted' : 'solid';
-  const frameBackground = frameStyle === 'gradient' && frameWidth > 0
-    ? `linear-gradient(${bannerBackgroundColor}, ${bannerBackgroundColor}) padding-box, linear-gradient(135deg, ${frameColor} 0%, ${frameEndColor} 48%, ${frameColor} 100%) border-box`
-    : undefined;
   const width = heroDesign.width === 'standard' ? '960px' : heroDesign.width === 'full' ? '100%' : '1280px';
   const textAlign = heroDesign.alignment || 'left';
   const bannerImage = heroImageUrl || (resolved === 'restaurant-menu' ? 'https://eccdn.com.au/images/44D39AE4-482D-4C28-A98B-735EE9B78208/44D39AE4-482D-4C28-A98B-735EE9B78208_image_4_1779348821164.jpg' : resolved === 'grocery-market' ? 'https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=1800&q=85' : '');
   const overlay = bannerImage ? Math.min(90, Math.max(0, heroDesign.overlay ?? 30)) : 0;
   const bannerTextColor = heroDesign.textColor || (bannerImage ? '#ffffff' : 'var(--ink)');
   const bannerBackgroundColor = heroDesign.backgroundColor || 'var(--surface)';
+  const frameBackground = frameStyle === 'gradient' && frameWidth > 0
+    ? `linear-gradient(${bannerBackgroundColor}, ${bannerBackgroundColor}) padding-box, linear-gradient(135deg, ${frameColor} 0%, ${frameEndColor} 48%, ${frameColor} 100%) border-box`
+    : undefined;
   const cardPosition = heroDesign.cardPosition || 'right';
   const imagePosition = heroDesign.imagePosition || 'center';
   const imageX = imagePosition === 'left' ? '25%' : imagePosition === 'right' ? '75%' : '50%';
