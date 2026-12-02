@@ -49,9 +49,9 @@
     scroll-behavior: auto;
   }
   *, *::before, *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms;
+    animation-iteration-count: 1;
+    transition-duration: 0.01ms;
   }
 }
 
@@ -616,7 +616,7 @@
 
   /* Replace the desktop-only hidden menu with a compact, tappable mobile menu. */
   .landing-nav {
-    display: grid !important;
+    display: grid;
     order: 3;
     flex: 1 0 100%;
     width: 100%;
@@ -856,7 +856,7 @@
   }
 
   .merchant-share-actions {
-    display: grid !important;
+    display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     align-items: stretch;
     width: 100%;
@@ -944,7 +944,7 @@
   }
 
   .studio-editor-toolbar > div:last-child > button > span {
-    display: inline !important;
+    display: inline;
   }
 }
 
@@ -1176,7 +1176,7 @@
     height: auto;
     min-height: 3.75rem;
   }
-  .landing-discovery { display: none !important; }
+  .landing-discovery { display: none; }
   .landing-header-inner > button:first-child {
     grid-area: brand;
     justify-self: start;
@@ -1221,7 +1221,7 @@
   }
   .landing-nav {
     grid-area: nav;
-    display: grid !important;
+    display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     align-items: stretch;
     justify-content: stretch;
@@ -1311,38 +1311,38 @@ html.dark #root {
 }
 html.dark .landing-page,
 html.dark .platform-admin-shell {
-  background-color: var(--canvas) !important;
-  color: var(--ink) !important;
+  background-color: var(--canvas);
+  color: var(--ink);
 }
 html.dark [class*="bg-white"],
 html.dark [class*="bg-[#FAF9F6]"],
 html.dark [class*="bg-neutral-50"],
 html.dark [class*="bg-[#F2F0EB]"] {
-  background-color: var(--surface) !important;
+  background-color: var(--surface);
 }
 html.dark [class*="bg-neutral-100"] {
-  background-color: var(--surface-muted) !important;
+  background-color: var(--surface-muted);
 }
 html.dark [class*="text-[#171716]"],
 html.dark [class*="text-neutral-900"],
 html.dark [class*="text-black"] {
-  color: var(--ink) !important;
+  color: var(--ink);
 }
 html.dark [class*="text-[#5C5B57]"],
 html.dark [class*="text-neutral-600"],
 html.dark [class*="text-neutral-700"] {
-  color: var(--ink-muted) !important;
+  color: var(--ink-muted);
 }
 html.dark [class*="border-black/"],
 html.dark [class*="border-neutral-"] {
-  border-color: var(--hairline) !important;
+  border-color: var(--hairline);
 }
 html.dark input,
 html.dark textarea,
 html.dark select {
-  background-color: var(--surface) !important;
-  color: var(--ink) !important;
-  border-color: var(--hairline) !important;
+  background-color: var(--surface);
+  color: var(--ink);
+  border-color: var(--hairline);
 }
 html.dark input::placeholder,
 html.dark textarea::placeholder {
@@ -1350,7 +1350,7 @@ html.dark textarea::placeholder {
 }
 html.dark [class*="hover:bg-neutral-"]:hover,
 html.dark [class*="hover:bg-black/"]:hover {
-  background-color: var(--surface-muted) !important;
+  background-color: var(--surface-muted);
 }
 .whatsshop-theme-toggle {
   position: fixed;
@@ -1474,7 +1474,7 @@ html.dark [class*="text-neutral-700"],
 html.dark [class*="text-neutral-800"],
 html.dark [class*="text-gray-700"],
 html.dark [class*="text-gray-800"] {
-  color: var(--ink-muted) !important;
+  color: var(--ink-muted);
 }
 html.dark h1, html.dark h2, html.dark h3,
 html.dark [class*="font-semibold"][class*="text-"] {
@@ -1487,20 +1487,20 @@ html.dark [class*="bg-neutral-50"],
 html.dark [class*="bg-neutral-100"],
 html.dark [class*="bg-gray-50"],
 html.dark [class*="bg-gray-100"] {
-  background-color: var(--surface) !important;
+  background-color: var(--surface);
 }
 html.dark [class*="bg-[#F2F0EB]"],
 html.dark [class*="bg-[#F8F7F3]"] {
-  background-color: var(--surface-muted) !important;
+  background-color: var(--surface-muted);
 }
 html.dark [class*="border-black/"],
 html.dark [class*="border-[#171716]/"],
 html.dark [class*="border-neutral-"] {
-  border-color: var(--hairline) !important;
+  border-color: var(--hairline);
 }
 html.dark [class*="hover:bg-neutral-"]:hover,
 html.dark [class*="hover:bg-black/"]:hover {
-  background-color: #26352c !important;
+  background-color: #26352c;
 }
 html.dark table,
 html.dark th,
@@ -1509,17 +1509,17 @@ html.dark hr {
   border-color: var(--hairline);
 }
 html.dark .landing-header {
-  background-color: rgba(16, 23, 20, .92) !important;
-  border-color: var(--hairline) !important;
+  background-color: rgba(16, 23, 20, .92);
+  border-color: var(--hairline);
 }
 html.dark .landing-nav,
 html.dark .landing-nav a,
 html.dark .landing-nav button {
-  color: var(--ink-muted) !important;
+  color: var(--ink-muted);
 }
 html.dark .landing-nav a:hover,
 html.dark .landing-nav button:hover {
-  color: var(--ink) !important;
+  color: var(--ink);
 }
 html.dark .whatsshop-theme-toggle {
   color: var(--ink);
@@ -1535,7 +1535,7 @@ html.dark .whatsshop-theme-toggle {
 /* Dark mode stability: keep the whole application surface readable on every route. */
 html, body, #root { min-height: 100%; }
 html.dark, html.dark body, html.dark #root {
-  background: #101714 !important;
+  background: #101714;
   color: #f2f5f2;
 }
 html.dark .landing-page,
@@ -1551,7 +1551,7 @@ html.dark [class*="bg-[#FAF9F6]"],
 html.dark [class*="bg-[#F8F7F3]"],
 html.dark [class*="bg-neutral-50"],
 html.dark [class*="bg-gray-50"] {
-  background-color: #18221d !important;
+  background-color: #18221d;
 }
 html.dark [class*="text-[#171716]"],
 html.dark [class*="text-[#24231f]"],
@@ -1562,16 +1562,16 @@ html.dark [class*="text-neutral-700"],
 html.dark [class*="text-neutral-800"],
 html.dark [class*="text-gray-700"],
 html.dark [class*="text-gray-800"] {
-  color: #d3ddd6 !important;
+  color: #d3ddd6;
 }
 html.dark [class*="border-black/"],
 html.dark [class*="border-neutral-"],
 html.dark [class*="border-[#171716]/"] {
-  border-color: rgba(226, 239, 229, .16) !important;
+  border-color: rgba(226, 239, 229, .16);
 }
 html.dark .landing-header {
-  background-color: rgba(16, 23, 20, .96) !important;
-  border-color: rgba(226, 239, 229, .16) !important;
+  background-color: rgba(16, 23, 20, .96);
+  border-color: rgba(226, 239, 229, .16);
 }
 html.dark .whatsshop-theme-toggle {
   background: #26352c;
@@ -1579,15 +1579,15 @@ html.dark .whatsshop-theme-toggle {
   border-color: rgba(226, 239, 229, .22);
 }
 html.dark .whatsshop-brand-logo {
-  background: transparent !important;
-  mix-blend-mode: normal !important;
+  background: transparent;
+  mix-blend-mode: normal;
 }
 .whatsshop-brand-logo {
   display: block;
   object-fit: contain;
   object-position: left center;
-  background: transparent !important;
-  mix-blend-mode: normal !important;
+  background: transparent;
+  mix-blend-mode: normal;
 }
 @media (min-width: 768px) {
   .landing-header-inner > button:first-child img.whatsshop-brand-logo {
@@ -1689,15 +1689,15 @@ html.dark .whatsshop-brand-logo {
 /* Explicitly theme the mobile navigation tiles; they have inline CSS backgrounds. */
 html.dark .landing-nav > a,
 html.dark .landing-nav > button {
-  background: #18221d !important;
-  color: #d3ddd6 !important;
-  border-color: rgba(226, 239, 229, .16) !important;
+  background: #18221d;
+  color: #d3ddd6;
+  border-color: rgba(226, 239, 229, .16);
 }
 
 html.dark .landing-nav > a:hover,
 html.dark .landing-nav > button:hover {
-  background: #26352c !important;
-  color: #f2f5f2 !important;
+  background: #26352c;
+  color: #f2f5f2;
 }
 
 
@@ -1706,89 +1706,89 @@ html.dark .landing-nav > button:hover {
 /* Laptop header: give the complete Whashop logo its own stable column. */
 @media (min-width: 768px) {
   .landing-header-inner {
-    display: grid !important;
-    grid-template-columns: minmax(15rem, 18rem) minmax(0, 1fr) auto !important;
-    align-items: center !important;
-    column-gap: clamp(1rem, 2vw, 2rem) !important;
-    row-gap: .75rem !important;
-    min-height: 6.5rem !important;
+    display: grid;
+    grid-template-columns: minmax(15rem, 18rem) minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: clamp(1rem, 2vw, 2rem);
+    row-gap: .75rem;
+    min-height: 6.5rem;
   }
   .landing-header-inner > button:first-child {
-    grid-area: auto !important;
-    display: block !important;
-    width: 100% !important;
-    min-width: 0 !important;
-    max-width: none !important;
-    justify-self: start !important;
-    overflow: visible !important;
-    white-space: normal !important;
+    grid-area: auto;
+    display: block;
+    width: 100%;
+    min-width: 0;
+    max-width: none;
+    justify-self: start;
+    overflow: visible;
+    white-space: normal;
   }
   .landing-header-inner > button:first-child img.whatsshop-brand-logo {
-    display: block !important;
-    width: 100% !important;
-    min-width: 15rem !important;
-    max-width: 18rem !important;
-    max-height: none !important;
-    height: auto !important;
-    object-fit: contain !important;
-    object-position: left center !important;
-    overflow: visible !important;
+    display: block;
+    width: 100%;
+    min-width: 15rem;
+    max-width: 18rem;
+    max-height: none;
+    height: auto;
+    object-fit: contain;
+    object-position: left center;
+    overflow: visible;
   }
   .landing-nav {
-    min-width: 0 !important;
-    justify-content: center !important;
-    gap: clamp(.8rem, 1.5vw, 1.5rem) !important;
-    flex-wrap: nowrap !important;
+    min-width: 0;
+    justify-content: center;
+    gap: clamp(.8rem, 1.5vw, 1.5rem);
+    flex-wrap: nowrap;
   }
   .landing-header-actions {
-    min-width: max-content !important;
-    justify-self: end !important;
-    flex-wrap: nowrap !important;
-    gap: .5rem !important;
+    min-width: max-content;
+    justify-self: end;
+    flex-wrap: nowrap;
+    gap: .5rem;
   }
 }
 @media (min-width: 768px) and (max-width: 1100px) {
   .landing-header-inner {
-    grid-template-columns: minmax(15rem, 18rem) minmax(0, 1fr) !important;
+    grid-template-columns: minmax(15rem, 18rem) minmax(0, 1fr);
     grid-template-areas:
       "brand actions"
-      "nav nav" !important;
-    column-gap: 1rem !important;
-    row-gap: .65rem !important;
-    padding-left: 1rem !important;
-    padding-right: 1rem !important;
+      "nav nav";
+    column-gap: 1rem;
+    row-gap: .65rem;
+    padding-left: 1rem;
+    padding-right: 1rem;
   }
   .landing-header-inner > button:first-child {
-    grid-area: brand !important;
+    grid-area: brand;
   }
   .landing-header-inner > button:first-child img.whatsshop-brand-logo {
-    width: 100% !important;
-    min-width: 15rem !important;
-    max-width: 18rem !important;
+    width: 100%;
+    min-width: 15rem;
+    max-width: 18rem;
   }
   .landing-nav {
-    grid-area: nav !important;
-    justify-self: center !important;
-    width: 100% !important;
-    gap: clamp(1rem, 2.2vw, 1.6rem) !important;
-    font-size: .85rem !important;
+    grid-area: nav;
+    justify-self: center;
+    width: 100%;
+    gap: clamp(1rem, 2.2vw, 1.6rem);
+    font-size: .85rem;
   }
   .landing-header-actions {
-    grid-area: actions !important;
-    justify-self: end !important;
-    min-width: 0 !important;
-    gap: .4rem !important;
+    grid-area: actions;
+    justify-self: end;
+    min-width: 0;
+    gap: .4rem;
   }
   .landing-header-actions > button {
-    padding-left: .65rem !important;
-    padding-right: .65rem !important;
+    padding-left: .65rem;
+    padding-right: .65rem;
   }
 }
 @media (min-width: 1101px) {
   .landing-header-inner > button:first-child img.whatsshop-brand-logo {
-    width: 18rem !important;
-    min-width: 18rem !important;
-    max-width: 18rem !important;
+    width: 18rem;
+    min-width: 18rem;
+    max-width: 18rem;
   }
 }
 /* Install card: balanced on laptop/tablet, stacked cleanly on narrow phones. */
@@ -1796,42 +1796,42 @@ html.dark .landing-nav > button:hover {
   width: min(100%, 52rem);
 }
 @media (max-width: 480px) {
-  .pwa-install-card img { max-width: 8.5rem !important; }
+  .pwa-install-card img { max-width: 8.5rem; }
 }
 
 
 /* Cross-browser Whashop wordmark: preserve the final "p" on every viewport. */
 .whatsshop-brand-logo {
-  display: block !important;
-  flex: 0 0 auto !important;
-  width: clamp(9.5rem, 25vw, 19.5rem) !important;
-  height: auto !important;
-  max-width: 100% !important;
-  min-width: 0 !important;
-  object-fit: contain !important;
-  object-position: left center !important;
-  overflow: visible !important;
+  display: block;
+  flex: 0 0 auto;
+  width: clamp(9.5rem, 25vw, 19.5rem);
+  height: auto;
+  max-width: 100%;
+  min-width: 0;
+  object-fit: contain;
+  object-position: left center;
+  overflow: visible;
 }
 .landing-header-inner > button:first-child {
-  min-width: 0 !important;
-  overflow: visible !important;
+  min-width: 0;
+  overflow: visible;
 }
 .landing-header-inner > button:first-child img.whatsshop-brand-logo {
-  flex-shrink: 0 !important;
-  max-width: 100% !important;
+  flex-shrink: 0;
+  max-width: 100%;
 }
 @media (max-width: 767px) {
   .landing-header-inner > button:first-child img.whatsshop-brand-logo {
-    width: min(52vw, 13rem) !important;
-    min-width: 0 !important;
-    max-width: 100% !important;
+    width: min(52vw, 13rem);
+    min-width: 0;
+    max-width: 100%;
   }
 }
 @media (min-width: 768px) and (max-width: 1100px) {
   .landing-header-inner > button:first-child img.whatsshop-brand-logo {
-    width: min(28vw, 18rem) !important;
-    min-width: 15rem !important;
-    max-width: 100% !important;
+    width: min(28vw, 18rem);
+    min-width: 15rem;
+    max-width: 100%;
   }
 }
 
@@ -1848,17 +1848,17 @@ html.dark .landing-nav > button:hover {
 
 /* User-selected dark appearance must also override a storefront's inline palette. */
 html.dark {
-  --canvas: #101714 !important;
-  --surface: #18221d !important;
-  --surface-muted: #202c25 !important;
-  --ink: #f2f5f2 !important;
-  --ink-muted: #b7c2ba !important;
-  --hairline: rgba(226, 239, 229, .16) !important;
+  --canvas: #101714;
+  --surface: #18221d;
+  --surface-muted: #202c25;
+  --ink: #f2f5f2;
+  --ink-muted: #b7c2ba;
+  --hairline: rgba(226, 239, 229, .16);
 }
 html.dark body,
 html.dark #root {
-  background-color: var(--canvas) !important;
-  color: var(--ink) !important;
+  background-color: var(--canvas);
+  color: var(--ink);
 }
 
 
@@ -1968,7 +1968,7 @@ html.dark #root {
     line-height: 1.25;
   }
   .storefront-page header nav {
-    display: flex !important;
+    display: flex;
     order: 3;
     flex: 1 0 100%;
     width: 100%;
@@ -2071,8 +2071,8 @@ html.dark #root {
   .storefront-page *::before,
   .storefront-page *::after {
     scroll-behavior: auto;
-    transition-duration: .01ms !important;
-    animation-duration: .01ms !important;
+    transition-duration: .01ms;
+    animation-duration: .01ms;
   }
 }
 
@@ -2129,13 +2129,13 @@ html.dark #root {
 /* PWA install card final responsive layout.
    Only presentation changes: the existing install button and handlers remain untouched. */
 .pwa-install-card {
-  box-sizing: border-box !important;
-  width: min(36rem, calc(100vw - 2rem)) !important;
-  max-width: calc(100vw - 2rem) !important;
-  left: 1rem !important;
-  right: auto !important;
-  bottom: max(.75rem, env(safe-area-inset-bottom, 0px)) !important;
-  z-index: 100 !important;
+  box-sizing: border-box;
+  width: min(36rem, calc(100vw - 2rem));
+  max-width: calc(100vw - 2rem);
+  left: 1rem;
+  right: auto;
+  bottom: max(.75rem, env(safe-area-inset-bottom, 0px));
+  z-index: 100;
 }
 .pwa-install-card > div {
   box-sizing: border-box;
@@ -2144,22 +2144,22 @@ html.dark #root {
   padding: clamp(.75rem, 2vw, 1rem);
 }
 .pwa-install-card-main {
-  display: grid !important;
-  grid-template-columns: clamp(3.25rem, 10vw, 5rem) minmax(0, 1fr) auto 2rem !important;
-  grid-template-rows: auto !important;
-  align-items: center !important;
-  gap: clamp(.5rem, 1.5vw, .85rem) !important;
-  width: 100% !important;
-  min-width: 0 !important;
+  display: grid;
+  grid-template-columns: clamp(3.25rem, 10vw, 5rem) minmax(0, 1fr) auto 2rem;
+  grid-template-rows: auto;
+  align-items: center;
+  gap: clamp(.5rem, 1.5vw, .85rem);
+  width: 100%;
+  min-width: 0;
 }
 .pwa-install-card-main > img {
   grid-column: 1;
   grid-row: 1;
-  width: 100% !important;
-  max-width: 5rem !important;
-  max-height: 4rem !important;
-  height: auto !important;
-  object-fit: contain !important;
+  width: 100%;
+  max-width: 5rem;
+  max-height: 4rem;
+  height: auto;
+  object-fit: contain;
 }
 .pwa-install-card-main > .pwa-install-copy {
   grid-column: 2;
@@ -2186,24 +2186,24 @@ html.dark #root {
 }
 @media (max-width: 560px) {
   .pwa-install-card {
-    width: calc(100vw - max(1rem, env(safe-area-inset-left, 0px)) - max(1rem, env(safe-area-inset-right, 0px))) !important;
-    max-width: none !important;
-    left: max(.5rem, env(safe-area-inset-left, 0px)) !important;
-    right: max(.5rem, env(safe-area-inset-right, 0px)) !important;
-    bottom: max(.5rem, env(safe-area-inset-bottom, 0px)) !important;
+    width: calc(100vw - max(1rem, env(safe-area-inset-left, 0px)) - max(1rem, env(safe-area-inset-right, 0px)));
+    max-width: none;
+    left: max(.5rem, env(safe-area-inset-left, 0px));
+    right: max(.5rem, env(safe-area-inset-right, 0px));
+    bottom: max(.5rem, env(safe-area-inset-bottom, 0px));
   }
   .pwa-install-card-main {
-    grid-template-columns: minmax(0, 1fr) 2.25rem !important;
-    grid-template-rows: auto auto auto !important;
-    gap: .55rem .5rem !important;
+    grid-template-columns: minmax(0, 1fr) 2.25rem;
+    grid-template-rows: auto auto auto;
+    gap: .55rem .5rem;
   }
   .pwa-install-card-main > img {
     grid-column: 1;
     grid-row: 1;
-    width: auto !important;
-    max-width: min(10rem, 65%) !important;
-    max-height: 3.5rem !important;
-    height: 3.5rem !important;
+    width: auto;
+    max-width: min(10rem, 65%);
+    max-height: 3.5rem;
+    height: 3.5rem;
     object-position: left center;
   }
   .pwa-install-card-main > .pwa-install-copy {
@@ -2227,30 +2227,30 @@ html.dark #root {
   }
 }
 @media (max-width: 360px) {
-  .pwa-install-card > div { padding: .65rem !important; }
-  .pwa-install-card-main { gap: .45rem !important; }
+  .pwa-install-card > div { padding: .65rem; }
+  .pwa-install-card-main { gap: .45rem; }
   .pwa-install-card-main > .pwa-install-copy p:first-child { font-size: .82rem; line-height: 1.2; }
   .pwa-install-card-main > .pwa-install-copy p:last-child { font-size: .68rem; line-height: 1.3; }
   .pwa-install-card-main > .pwa-install-action { min-height: 2.7rem; }
 }
 @media (min-width: 561px) and (max-width: 900px) {
-  .pwa-install-card { width: min(34rem, calc(100vw - 2rem)) !important; }
-  .pwa-install-card-main { grid-template-columns: 4rem minmax(0, 1fr) auto 2rem !important; gap: .6rem !important; }
-  .pwa-install-card-main > img { max-width: 4rem !important; }
+  .pwa-install-card { width: min(34rem, calc(100vw - 2rem)); }
+  .pwa-install-card-main { grid-template-columns: 4rem minmax(0, 1fr) auto 2rem; gap: .6rem; }
+  .pwa-install-card-main > img { max-width: 4rem; }
   .pwa-install-card-main > .pwa-install-action { min-width: 6.75rem; padding-inline: .75rem; }
 }
 @media (min-width: 901px) {
   .pwa-install-card {
-    left: 50% !important;
-    right: auto !important;
+    left: 50%;
+    right: auto;
     transform: translateX(-50%);
-    width: min(36rem, calc(100vw - 3rem)) !important;
+    width: min(36rem, calc(100vw - 3rem));
   }
 }
 @media (orientation: landscape) and (max-height: 500px) {
-  .pwa-install-card { bottom: max(.35rem, env(safe-area-inset-bottom, 0px)) !important; }
+  .pwa-install-card { bottom: max(.35rem, env(safe-area-inset-bottom, 0px)); }
   .pwa-install-card > div { padding: .55rem .75rem; }
-  .pwa-install-card-main > img { max-height: 2.75rem !important; }
+  .pwa-install-card-main > img { max-height: 2.75rem; }
   .pwa-install-card-main > .pwa-install-action { min-height: 2.5rem; }
 }
 
@@ -2258,82 +2258,82 @@ html.dark #root {
 
 /* Compact install shortcut: stays in a corner and never covers the storefront. */
 .pwa-install-card {
-  width: min(15rem, calc(100vw - 1.5rem)) !important;
-  max-width: min(15rem, calc(100vw - 1.5rem)) !important;
-  left: auto !important;
-  right: max(.75rem, env(safe-area-inset-right, 0px)) !important;
-  bottom: max(5rem, calc(env(safe-area-inset-bottom, 0px) + 4.25rem)) !important;
-  transform: none !important;
-  z-index: 45 !important;
+  width: min(15rem, calc(100vw - 1.5rem));
+  max-width: min(15rem, calc(100vw - 1.5rem));
+  left: auto;
+  right: max(.75rem, env(safe-area-inset-right, 0px));
+  bottom: max(5rem, calc(env(safe-area-inset-bottom, 0px) + 4.25rem));
+  transform: none;
+  z-index: 45;
 }
-.pwa-install-card > div { padding: .5rem !important; border-radius: .8rem; }
+.pwa-install-card > div { padding: .5rem; border-radius: .8rem; }
 .pwa-install-card-main {
-  grid-template-columns: 2.5rem minmax(0, 1fr) 1.4rem !important;
-  grid-template-rows: auto auto !important;
-  gap: .35rem .5rem !important;
+  grid-template-columns: 2.5rem minmax(0, 1fr) 1.4rem;
+  grid-template-rows: auto auto;
+  gap: .35rem .5rem;
 }
 .pwa-install-card-main > img {
-  grid-column: 1 !important; grid-row: 1 !important;
-  width: 2.5rem !important; height: 2.5rem !important;
-  max-width: 2.5rem !important; max-height: 2.5rem !important;
-  object-fit: contain !important;
+  grid-column: 1; grid-row: 1;
+  width: 2.5rem; height: 2.5rem;
+  max-width: 2.5rem; max-height: 2.5rem;
+  object-fit: contain;
 }
-.pwa-install-card-main > .pwa-install-copy { grid-column: 2 !important; grid-row: 1 !important; }
+.pwa-install-card-main > .pwa-install-copy { grid-column: 2; grid-row: 1; }
 .pwa-install-card-main > .pwa-install-copy p:first-child { font-size: .75rem; line-height: 1.1rem; }
 .pwa-install-card-main > .pwa-install-copy p:last-child { font-size: .62rem; line-height: .85rem; }
 .pwa-install-card-main > .pwa-install-action {
-  grid-column: 1 / 3 !important; grid-row: 2 !important;
-  min-width: 0 !important; min-height: 1.9rem !important;
-  width: 100%; font-size: .7rem !important; padding: .2rem .45rem !important;
+  grid-column: 1 / 3; grid-row: 2;
+  min-width: 0; min-height: 1.9rem;
+  width: 100%; font-size: .7rem; padding: .2rem .45rem;
 }
 .pwa-install-card-main > .pwa-install-close {
-  grid-column: 3 !important; grid-row: 1 !important;
-  width: 1.4rem !important; min-width: 1.4rem !important;
-  min-height: 1.4rem !important; height: 1.4rem !important;
+  grid-column: 3; grid-row: 1;
+  width: 1.4rem; min-width: 1.4rem;
+  min-height: 1.4rem; height: 1.4rem;
 }
 @media (max-width: 560px) {
   .pwa-install-card {
-    width: min(13rem, calc(100vw - 1.5rem)) !important;
-    max-width: min(13rem, calc(100vw - 1.5rem)) !important;
-    left: auto !important; right: max(.75rem, env(safe-area-inset-right, 0px)) !important;
-    bottom: max(5rem, calc(env(safe-area-inset-bottom, 0px) + 4.25rem)) !important;
+    width: min(13rem, calc(100vw - 1.5rem));
+    max-width: min(13rem, calc(100vw - 1.5rem));
+    left: auto; right: max(.75rem, env(safe-area-inset-right, 0px));
+    bottom: max(5rem, calc(env(safe-area-inset-bottom, 0px) + 4.25rem));
   }
 }
-@media (min-width: 901px) { .pwa-install-card { left: auto !important; right: 1.25rem !important; transform: none !important; } }
+@media (min-width: 901px) { .pwa-install-card { left: auto; right: 1.25rem; transform: none; } }
 
 /* Dark mode contrast fixes for hard-coded light marketplace and dashboard surfaces. */
-html.dark .landing-page { background: #101714 !important; color: #eef4ef !important; }
-html.dark .landing-page [class*="bg-white"] { background-color: #18221d !important; }
-html.dark .landing-page [class*="bg-[#"] { background-color: #202c25 !important; }
-html.dark .landing-page [class*="border-[#E"] { border-color: rgba(226,239,229,.18) !important; }
-html.dark .landing-page [class*="text-[#"] { color: #c3cec5 !important; }
-html.dark .landing-page [class*="text-[#267A45]"] { color: #7bd69a !important; }
+html.dark .landing-page { background: #101714; color: #eef4ef; }
+html.dark .landing-page [class*="bg-white"] { background-color: #18221d; }
+html.dark .landing-page [class*="bg-[#"] { background-color: #202c25; }
+html.dark .landing-page [class*="border-[#E"] { border-color: rgba(226,239,229,.18); }
+html.dark .landing-page [class*="text-[#"] { color: #c3cec5; }
+html.dark .landing-page [class*="text-[#267A45]"] { color: #7bd69a; }
 html.dark .landing-page h1, html.dark .landing-page h2, html.dark .landing-page h3,
-html.dark .landing-page [class*="font-extrabold"] { color: #f1f6f2 !important; }
-html.dark .landing-page input { color: #f1f6f2 !important; background: transparent !important; }
-html.dark .landing-page input::placeholder { color: #9eaaa1 !important; }
+html.dark .landing-page [class*="font-extrabold"] { color: #f1f6f2; }
+html.dark .landing-page input { color: #f1f6f2; background: transparent; }
+html.dark .landing-page input::placeholder { color: #9eaaa1; }
 html.dark .merchant-dashboard-shell,
-html.dark .studio-editor-shell { background: #101714 !important; color: #eef4ef !important; }
+html.dark .studio-editor-shell { background: #101714; color: #eef4ef; }
 html.dark .merchant-dashboard-shell [class*="bg-white"],
 html.dark .studio-editor-shell [class*="bg-white"],
 html.dark .merchant-dashboard-shell [class*="bg-neutral-50"],
-html.dark .studio-editor-shell [class*="bg-neutral-50"] { background-color: #18221d !important; }
+html.dark .studio-editor-shell [class*="bg-neutral-50"] { background-color: #18221d; }
 html.dark .merchant-dashboard-shell [class*="text-neutral-"],
 html.dark .studio-editor-shell [class*="text-neutral-"],
 html.dark .merchant-dashboard-shell [class*="text-[#"],
-html.dark .studio-editor-shell [class*="text-[#"] { color: #d0d9d2 !important; }
+html.dark .studio-editor-shell [class*="text-[#"] { color: #d0d9d2; }
 html.dark .merchant-dashboard-shell input,
 html.dark .merchant-dashboard-shell select,
 html.dark .merchant-dashboard-shell textarea,
 html.dark .studio-editor-shell input,
 html.dark .studio-editor-shell select,
 html.dark .studio-editor-shell textarea {
-  color: #f1f6f2 !important; background-color: #202c25 !important; border-color: rgba(226,239,229,.22) !important;
+  color: #f1f6f2; background-color: #202c25; border-color: rgba(226,239,229,.22);
 }
 html.dark .merchant-dashboard-shell input::placeholder,
 html.dark .studio-editor-shell input::placeholder,
 html.dark .merchant-dashboard-shell textarea::placeholder,
-html.dark .studio-editor-shell textarea::placeholder { color: #aab7ad !important; }
+html.dark .studio-editor-shell textarea::placeholder { color: #aab7ad; }
 
 html.dark .landing-page button:not([class*="bg-[#267A45]"]),
 html.dark .merchant-dashboard-shell button,
@@ -2379,25 +2379,25 @@ html.dark .studio-editor-shell button:focus-visible {
   transition: background-color 180ms ease, color 180ms ease;
 }
 html.dark .category-directory {
-  background: #101714 !important;
-  color: #eef4ef !important;
+  background: #101714;
+  color: #eef4ef;
 }
 html.dark .category-directory header {
-  background: rgba(24, 34, 29, .97) !important;
-  border-color: rgba(226, 239, 229, .16) !important;
-  color: #f2f7f3 !important;
+  background: rgba(24, 34, 29, .97);
+  border-color: rgba(226, 239, 229, .16);
+  color: #f2f7f3;
 }
 html.dark .category-directory section.rounded-3xl {
-  background: #1b2921 !important;
+  background: #1b2921;
   border: 1px solid rgba(226, 239, 229, .12);
 }
 html.dark .category-directory [class*="bg-white"] {
-  background-color: #1b2720 !important;
+  background-color: #1b2720;
 }
 html.dark .category-directory [class*="bg-[#EAF2E7]"],
 html.dark .category-directory [class*="bg-[#EEF4EB]"],
 html.dark .category-directory [class*="bg-[#F2F5F0]"] {
-  background-color: #24352a !important;
+  background-color: #24352a;
 }
 html.dark .category-directory [class*="text-[#20251F]"],
 html.dark .category-directory [class*="text-[#273128]"],
@@ -2413,94 +2413,94 @@ html.dark .category-directory button {
 html.dark .category-directory [class*="text-[#647365]"],
 html.dark .category-directory [class*="text-[#7A847A]"],
 html.dark .category-directory [class*="text-[#778078]"] {
-  color: #b7c6ba !important;
+  color: #b7c6ba;
 }
 html.dark .category-directory [class*="text-[#267A45]"],
 html.dark .category-directory svg {
   color: #80d99c;
 }
 html.dark .category-directory [class*="border-[#"] {
-  border-color: rgba(226, 239, 229, .18) !important;
+  border-color: rgba(226, 239, 229, .18);
 }
 html.dark .category-directory input {
-  background: transparent !important;
-  color: #f2f7f3 !important;
+  background: transparent;
+  color: #f2f7f3;
 }
 html.dark .category-directory input::placeholder {
-  color: #aab9ad !important;
+  color: #aab9ad;
 }
 html.dark .category-directory button[aria-pressed="true"] {
-  background: #24352a !important;
+  background: #24352a;
 }
 
 html.dark .category-directory a[class*="bg-[#267A45]"],
 html.dark .category-directory button[class*="bg-[#267A45]"] {
-  background-color: #267a45 !important;
-  color: #ffffff !important;
+  background-color: #267a45;
+  color: #ffffff;
 }
 html.dark .category-directory button[aria-label="Activar modo claro"],
 html.dark .category-directory button[aria-label="Activar modo oscuro"] {
-  color: #edf5ef !important;
+  color: #edf5ef;
 }
 
 
 /* WhatsShop marketplace: compact top bar and reliable desktop category rail. */
 .landing-page > .landing-header > .landing-header-inner {
-  min-height: 3.5rem !important;
-  height: auto !important;
-  flex-wrap: nowrap !important;
-  gap: .5rem !important;
-  padding-top: .25rem !important;
-  padding-bottom: .25rem !important;
+  min-height: 3.5rem;
+  height: auto;
+  flex-wrap: nowrap;
+  gap: .5rem;
+  padding-top: .25rem;
+  padding-bottom: .25rem;
 }
 .landing-page > .landing-header > .landing-header-inner > button:first-child img.whatsshop-brand-logo {
-  width: clamp(6.5rem, 14vw, 10rem) !important;
-  max-width: 10rem !important;
-  max-height: 2.5rem !important;
-  height: auto !important;
+  width: clamp(6.5rem, 14vw, 10rem);
+  max-width: 10rem;
+  max-height: 2.5rem;
+  height: auto;
 }
 .landing-page > .landing-header > .landing-header-inner .landing-nav {
-  flex-wrap: nowrap !important;
-  gap: clamp(.5rem, 1vw, 1rem) !important;
+  flex-wrap: nowrap;
+  gap: clamp(.5rem, 1vw, 1rem);
   white-space: nowrap;
 }
 .landing-page > .landing-header > .landing-header-inner .landing-header-actions {
-  flex-wrap: nowrap !important;
-  gap: .35rem !important;
+  flex-wrap: nowrap;
+  gap: .35rem;
 }
 .landing-page > .landing-header > .landing-header-inner .landing-header-actions > button {
-  min-height: 2.15rem !important;
-  height: 2.15rem !important;
-  padding: .35rem .65rem !important;
-  white-space: nowrap !important;
+  min-height: 2.15rem;
+  height: 2.15rem;
+  padding: .35rem .65rem;
+  white-space: nowrap;
 }
 @media (max-width: 767px) {
   .landing-page > .landing-header > .landing-header-inner {
-    flex-wrap: wrap !important;
-    min-height: 0 !important;
-    gap: .35rem .5rem !important;
-    padding-top: .35rem !important;
-    padding-bottom: .35rem !important;
+    flex-wrap: wrap;
+    min-height: 0;
+    gap: .35rem .5rem;
+    padding-top: .35rem;
+    padding-bottom: .35rem;
   }
   .landing-page > .landing-header > .landing-header-inner > button:first-child img.whatsshop-brand-logo {
-    width: clamp(5.5rem, 25vw, 7.5rem) !important;
-    max-height: 2.1rem !important;
+    width: clamp(5.5rem, 25vw, 7.5rem);
+    max-height: 2.1rem;
   }
   .landing-page > .landing-header > .landing-header-inner .landing-header-actions > button {
-    min-height: 2rem !important;
-    height: 2rem !important;
-    padding: .25rem .5rem !important;
-    font-size: .68rem !important;
+    min-height: 2rem;
+    height: 2rem;
+    padding: .25rem .5rem;
+    font-size: .68rem;
   }
   .landing-page > .landing-header > .landing-header-inner .landing-nav {
-    padding-top: .2rem !important;
-    gap: .25rem !important;
+    padding-top: .2rem;
+    gap: .25rem;
   }
   .landing-page > .landing-header > .landing-header-inner .landing-nav > a,
   .landing-page > .landing-header > .landing-header-inner .landing-nav > button {
-    min-height: 2rem !important;
-    padding: .25rem .2rem !important;
-    font-size: .68rem !important;
+    min-height: 2rem;
+    padding: .25rem .2rem;
+    font-size: .68rem;
   }
 }
 
@@ -2508,264 +2508,264 @@ html.dark .category-directory button[aria-label="Activar modo oscuro"] {
 /* WhatsShop landing navbar: stable three-column desktop alignment. */
 @media (min-width: 768px) {
   .landing-page > .landing-header > .landing-header-inner.landing-header-grid {
-    display: grid !important;
-    grid-template-columns: minmax(10rem, 14rem) minmax(18rem, 1fr) minmax(15rem, 22rem) !important;
-    align-items: center !important;
-    justify-content: stretch !important;
-    flex-wrap: nowrap !important;
-    column-gap: clamp(1rem, 2vw, 2rem) !important;
-    row-gap: 0 !important;
-    min-height: 5.1rem !important;
-    padding: .55rem clamp(1rem, 2.2vw, 2.25rem) !important;
+    display: grid;
+    grid-template-columns: minmax(10rem, 14rem) minmax(18rem, 1fr) minmax(15rem, 22rem);
+    align-items: center;
+    justify-content: stretch;
+    flex-wrap: nowrap;
+    column-gap: clamp(1rem, 2vw, 2rem);
+    row-gap: 0;
+    min-height: 5.1rem;
+    padding: .55rem clamp(1rem, 2.2vw, 2.25rem);
   }
   .landing-page > .landing-header > .landing-header-inner.landing-header-grid > .landing-brand {
-    display: flex !important;
-    width: 100% !important;
-    align-items: center !important;
-    justify-content: flex-start !important;
-    justify-self: start !important;
+    display: flex;
+    width: 100%;
+    align-items: center;
+    justify-content: flex-start;
+    justify-self: start;
   }
   .landing-page > .landing-header > .landing-header-inner.landing-header-grid > .landing-brand img.whatsshop-brand-logo {
-    width: clamp(11rem, 15vw, 14rem) !important;
-    max-width: 100% !important;
-    max-height: 3.45rem !important;
-    height: auto !important;
-    object-position: left center !important;
+    width: clamp(11rem, 15vw, 14rem);
+    max-width: 100%;
+    max-height: 3.45rem;
+    height: auto;
+    object-position: left center;
   }
   .landing-page > .landing-header > .landing-header-inner.landing-header-grid > .landing-main-search {
-    display: flex !important;
-    width: min(100%, 42rem) !important;
-    min-width: 0 !important;
-    justify-self: center !important;
-    margin-inline: auto !important;
+    display: flex;
+    width: min(100%, 42rem);
+    min-width: 0;
+    justify-self: center;
+    margin-inline: auto;
   }
   .landing-page > .landing-header > .landing-header-inner.landing-header-grid > .landing-header-actions {
-    display: flex !important;
-    width: 100% !important;
-    min-width: 0 !important;
-    flex-wrap: nowrap !important;
-    align-items: center !important;
-    justify-content: flex-end !important;
-    justify-self: end !important;
-    gap: .55rem !important;
+    display: flex;
+    width: 100%;
+    min-width: 0;
+    flex-wrap: nowrap;
+    align-items: center;
+    justify-content: flex-end;
+    justify-self: end;
+    gap: .55rem;
   }
   .landing-page > .landing-header > .landing-header-inner.landing-header-grid .landing-header-actions > button {
-    flex: 0 0 auto !important;
-    min-height: 2.65rem !important;
-    height: 2.65rem !important;
-    padding: .45rem .85rem !important;
-    white-space: nowrap !important;
+    flex: 0 0 auto;
+    min-height: 2.65rem;
+    height: 2.65rem;
+    padding: .45rem .85rem;
+    white-space: nowrap;
   }
   .landing-page > .landing-header > .landing-header-inner.landing-header-grid .landing-country-search {
-    flex: 0 1 13rem !important;
-    width: 13rem !important;
-    max-width: 100% !important;
-    min-width: 0 !important;
-    height: 2.65rem !important;
-    padding-inline: .85rem !important;
-    overflow: hidden !important;
+    flex: 0 1 13rem;
+    width: 13rem;
+    max-width: 100%;
+    min-width: 0;
+    height: 2.65rem;
+    padding-inline: .85rem;
+    overflow: hidden;
   }
   .landing-page > .landing-header > .landing-header-inner.landing-header-grid .landing-country-search select {
-    width: 100% !important;
-    max-width: 100% !important;
-    min-width: 0 !important;
-    text-overflow: ellipsis !important;
-    font-size: .76rem !important;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    text-overflow: ellipsis;
+    font-size: .76rem;
   }
-  .landing-country-search-mobile { display: none !important; }
+  .landing-country-search-mobile { display: none; }
 }
 @media (min-width: 768px) and (max-width: 1050px) {
   .landing-page > .landing-header > .landing-header-inner.landing-header-grid {
-    grid-template-columns: minmax(8.5rem, 11rem) minmax(13rem, 1fr) minmax(12rem, 16rem) !important;
-    column-gap: .8rem !important;
-    padding-inline: .9rem !important;
+    grid-template-columns: minmax(8.5rem, 11rem) minmax(13rem, 1fr) minmax(12rem, 16rem);
+    column-gap: .8rem;
+    padding-inline: .9rem;
   }
   .landing-page > .landing-header > .landing-header-inner.landing-header-grid > .landing-brand img.whatsshop-brand-logo {
-    width: 10.5rem !important;
+    width: 10.5rem;
   }
   .landing-page > .landing-header > .landing-header-inner.landing-header-grid .landing-header-actions {
-    gap: .35rem !important;
+    gap: .35rem;
   }
   .landing-page > .landing-header > .landing-header-inner.landing-header-grid .landing-header-actions > button {
-    padding-inline: .6rem !important;
+    padding-inline: .6rem;
   }
   .landing-page > .landing-header > .landing-header-inner.landing-header-grid .landing-country-search {
-    width: 10.5rem !important;
-    flex-basis: 10.5rem !important;
-    padding-inline: .6rem !important;
+    width: 10.5rem;
+    flex-basis: 10.5rem;
+    padding-inline: .6rem;
   }
 }
 @media (max-width: 767px) {
   .landing-page > .landing-header > .landing-header-inner.landing-header-grid {
-    display: flex !important;
-    flex-wrap: wrap !important;
-    align-items: center !important;
-    justify-content: space-between !important;
-    min-height: 3.8rem !important;
-    gap: .45rem .65rem !important;
-    padding: .45rem max(.85rem, env(safe-area-inset-left, 0px)) !important;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 3.8rem;
+    gap: .45rem .65rem;
+    padding: .45rem max(.85rem, env(safe-area-inset-left, 0px));
   }
   .landing-page > .landing-header > .landing-header-inner.landing-header-grid > .landing-brand img.whatsshop-brand-logo {
-    width: clamp(7rem, 27vw, 9rem) !important;
-    max-width: 9rem !important;
-    max-height: 2.65rem !important;
+    width: clamp(7rem, 27vw, 9rem);
+    max-width: 9rem;
+    max-height: 2.65rem;
   }
   .landing-page > .landing-header > .landing-header-inner.landing-header-grid .landing-main-search,
   .landing-page > .landing-header > .landing-header-inner.landing-header-grid .landing-country-search {
-    display: none !important;
+    display: none;
   }
-  .landing-country-search-mobile { display: flex !important; }
+  .landing-country-search-mobile { display: flex; }
 }
 
 
 /* Final WhatsShop header ordering: desktop country/search/actions; mobile stacked search. */
 .landing-page > .landing-header > .landing-header-inner.landing-header-grid {
-  display: grid !important;
-  grid-template-columns: minmax(9rem, 12rem) minmax(9rem, 12rem) minmax(15rem, 1fr) minmax(14rem, 18rem) !important;
-  align-items: center !important;
-  gap: .7rem !important;
-  min-height: 4.25rem !important;
-  padding-block: .4rem !important;
+  display: grid;
+  grid-template-columns: minmax(9rem, 12rem) minmax(9rem, 12rem) minmax(15rem, 1fr) minmax(14rem, 18rem);
+  align-items: center;
+  gap: .7rem;
+  min-height: 4.25rem;
+  padding-block: .4rem;
 }
 .landing-page .landing-header-grid > .landing-brand {
-  display: flex !important;
-  align-items: center !important;
-  justify-self: start !important;
+  display: flex;
+  align-items: center;
+  justify-self: start;
 }
 .landing-page .landing-header-grid > .landing-brand img.whatsshop-brand-logo {
-  width: clamp(8.5rem, 11vw, 11rem) !important;
-  max-width: 100% !important;
-  max-height: 2.8rem !important;
-  height: auto !important;
+  width: clamp(8.5rem, 11vw, 11rem);
+  max-width: 100%;
+  max-height: 2.8rem;
+  height: auto;
 }
 .landing-page .landing-header-grid > .landing-country-search {
-  display: flex !important;
-  height: 2.45rem !important;
-  width: 100% !important;
-  padding-inline: .7rem !important;
+  display: flex;
+  height: 2.45rem;
+  width: 100%;
+  padding-inline: .7rem;
 }
 .landing-page .landing-header-grid > .landing-main-search {
-  display: flex !important;
-  height: 2.65rem !important;
-  max-width: 34rem !important;
-  justify-self: center !important;
-  padding-inline: .85rem !important;
+  display: flex;
+  height: 2.65rem;
+  max-width: 34rem;
+  justify-self: center;
+  padding-inline: .85rem;
 }
 .landing-page .landing-header-grid > .landing-header-actions {
-  display: flex !important;
-  flex-wrap: nowrap !important;
-  justify-self: end !important;
-  gap: .45rem !important;
+  display: flex;
+  flex-wrap: nowrap;
+  justify-self: end;
+  gap: .45rem;
 }
 .landing-page .landing-header-grid .landing-enter-button,
 .landing-page .landing-header-grid .landing-share-button {
-  height: 2.4rem !important;
-  min-height: 2.4rem !important;
-  white-space: nowrap !important;
+  height: 2.4rem;
+  min-height: 2.4rem;
+  white-space: nowrap;
 }
-.landing-page .landing-header-grid .landing-enter-button { order: 1 !important; }
-.landing-page .landing-header-grid .landing-share-button { order: 2 !important; }
-.landing-country-search-mobile { display: none !important; }
+.landing-page .landing-header-grid .landing-enter-button { order: 1; }
+.landing-page .landing-header-grid .landing-share-button { order: 2; }
+.landing-country-search-mobile { display: none; }
 
 @media (min-width: 768px) and (max-width: 1100px) {
   .landing-page > .landing-header > .landing-header-inner.landing-header-grid {
-    grid-template-columns: minmax(7.5rem, 9rem) minmax(8rem, 9.5rem) minmax(12rem, 1fr) minmax(11rem, 14rem) !important;
-    gap: .45rem !important;
-    padding-inline: .7rem !important;
+    grid-template-columns: minmax(7.5rem, 9rem) minmax(8rem, 9.5rem) minmax(12rem, 1fr) minmax(11rem, 14rem);
+    gap: .45rem;
+    padding-inline: .7rem;
   }
   .landing-page .landing-header-grid > .landing-brand img.whatsshop-brand-logo {
-    width: 8.5rem !important;
+    width: 8.5rem;
   }
-  .landing-page .landing-header-grid .landing-header-actions { gap: .3rem !important; }
+  .landing-page .landing-header-grid .landing-header-actions { gap: .3rem; }
   .landing-page .landing-header-grid .landing-enter-button,
   .landing-page .landing-header-grid .landing-share-button {
-    padding-inline: .65rem !important;
-    font-size: .68rem !important;
+    padding-inline: .65rem;
+    font-size: .68rem;
   }
 }
 @media (max-width: 767px) {
   .landing-page > .landing-header > .landing-header-inner.landing-header-grid {
-    display: grid !important;
-    grid-template-columns: minmax(0, 1fr) auto auto !important;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
     grid-template-areas:
       "brand country actions"
-      "search search search" !important;
-    align-items: center !important;
-    column-gap: .35rem !important;
-    row-gap: .45rem !important;
-    min-height: 0 !important;
-    padding: .45rem .65rem .55rem !important;
+      "search search search";
+    align-items: center;
+    column-gap: .35rem;
+    row-gap: .45rem;
+    min-height: 0;
+    padding: .45rem .65rem .55rem;
   }
   .landing-page .landing-header-grid > .landing-brand {
-    grid-area: brand !important;
-    min-width: 0 !important;
+    grid-area: brand;
+    min-width: 0;
   }
   .landing-page .landing-header-grid > .landing-brand img.whatsshop-brand-logo {
-    width: clamp(5.8rem, 25vw, 7.4rem) !important;
-    max-height: 2rem !important;
+    width: clamp(5.8rem, 25vw, 7.4rem);
+    max-height: 2rem;
   }
   .landing-page .landing-header-grid > .landing-header-actions {
-    grid-area: actions !important;
-    display: flex !important;
-    flex-direction: row !important;
-    align-items: center !important;
-    justify-self: end !important;
-    gap: .25rem !important;
-    min-width: 0 !important;
+    grid-area: actions;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-self: end;
+    gap: .25rem;
+    min-width: 0;
   }
   .landing-page .landing-header-grid .landing-enter-button,
   .landing-page .landing-header-grid .landing-share-button {
-    height: 1.8rem !important;
-    min-height: 1.8rem !important;
-    padding: .15rem .45rem !important;
-    font-size: .62rem !important;
-    gap: .2rem !important;
+    height: 1.8rem;
+    min-height: 1.8rem;
+    padding: .15rem .45rem;
+    font-size: .62rem;
+    gap: .2rem;
   }
-  .landing-page .landing-header-grid .landing-enter-button { order: 1 !important; }
-  .landing-page .landing-header-grid .landing-share-button { order: 2 !important; }
+  .landing-page .landing-header-grid .landing-enter-button { order: 1; }
+  .landing-page .landing-header-grid .landing-share-button { order: 2; }
   .landing-page .landing-header-grid > .landing-main-search {
-    grid-area: search !important;
-    display: flex !important;
-    visibility: visible !important;
-    width: 100% !important;
-    max-width: none !important;
-    height: 2.35rem !important;
-    min-height: 2.35rem !important;
-    margin: 0 !important;
-    padding: .25rem .65rem !important;
-    gap: .45rem !important;
+    grid-area: search;
+    display: flex;
+    visibility: visible;
+    width: 100%;
+    max-width: none;
+    height: 2.35rem;
+    min-height: 2.35rem;
+    margin: 0;
+    padding: .25rem .65rem;
+    gap: .45rem;
   }
   .landing-page .landing-header-grid > .landing-main-search input {
-    display: block !important;
-    visibility: visible !important;
-    min-width: 0 !important;
-    font-size: .8rem !important;
+    display: block;
+    visibility: visible;
+    min-width: 0;
+    font-size: .8rem;
   }
   .landing-page .landing-header-grid > .landing-main-search > button {
-    width: 1.7rem !important;
-    height: 1.7rem !important;
+    width: 1.7rem;
+    height: 1.7rem;
   }
-  .landing-page .landing-header-grid > .landing-country-search { display: none !important; }
+  .landing-page .landing-header-grid > .landing-country-search { display: none; }
   .landing-page .landing-header-grid > .landing-country-search-mobile {
-    grid-area: country !important;
-    display: flex !important;
-    width: clamp(5.5rem, 24vw, 7rem) !important;
-    min-width: 0 !important;
-    min-height: 1.8rem !important;
-    height: 1.8rem !important;
-    padding: 0 .35rem !important;
-    gap: .2rem !important;
-    border-color: rgba(255,255,255,.5) !important;
+    grid-area: country;
+    display: flex;
+    width: clamp(5.5rem, 24vw, 7rem);
+    min-width: 0;
+    min-height: 1.8rem;
+    height: 1.8rem;
+    padding: 0 .35rem;
+    gap: .2rem;
+    border-color: rgba(255,255,255,.5);
   }
   .landing-page .landing-header-grid > .landing-country-search-mobile > svg {
-    width: .75rem !important;
-    height: .75rem !important;
+    width: .75rem;
+    height: .75rem;
   }
   .landing-page .landing-header-grid > .landing-country-search-mobile select {
-    min-width: 0 !important;
-    width: 100% !important;
-    font-size: .58rem !important;
-    line-height: 1 !important;
+    min-width: 0;
+    width: 100%;
+    font-size: .58rem;
+    line-height: 1;
   }
 }
 
@@ -2774,26 +2774,26 @@ html.dark .category-directory button[aria-label="Activar modo oscuro"] {
    Keep the live marketplace search visible directly below the mobile top row. */
 @media (max-width: 767px) {
   .landing-page > .landing-header > .landing-header-inner.landing-header-grid .landing-main-search {
-    display: flex !important;
-    visibility: visible !important;
-    grid-area: search !important;
-    width: 100% !important;
-    max-width: none !important;
-    min-width: 0 !important;
-    height: 2.35rem !important;
-    min-height: 2.35rem !important;
-    margin: 0 !important;
+    display: flex;
+    visibility: visible;
+    grid-area: search;
+    width: 100%;
+    max-width: none;
+    min-width: 0;
+    height: 2.35rem;
+    min-height: 2.35rem;
+    margin: 0;
   }
   .landing-page > .landing-header > .landing-header-inner.landing-header-grid .landing-main-search input {
-    display: block !important;
-    visibility: visible !important;
-    flex: 1 1 auto !important;
-    min-width: 0 !important;
+    display: block;
+    visibility: visible;
+    flex: 1 1 auto;
+    min-width: 0;
   }
   .landing-page > .landing-header > .landing-header-inner.landing-header-grid > .landing-country-search-mobile {
-    display: flex !important;
-    visibility: visible !important;
-    grid-area: country !important;
+    display: flex;
+    visibility: visible;
+    grid-area: country;
   }
 }
 
@@ -2802,131 +2802,131 @@ html.dark .category-directory button[aria-label="Activar modo oscuro"] {
    collide with the brand on narrow screens. Desktop/tablet rules are untouched. */
 @media (max-width: 767px) {
   .landing-page > .landing-header > .landing-header-inner.landing-header-grid {
-    display: grid !important;
-    grid-template-columns: minmax(0, 1fr) auto !important;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
     grid-template-areas:
       "brand actions"
       "country country"
-      "search search" !important;
-    align-items: center !important;
-    justify-content: stretch !important;
-    column-gap: .5rem !important;
-    row-gap: .45rem !important;
-    width: 100% !important;
-    min-width: 0 !important;
-    padding: .5rem max(.75rem, env(safe-area-inset-right, 0px)) .6rem max(.75rem, env(safe-area-inset-left, 0px)) !important;
-    overflow: visible !important;
+      "search search";
+    align-items: center;
+    justify-content: stretch;
+    column-gap: .5rem;
+    row-gap: .45rem;
+    width: 100%;
+    min-width: 0;
+    padding: .5rem max(.75rem, env(safe-area-inset-right, 0px)) .6rem max(.75rem, env(safe-area-inset-left, 0px));
+    overflow: visible;
   }
 
   .landing-page > .landing-header > .landing-header-inner.landing-header-grid > .landing-brand {
-    grid-area: brand !important;
-    display: flex !important;
-    justify-self: start !important;
-    align-self: center !important;
-    width: max-content !important;
-    max-width: 100% !important;
-    min-width: 0 !important;
-    flex: none !important;
-    position: relative !important;
-    z-index: 1 !important;
+    grid-area: brand;
+    display: flex;
+    justify-self: start;
+    align-self: center;
+    width: max-content;
+    max-width: 100%;
+    min-width: 0;
+    flex: none;
+    position: relative;
+    z-index: 1;
   }
 
   .landing-page > .landing-header > .landing-header-inner.landing-header-grid > .landing-brand img.whatsshop-brand-logo {
-    display: block !important;
-    width: clamp(5.5rem, 27vw, 7.25rem) !important;
-    max-width: 100% !important;
-    height: auto !important;
-    max-height: 2.1rem !important;
-    object-fit: contain !important;
+    display: block;
+    width: clamp(5.5rem, 27vw, 7.25rem);
+    max-width: 100%;
+    height: auto;
+    max-height: 2.1rem;
+    object-fit: contain;
   }
 
   .landing-page > .landing-header > .landing-header-inner.landing-header-grid > .landing-header-actions {
-    grid-area: actions !important;
-    display: flex !important;
-    justify-self: end !important;
-    align-self: center !important;
-    width: max-content !important;
-    max-width: 100% !important;
-    min-width: 0 !important;
-    flex-wrap: nowrap !important;
-    gap: .25rem !important;
-    position: relative !important;
-    z-index: 1 !important;
+    grid-area: actions;
+    display: flex;
+    justify-self: end;
+    align-self: center;
+    width: max-content;
+    max-width: 100%;
+    min-width: 0;
+    flex-wrap: nowrap;
+    gap: .25rem;
+    position: relative;
+    z-index: 1;
   }
 
   .landing-page > .landing-header > .landing-header-inner.landing-header-grid .landing-enter-button,
   .landing-page > .landing-header > .landing-header-inner.landing-header-grid .landing-share-button {
-    flex: 0 1 auto !important;
-    min-width: 0 !important;
-    max-width: 100% !important;
-    height: 1.9rem !important;
-    min-height: 1.9rem !important;
-    padding: .2rem .4rem !important;
-    font-size: .64rem !important;
-    white-space: nowrap !important;
+    flex: 0 1 auto;
+    min-width: 0;
+    max-width: 100%;
+    height: 1.9rem;
+    min-height: 1.9rem;
+    padding: .2rem .4rem;
+    font-size: .64rem;
+    white-space: nowrap;
   }
 
   .landing-page > .landing-header > .landing-header-inner.landing-header-grid > .landing-country-search-mobile {
-    grid-area: country !important;
-    display: flex !important;
-    justify-self: end !important;
-    align-self: center !important;
-    width: min(10rem, 100%) !important;
-    max-width: 100% !important;
-    min-width: 0 !important;
-    height: 1.9rem !important;
-    min-height: 1.9rem !important;
-    margin: 0 !important;
-    padding: 0 .5rem !important;
-    position: relative !important;
-    z-index: 1 !important;
+    grid-area: country;
+    display: flex;
+    justify-self: end;
+    align-self: center;
+    width: min(10rem, 100%);
+    max-width: 100%;
+    min-width: 0;
+    height: 1.9rem;
+    min-height: 1.9rem;
+    margin: 0;
+    padding: 0 .5rem;
+    position: relative;
+    z-index: 1;
   }
 
   .landing-page > .landing-header > .landing-header-inner.landing-header-grid > .landing-country-search-mobile select {
-    display: block !important;
-    width: 100% !important;
-    min-width: 0 !important;
-    font-size: .65rem !important;
-    line-height: 1 !important;
+    display: block;
+    width: 100%;
+    min-width: 0;
+    font-size: .65rem;
+    line-height: 1;
   }
 
   .landing-page > .landing-header > .landing-header-inner.landing-header-grid > .landing-main-search {
-    grid-area: search !important;
-    display: flex !important;
-    visibility: visible !important;
-    justify-self: stretch !important;
-    width: 100% !important;
-    max-width: none !important;
-    min-width: 0 !important;
-    height: 2.4rem !important;
-    min-height: 2.4rem !important;
-    margin: 0 !important;
-    position: relative !important;
-    z-index: 1 !important;
+    grid-area: search;
+    display: flex;
+    visibility: visible;
+    justify-self: stretch;
+    width: 100%;
+    max-width: none;
+    min-width: 0;
+    height: 2.4rem;
+    min-height: 2.4rem;
+    margin: 0;
+    position: relative;
+    z-index: 1;
   }
 
   .landing-page > .landing-header > .landing-header-inner.landing-header-grid > .landing-main-search input {
-    display: block !important;
-    visibility: visible !important;
-    flex: 1 1 auto !important;
-    width: 1% !important;
-    min-width: 0 !important;
+    display: block;
+    visibility: visible;
+    flex: 1 1 auto;
+    width: 1%;
+    min-width: 0;
   }
 
   .landing-page > .landing-header > .landing-header-inner.landing-header-grid > .landing-country-search {
-    display: none !important;
+    display: none;
   }
 }
 
 @media (max-width: 360px) {
   .landing-page > .landing-header > .landing-header-inner.landing-header-grid .landing-brand img.whatsshop-brand-logo {
-    width: 5.35rem !important;
-    max-height: 1.9rem !important;
+    width: 5.35rem;
+    max-height: 1.9rem;
   }
   .landing-page > .landing-header > .landing-header-inner.landing-header-grid .landing-enter-button,
   .landing-page > .landing-header > .landing-header-inner.landing-header-grid .landing-share-button {
-    padding-inline: .3rem !important;
-    font-size: .6rem !important;
+    padding-inline: .3rem;
+    font-size: .6rem;
   }
 }
 
@@ -2934,60 +2934,60 @@ html.dark .category-directory button[aria-label="Activar modo oscuro"] {
 /* WhatsShop mobile brand visibility and persistent marketplace navigation. */
 @media (max-width: 767px) {
   .landing-page > .landing-header {
-    position: sticky !important;
-    top: 0 !important;
-    z-index: 100 !important;
-    isolation: isolate !important;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    isolation: isolate;
   }
   .landing-page > .landing-header > .landing-header-inner.landing-header-grid > .landing-brand {
-    align-self: center !important;
-    display: flex !important;
-    align-items: center !important;
-    min-height: 2.9rem !important;
+    align-self: center;
+    display: flex;
+    align-items: center;
+    min-height: 2.9rem;
   }
   .landing-page > .landing-header > .landing-header-inner.landing-header-grid > .landing-brand img.whatsshop-brand-logo {
-    width: clamp(7.9rem, 33vw, 9.2rem) !important;
-    max-width: 9.2rem !important;
-    max-height: 2.7rem !important;
-    height: auto !important;
-    object-fit: contain !important;
-    transform: translateY(2px) !important;
+    width: clamp(7.9rem, 33vw, 9.2rem);
+    max-width: 9.2rem;
+    max-height: 2.7rem;
+    height: auto;
+    object-fit: contain;
+    transform: translateY(2px);
   }
 }
 
 /* Final responsive polish: prevent landing navigation labels from escaping their buttons. */
 .landing-page .landing-header-grid .landing-enter-button,
 .landing-page .landing-header-grid .landing-share-button {
-  box-sizing: border-box !important;
-  min-width: 0 !important;
-  max-width: 100% !important;
-  overflow: hidden !important;
-  flex: 0 1 auto !important;
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  flex: 0 1 auto;
 }
 .landing-page .landing-header-grid .landing-enter-button > span,
 .landing-page .landing-header-grid .landing-share-button > span {
-  display: block !important;
-  min-width: 0 !important;
-  overflow: hidden !important;
-  text-overflow: ellipsis !important;
-  white-space: nowrap !important;
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .landing-page .landing-header-grid .landing-enter-button > svg,
 .landing-page .landing-header-grid .landing-share-button > svg {
-  flex: 0 0 auto !important;
+  flex: 0 0 auto;
 }
 @media (max-width: 420px) {
   .landing-page > .landing-header > .landing-header-inner.landing-header-grid .landing-header-actions {
-    max-width: 100% !important;
-    gap: .3rem !important;
+    max-width: 100%;
+    gap: .3rem;
   }
   .landing-page > .landing-header > .landing-header-inner.landing-header-grid .landing-enter-button {
-    max-width: 5.1rem !important;
-    padding-inline: .45rem !important;
+    max-width: 5.1rem;
+    padding-inline: .45rem;
   }
   .landing-page > .landing-header > .landing-header-inner.landing-header-grid .landing-share-button {
-    max-width: 6.1rem !important;
-    padding-inline: .45rem !important;
+    max-width: 6.1rem;
+    padding-inline: .45rem;
   }
 }
 /* Product discovery cards: make merchant identity a clear, premium visual element. */
@@ -3006,7 +3006,7 @@ html.dark .category-directory button[aria-label="Activar modo oscuro"] {
     min-width: 0;
   }
   .merchant-dashboard-header .merchant-header-inner {
-    height: auto !important;
+    height: auto;
     min-height: 4rem;
     align-items: stretch;
     flex-direction: column;
@@ -3023,7 +3023,7 @@ html.dark .category-directory button[aria-label="Activar modo oscuro"] {
   }
   .merchant-dashboard-header .merchant-header-actions {
     width: 100%;
-    display: grid !important;
+    display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: .4rem;
   }
@@ -3053,9 +3053,9 @@ html.dark .category-directory button[aria-label="Activar modo oscuro"] {
     position: sticky;
     top: 0;
     z-index: 40;
-    padding-left: .65rem !important;
-    padding-right: .65rem !important;
-    gap: .4rem !important;
+    padding-left: .65rem;
+    padding-right: .65rem;
+    gap: .4rem;
   }
   .studio-editor-toolbar > div:first-child {
     flex: 1 1 100%;
@@ -3071,13 +3071,13 @@ html.dark .category-directory button[aria-label="Activar modo oscuro"] {
   .studio-editor-toolbar button {
     max-width: 100%;
     min-width: 0;
-    white-space: normal !important;
+    white-space: normal;
     overflow-wrap: anywhere;
   }
   .studio-editor-shell aside {
-    width: 100% !important;
+    width: 100%;
     max-width: 100%;
-    height: auto !important;
+    height: auto;
     min-height: 0;
     border-right: 0;
   }
@@ -3105,7 +3105,7 @@ html.dark .category-directory button[aria-label="Activar modo oscuro"] {
     overflow-wrap: anywhere;
   }
   .studio-editor-shell aside > div:nth-child(2) {
-    padding: .85rem !important;
+    padding: .85rem;
     max-height: none;
     overflow: visible;
   }
@@ -3124,73 +3124,73 @@ html.dark .category-directory button[aria-label="Activar modo oscuro"] {
     font-size: .53rem;
   }
   .studio-editor-toolbar button {
-    padding-left: .45rem !important;
-    padding-right: .45rem !important;
+    padding-left: .45rem;
+    padding-right: .45rem;
   }
 }
 
 /* Explicit dark-mode surfaces for dashboard/editor controls that previously
    used fixed light backgrounds and neutral text utilities. */
 .dark .merchant-dashboard-shell {
-  background: #101714 !important;
-  color: #e5eee8 !important;
+  background: #101714;
+  color: #e5eee8;
 }
 .dark .merchant-dashboard-header,
 .dark .merchant-dashboard-shell .bg-white {
-  background-color: #17211c !important;
-  border-color: #34443a !important;
+  background-color: #17211c;
+  border-color: #34443a;
 }
 .dark .merchant-dashboard-shell [class~="bg-[#FAF9F6]"] {
-  background-color: #101714 !important;
+  background-color: #101714;
 }
 .dark .merchant-dashboard-shell [class~="text-[#171716]"] {
-  color: #e5eee8 !important;
+  color: #e5eee8;
 }
 .dark .merchant-dashboard-shell [class~="text-[#5C5B57]"] {
-  color: #aab9af !important;
+  color: #aab9af;
 }
 .dark .merchant-dashboard-shell [class~="border-black/10"],
 .dark .merchant-dashboard-shell [class~="border-black/15"] {
-  border-color: #34443a !important;
+  border-color: #34443a;
 }
 .dark .studio-editor-shell {
-  background: #101714 !important;
-  color: #e5eee8 !important;
+  background: #101714;
+  color: #e5eee8;
 }
 .dark .studio-editor-toolbar,
 .dark .studio-editor-shell aside,
 .dark .studio-editor-shell aside > div:first-child {
-  background-color: #17211c !important;
-  color: #e5eee8 !important;
-  border-color: #34443a !important;
+  background-color: #17211c;
+  color: #e5eee8;
+  border-color: #34443a;
 }
 .dark .studio-editor-shell .bg-white,
 .dark .studio-editor-shell .bg-neutral-50,
 .dark .studio-editor-shell .bg-neutral-100 {
-  background-color: #1d2a22 !important;
+  background-color: #1d2a22;
 }
 .dark .studio-editor-shell .text-neutral-900,
 .dark .studio-editor-shell .text-neutral-800,
 .dark .studio-editor-shell .text-neutral-700 {
-  color: #e5eee8 !important;
+  color: #e5eee8;
 }
 .dark .studio-editor-shell .text-neutral-600,
 .dark .studio-editor-shell .text-neutral-500 {
-  color: #aab9af !important;
+  color: #aab9af;
 }
 .dark .studio-editor-shell [class*="border-black/"] {
-  border-color: #3a4b40 !important;
+  border-color: #3a4b40;
 }
 .dark .studio-editor-shell input:not([type="checkbox"]):not([type="color"]),
 .dark .studio-editor-shell select,
 .dark .studio-editor-shell textarea {
-  background-color: #111b15 !important;
-  color: #e5eee8 !important;
-  border-color: #3a4b40 !important;
+  background-color: #111b15;
+  color: #e5eee8;
+  border-color: #3a4b40;
 }
 .dark .studio-editor-shell input::placeholder,
 .dark .studio-editor-shell textarea::placeholder {
-  color: #91a196 !important;
+  color: #91a196;
 }
 .dark .studio-editor-shell button:not(.bg-\[\#171716\]) {
   border-color: #3a4b40;
@@ -3843,69 +3843,69 @@ html.dark .category-directory button[aria-label="Activar modo oscuro"] {
   .studio-editor-tab svg { width: 14px; height: 14px; }
 }
 html.dark .studio-editor-shell {
-  background: var(--canvas) !important;
-  color: var(--ink) !important;
+  background: var(--canvas);
+  color: var(--ink);
 }
 html.dark .studio-editor-shell [class*="bg-white"],
 html.dark .studio-editor-shell [class*="bg-neutral-50"],
 html.dark .studio-editor-shell [class*="bg-neutral-100"],
 html.dark .studio-editor-shell [class*="bg-neutral-200"],
 html.dark .studio-editor-shell [class*="bg-[#F5F5F4]"] {
-  background-color: var(--surface) !important;
+  background-color: var(--surface);
 }
 html.dark .studio-editor-shell [class*="text-neutral-900"],
 html.dark .studio-editor-shell [class*="text-[#171716]"],
 html.dark .studio-editor-shell [class*="text-black"] {
-  color: var(--ink) !important;
+  color: var(--ink);
 }
 html.dark .studio-editor-shell [class*="text-neutral-700"],
 html.dark .studio-editor-shell [class*="text-neutral-600"],
 html.dark .studio-editor-shell [class*="text-neutral-500"],
 html.dark .studio-editor-shell [class*="text-[#315B42]"],
 html.dark .studio-editor-shell [class*="text-[#1B5E3A]"] {
-  color: var(--ink-muted) !important;
+  color: var(--ink-muted);
 }
 html.dark .studio-editor-shell [class*="border-black/"],
 html.dark .studio-editor-shell [class*="border-neutral-"] {
-  border-color: var(--hairline) !important;
+  border-color: var(--hairline);
 }
 html.dark .studio-editor-shell [class*="bg-[#F2F8F2]"],
 html.dark .studio-editor-shell [class*="bg-emerald-50"] {
-  background-color: #1b3025 !important;
+  background-color: #1b3025;
 }
 html.dark .studio-editor-shell [class*="bg-[#171716]"] {
-  background-color: #e8f1eb !important;
-  color: #142019 !important;
+  background-color: #e8f1eb;
+  color: #142019;
 }
 html.dark .studio-editor-shell [class*="bg-neutral-200/"] {
-  background-color: #0d1410 !important;
+  background-color: #0d1410;
 }
 html.dark .studio-editor-shell input,
 html.dark .studio-editor-shell textarea,
 html.dark .studio-editor-shell select {
-  background-color: #18211c !important;
-  color: #F3F7F4 !important;
-  border-color: rgba(255,255,255,.18) !important;
+  background-color: #18211c;
+  color: #F3F7F4;
+  border-color: rgba(255,255,255,.18);
 }
 html.dark .studio-editor-shell input::placeholder,
-html.dark .studio-editor-shell textarea::placeholder { color: #AAB8AF !important; }
-html.dark .studio-editor-shell .studio-editor-tabs { background-color: #141d17 !important; }
+html.dark .studio-editor-shell textarea::placeholder { color: #AAB8AF; }
+html.dark .studio-editor-shell .studio-editor-tabs { background-color: #141d17; }
 html.dark .studio-editor-shell .studio-editor-tab { color: #C5D0C8; }
-html.dark .studio-editor-shell .studio-editor-tab[class*="bg-[#171716]"] { color: #FFFFFF !important; background-color: #171716 !important; }
-html.dark .studio-editor-shell .studio-editor-tab:hover { background-color: #26342b !important; }
+html.dark .studio-editor-shell .studio-editor-tab[class*="bg-[#171716]"] { color: #FFFFFF; background-color: #171716; }
+html.dark .studio-editor-shell .studio-editor-tab:hover { background-color: #26342b; }
 
 
 /* Final merchant-editor dark palette overrides: keep every control readable. */
 html.dark .studio-editor-shell {
-  background: var(--canvas) !important;
-  color: var(--ink) !important;
+  background: var(--canvas);
+  color: var(--ink);
 }
 html.dark .studio-editor-shell [class*="text-neutral-900"],
 html.dark .studio-editor-shell [class*="text-neutral-800"],
 html.dark .studio-editor-shell [class*="text-[#171716]"],
 html.dark .studio-editor-shell [class*="text-[#20251F]"],
 html.dark .studio-editor-shell [class*="text-[#20251f]"] {
-  color: var(--ink) !important;
+  color: var(--ink);
 }
 html.dark .studio-editor-shell [class*="text-neutral-700"],
 html.dark .studio-editor-shell [class*="text-neutral-600"],
@@ -3914,54 +3914,54 @@ html.dark .studio-editor-shell [class*="text-neutral-400"],
 html.dark .studio-editor-shell [class*="text-[#5C5B57]"],
 html.dark .studio-editor-shell [class*="text-[#315B42]"],
 html.dark .studio-editor-shell [class*="text-[#1B5E3A]"] {
-  color: var(--ink-muted) !important;
+  color: var(--ink-muted);
 }
 html.dark .studio-editor-shell [class*="bg-white"],
 html.dark .studio-editor-shell [class*="bg-neutral-50"],
 html.dark .studio-editor-shell [class*="bg-neutral-100"],
 html.dark .studio-editor-shell [class*="bg-neutral-200"],
 html.dark .studio-editor-shell [class*="bg-[#F5F5F4]"] {
-  background-color: var(--surface) !important;
+  background-color: var(--surface);
 }
 html.dark .studio-editor-shell [class*="border-black/"],
 html.dark .studio-editor-shell [class*="border-neutral-"] {
-  border-color: var(--hairline) !important;
+  border-color: var(--hairline);
 }
 html.dark .studio-editor-shell [class*="bg-emerald-50"],
 html.dark .studio-editor-shell [class*="bg-[#F2F8F2]"] {
-  background-color: #1b3025 !important;
+  background-color: #1b3025;
 }
 html.dark .studio-editor-shell [class*="bg-amber-50"] {
-  background-color: #342a18 !important;
+  background-color: #342a18;
 }
 html.dark .studio-editor-shell [class*="bg-rose-50"] {
-  background-color: #351f22 !important;
+  background-color: #351f22;
 }
 html.dark .studio-editor-shell input,
 html.dark .studio-editor-shell textarea,
 html.dark .studio-editor-shell select {
-  background-color: #18211c !important;
-  color: #F3F7F4 !important;
-  border-color: rgba(255,255,255,.2) !important;
+  background-color: #18211c;
+  color: #F3F7F4;
+  border-color: rgba(255,255,255,.2);
 }
 html.dark .studio-editor-shell input::placeholder,
 html.dark .studio-editor-shell textarea::placeholder {
-  color: #B7C2BA !important;
+  color: #B7C2BA;
   opacity: 1;
 }
 html.dark .studio-editor-shell option {
-  color: #F3F7F4 !important;
-  background: #18211c !important;
+  color: #F3F7F4;
+  background: #18211c;
 }
 html.dark .studio-editor-shell .studio-editor-tab {
-  color: #D1DBD3 !important;
+  color: #D1DBD3;
 }
 html.dark .studio-editor-shell .studio-editor-tab[class*="bg-[#171716]"] {
-  color: #FFFFFF !important;
-  background: #171716 !important;
+  color: #FFFFFF;
+  background: #171716;
 }
 html.dark .studio-editor-shell .studio-editor-tab:hover {
-  background: #26342b !important;
+  background: #26342b;
 }
 @media (max-width: 380px) {
   .studio-editor-tabs {
@@ -4040,39 +4040,39 @@ html.dark .category-product-card__specs { background:var(--surface-muted); borde
 /* Storefront banners now inherit each merchant's own theme; category skins must not
    impose a dark/blue background or decorative rounded silhouette. */
 .category-storefront__hero {
-  background: transparent !important;
-  border: 0 !important;
-  border-radius: 0 !important;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
   color: inherit;
   min-height: 0;
 }
 .category-storefront__trust {
-  background: var(--surface) !important;
-  color: var(--ink-muted) !important;
-  border-color: var(--hairline) !important;
+  background: var(--surface);
+  color: var(--ink-muted);
+  border-color: var(--hairline);
 }
 
 
 /* Tiendas y variedades: escaparate editorial limpio, adaptable a la identidad de cada comercio. */
 .category-storefront--variety-store .category-storefront__hero {
-  background: var(--surface) !important;
-  color: var(--ink) !important;
-  border: 1px solid var(--hairline) !important;
-  border-radius: 0 !important;
-  box-shadow: none !important;
-}
-.category-storefront--variety-store .category-storefront__intro { color: var(--ink-muted) !important; }
-.category-storefront--variety-store .category-storefront__symbol {
-  background: var(--surface-muted) !important;
-  color: var(--accent) !important;
+  background: var(--surface);
+  color: var(--ink);
   border: 1px solid var(--hairline);
-  border-radius: 0 !important;
+  border-radius: 0;
+  box-shadow: none;
+}
+.category-storefront--variety-store .category-storefront__intro { color: var(--ink-muted); }
+.category-storefront--variety-store .category-storefront__symbol {
+  background: var(--surface-muted);
+  color: var(--accent);
+  border: 1px solid var(--hairline);
+  border-radius: 0;
 }
 .category-storefront--variety-store .category-storefront__chips button {
-  border-radius: 0 !important;
-  background: var(--surface-muted) !important;
-  border-color: var(--hairline) !important;
-  color: var(--ink) !important;
+  border-radius: 0;
+  background: var(--surface-muted);
+  border-color: var(--hairline);
+  color: var(--ink);
 }
 .category-storefront--category-tienda .category-product-card {
   border-radius: 0;
@@ -4087,5 +4087,5 @@ html.dark .category-product-card__specs { background:var(--surface-muted); borde
 .category-storefront--category-tienda .category-product-card__media { aspect-ratio: 4 / 5; }
 .category-storefront--category-tienda .category-product-card__body { border-top: 1px solid var(--hairline); }
 @media (max-width: 640px) {
-  .category-storefront--variety-store .category-storefront__hero { padding: 1.15rem !important; }
+  .category-storefront--variety-store .category-storefront__hero { padding: 1.15rem; }
 }
