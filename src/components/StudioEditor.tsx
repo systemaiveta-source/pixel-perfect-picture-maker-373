@@ -918,7 +918,7 @@ export function StudioEditor({
                   <div className="space-y-2 rounded-xl border border-emerald-900/15 bg-emerald-50/60 p-3">
                     <div>
                       <h3 className="text-xs font-semibold text-neutral-900">Experiencia de la tienda</h3>
-                      <p className="mt-1 text-[11px] leading-relaxed text-neutral-600">Elige una estructura completa. En automático, WhatsShop adapta la tienda a la categoría comercial.</p>
+                      <p className="mt-1 text-[11px] leading-relaxed text-neutral-600">Elige una estructura completa. En restaurantes, la portada es neutral: no impone platos, fotos ni promociones. Tú decides qué contenido e imagen mostrar.</p>
                     </div>
                     <select value={config.storefrontLayout || 'auto'} onChange={(e) => onUpdateConfig({ storefrontLayout: e.target.value as CatalogConfig['storefrontLayout'] })} className="w-full min-h-[42px] rounded-lg border border-black/15 bg-white px-3 py-2 text-xs">
                       <option value="auto">Automático según categoría</option>
@@ -936,7 +936,7 @@ export function StudioEditor({
                   </div>
 
                   <div className="space-y-2">
-                    <div><span className="text-xs font-medium text-neutral-800">{isRestaurantStore ? "Estilo de portada del restaurante" : "Estilo de portada"}</span><p className="mt-1 text-[10px] text-neutral-500">Selecciona una variante y comprueba el resultado en la vista previa. El diseño se adapta automáticamente a móvil, tablet y escritorio.</p></div>
+                    <div><span className="text-xs font-medium text-neutral-800">{isRestaurantStore ? "Estilo de portada del restaurante" : "Estilo de portada"}</span><p className="mt-1 text-[10px] text-neutral-500">Selecciona una variante y comprueba el resultado en la vista previa. La portada no incluye comidas ni promociones predeterminadas; usa únicamente el contenido y la foto que el restaurante configure. Se adapta a móvil, tablet y escritorio.</p></div>
                     <div className="grid grid-cols-3 gap-2">
                       {(
                         [
