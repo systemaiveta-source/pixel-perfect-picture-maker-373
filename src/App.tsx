@@ -53,6 +53,7 @@ export default function App() {
   // Global route analytics and live presence. Only a random session ID and
   // the current route are stored; no names, phone numbers, or query strings.
   useEffect(() => {
+    if (authLoading) return;
     const role = isAdmin ? 'admin' : isSalesAgent ? 'agent' : user ? 'merchant' : 'visitor';
     const channel = supabase.channel('whatsshop-live-platform-monitor', {
       config: { presence: { key: visitorId } },
@@ -77,7 +78,7 @@ export default function App() {
       });
     }
     return () => { void supabase.removeChannel(channel); };
-  }, [path, visitorId, user?.uid, isAdmin, isSalesAgent]);
+  }, [path, visitorId, user?.uid, isAdmin, isSalesAgent, authLoading]);
 
   const navigate = useCallback((targetPath: string) => {
     const target = new URL(targetPath, window.location.origin);
