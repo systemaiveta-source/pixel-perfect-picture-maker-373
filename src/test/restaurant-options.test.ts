@@ -1,6 +1,8 @@
 import { describe, expect, test } from 'bun:test';
 import {
   getRestaurantSelectionPrice,
+  getRestaurantReplacementPrice,
+  getRestaurantUnitBasePrice,
   getRestaurantSelectedOptions,
   parseRestaurantOptionGroups,
   restaurantSelectionKey,
@@ -11,13 +13,14 @@ const config = JSON.stringify([
   {
     id: 'size',
     title: 'Tamaño',
+    pricingMode: 'replace',
     mode: 'single',
     required: true,
     minSelections: 1,
     maxSelections: 1,
     options: [
-      { id: 'small', name: 'Personal', price: 0, included: true },
-      { id: 'large', name: 'Familiar', price: 75 },
+      { id: 'small', name: 'Pequeña', price: 300 },
+      { id: 'large', name: 'Familiar', price: 500 },
     ],
   },
   {
@@ -49,6 +52,8 @@ describe('restaurant option groups', () => {
       restaurantSelectionKey('extras', 'bacon'),
     ];
     expect(getRestaurantSelectionPrice(groups, selected)).toBe(50);
+    expect(getRestaurantReplacementPrice(groups, selected)).toBe(300);
+    expect(getRestaurantUnitBasePrice(300, config, selected)).toBe(300);
   });
 
   test('resolves cart option tokens to saved labels and prices', () => {
@@ -57,9 +62,17 @@ describe('restaurant option groups', () => {
       'restaurant-option::extras::cheese',
     ];
     expect(getRestaurantSelectedOptions(config, selected)).toEqual([
-      { name: 'Tamaño / Familiar', price: 75 },
+      { name: 'Tamaño / Familiar', price: 0 },
       { name: 'Extras / Queso extra', price: 20 },
     ]);
+  });
+
+  test('selected size replaces base price and extras remain additive', () => {
+    const groups = parseRestaurantOptionGroups(config);
+    const selected = [restaurantSelectionKey('size', 'large'), restaurantSelectionKey('extras', 'cheese')];
+    expect(getRestaurantUnitBasePrice(300, config, selected)).toBe(500);
+    expect(getRestaurantSelectionPrice(groups, selected)).toBe(20);
+    expect(getRestaurantUnitBasePrice(300, config, selected) + getRestaurantSelectionPrice(groups, selected)).toBe(520);
   });
 
   test('enforces required choices and selection limits', () => {
