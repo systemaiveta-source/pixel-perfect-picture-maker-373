@@ -237,6 +237,7 @@ export function buildOrderSummaryText(
     for (const extra of [...selectedExtras, ...configuredOptions]) lines.push(`  + ${extra.name}: ${formatPrice(extra.price * item.quantity, config.currency)}`);
     if (product.categoryData) {
       for (const [key, value] of Object.entries(product.categoryData)) {
+        if (key === 'optionGroups' || key === 'extras') continue;
         const cleanValue = String(value || '').trim();
         if (cleanValue) lines.push(`  ${getCategoryDataLabel(config.storeCategory, key)}: ${cleanValue}`);
       }
