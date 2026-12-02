@@ -132,6 +132,7 @@ export function StorefrontView({
     : config.storeCategory === 'restaurante' || config.storeCategory === 'panaderia'
       ? 'Agregar al pedido'
       : 'Agregar';
+  const ratioClass = config.imageRatio === '1:1' ? 'aspect-square' : 'aspect-[4/3]';
   const categoryImageRatio = config.storeCategory === 'inmobiliaria' || config.storeCategory === 'hoteles' || config.storeCategory === 'fotografia'
     ? 'aspect-[16/10]'
     : config.storeCategory === 'joyeria' || config.storeCategory === 'ropa' || config.storeCategory === 'belleza'
