@@ -325,7 +325,7 @@ export function ProductModal({
                     onClick={() => {
                       const selectionError = validateRestaurantSelections(restaurantOptionGroups, selectedOptionKeys);
                       if (selectionError) { window.alert(selectionError); return; }
-                      const encodedOptions = restaurantOptionGroups.flatMap((group) => group.options.filter((option) => selectedOptionKeys.includes(restaurantSelectionKey(group.id, option.id))).map((option) => group.title + ' / ' + option.name + ': ' + (option.included ? 0 : option.price)));
+                      const encodedOptions = selectedOptionKeys.map((key) => 'restaurant-option::' + key);
                       const legacyExtras = selectedExtras.filter((value) => !value.startsWith('restaurant-option::'));
                       onAddToCart(product, selectedVariant, quantity, [...legacyExtras, ...encodedOptions]);
                       onClose();
