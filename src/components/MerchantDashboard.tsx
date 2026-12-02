@@ -92,6 +92,7 @@ import { StoreMembershipStatus } from './StoreMembershipStatus';
 import { AdvertisingCampaignManager } from './AdvertisingComponents';
 import { AccountingDashboard } from './AccountingDashboard';
 import { StoreTeamRolesManager } from './StoreTeamRolesManager';
+import { CategoryWorkspace } from './CategoryWorkspace';
 
 interface MerchantDashboardProps {
   profile: UserProfile;
@@ -1483,6 +1484,14 @@ export function MerchantDashboard({
         {/* SECTION: OVERVIEW */}
         {section === 'overview' && (
           <div className="space-y-6">
+            <CategoryWorkspace
+              categoryId={store.storeCategory || 'tienda'}
+              storeName={store.storeName}
+              productCount={productRecords.length}
+              activeOrders={activeOrderCount}
+              onOpenProducts={() => { setEditorInitialTab('products'); setSection('editor'); }}
+              onOpenOrders={() => setSection('orders')}
+            />
             {/* 4 KPI Cards */}
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
               <div className="p-5 rounded-xl bg-white border border-black/10 space-y-1.5">
