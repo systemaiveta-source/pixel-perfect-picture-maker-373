@@ -3893,3 +3893,82 @@ html.dark .studio-editor-shell .studio-editor-tabs { background-color: #141d17 !
 html.dark .studio-editor-shell .studio-editor-tab { color: #C5D0C8; }
 html.dark .studio-editor-shell .studio-editor-tab[class*="bg-[#171716]"] { color: #FFFFFF !important; background-color: #171716 !important; }
 html.dark .studio-editor-shell .studio-editor-tab:hover { background-color: #26342b !important; }
+
+
+/* Final merchant-editor dark palette overrides: keep every control readable. */
+html.dark .studio-editor-shell {
+  background: var(--canvas) !important;
+  color: var(--ink) !important;
+}
+html.dark .studio-editor-shell [class*="text-neutral-900"],
+html.dark .studio-editor-shell [class*="text-neutral-800"],
+html.dark .studio-editor-shell [class*="text-[#171716]"],
+html.dark .studio-editor-shell [class*="text-[#20251F]"],
+html.dark .studio-editor-shell [class*="text-[#20251f]"] {
+  color: var(--ink) !important;
+}
+html.dark .studio-editor-shell [class*="text-neutral-700"],
+html.dark .studio-editor-shell [class*="text-neutral-600"],
+html.dark .studio-editor-shell [class*="text-neutral-500"],
+html.dark .studio-editor-shell [class*="text-neutral-400"],
+html.dark .studio-editor-shell [class*="text-[#5C5B57]"],
+html.dark .studio-editor-shell [class*="text-[#315B42]"],
+html.dark .studio-editor-shell [class*="text-[#1B5E3A]"] {
+  color: var(--ink-muted) !important;
+}
+html.dark .studio-editor-shell [class*="bg-white"],
+html.dark .studio-editor-shell [class*="bg-neutral-50"],
+html.dark .studio-editor-shell [class*="bg-neutral-100"],
+html.dark .studio-editor-shell [class*="bg-neutral-200"],
+html.dark .studio-editor-shell [class*="bg-[#F5F5F4]"] {
+  background-color: var(--surface) !important;
+}
+html.dark .studio-editor-shell [class*="border-black/"],
+html.dark .studio-editor-shell [class*="border-neutral-"] {
+  border-color: var(--hairline) !important;
+}
+html.dark .studio-editor-shell [class*="bg-emerald-50"],
+html.dark .studio-editor-shell [class*="bg-[#F2F8F2]"] {
+  background-color: #1b3025 !important;
+}
+html.dark .studio-editor-shell [class*="bg-amber-50"] {
+  background-color: #342a18 !important;
+}
+html.dark .studio-editor-shell [class*="bg-rose-50"] {
+  background-color: #351f22 !important;
+}
+html.dark .studio-editor-shell input,
+html.dark .studio-editor-shell textarea,
+html.dark .studio-editor-shell select {
+  background-color: #18211c !important;
+  color: #F3F7F4 !important;
+  border-color: rgba(255,255,255,.2) !important;
+}
+html.dark .studio-editor-shell input::placeholder,
+html.dark .studio-editor-shell textarea::placeholder {
+  color: #B7C2BA !important;
+  opacity: 1;
+}
+html.dark .studio-editor-shell option {
+  color: #F3F7F4 !important;
+  background: #18211c !important;
+}
+html.dark .studio-editor-shell .studio-editor-tab {
+  color: #D1DBD3 !important;
+}
+html.dark .studio-editor-shell .studio-editor-tab[class*="bg-[#171716]"] {
+  color: #FFFFFF !important;
+  background: #171716 !important;
+}
+html.dark .studio-editor-shell .studio-editor-tab:hover {
+  background: #26342b !important;
+}
+@media (max-width: 380px) {
+  .studio-editor-tabs {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+  .studio-editor-tab span {
+    font-size: 9px;
+    line-height: 1.05;
+  }
+}
