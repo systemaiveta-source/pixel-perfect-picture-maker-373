@@ -299,7 +299,7 @@ export function CartDrawer({
                         <p className="text-xs text-[var(--ink-muted)]">{entry.variant}</p>
                       )}
                       {(entry.selectedExtras || []).length > 0 && (
-                        <div className="text-[11px] text-[var(--ink-muted)]">Opciones: {[...parseRestaurantExtras(entry.product.categoryData?.extras).filter((extra) => entry.selectedExtras?.includes(extra.name)), ...getRestaurantSelectedOptions(entry.product.categoryData?.optionGroups, entry.selectedExtras || [])].map((extra) => `${extra.name} (+${formatPrice(extra.price, config.currency)})`).join(', ')} + products.filter(extra => (entry.selectedExtras || []).includes('linked-product-extra::' + extra.id)).map(extra => `${extra.name} (+${formatPrice(extra.price,config.currency)})`).join(', ')</div>
+                        <div className="text-[11px] text-[var(--ink-muted)]">Opciones: {[...parseRestaurantExtras(entry.product.categoryData?.extras).filter((extra) => entry.selectedExtras?.includes(extra.name)), ...getRestaurantSelectedOptions(entry.product.categoryData?.optionGroups, entry.selectedExtras || []), ...products.filter(extra => (entry.selectedExtras || []).includes('linked-product-extra::' + extra.id)).map(extra => ({name:extra.name,price:extra.price}))].map((extra) => `${extra.name} (+${formatPrice(extra.price, config.currency)})`).join(', ')}</div>
                       )}
                       <div className="flex items-center justify-between pt-1">
                         <div className={`inline-flex items-center border border-[var(--hairline)] ${radius}`}>
