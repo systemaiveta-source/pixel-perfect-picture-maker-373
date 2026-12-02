@@ -427,8 +427,8 @@ export function AccountingDashboard({ store, settings, orders, onExit }: Props) 
     setBankImporting(true); setError(''); setNotice('');
     try {
       const raw = await file.text();
-      const firstLine = raw.replace(/^\\uFEFF/, '').split(/\\r?\\n/, 1)[0] || '';
-      const delimiter = [',', ';', '\\t'].sort((a, b) => firstLine.split(b).length - firstLine.split(a).length)[0];
+      const firstLine = raw.replace(/^\uFEFF/, '').split(/\r?\n/, 1)[0] || '';
+      const delimiter = [',', ';', '\t'].sort((a, b) => firstLine.split(b).length - firstLine.split(a).length)[0];
       const parseRows = (input: string) => {
         const rows: string[][] = []; let row: string[] = []; let cell = ''; let quoted = false;
         for (let i = 0; i < input.length; i++) {
@@ -436,8 +436,8 @@ export function AccountingDashboard({ store, settings, orders, onExit }: Props) 
           if (ch === '"' && quoted && input[i + 1] === '"') { cell += '"'; i++; }
           else if (ch === '"') quoted = !quoted;
           else if (ch === delimiter && !quoted) { row.push(cell.trim()); cell = ''; }
-          else if ((ch === '\\n' || ch === '\\r') && !quoted) {
-            if (ch === '\\r' && input[i + 1] === '\\n') i++;
+          else if ((ch === '\n' || ch === '\r') && !quoted) {
+            if (ch === '\r' && input[i + 1] === '\n') i++;
             row.push(cell.trim()); if (row.some((value) => value !== '')) rows.push(row);
             row = []; cell = '';
           } else cell += ch;
@@ -445,9 +445,9 @@ export function AccountingDashboard({ store, settings, orders, onExit }: Props) 
         row.push(cell.trim()); if (row.some((value) => value !== '')) rows.push(row);
         return rows;
       };
-      const parsed = parseRows(raw.replace(/^\\uFEFF/, ''));
+      const parsed = parseRows(raw.replace(/^\uFEFF/, ''));
       if (parsed.length < 2) throw new Error('El CSV no contiene filas de movimientos.');
-      const normalize = (value: string) => value.normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
+      const normalize = (value: string) => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
       const headers = parsed[0].map(normalize);
       const findColumn = (aliases: string[]) => headers.findIndex((header) => aliases.includes(header));
       const dateIndex = findColumn(['date','fecha','transactiondate','postingdate','valuedate']);
@@ -461,17 +461,17 @@ export function AccountingDashboard({ store, settings, orders, onExit }: Props) 
       const parseAmount = (value: string) => {
         let clean = value.replace(/[^0-9,.-]/g, '').trim();
         if (!clean) return 0;
-        if (clean.includes(',') && clean.includes('.')) clean = clean.lastIndexOf(',') > clean.lastIndexOf('.') ? clean.replace(/\\./g, '').replace(',', '.') : clean.replace(/,/g, '');
-        else if (clean.includes(',')) clean = /,\\d{1,2}$/.test(clean) ? clean.replace(',', '.') : clean.replace(/,/g, '');
+        if (clean.includes(',') && clean.includes('.')) clean = clean.lastIndexOf(',') > clean.lastIndexOf('.') ? clean.replace(/\./g, '').replace(',', '.') : clean.replace(/,/g, '');
+        else if (clean.includes(',')) clean = /,\d{1,2}$/.test(clean) ? clean.replace(',', '.') : clean.replace(/,/g, '');
         const amount = Number(clean);
         if (!Number.isFinite(amount) || amount < 0) throw new Error('El archivo contiene un importe no válido.');
         return amount;
       };
       const toDate = (value: string) => {
         const text = value.trim();
-        let match = /^(\\d{4})[-/.](\\d{1,2})[-/.](\\d{1,2})$/.exec(text);
+        let match = /^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})$/.exec(text);
         if (match) return `${match[1]}-${match[2].padStart(2,'0')}-${match[3].padStart(2,'0')}`;
-        match = /^(\\d{1,2})[-/.](\\d{1,2})[-/.](\\d{4})$/.exec(text);
+        match = /^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})$/.exec(text);
         if (match) return `${match[3]}-${match[2].padStart(2,'0')}-${match[1].padStart(2,'0')}`;
         return '';
       };
