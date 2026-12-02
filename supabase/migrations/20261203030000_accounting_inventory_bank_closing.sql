@@ -120,12 +120,12 @@ declare v_status text;
 begin
   if tg_table_name='accounting_journals' then
     if old.status='posted' then raise exception 'Los asientos contabilizados son inmutables. Usa un asiento de reversión.'; end if;
-    return case when tg_op='DELETE' then old else new end;
+    if tg_op='DELETE' then return old; else return new; end if;
   end if;
   select status into v_status from public.accounting_journals where id=old.journal_id and store_id=old.store_id;
   if v_status='posted' then raise exception 'Las líneas de un asiento contabilizado no se pueden editar ni borrar.'; end if;
-  return old;
-end $$;
+  if tg_op='DELETE' then return old; else return new; end if;
+end $;
 drop trigger if exists accounting_journals_immutable on public.accounting_journals;
 create trigger accounting_journals_immutable before update or delete on public.accounting_journals
 for each row execute function public.prevent_posted_journal_mutation();
@@ -215,15 +215,18 @@ declare
  v_order public.orders%rowtype; v_quantity numeric; v_cost numeric; v_inventory uuid; v_cogs uuid; v_journal uuid;
 begin
  if tg_table_name='orders' then v_order:=new;
- else select * into v_order from public.orders where id=new.order_id and store_id=new.store_id; end if;
- if not found or v_order.status<>'completed' or v_order.status='cancelled' or coalesce(v_order.payment_status,'not_required') not in ('verified','not_required') then return coalesce(new,old); end if;
- if not exists(select 1 from public.stores s where s.id=v_order.store_id and s.owner_uid=v_order.owner_uid) then return coalesce(new,old); end if;
+ else
+   select * into v_order from public.orders where id=new.order_id and store_id=new.store_id;
+   if not found then return new; end if;
+ end if;
+ if v_order.status<>'completed' or coalesce(v_order.payment_status,'not_required') not in ('verified','not_required') then if tg_op='DELETE' then return old; else return new; end if; end if;
+ if not exists(select 1 from public.stores s where s.id=v_order.store_id and s.owner_uid=v_order.owner_uid) then if tg_op='DELETE' then return old; else return new; end if; end if;
  select coalesce(sum(quantity),0),coalesce(sum(quantity*unit_cost_snapshot),0) into v_quantity,v_cost
  from public.order_items where order_id=v_order.id and store_id=v_order.store_id;
- if v_quantity=0 or v_cost=0 then return coalesce(new,old); end if;
+ if v_quantity=0 or v_cost=0 then if tg_op='DELETE' then return old; else return new; end if; end if;
  select id into v_inventory from public.accounting_accounts where store_id=v_order.store_id and account_code='1200';
  select id into v_cogs from public.accounting_accounts where store_id=v_order.store_id and account_code='5000';
- if v_inventory is null or v_cogs is null then return coalesce(new,old); end if;
+ if v_inventory is null or v_cogs is null then if tg_op='DELETE' then return old; else return new; end if; end if;
  insert into public.accounting_journals(store_id,owner_uid,journal_date,description,reference,source_type,source_id,status,currency,total_debit,total_credit,created_by,posted_at)
  values(v_order.store_id,v_order.owner_uid,(v_order.created_at at time zone 'UTC')::date,'Costo de mercancía vendida #'||right(v_order.id,8),v_order.id,'sale',v_order.id||':cogs','posted',coalesce(nullif((select currency from public.accounting_settings where store_id=v_order.store_id),''),'USD'),v_cost,v_cost,v_order.owner_uid,now())
  on conflict(store_id,source_type,source_id) where source_id is not null do nothing returning id into v_journal;
@@ -234,8 +237,8 @@ begin
    values(v_order.store_id,v_order.owner_uid,'*','sale',(v_order.created_at at time zone 'UTC')::date,v_quantity,v_cost/v_quantity,v_cost,v_order.id,'Costo de artículos vendidos',v_order.id,v_journal)
    on conflict(store_id,movement_type,source_order_id) do nothing;
  end if;
- return coalesce(new,old);
-end $$;
+ if tg_op='DELETE' then return old; else return new; end if;
+end $;
 revoke all on function public.post_order_inventory_cost() from public,anon,authenticated;
 drop trigger if exists orders_accounting_inventory_cost on public.orders;
 create trigger orders_accounting_inventory_cost after insert or update of status,payment_status on public.orders
@@ -280,31 +283,44 @@ grant execute on function public.complete_accounting_bank_reconciliation(text,uu
 
 create or replace function public.close_accounting_period(p_store_id text,p_period_start date,p_period_end date)
 returns uuid language plpgsql security invoker set search_path=public as $$
-declare v_uid uuid:=auth.uid(); v_re_id uuid; v_income numeric:=0; v_expense numeric:=0; v_total_debit numeric:=0; v_total_credit numeric:=0; v_journal uuid; v_retained uuid; v_currency text;
+declare
+ v_uid uuid:=auth.uid(); v_re_id uuid; v_total_debit numeric(16,2):=0; v_total_credit numeric(16,2):=0;
+ v_journal uuid; v_retained uuid; v_currency text; v_balance numeric(16,2);
 begin
  if v_uid is null or not private.owns_store(p_store_id) then raise exception 'No tienes permiso para cerrar este período.'; end if;
  if p_period_start is null or p_period_end is null or p_period_end<p_period_start then raise exception 'Rango de fechas no válido.'; end if;
  if exists(select 1 from public.accounting_period_closures where store_id=p_store_id and not (p_period_end<period_start or p_period_start>period_end)) then raise exception 'El período se solapa con otro cierre existente.'; end if;
  if exists(select 1 from public.accounting_journals where store_id=p_store_id and journal_date between p_period_start and p_period_end and status='draft') then raise exception 'Hay asientos pendientes de contabilizar.'; end if;
  if exists(select 1 from public.accounting_journals where store_id=p_store_id and journal_date between p_period_start and p_period_end and status='posted' and total_debit<>total_credit) then raise exception 'Hay asientos descuadrados; corrígelos antes del cierre.'; end if;
- select coalesce(sum(l.credit-l.debit),0) into v_income from public.accounting_journal_lines l join public.accounting_journals j on j.id=l.journal_id join public.accounting_accounts a on a.id=l.account_id where j.store_id=p_store_id and j.status='posted' and j.journal_date between p_period_start and p_period_end and a.account_type='income';
- select coalesce(sum(l.debit-l.credit),0) into v_expense from public.accounting_journal_lines l join public.accounting_journals j on j.id=l.journal_id join public.accounting_accounts a on a.id=l.account_id where j.store_id=p_store_id and j.status='posted' and j.journal_date between p_period_start and p_period_end and a.account_type in ('expense','cost_of_sales');
- v_total_debit:=greatest(v_income,0)+greatest(-v_expense,0);
- v_total_credit:=greatest(v_expense,0)+greatest(-v_income,0);
+ select coalesce(sum(greatest(net_credit,0)),0),coalesce(sum(greatest(-net_credit,0)),0)
+ into v_total_debit,v_total_credit
+ from (
+   select a.id,sum(l.credit-l.debit) as net_credit
+   from public.accounting_journal_lines l
+   join public.accounting_journals j on j.id=l.journal_id
+   join public.accounting_accounts a on a.id=l.account_id
+   where j.store_id=p_store_id and j.status='posted'
+     and j.journal_date between p_period_start and p_period_end
+     and a.account_type in ('income','expense','cost_of_sales')
+   group by a.id
+ ) balances;
  if v_total_debit+v_total_credit>0 then
    select id into v_retained from public.accounting_accounts where store_id=p_store_id and account_code='3100';
    if v_retained is null then raise exception 'Falta la cuenta de resultados acumulados.'; end if;
+   v_balance:=greatest(v_total_debit,v_total_credit);
    insert into public.accounting_journals(store_id,owner_uid,journal_date,description,reference,source_type,status,currency,total_debit,total_credit,created_by,posted_at)
-   values(p_store_id,v_uid,p_period_end,'Cierre de resultados del período',p_period_start||' a '||p_period_end,'adjustment','posted',coalesce((select currency from public.accounting_settings where store_id=p_store_id),'USD'),greatest(v_income,v_expense,0),greatest(v_income,v_expense,0),v_uid,now())
+   values(p_store_id,v_uid,p_period_end,'Cierre de resultados del período',p_period_start||' a '||p_period_end,'adjustment','posted',coalesce((select currency from public.accounting_settings where store_id=p_store_id),'USD'),v_balance,v_balance,v_uid,now())
    returning id into v_journal;
    insert into public.accounting_journal_lines(journal_id,store_id,owner_uid,account_id,description,debit,credit)
    select v_journal,p_store_id,v_uid,a.id,'Cierre de cuenta de resultados',greatest(sum(l.credit-l.debit),0),greatest(sum(l.debit-l.credit),0)
-   from public.accounting_journal_lines l join public.accounting_journals j on j.id=l.journal_id join public.accounting_accounts a on a.id=l.account_id
-   where j.store_id=p_store_id and j.status='posted' and j.journal_date between p_period_start and p_period_end and a.account_type in ('income','expense','cost_of_sales')
+   from public.accounting_journal_lines l
+   join public.accounting_journals j on j.id=l.journal_id
+   join public.accounting_accounts a on a.id=l.account_id
+   where j.store_id=p_store_id and j.status='posted' and j.journal_date between p_period_start and p_period_end
+     and a.account_type in ('income','expense','cost_of_sales')
    group by a.id having sum(l.debit-l.credit)<>0;
-   -- Balance the net result in retained earnings.
    insert into public.accounting_journal_lines(journal_id,store_id,owner_uid,account_id,description,debit,credit)
-   values(v_journal,p_store_id,v_uid,v_retained,'Resultado neto del período',greatest(v_income-v_expense,0),greatest(v_expense-v_income,0));
+   values(v_journal,p_store_id,v_uid,v_retained,'Resultado neto del período',greatest(v_total_credit-v_total_debit,0),greatest(v_total_debit-v_total_credit,0));
  end if;
  insert into public.accounting_period_closures(store_id,owner_uid,period_start,period_end,closed_by,closing_journal_id)
  values(p_store_id,v_uid,p_period_start,p_period_end,v_uid,v_journal) returning id into v_re_id;
