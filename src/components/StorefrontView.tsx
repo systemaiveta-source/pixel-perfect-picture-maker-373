@@ -149,7 +149,8 @@ export function StorefrontView({
       ? 'aspect-square'
       : ratioClass;
   const activeLayout = config.storefrontLayout && config.storefrontLayout !== 'auto' ? config.storefrontLayout : (config.storeCategory === 'restaurante' || config.storeCategory === 'panaderia' ? 'restaurant-menu' : ['supermercado','frutas-verduras','carniceria','bebidas','agropecuario'].includes(config.storeCategory || '') ? 'grocery-market' : config.storeCategory === 'inmobiliaria' ? 'property-portal' : config.storeCategory === 'vehiculos' ? 'vehicle-market' : config.storeCategory === 'viajes' ? 'travel-booking' : config.storeCategory === 'hoteles' ? 'hotel-booking' : ['ropa','joyeria','belleza','fotografia'].includes(config.storeCategory || '') ? 'fashion-editorial' : ['servicios','clinicas','talleres','educacion','eventos','transporte','lavanderia','opticas','construccion'].includes(config.storeCategory || '') ? 'service-booking' : 'classic-store');
-  const gridColsClass = activeLayout === 'grocery-market' ? 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-4' : ['property-portal','vehicle-market','travel-booking','hotel-booking'].includes(activeLayout) ? 'grid-cols-1 sm:grid-cols-2' : activeLayout === 'restaurant-menu' ? 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-2' : config.gridColumns === 2 ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3';
+  const productDisplayMode = config.productDisplayMode || 'grid';
+  const gridColsClass = productDisplayMode === 'list' ? 'grid-cols-1' : productDisplayMode === 'compact' || productDisplayMode === 'mosaic' ? 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-4' : activeLayout === 'grocery-market' ? 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-4' : ['property-portal','vehicle-market','travel-booking','hotel-booking'].includes(activeLayout) ? 'grid-cols-1 sm:grid-cols-2' : activeLayout === 'restaurant-menu' ? 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-2' : config.gridColumns === 2 ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3';
 
   const handleCopyStoreLink = async () => {
     try {
@@ -600,7 +601,7 @@ export function StorefrontView({
               )}
             </div>
           ) : (
-            <div className={`grid ${gridColsClass} gap-6 lg:gap-8`}>
+            <div data-product-display={productDisplayMode} className={`grid ${gridColsClass} ${productDisplayMode === 'compact' || productDisplayMode === 'list' ? 'gap-3' : 'gap-6 lg:gap-8'} ${productDisplayMode === 'mosaic' ? '[&>*:nth-child(6n+1)]:sm:col-span-2 [&>*:nth-child(6n+1)]:lg:row-span-2' : ''}`}>
               {filteredProducts.map((product) => (
                 <CategoryProductCard
                   key={product.id}
