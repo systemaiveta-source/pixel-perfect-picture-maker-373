@@ -37,6 +37,7 @@ const fieldLabels: Record<string, string> = {
 const labelFor = (key: string) => fieldLabels[key] || key.replace(/_/g, ' ').replace(/^./, (letter) => letter.toUpperCase());
 
 export function CategoryProductCard({ product, config, categoryId, layout, radius, categoryAction, requestOnly, onOpen, onQuickAdd, onShare }: Props) {
+  const displayMode = config.productDisplayMode || 'grid';
   const isOut = product.stockStatus === 'out_of_stock';
   const discounted = typeof product.compareAtPrice === 'number' && product.compareAtPrice > product.price;
   const fields = Object.entries(product.categoryData || {}).filter(([, v]) => String(v || '').trim()).slice(0, 3);
@@ -79,9 +80,9 @@ export function CategoryProductCard({ product, config, categoryId, layout, radiu
     .slice(0, 4);
 
   return (
-    <article className={`category-product-card category-product-card--${isProduce ? 'produce' : isFood ? 'food' : isGrocery ? 'grocery' : isStay ? 'stay' : isTravel ? 'travel' : isProperty ? 'property' : isVehicle ? 'vehicle' : isBook ? 'book' : isService ? 'service' : 'retail'} category-product-card--category-${(categoryId || 'otros').replace(/[^a-z0-9-]/g, '')} group flex flex-col min-w-0 bg-[var(--surface)] border border-[var(--hairline)] overflow-hidden transition-transform duration-200 hover:-translate-y-0.5 ${radius}`}>
+    <article className={`category-product-card category-product-card--${isProduce ? 'produce' : isFood ? 'food' : isGrocery ? 'grocery' : isStay ? 'stay' : isTravel ? 'travel' : isProperty ? 'property' : isVehicle ? 'vehicle' : isBook ? 'book' : isService ? 'service' : 'retail'} category-product-card--category-${(categoryId || 'otros').replace(/[^a-z0-9-]/g, '')} category-product-card--display-${displayMode} group ${displayMode === 'list' ? 'flex flex-row items-stretch' : 'flex flex-col'} min-w-0 bg-[var(--surface)] border border-[var(--hairline)] overflow-hidden transition-transform duration-200 hover:-translate-y-0.5 ${radius}`}>
       <button type="button" onClick={() => onOpen(product)} className="relative block w-full text-left overflow-hidden bg-[var(--surface-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]">
-        <div className={`category-product-card__media ${isBook ? 'aspect-[3/4]' : isFood ? 'aspect-[5/4]' : isStay || isTravel || isProperty || isVehicle ? 'aspect-[16/10]' : 'aspect-[4/3]'}`}>
+        <div className={`category-product-card__media ${displayMode === 'list' ? 'w-32 sm:w-52 shrink-0 aspect-square' : displayMode === 'compact' ? 'aspect-square' : isBook ? 'aspect-[3/4]' : isFood ? 'aspect-[5/4]' : isStay || isTravel || isProperty || isVehicle ? 'aspect-[16/10]' : 'aspect-[4/3]'}`}>
           <ResilientImage src={product.imageUrl} alt={product.name} fallbackTitle={product.name} className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.035]" />
         </div>
         {discounted && <span className="absolute top-3 left-3 rounded-full bg-[var(--accent)] text-[var(--accent-ink)] px-3 py-1 text-[10px] font-semibold">Oferta</span>}
@@ -89,7 +90,7 @@ export function CategoryProductCard({ product, config, categoryId, layout, radiu
         {isProperty && value(product, 'operation') && <span className="absolute top-3 right-3 rounded-full bg-[var(--surface)]/95 px-3 py-1 text-[10px] font-semibold text-[var(--ink)]">{value(product, 'operation')}</span>}
       </button>
 
-      <div className={`category-product-card__body p-4 sm:p-5 flex-1 flex flex-col gap-3 ${isBook ? 'text-center' : ''}`}>
+      <div className={`category-product-card__body ${displayMode === 'compact' ? 'p-2 sm:p-3 gap-2' : displayMode === 'list' ? 'p-3 sm:p-4 gap-2' : 'p-4 sm:p-5 gap-3'} flex-1 flex flex-col min-w-0 ${isBook ? 'text-center' : ''}`}>
         <div className="flex items-center justify-between gap-2 text-[10px] uppercase tracking-wide text-[var(--ink-muted)]">
           <span className="truncate">{product.category}</span>
           <span className="shrink-0">{getStockLabel(product.stockStatus)}</span>
