@@ -164,6 +164,7 @@ export function PwaInstallPrompt() {
       }
     };
     setInstalled(installedForThisApp || isStandaloneApp());
+    if (isStandaloneApp()) void recordPwaInstall(appKey, 'standalone_detected');
     standaloneQuery.addEventListener?.('change', syncInstalledState);
 
     const syncPrompt = () => {
