@@ -246,7 +246,6 @@ export function OnboardingFlow({ user, existingProfile, onComplete, onCancel }: 
     }
 
     setSubmitting(true);
-    void trackPlatformEvent('membership_checkout_started', '/crear', countryCode);
     try {
       const store = await createAccountAndStore({
         uid: user.uid,
@@ -329,7 +328,7 @@ export function OnboardingFlow({ user, existingProfile, onComplete, onCancel }: 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 {(Object.entries(SUBSCRIPTION_OPTIONS) as [SubscriptionChoice, typeof SUBSCRIPTION_OPTIONS[SubscriptionChoice]][]).filter(([, option]) => subscriptionPlans.some((plan) => plan.id === option.configId && plan.enabled)).map(([key, option]) => (
                   <label key={key} className={`p-3 rounded-lg border bg-white flex items-start gap-3 cursor-pointer ${selectedPlan === key ? 'border-[#1B5E3A] ring-1 ring-[#1B5E3A]' : 'border-black/15'}`}>
-                    <input type="radio" name="subscriptionPlan" value={key} checked={selectedPlan === key} onChange={() => { setSelectedPlan(key); void trackPlatformEvent('membership_plan_selected', '/crear', countryCode); if (option.introductory) setBillingCycle('monthly'); }} className="mt-1 accent-[#1B5E3A]" />
+                    <input type="radio" name="subscriptionPlan" value={key} checked={selectedPlan === key} onChange={() => { setSelectedPlan(key); void trackPlatformEvent('membership_plan_selected', '/crear', countryCode); void trackPlatformEvent('membership_checkout_started', '/crear', countryCode); if (option.introductory) setBillingCycle('monthly'); }} className="mt-1 accent-[#1B5E3A]" />
                     <span className="min-w-0">
                       <span className="block text-sm font-semibold">{(subscriptionPlans.find((plan) => plan.id === option.configId && plan.enabled)?.label || option.label)} · {billingCycle === 'annual' && !option.introductory ? '$' + ((subscriptionPlans.find((plan) => plan.id === option.configId)?.priceUsd ?? Number(option.price.replace(/[^0-9.]/g, ''))) * 12 * (1 - ((subscriptionPlans.find((plan) => plan.id === option.configId)?.annualDiscountPercent ?? 20) / 100))).toFixed(2) + ' USD / año' : '$' + (subscriptionPlans.find((plan) => plan.id === option.configId)?.priceUsd ?? Number(option.price.replace(/[^0-9.]/g, ''))).toFixed(2) + ' USD / mes'}</span>
                       <span className="block text-[11px] text-[#5C5B57]">{subscriptionPlans.find((plan) => plan.id === option.configId)?.description || option.description}</span>
