@@ -127,9 +127,9 @@ export function StorefrontView({
   const shareableStoreUrl = buildSocialPreviewUrl(config);
   const whatsappShareUrl = buildWhatsAppShareCatalogUrl(config, shareableStoreUrl);
 
-  const requestOnlyCategories = new Set(['viajes', 'inmobiliaria', 'hoteles', 'servicios', 'clinicas', 'talleres', 'construccion', 'transporte', 'educacion', 'eventos', 'fotografia', 'lavanderia', 'opticas', 'mascotas', 'imprenta']);
+  const requestOnlyCategories = new Set(['viajes', 'inmobiliaria', 'hoteles', 'vehiculos', 'servicios', 'clinicas', 'talleres', 'construccion', 'transporte', 'educacion', 'eventos', 'fotografia', 'lavanderia', 'opticas', 'mascotas', 'imprenta']);
   const categoryAction = requestOnlyCategories.has(config.storeCategory || '')
-    ? (config.storeCategory === 'inmobiliaria' ? 'Ver propiedad' : config.storeCategory === 'hoteles' ? 'Ver habitación' : config.storeCategory === 'viajes' ? 'Consultar paquete' : config.storeCategory === 'clinicas' ? 'Ver servicio' : 'Solicitar información')
+    ? (config.storeCategory === 'inmobiliaria' ? 'Ver propiedad' : config.storeCategory === 'vehiculos' ? 'Ver vehículo' : config.storeCategory === 'hoteles' ? 'Ver habitación' : config.storeCategory === 'viajes' ? 'Consultar paquete' : config.storeCategory === 'clinicas' ? 'Ver servicio' : 'Solicitar información')
     : config.storeCategory === 'restaurante' || config.storeCategory === 'panaderia'
       ? 'Agregar al pedido'
       : 'Agregar';
@@ -575,9 +575,10 @@ export function StorefrontView({
                   product={product}
                   config={config}
                   categoryId={config.storeCategory}
+                  layout={activeLayout}
                   radius={radius}
                   categoryAction={categoryAction}
-                  requestOnly={requestOnlyCategories.has(config.storeCategory || '')}
+                  requestOnly={requestOnlyCategories.has(config.storeCategory || '') || ['property-portal','vehicle-market','travel-booking','hotel-booking','service-booking'].includes(activeLayout)}
                   onOpen={handleOpenProduct}
                   onQuickAdd={onQuickAdd}
                   onShare={(item) => void handleShareProduct(item)}
