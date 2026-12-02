@@ -3524,3 +3524,8 @@ html.dark .category-directory button[aria-label="Activar modo oscuro"] {
  .category-storefront__trust { display:grid; grid-template-columns:1fr; }
  .category-storefront__copy h2 { font-size:2rem; }
 }
+
+.category-product-card--grocery { border-radius:.9rem; border-color:#d8e8d5; box-shadow:0 5px 18px rgba(30,90,45,.07); }
+.category-product-card--grocery .category-product-card__media { aspect-ratio:1; }
+.category-product-card--grocery .category-product-card__body { background:#fbfef9; }
+.category-product-card--grocery .category-product-card__body > div:first-child span:first-child { color:#27613a; font-weight:700; }
