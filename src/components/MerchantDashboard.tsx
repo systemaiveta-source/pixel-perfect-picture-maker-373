@@ -1338,7 +1338,7 @@ export function MerchantDashboard({
               <ShieldCheck className="w-4 h-4" /><span>Planes y membresía</span>
             </button>}
             {!isAdmin && store?.ownerUid === profile.uid && <button type="button" onClick={() => setSection('team')} className={'min-h-[40px] px-4 py-2 inline-flex items-center gap-2 text-xs font-medium rounded-lg cursor-pointer ' + (section === 'team' ? 'bg-[#171716] text-white' : 'text-[#5C5B57] hover:text-[#171716]')}>
-              <Users className="w-4 h-4" /><span>Equipo y permisos</span>
+              <ShieldCheck className="w-4 h-4" /><span>Equipo y permisos</span>
             </button>}
 {(isAdmin || store?.ownerUid === profile.uid) && <button
               type="button"
