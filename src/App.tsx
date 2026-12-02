@@ -35,8 +35,50 @@ export default function App() {
   const [stores, setStores] = useState<StoreRecord[]>([]);
   const [isAdmin, setIsAdmin] = useState(false);
   const [isSalesAgent, setIsSalesAgent] = useState(false);
+  const [visitorId] = useState(() => {
+    try {
+      const key = 'whatsshop:visitor-session';
+      const existing = window.sessionStorage.getItem(key);
+      if (existing) return existing;
+      const created = crypto.randomUUID();
+      window.sessionStorage.setItem(key, created);
+      return created;
+    } catch {
+      return crypto.randomUUID();
+    }
+  });
 
   useSearchMetadata(path);
+
+  // Global route analytics and live presence. Only a random session ID and
+  // the current route are stored; no names, phone numbers, or query strings.
+  useEffect(() => {
+    if (authLoading) return;
+    const role = isAdmin ? 'admin' : isSalesAgent ? 'agent' : user ? 'merchant' : 'visitor';
+    const channel = supabase.channel('whatsshop-live-platform-monitor', {
+      config: { presence: { key: visitorId } },
+    });
+    const payload = {
+      visitor_id: visitorId,
+      route: path.slice(0, 240),
+      role,
+      last_seen: new Date().toISOString(),
+    };
+    channel.subscribe((status) => {
+      if (status === 'SUBSCRIBED') {
+        void channel.track(payload);
+      }
+    });
+    if (role !== 'admin') {
+      void supabase.from('platform_activity').insert({
+        event_type: 'route_view',
+        route: path.slice(0, 240),
+        visitor_id: visitorId,
+        actor_uid: user?.uid || null,
+      });
+    }
+    return () => { void supabase.removeChannel(channel); };
+  }, [path, visitorId, user?.uid, isAdmin, isSalesAgent, authLoading]);
 
   const navigate = useCallback((targetPath: string) => {
     const target = new URL(targetPath, window.location.origin);
