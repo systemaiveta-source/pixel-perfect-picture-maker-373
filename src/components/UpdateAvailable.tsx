@@ -32,7 +32,6 @@ export function UpdateAvailable() {
         if (registration && active && registration.waiting && navigator.serviceWorker.controller) setWaitingWorker(registration.waiting);
       } catch (error) { console.warn('WhatsShop update inspection failed:', error); }
     };
-    };
     const verifyAdmin = async () => {
       try {
         const { data, error } = await supabase.rpc('is_platform_admin');
