@@ -126,7 +126,17 @@ export function StorefrontView({
   const shareableStoreUrl = buildSocialPreviewUrl(config);
   const whatsappShareUrl = buildWhatsAppShareCatalogUrl(config, shareableStoreUrl);
 
-  const ratioClass = config.imageRatio === '1:1' ? 'aspect-square' : 'aspect-[4/3]';
+  const requestOnlyCategories = new Set(['inmobiliaria', 'hoteles', 'servicios', 'clinicas', 'talleres', 'construccion', 'transporte', 'educacion', 'eventos', 'fotografia', 'lavanderia', 'opticas', 'mascotas', 'imprenta']);
+  const categoryAction = requestOnlyCategories.has(config.storeCategory || '')
+    ? (config.storeCategory === 'inmobiliaria' ? 'Ver propiedad' : config.storeCategory === 'hoteles' ? 'Ver habitación' : config.storeCategory === 'clinicas' ? 'Ver servicio' : 'Solicitar información')
+    : config.storeCategory === 'restaurante' || config.storeCategory === 'panaderia'
+      ? 'Agregar al pedido'
+      : 'Agregar al catálogo';
+  const categoryImageRatio = config.storeCategory === 'inmobiliaria' || config.storeCategory === 'hoteles' || config.storeCategory === 'fotografia'
+    ? 'aspect-[16/10]'
+    : config.storeCategory === 'joyeria' || config.storeCategory === 'ropa' || config.storeCategory === 'belleza'
+      ? 'aspect-square'
+      : ratioClass;
   const gridColsClass =
     config.gridColumns === 2
       ? 'grid-cols-1 sm:grid-cols-2'
@@ -572,7 +582,7 @@ export function StorefrontView({
                       onClick={() => handleOpenProduct(product)}
                       className="text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] cursor-pointer"
                     >
-                      <div className={`w-full overflow-hidden bg-[var(--surface-muted)] ${ratioClass}`}>
+                      <div className={`w-full overflow-hidden bg-[var(--surface-muted)] ${categoryImageRatio}`}>
                         <ResilientImage
                           src={product.imageUrl}
                           alt={product.name}
@@ -658,14 +668,14 @@ export function StorefrontView({
                           <button
                             type="button"
                             disabled={isOutOfStock}
-                            onClick={() => onQuickAdd(product)}
+                            onClick={() => requestOnlyCategories.has(config.storeCategory || '') ? handleOpenProduct(product) : onQuickAdd(product)}
                             className={`min-h-[40px] px-3 py-2 text-xs font-medium transition-colors whitespace-nowrap cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed ${radius} ${
                               isOutOfStock
                                 ? 'bg-[var(--surface-muted)] text-[var(--ink-muted)]'
                                 : 'bg-[var(--surface-muted)] text-[var(--ink)] hover:bg-[var(--accent)] hover:text-[var(--accent-ink)]'
                             }`}
                           >
-                            {isOutOfStock ? 'Agotado' : 'Agregar'}
+                            {isOutOfStock ? 'No disponible' : categoryAction}
                           </button>
                         </div>
                       </div>
