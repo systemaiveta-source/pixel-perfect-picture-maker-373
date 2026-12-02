@@ -33,10 +33,12 @@ export interface CatalogProduct {
   consultationsCount?: number;
   stockQuantity?: number | null;
   whatsappUrl?: string;
+  categoryData?: Record<string, string>;
 }
 
 export interface CatalogConfig {
   storeName: string;
+  storeCategory?: string;
   tagline: string;
   storyTitle: string;
   storyBody: string;
@@ -249,6 +251,7 @@ export interface ProductRecord {
   stockStatus: StockStatus;
   featured: boolean;
   consultationsCount: number;
+  categoryData?: Record<string, string>;
   stockQuantity?: number | null;
   costPrice?: number;
   reorderLevel?: number;
