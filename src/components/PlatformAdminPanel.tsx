@@ -674,7 +674,7 @@ export function PlatformAdminPanel({ onNavigate, onSignOut }: PlatformAdminPanel
         </div>
 
         {tab === 'agents' && <SalesAgentsManager />}
-        {tab === 'live' && <LivePlatformMonitor />}
+        {tab === 'live' && <LivePlatformMonitor stores={stores} orders={orders} paymentRequests={paymentRequests} />}
 
         {/* SHARE PLATFORM TAB */}
         {tab === 'share' && (
