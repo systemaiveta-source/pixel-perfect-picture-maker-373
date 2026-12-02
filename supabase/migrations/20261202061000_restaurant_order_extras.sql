@@ -80,7 +80,15 @@ begin
 
         -- New option-group selections use stable group/option IDs. The server
         -- resolves names and prices from the product row, never from client values.
-        if starts_with(v_extra #>> '{}', 'restaurant-option::') then
+        if starts_with(v_extra #>> '{}', 'linked-product-extra::') then
+          select name, price into v_name, v_price
+            from public.products
+           where id::text = substring(v_extra #>> '{}' from length('linked-product-extra::') + 1)
+             and store_id = v_product.store_id
+             and id <> v_product.id
+             and coalesce(stock_status, 'available') <> 'out_of_stock'
+           limit 1;
+        elsif starts_with(v_extra #>> '{}', 'restaurant-option::') then
           select trim(group_data->>'title') || ' / ' || trim(option_data->>'name'),
                  case when coalesce((option_data->>'included')::boolean, false)
                       then 0 else (option_data->>'price')::numeric end
