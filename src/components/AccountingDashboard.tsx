@@ -453,9 +453,11 @@ export function AccountingDashboard({ store, settings, orders, onExit }: Props) 
       const dateIndex = findColumn(['date','fecha','transactiondate','postingdate','valuedate']);
       const descIndex = findColumn(['description','descripcion','concepto','detalle','memo','narrative']);
       const refIndex = findColumn(['reference','referencia','ref','cheque','checknumber']);
-      const debitIndex = findColumn(['debit','debito','cargo','withdrawal','retiro','outflow']);
-      const creditIndex = findColumn(['credit','credito','abono','deposit','deposito','inflow']);
-      if (dateIndex < 0 || descIndex < 0 || (debitIndex < 0 && creditIndex < 0)) {
+      const ledgerDebitIndex = findColumn(['accountdebit','ledgerdebit','debitaccount']);
+      const ledgerCreditIndex = findColumn(['accountcredit','ledgercredit','creditaccount']);
+      const bankDebitIndex = findColumn(['debit','debito','cargo','withdrawal','retiro','outflow']);
+      const bankCreditIndex = findColumn(['credit','credito','abono','deposit','deposito','inflow']);
+      if (dateIndex < 0 || descIndex < 0 || (bankDebitIndex < 0 && bankCreditIndex < 0 && ledgerDebitIndex < 0 && ledgerCreditIndex < 0)) {
         throw new Error('No reconocí las columnas. El CSV debe incluir fecha, descripción y débito o crédito.');
       }
       const parseAmount = (value: string) => {
@@ -478,8 +480,10 @@ export function AccountingDashboard({ store, settings, orders, onExit }: Props) 
       const entries = parsed.slice(1).map((row, index) => {
         const date = toDate(row[dateIndex] || '');
         const description = row[descIndex] || '';
-        const debit = debitIndex >= 0 ? parseAmount(row[debitIndex] || '') : 0;
-        const credit = creditIndex >= 0 ? parseAmount(row[creditIndex] || '') : 0;
+        // Los extractos bancarios estándar muestran débito = salida y crédito = depósito.
+        // En el libro de la tienda (cuenta de activo) esos movimientos se invierten.
+        const debit = ledgerDebitIndex >= 0 ? parseAmount(row[ledgerDebitIndex] || '') : bankCreditIndex >= 0 ? parseAmount(row[bankCreditIndex] || '') : 0;
+        const credit = ledgerCreditIndex >= 0 ? parseAmount(row[ledgerCreditIndex] || '') : bankDebitIndex >= 0 ? parseAmount(row[bankDebitIndex] || '') : 0;
         if (!date || !description || (debit > 0) === (credit > 0)) throw new Error(`Fila ${index + 2}: fecha, descripción o importe incorrecto.`);
         if (date < rec.period_start || date > rec.period_end) throw new Error(`Fila ${index + 2}: la fecha queda fuera del período de conciliación.`);
         return { reconciliation_id: rec.id, store_id: store.id, owner_uid: store.ownerUid, transaction_date: date, description: description.slice(0,500), reference: refIndex >= 0 ? (row[refIndex] || '').slice(0,120) : '', debit, credit };
