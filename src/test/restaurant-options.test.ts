@@ -2,6 +2,7 @@ import { describe, expect, test } from 'bun:test';
 import {
   getRestaurantSelectionPrice,
   getRestaurantSelectedOptions,
+  getRestaurantSelectedBasePrice,
   parseRestaurantOptionGroups,
   restaurantSelectionKey,
   validateRestaurantSelections,
@@ -11,6 +12,7 @@ const config = JSON.stringify([
   {
     id: 'size',
     title: 'Tamaño',
+    priceMode: 'replace',
     mode: 'single',
     required: true,
     minSelections: 1,
@@ -49,6 +51,7 @@ describe('restaurant option groups', () => {
       restaurantSelectionKey('extras', 'bacon'),
     ];
     expect(getRestaurantSelectionPrice(groups, selected)).toBe(50);
+    expect(getRestaurantSelectedBasePrice(groups, selected, 250)).toBe(0);
   });
 
   test('resolves cart option tokens to saved labels and prices', () => {
@@ -57,9 +60,27 @@ describe('restaurant option groups', () => {
       'restaurant-option::extras::cheese',
     ];
     expect(getRestaurantSelectedOptions(config, selected)).toEqual([
-      { name: 'Tamaño / Familiar', price: 75 },
+      { name: 'Tamaño / Familiar', price: 0 },
       { name: 'Extras / Queso extra', price: 20 },
     ]);
+  });
+
+
+  test('replaces the base price with the selected size and adds only extras', () => {
+    const groups = parseRestaurantOptionGroups(JSON.stringify([
+      { id: 'size', title: 'Tamaño', priceMode: 'replace', mode: 'single', required: true, options: [
+        { id: 'medium', name: 'Mediana', price: 130 },
+        { id: 'family', name: 'Familiar', price: 500 },
+      ] },
+      { id: 'extras', title: 'Extras', priceMode: 'add', mode: 'multiple', required: false, options: [
+        { id: 'cheese', name: 'Extra queso', price: 30 },
+        { id: 'sauce', name: 'Aderezo', price: 20 },
+      ] },
+    ]));
+    const selected = ['size::medium', 'extras::cheese', 'extras::sauce'];
+    expect(getRestaurantSelectedBasePrice(groups, selected, 250)).toBe(130);
+    expect(getRestaurantSelectionPrice(groups, selected)).toBe(50);
+    expect(getRestaurantSelectedBasePrice(groups, ['size::family'], 250)).toBe(500);
   });
 
   test('enforces required choices and selection limits', () => {
