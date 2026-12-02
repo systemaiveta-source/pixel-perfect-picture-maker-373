@@ -12,7 +12,7 @@ import {
   type OrderCustomerDetails,
 } from '../utils/catalogHelpers';
 import { ResilientImage } from './ResilientImage';
-import { getRestaurantSelectedOptions } from '../utils/restaurantOptions';
+import { getRestaurantSelectedOptions, getRestaurantUnitBasePrice } from '../utils/restaurantOptions';
 
 interface CartDrawerProps {
   open: boolean;
@@ -122,7 +122,7 @@ export function CartDrawer({
     .filter((entry): entry is CartItem & { product: CatalogProduct } => entry !== null);
 
   const subtotalAmount = enrichedItems.reduce(
-    (sum, entry) => sum + (entry.product.price + parseRestaurantExtras(entry.product.categoryData?.extras).filter((extra) => (entry.selectedExtras || []).includes(extra.name)).reduce((extraSum, extra) => extraSum + extra.price, 0) + getRestaurantSelectedOptions(entry.product.categoryData?.optionGroups, entry.selectedExtras || []).reduce((extraSum, extra) => extraSum + extra.price, 0) + products.filter(extra => (entry.selectedExtras || []).includes('linked-product-extra::' + extra.id)).reduce((extraSum, extra) => extraSum + extra.price, 0)) * entry.quantity,
+    (sum, entry) => sum + (getRestaurantUnitBasePrice(entry.product.price, entry.product.categoryData?.optionGroups, entry.selectedExtras || []) + parseRestaurantExtras(entry.product.categoryData?.extras).filter((extra) => (entry.selectedExtras || []).includes(extra.name)).reduce((extraSum, extra) => extraSum + extra.price, 0) + getRestaurantSelectedOptions(entry.product.categoryData?.optionGroups, entry.selectedExtras || []).reduce((extraSum, extra) => extraSum + extra.price, 0) + products.filter(extra => (entry.selectedExtras || []).includes('linked-product-extra::' + extra.id)).reduce((extraSum, extra) => extraSum + extra.price, 0)) * entry.quantity,
     0
   );
   const selectedShipping = shippingMethods.find(method => method.enabled && method.name === customer.shippingMethod);
