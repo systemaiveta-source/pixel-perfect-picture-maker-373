@@ -102,7 +102,8 @@ export function StorefrontView({
         product.name.toLowerCase().includes(query) ||
         product.description.toLowerCase().includes(query) ||
         product.category.toLowerCase().includes(query) ||
-        product.sku.toLowerCase().includes(query)
+        product.sku.toLowerCase().includes(query) ||
+        Object.values(product.categoryData || {}).some((value) => String(value || '').toLowerCase().includes(query))
       );
     });
 
@@ -294,9 +295,9 @@ export function StorefrontView({
       </header>
 
       <main id="inicio">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-5"><p className="text-xs font-semibold tracking-wide uppercase text-[var(--ink-muted)]">{categoryExperience.headline}</p><p className="mt-1 text-sm text-[var(--ink-muted)]">{categoryExperience.storefrontIntro}</p></div>
+        {activeLayout === 'classic-store' && <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-5"><p className="text-xs font-semibold tracking-wide uppercase text-[var(--ink-muted)]">{categoryExperience.headline}</p><p className="mt-1 text-sm text-[var(--ink-muted)]">{categoryExperience.storefrontIntro}</p></div>}
         {/* Hero Section */}
-        {config.heroLayout === 'split' && (
+        {activeLayout === 'classic-store' && config.heroLayout === 'split' && (
           <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 lg:py-14">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-stretch">
               <div className="lg:col-span-6 flex flex-col justify-between gap-8 py-2">
@@ -368,7 +369,7 @@ export function StorefrontView({
           </section>
         )}
 
-        {config.heroLayout === 'centered' && (
+        {activeLayout === 'classic-store' && config.heroLayout === 'centered' && (
           <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-16">
             <div className="max-w-3xl mx-auto text-center space-y-5">
               {config.logoUrl && (
@@ -421,7 +422,7 @@ export function StorefrontView({
           </section>
         )}
 
-        {config.heroLayout === 'compact' && (
+        {activeLayout === 'classic-store' && config.heroLayout === 'compact' && (
           <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-6 space-y-6">
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-6 border-b border-[var(--hairline)]">
               <div className="flex items-center gap-4">
@@ -577,7 +578,7 @@ export function StorefrontView({
                   categoryId={config.storeCategory}
                   layout={activeLayout}
                   radius={radius}
-                  categoryAction={categoryAction}
+                  categoryAction={activeLayout === 'property-portal' ? 'Ver propiedad' : activeLayout === 'vehicle-market' ? 'Consultar vehículo' : activeLayout === 'travel-booking' ? 'Consultar paquete' : activeLayout === 'hotel-booking' ? 'Consultar habitación' : activeLayout === 'service-booking' ? 'Solicitar información' : categoryAction}
                   requestOnly={requestOnlyCategories.has(config.storeCategory || '') || ['property-portal','vehicle-market','travel-booking','hotel-booking','service-booking'].includes(activeLayout)}
                   onOpen={handleOpenProduct}
                   onQuickAdd={onQuickAdd}
