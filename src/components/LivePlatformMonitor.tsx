@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Activity, Globe2, Radio, Users, CreditCard, TrendingDown, Store, Eye } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import type { OrderRecord, PaymentRequestRecord, StoreRecord } from '../types/catalog';
+import { getPlatformVisitors, subscribePlatformVisitors } from '../lib/platformPresence';
 
 type LivePlatformMonitorProps = { stores: StoreRecord[]; orders: OrderRecord[]; paymentRequests: PaymentRequestRecord[] };
 
@@ -54,35 +55,42 @@ export function LivePlatformMonitor({ stores, orders, paymentRequests }: LivePla
   const [events, setEvents] = useState<ActivityRow[]>([]);
   const [connected, setConnected] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [period, setPeriod] = useState<7 | 30 | 90 | 365>(30);
   const [trendMode, setTrendMode] = useState<'daily' | 'weekly' | 'monthly'>('daily');
 
   useEffect(() => {
     let active = true;
+    setVisitors(getPlatformVisitors());
+    const unsubscribePresence = subscribePlatformVisitors((current) => {
+      if (active) setVisitors(current);
+    });
+
     const load = async () => {
-      const since = new Date(Date.now() - 365 * 86400000).toISOString();
+      setLoadError(null);
+      const sinceDate = new Date(Date.now() - 365 * 86400000).toISOString();
       const { data, error } = await supabase
         .from('platform_activity')
         .select('id,event_type,route,visitor_id,actor_uid,country_code,entity_id,created_at')
-        .gte('created_at', since)
+        .gte('created_at', sinceDate)
         .order('created_at', { ascending: false })
-        .limit(10000);
-      if (active && !error) setEvents((data || []) as ActivityRow[]);
-      if (active) setLoading(false);
+        .limit(5000);
+      if (!active) return;
+      if (error) setLoadError(error.message || 'No se pudo consultar la actividad global.');
+      else setEvents((data || []) as ActivityRow[]);
+      setLoading(false);
     };
     void load();
 
-    const channel = supabase
-      .channel('whatsshop-live-platform-monitor')
-      .on('presence', { event: 'sync' }, () => {
-        const state = channel.presenceState<Visitor>();
-        const current = Object.values(state).flat().filter((item) => item.role !== 'admin');
-        if (active) setVisitors(current);
-      })
+    // This topic is intentionally separate from the app's presence topic.
+    // Presence is shared in-memory through platformPresence.ts, avoiding duplicate
+    // Supabase subscriptions to the same Realtime topic in one browser session.
+    const activityChannel = supabase
+      .channel('whatsshop-platform-activity-feed')
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'platform_activity' }, (payload) => {
         if (!active) return;
         const row = payload.new as ActivityRow;
-        setEvents((current) => [row, ...current.filter((item) => item.id !== row.id)].slice(0, 10000));
+        setEvents((current) => [row, ...current.filter((item) => item.id !== row.id)].slice(0, 5000));
       })
       .subscribe((status) => {
         if (active) setConnected(status === 'SUBSCRIBED');
@@ -90,7 +98,8 @@ export function LivePlatformMonitor({ stores, orders, paymentRequests }: LivePla
 
     return () => {
       active = false;
-      void supabase.removeChannel(channel);
+      unsubscribePresence();
+      void supabase.removeChannel(activityChannel);
     };
   }, []);
 
@@ -189,7 +198,7 @@ export function LivePlatformMonitor({ stores, orders, paymentRequests }: LivePla
         </div>
       </div>
 
-      {loading ? <p className="rounded-xl border border-black/10 bg-white p-5 text-sm text-[#777]">Cargando analítica global…</p> : <>
+      {loading ? <p className="rounded-xl border border-black/10 bg-white p-5 text-sm text-[#777]">Cargando analítica global…</p> : <>{loadError && <div role="alert" className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900">No se pudieron cargar todos los eventos: {loadError}. Los indicadores de tiendas, pedidos y membresías siguen disponibles.</div>}
         <div className="grid grid-cols-2 xl:grid-cols-4 gap-3">
           {metricCard('Visitas de página', pageViews.length, 'Vistas registradas en el período', <Eye className="h-4 w-4" />)}
           {metricCard('Visitantes únicos', uniqueVisitors, 'Sesiones distintas identificadas', <Users className="h-4 w-4" />)}
