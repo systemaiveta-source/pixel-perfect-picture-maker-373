@@ -11,7 +11,7 @@ import {
 } from '../utils/catalogHelpers';
 import { ResilientImage } from './ResilientImage';
 import { getCategoryExperience } from '../data/categoryExperiences';
-import { parseRestaurantOptionGroups, restaurantSelectionKey, validateRestaurantSelections, getRestaurantSelectionPrice } from '../utils/restaurantOptions';
+import { parseRestaurantOptionGroups, restaurantSelectionKey, validateRestaurantSelections, getRestaurantSelectionPrice, getRestaurantSelectedBasePrice } from '../utils/restaurantOptions';
 
 interface ProductModalProps {
   product: CatalogProduct | null;
@@ -73,6 +73,7 @@ export function ProductModal({
   const linkedExtras = linkedExtraIds.map(id => products.find(p => p.id === id)).filter((p): p is CatalogProduct => Boolean(p && p.stockStatus !== 'out_of_stock'));
   const restaurantOptionGroups = config.storeCategory === 'restaurante' ? parseRestaurantOptionGroups(product.categoryData?.optionGroups) : [];
   const selectedOptionKeys = selectedExtras.filter((value) => value.startsWith('restaurant-option::')).map((value) => value.slice('restaurant-option::'.length));
+  const selectedBasePrice = getRestaurantSelectedBasePrice(restaurantOptionGroups, selectedOptionKeys, product.price);
   const extrasUnitPrice = restaurantExtras.filter((extra) => selectedExtras.includes(extra.name)).reduce((sum, extra) => sum + extra.price, 0) + getRestaurantSelectionPrice(restaurantOptionGroups, selectedOptionKeys) + linkedExtras.filter(extra => selectedExtras.includes('linked-product-extra::' + extra.id)).reduce((sum, extra) => sum + extra.price, 0);
   const requestOnlyCategories = new Set([
     'viajes', 'inmobiliaria', 'hoteles', 'vehiculos', 'servicios', 'clinicas', 'talleres',
@@ -194,7 +195,7 @@ export function ProductModal({
               {config.showPrices && (
                 <div className="flex items-baseline gap-3">
                   <span className="text-2xl font-semibold tabular-nums text-[var(--ink)]">
-                    {formatPrice(product.price, config.currency)}
+                    {formatPrice(selectedBasePrice, config.currency)}
                   </span>
                   {product.compareAtPrice && product.compareAtPrice > product.price && (
                     <span className="text-sm line-through tabular-nums text-[var(--ink-muted)]">
@@ -234,7 +235,7 @@ export function ProductModal({
               )}
               {restaurantOptionGroups.length > 0 && (
                 <section className="space-y-3 pt-2">
-                  <div><h3 className="text-sm font-semibold text-[var(--ink)]">Personaliza tu pedido</h3><p className="text-[11px] text-[var(--ink-muted)]">Elige las opciones de este producto. Los adicionales se suman automáticamente.</p></div>
+                  <div><h3 className="text-sm font-semibold text-[var(--ink)]">Personaliza tu pedido</h3><p className="text-[11px] text-[var(--ink-muted)]">Elige las opciones de este producto. El tamaño reemplaza el precio base; los adicionales se suman automáticamente.</p></div>
                   {restaurantOptionGroups.map((group) => {
                     const groupKeys = group.options.map((option) => restaurantSelectionKey(group.id, option.id));
                     const currentKeys = selectedExtras.filter((value) => value.startsWith('restaurant-option::')).map((value) => value.slice('restaurant-option::'.length));
@@ -259,14 +260,14 @@ export function ProductModal({
                                   setSelectedExtras(event.target.checked ? [...withoutCurrent, 'restaurant-option::' + key] : withoutCurrent);
                                 }
                               }} /><span>{option.name}{option.included ? ' · Incluido' : ''}</span></span>
-                              <strong className="whitespace-nowrap tabular-nums">{option.included || option.price === 0 ? 'Incluido' : '+' + formatPrice(option.price, config.currency)}</strong>
+                              <strong className="whitespace-nowrap tabular-nums">{group.priceMode === 'replace' ? formatPrice(option.price, config.currency) : option.included || option.price === 0 ? 'Incluido' : '+' + formatPrice(option.price, config.currency)}</strong>
                             </label>
                           );
                         })}
                       </fieldset>
                     );
                   })}
-                  <p className="text-xs font-semibold text-[var(--ink)]">Precio por unidad personalizado: {formatPrice(product.price + extrasUnitPrice, config.currency)}</p>
+                  <p className="text-xs font-semibold text-[var(--ink)]">Precio por unidad personalizado: {formatPrice(selectedBasePrice + extrasUnitPrice, config.currency)}</p>
                 </section>
               )}
 
@@ -281,7 +282,7 @@ export function ProductModal({
                       </label>
                     ))}
                   </div>
-                  <p className="text-xs text-[var(--ink-muted)]">Precio por unidad con extras: {formatPrice(product.price + extrasUnitPrice, config.currency)}</p>
+                  <p className="text-xs text-[var(--ink-muted)]">Precio por unidad con extras: {formatPrice(selectedBasePrice + extrasUnitPrice, config.currency)}</p>
                 </section>
               )}
 
