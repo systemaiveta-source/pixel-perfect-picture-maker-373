@@ -3295,3 +3295,147 @@ html.dark .category-directory button[aria-label="Activar modo oscuro"] {
   .storefront-page #catalogo article > div:last-child > div:last-child { flex-wrap: wrap; }
   .storefront-category-libreria #catalogo article > button:first-child > div { max-width: 72%; }
 }
+
+
+/* Category-specific storefront discovery panels */
+.category-experience__panel {
+  display: grid;
+  grid-template-columns: minmax(5rem, 7rem) minmax(0, 1fr);
+  gap: clamp(1rem, 3vw, 2.5rem);
+  align-items: center;
+  padding: clamp(1.25rem, 3vw, 2.5rem);
+  border: 1px solid var(--hairline);
+  border-radius: 1.25rem;
+  background: linear-gradient(115deg, var(--surface-muted), var(--surface));
+}
+.category-experience__symbol {
+  display: grid;
+  place-items: center;
+  width: clamp(4.5rem, 9vw, 7rem);
+  aspect-ratio: 1;
+  border-radius: 1.5rem;
+  background: var(--surface);
+  border: 1px solid var(--hairline);
+  font-size: clamp(2.5rem, 5vw, 4rem);
+}
+.category-experience__copy { min-width: 0; }
+.category-experience__eyebrow {
+  margin: 0 0 .45rem;
+  color: var(--ink-muted);
+  font-size: .66rem;
+  font-weight: 700;
+  letter-spacing: .17em;
+}
+.category-experience__copy h2 {
+  margin: 0;
+  color: var(--ink);
+  font-family: var(--font-display, inherit);
+  font-size: clamp(1.45rem, 3vw, 2.35rem);
+  line-height: 1.1;
+  letter-spacing: -.035em;
+}
+.category-experience__description {
+  max-width: 62ch;
+  margin: .7rem 0 0;
+  color: var(--ink-muted);
+  font-size: .9rem;
+  line-height: 1.65;
+}
+.category-experience__points {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+  margin-top: 1rem;
+}
+.category-experience__points span {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2rem;
+  padding: .35rem .7rem;
+  border: 1px solid var(--hairline);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink-muted);
+  font-size: .72rem;
+}
+.category-experience__action {
+  display: inline-flex;
+  align-items: center;
+  gap: .6rem;
+  margin-top: 1.1rem;
+  min-height: 2.75rem;
+  padding: .65rem 1.1rem;
+  border-radius: .65rem;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: .82rem;
+  font-weight: 650;
+  text-decoration: none;
+  transition: opacity .18s ease, transform .18s ease;
+}
+.category-experience__action:hover { opacity: .88; transform: translateY(-1px); }
+.storefront-category-restaurante .category-experience__panel,
+.storefront-category-panaderia .category-experience__panel {
+  background: linear-gradient(110deg, var(--surface-muted), var(--surface));
+  border-radius: 1.5rem 1.5rem .5rem .5rem;
+}
+.storefront-category-viajes .category-experience__panel,
+.storefront-category-hoteles .category-experience__panel {
+  grid-template-columns: minmax(6rem, 9rem) minmax(0, 1fr);
+  border-radius: 1.75rem;
+  box-shadow: 0 14px 38px rgba(25,65,100,.08);
+}
+.storefront-category-inmobiliaria .category-experience__panel {
+  border-left: .35rem solid var(--accent);
+  border-radius: .5rem 1.25rem 1.25rem .5rem;
+}
+.storefront-category-libreria .category-experience__panel,
+.storefront-category-educacion .category-experience__panel {
+  background: var(--surface);
+  border-radius: .35rem;
+  box-shadow: 5px 5px 0 var(--surface-muted);
+}
+.storefront-category-ropa .category-experience__panel,
+.storefront-category-joyeria .category-experience__panel,
+.storefront-category-belleza .category-experience__panel {
+  grid-template-columns: minmax(4rem, 6rem) minmax(0, 1fr);
+  border: 0;
+  border-radius: 0;
+  border-bottom: 1px solid var(--hairline);
+  background: transparent;
+  padding-left: 0;
+  padding-right: 0;
+}
+.storefront-category-clinicas .category-experience__panel,
+.storefront-category-opticas .category-experience__panel,
+.storefront-category-farmacia .category-experience__panel {
+  border-radius: .75rem;
+  background: var(--surface);
+}
+.storefront-category-servicios .category-experience__panel,
+.storefront-category-talleres .category-experience__panel,
+.storefront-category-transporte .category-experience__panel {
+  border-radius: .6rem;
+  background: var(--surface-muted);
+}
+@media (max-width: 640px) {
+  .category-experience__panel,
+  .storefront-category-viajes .category-experience__panel,
+  .storefront-category-hoteles .category-experience__panel,
+  .storefront-category-ropa .category-experience__panel,
+  .storefront-category-joyeria .category-experience__panel,
+  .storefront-category-belleza .category-experience__panel {
+    grid-template-columns: 1fr;
+    gap: .9rem;
+    padding: 1.1rem;
+    border-radius: 1rem;
+  }
+  .category-experience__symbol {
+    width: 3.5rem;
+    border-radius: .9rem;
+    font-size: 2rem;
+  }
+  .category-experience__points { gap: .4rem; }
+  .category-experience__points span { font-size: .67rem; }
+  .category-experience__action { width: 100%; justify-content: center; }
+}
