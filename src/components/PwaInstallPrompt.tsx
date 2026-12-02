@@ -91,7 +91,8 @@ async function recordPwaInstall(appScope: string, source: 'appinstalled' | 'stan
     console.warn('WhatsShop PWA install telemetry failed:', error);
   }
 }
-\nexport function PwaInstallPrompt() {
+
+export function PwaInstallPrompt() {
   const { branding } = useStoreAppBranding();
   const [installEvent, setInstallEvent] = useState<InstallPromptEvent | null>(
     () => (window as InstallPromptWindow).__whatsShopInstallPrompt || null
@@ -156,7 +157,10 @@ async function recordPwaInstall(appScope: string, source: 'appinstalled' | 'stan
       return currentPath.toLowerCase() === `/tienda/${appKey.toLowerCase()}`;
     };
     const syncInstalledState = () => {
-      if (installedForThisApp || isStandaloneApp()) {\n        setInstalled(true);\n        if (isStandaloneApp()) void recordPwaInstall(appKey, 'standalone_detected');\n      }
+      if (installedForThisApp || isStandaloneApp()) {
+        setInstalled(true);
+        if (isStandaloneApp()) void recordPwaInstall(appKey, 'standalone_detected');
+      }
     };
     setInstalled(installedForThisApp || isStandaloneApp());
     standaloneQuery.addEventListener?.('change', syncInstalledState);
