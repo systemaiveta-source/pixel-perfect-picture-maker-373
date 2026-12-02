@@ -224,6 +224,7 @@ begin
  if not exists(select 1 from public.stores s where s.id=v_order.store_id and s.owner_uid=v_order.owner_uid) then return new; end if;
  select coalesce(sum(quantity),0),coalesce(sum(quantity*unit_cost_snapshot),0) into v_quantity,v_cost
  from public.order_items where order_id=v_order.id and store_id=v_order.store_id;
+ if v_quantity<coalesce(v_order.items_count,0) then return new; end if;
  if v_quantity=0 or v_cost=0 then return new; end if;
  select id into v_inventory from public.accounting_accounts where store_id=v_order.store_id and account_code='1200';
  select id into v_cogs from public.accounting_accounts where store_id=v_order.store_id and account_code='5000';
