@@ -75,10 +75,11 @@ export default function App() {
         route: path.slice(0, 240),
         visitor_id: visitorId,
         actor_uid: user?.uid || null,
+        country_code: profile?.countryCode || null,
       });
     }
     return () => { void supabase.removeChannel(channel); };
-  }, [path, visitorId, user?.uid, isAdmin, isSalesAgent, authLoading]);
+  }, [path, visitorId, user?.uid, profile?.countryCode, isAdmin, isSalesAgent, authLoading]);
 
   const navigate = useCallback((targetPath: string) => {
     const target = new URL(targetPath, window.location.origin);
