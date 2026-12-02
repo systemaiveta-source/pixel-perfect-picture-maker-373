@@ -1924,7 +1924,7 @@ export function MerchantDashboard({
                         `Cliente: ${order.customerName}`,
                         `WhatsApp del cliente: ${order.customerPhone}`,
                         `Productos:`,
-                        ...items.map((item) => `- ${item.quantity} x ${item.productName}${item.variant ? ` (${item.variant})` : ''} — ${formatPrice(item.subtotal, order.currency)}`),
+                        ...items.map((item) => `- ${item.quantity} x ${item.productName}${item.variant ? ` (${item.variant})` : ''}${item.selectedExtras?.length ? ` | Extras: ${item.selectedExtras.map((extra) => extra.name + ' (+' + formatPrice(extra.unitPrice, order.currency) + ')').join(', ')}` : ''} — ${formatPrice(item.subtotal, order.currency)}`),
                         `Total: ${formatPrice(order.totalAmount, order.currency)}`,
                         `Pago: ${order.paymentMethod}`,
                         `Entrega: ${order.customerAddress || 'Por coordinar'}`,
