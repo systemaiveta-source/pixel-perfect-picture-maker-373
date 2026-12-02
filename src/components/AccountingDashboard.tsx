@@ -7,6 +7,7 @@ type Account = { id: string; account_code: string; name: string; account_type: s
 type Journal = { id: string; journal_date: string; description: string; reference: string; source_type: string; source_id: string | null; status: string; currency: string; total_debit: number; total_credit: number };
 type JournalLine = { id: string; journal_id: string; account_id: string; debit: number; credit: number; description: string };
 type Expense = { id: string; expense_date: string; vendor_name: string; description: string; amount: number; currency: string; reference: string; payment_method: string };
+// Includes the contact and document metadata rendered on printable accounting documents.
 type Contact = { id: string; contact_type: string; name: string; email: string; phone: string; tax_id: string; address: string; notes: string };
 type AccountingDocument = { id: string; document_type: string; document_number: string; issue_date: string; due_date: string | null; currency: string; subtotal: number; tax_total: number; total: number; amount_paid: number; status: string; contact_id: string | null; notes: string };
 type InventoryProduct = { id: string; name: string; sku: string; stock_quantity: number | null; cost_price: number; reorder_level: number; stock_status: string };
