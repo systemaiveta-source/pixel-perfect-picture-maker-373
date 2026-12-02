@@ -907,7 +907,7 @@ export async function getStoreBundle(
     const subscriptionExpiry = storeRow.subscription_expires_at as string | null | undefined;
     if (subscriptionExpiry && new Date(subscriptionExpiry).getTime() <= Date.now()) return null;
   }
-  const { data: settingsRow, error: settingsError } = await supabase.from('store_settings').select('*').eq('store_id', cleanSlug).maybeSingle();
+  const { data: settingsRow, error: settingsError } = await supabase.from('store_settings').select('*').eq('store_id', store.id).maybeSingle();
   if (settingsError || !settingsRow) return null;
   // Agent storefronts display the parent store's canonical catalog.
   // Stock is never copied into agent stores.
