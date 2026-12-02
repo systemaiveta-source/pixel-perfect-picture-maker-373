@@ -71,13 +71,14 @@ import { ResilientImage } from './ResilientImage';
 import { SalesAgentsManager } from './SalesAgentsManager';
 import { StoreMembershipGrant } from './StoreMembershipGrant';
 import { AdvertisingAdminManager } from './AdvertisingComponents';
+import { LivePlatformMonitor } from './LivePlatformMonitor';
 
 interface PlatformAdminPanelProps {
   onNavigate: (path: string) => void;
   onSignOut: () => Promise<void>;
 }
 
-type AdminTab = 'payments' | 'share' | 'users' | 'stores' | 'orders' | 'plans' | 'methods' | 'logs' | 'agents' | 'advertising';
+type AdminTab = 'payments' | 'share' | 'users' | 'stores' | 'orders' | 'plans' | 'methods' | 'logs' | 'agents' | 'advertising' | 'live';
 
 const ADMIN_SHARE_BASE_KEY = 'catalogo_admin_share_base_url';
 
@@ -649,6 +650,7 @@ export function PlatformAdminPanel({ onNavigate, onSignOut }: PlatformAdminPanel
             },
             { id: 'share' as AdminTab, label: 'Compartir sistema' },
             { id: 'agents' as AdminTab, label: 'Promotores comerciales' },
+            { id: 'live' as AdminTab, label: 'Actividad en vivo' },
             { id: 'users' as AdminTab, label: `Usuarios (${profiles.length})` },
             { id: 'stores' as AdminTab, label: `Catálogos (${stores.length})` },
             { id: 'orders' as AdminTab, label: `Pedidos (${orders.length})` },
@@ -672,6 +674,7 @@ export function PlatformAdminPanel({ onNavigate, onSignOut }: PlatformAdminPanel
         </div>
 
         {tab === 'agents' && <SalesAgentsManager />}
+        {tab === 'live' && <LivePlatformMonitor />}
 
         {/* SHARE PLATFORM TAB */}
         {tab === 'share' && (
