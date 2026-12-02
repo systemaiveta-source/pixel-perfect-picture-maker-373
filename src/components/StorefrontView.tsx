@@ -131,7 +131,7 @@ export function StorefrontView({
     ? (config.storeCategory === 'inmobiliaria' ? 'Ver propiedad' : config.storeCategory === 'hoteles' ? 'Ver habitación' : config.storeCategory === 'clinicas' ? 'Ver servicio' : 'Solicitar información')
     : config.storeCategory === 'restaurante' || config.storeCategory === 'panaderia'
       ? 'Agregar al pedido'
-      : 'Agregar al catálogo';
+      : 'Agregar';
   const categoryImageRatio = config.storeCategory === 'inmobiliaria' || config.storeCategory === 'hoteles' || config.storeCategory === 'fotografia'
     ? 'aspect-[16/10]'
     : config.storeCategory === 'joyeria' || config.storeCategory === 'ropa' || config.storeCategory === 'belleza'
