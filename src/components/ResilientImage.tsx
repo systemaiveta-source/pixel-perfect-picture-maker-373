@@ -1,11 +1,11 @@
 import { Package } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type CSSProperties } from 'react';
 
 interface ResilientImageProps {
   src?: string;
   alt: string;
   className?: string;
-  style?: React.CSSProperties;
+  style?: CSSProperties;
   fallbackTitle?: string;
 }
 
