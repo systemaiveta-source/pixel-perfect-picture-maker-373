@@ -67,7 +67,7 @@ export function CategoryProductCard({ product, config, categoryId, radius, categ
         {(isTravel || isProperty) && (
           <div className="grid grid-cols-2 gap-2 text-xs text-[var(--ink-muted)]">
             {(value(product, 'destination') || value(product, 'location')) && <span className="col-span-2 inline-flex items-center gap-1"><MapPin className="w-3.5 h-3.5 shrink-0" />{value(product, 'destination') || value(product, 'location')}</span>}
-            {value(product, 'duration') && <span className="inline-flex items-center gap-1"><Clock3 className="w-3.5 h-3.5" />{value(product, 'duration')}</span>}
+            {value(product, 'duration') && <span className="inline-flex items-center gap-1"><Clock3 className="w-3.5 h-3.5" />{value(product, 'duration')}</span>}{value(product, 'departure') && <span className="col-span-2">Salida: {value(product, 'departure')}</span>}{value(product, 'travel_dates') && <span className="col-span-2 inline-flex items-center gap-1"><CalendarDays className="w-3.5 h-3.5" />{value(product, 'travel_dates')}</span>}{value(product, 'includes') && <span className="col-span-2 line-clamp-2">Incluye: {value(product, 'includes')}</span>}
             {value(product, 'bedrooms_bathrooms') && <span className="inline-flex items-center gap-1"><BedDouble className="w-3.5 h-3.5" />{value(product, 'bedrooms_bathrooms')}</span>}
             {value(product, 'area') && <span className="inline-flex items-center gap-1"><Ruler className="w-3.5 h-3.5" />{value(product, 'area')}</span>}
             {value(product, 'availability') && <span className="inline-flex items-center gap-1"><CalendarDays className="w-3.5 h-3.5" />{value(product, 'availability')}</span>}
