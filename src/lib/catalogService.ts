@@ -1054,18 +1054,14 @@ export async function recordProductConsultation(store: StoreRecord, product: Cat
   if (error) console.warn('Consultation analytics unavailable:', error.message);
 }
 
-export async function getStoreOrdersAndAnalytics(storeId: string, ownerUid: string, isPlatformAdmin = false): Promise<{orders:OrderRecord[];orderItems:OrderItemRecord[];consultations:ConsultationRecord[]}> {
-  // Platform admins can manage every store. Do not additionally filter their
-  // queries by the admin's own UID; RLS already limits this bypass to admins.
-  let ordersQuery = supabase.from('orders').select('*').eq('store_id',storeId).order('created_at',{ascending:false});
-  let itemsQuery = supabase.from('order_items').select('*').eq('store_id',storeId);
-  let consultationsQuery = supabase.from('consultations').select('*').eq('store_id',storeId).order('created_at',{ascending:false});
-  if (!isPlatformAdmin) {
-    ordersQuery = ordersQuery.eq('owner_uid',ownerUid);
-    itemsQuery = itemsQuery.eq('owner_uid',ownerUid);
-    consultationsQuery = consultationsQuery.eq('owner_uid',ownerUid);
-  }
-  const [orders, items, consultations] = await Promise.all([ordersQuery, itemsQuery, consultationsQuery]);
+export async function getStoreOrdersAndAnalytics(storeId: string, _ownerUid: string, _isPlatformAdmin = false): Promise<{orders:OrderRecord[];orderItems:OrderItemRecord[];consultations:ConsultationRecord[]}> {
+  // The database RLS policies are authoritative: owners and delegated team
+  // members can only see rows permitted for this store and their assigned role.
+  const [orders, items, consultations] = await Promise.all([
+    supabase.from('orders').select('*').eq('store_id',storeId).order('created_at',{ascending:false}),
+    supabase.from('order_items').select('*').eq('store_id',storeId),
+    supabase.from('consultations').select('*').eq('store_id',storeId).order('created_at',{ascending:false}),
+  ]);
   for (const result of [orders,items,consultations]) if (result.error) throw new Error(result.error.message);
   return {
     orders:(orders.data||[]).map(row=>fromSupabaseRow<OrderRecord>(row)),
