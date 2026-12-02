@@ -58,7 +58,7 @@ import { WhatsAppPublishPanel } from './WhatsAppPublishPanel';
 import { getCategoryExperience } from '../data/categoryExperiences';
 import { RESTAURANT_OPTIONS_EXAMPLE, parseRestaurantOptionGroups } from '../utils/restaurantOptions';
 
-export type StudioTab = 'design' | 'products' | 'whatsapp' | 'import' | 'brand';
+export type StudioTab = 'design' | 'hero' | 'products' | 'whatsapp' | 'import' | 'brand';
 
 interface StudioEditorProps {
   store: StoreRecord;
@@ -723,10 +723,11 @@ export function StudioEditor({
           }`}
         >
           {/* Tab Strip */}
-          <div className="studio-editor-tabs px-2 sm:px-3 pt-3 pb-2 border-b border-black/10 grid grid-cols-5 gap-1 bg-neutral-50/70">
+          <div className="studio-editor-tabs px-2 sm:px-3 pt-3 pb-2 border-b border-black/10 grid grid-cols-6 gap-1 bg-neutral-50/70">
             {[
               { id: 'products' as StudioTab, label: 'Productos', icon: Store },
               { id: 'design' as StudioTab, label: 'Diseño', icon: Palette },
+              { id: 'hero' as StudioTab, label: 'Portada', icon: ImagePlus },
               { id: 'brand' as StudioTab, label: 'Negocio', icon: SlidersHorizontal },
               { id: 'whatsapp' as StudioTab, label: 'Compartir', icon: MessageCircle },
               { id: 'import' as StudioTab, label: 'Administración avanzada', icon: FileSpreadsheet },
@@ -767,6 +768,35 @@ export function StudioEditor({
                 >
                   Cerrar
                 </button>
+              </div>
+            )}
+
+
+            {activeTab === 'hero' && (
+              <div className="space-y-5">
+                <div><p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-emerald-700">Constructor visual</p><h2 className="mt-1 text-lg font-semibold text-neutral-900">Diseña la portada de tu tienda</h2><p className="mt-1 text-xs text-neutral-600">Cada cambio se refleja en la vista previa y se guarda solo para esta tienda.</p></div>
+                <section className="rounded-xl border border-black/10 p-3 space-y-3">
+                  <h3 className="text-xs font-semibold text-neutral-900">Contenido</h3>
+                  <label className="block text-xs font-medium text-neutral-700">Título principal<input value={config.storyTitle} onChange={e=>onUpdateConfig({storyTitle:e.target.value})} className="mt-1 w-full rounded-lg border border-black/15 px-3 py-2 text-sm"/></label>
+                  <label className="block text-xs font-medium text-neutral-700">Descripción<input value={config.tagline} onChange={e=>onUpdateConfig({tagline:e.target.value})} className="mt-1 w-full rounded-lg border border-black/15 px-3 py-2 text-sm"/></label>
+                  <label className="block text-xs font-medium text-neutral-700">Texto del botón<input value={config.heroCtaLabel} onChange={e=>onUpdateConfig({heroCtaLabel:e.target.value})} className="mt-1 w-full rounded-lg border border-black/15 px-3 py-2 text-sm"/></label>
+                  <button type="button" disabled={uploadingImage} onClick={()=>heroFileInputRef.current?.click()} className="w-full rounded-lg bg-neutral-900 px-3 py-2.5 text-xs font-semibold text-white">{uploadingImage?'Subiendo imagen…':'Cambiar imagen de portada'}</button>
+                  <label className="block text-xs font-medium text-neutral-700">URL de imagen<input type="url" value={config.heroImageUrl} onChange={e=>onUpdateConfig({heroImageUrl:e.target.value})} className="mt-1 w-full rounded-lg border border-black/15 px-3 py-2 text-xs"/></label>
+                </section>
+                <section className="rounded-xl border border-black/10 p-3 space-y-3">
+                  <h3 className="text-xs font-semibold text-neutral-900">Distribución y tamaño</h3>
+                  <label className="block text-xs font-medium text-neutral-700">Estilo<select value={config.heroLayout} onChange={e=>onUpdateConfig({heroLayout:e.target.value as HeroLayoutId})} className="mt-1 w-full rounded-lg border border-black/15 px-3 py-2 text-sm"><option value="split">Imagen y texto dividido</option><option value="centered">Centrado</option><option value="compact">Compacto</option></select></label>
+                  <label className="block text-xs font-medium text-neutral-700">Altura<select value={config.heroDesign?.height || 'large'} onChange={e=>onUpdateConfig({heroDesign:{...config.heroDesign,height:e.target.value as 'small'|'medium'|'large'|'full'}})} className="mt-1 w-full rounded-lg border border-black/15 px-3 py-2 text-sm"><option value="small">Baja</option><option value="medium">Media</option><option value="large">Grande</option><option value="full">Pantalla completa</option></select></label>
+                  <label className="block text-xs font-medium text-neutral-700">Alineación del texto<select value={config.heroDesign?.alignment || 'left'} onChange={e=>onUpdateConfig({heroDesign:{...config.heroDesign,alignment:e.target.value as 'left'|'center'|'right'}})} className="mt-1 w-full rounded-lg border border-black/15 px-3 py-2 text-sm"><option value="left">Izquierda</option><option value="center">Centro</option><option value="right">Derecha</option></select></label>
+                  <label className="block text-xs font-medium text-neutral-700">Posición de imagen<select value={config.heroDesign?.imagePosition || 'center'} onChange={e=>onUpdateConfig({heroDesign:{...config.heroDesign,imagePosition:e.target.value as 'left'|'center'|'right'|'top'|'bottom'}})} className="mt-1 w-full rounded-lg border border-black/15 px-3 py-2 text-sm"><option value="left">Izquierda</option><option value="center">Centro</option><option value="right">Derecha</option><option value="top">Arriba</option><option value="bottom">Abajo</option></select></label>
+                </section>
+                <section className="rounded-xl border border-black/10 p-3 space-y-3">
+                  <h3 className="text-xs font-semibold text-neutral-900">Apariencia</h3>
+                  <div className="grid grid-cols-2 gap-3"><label className="text-xs font-medium">Fondo<input type="color" value={config.heroDesign?.backgroundColor || '#111827'} onChange={e=>onUpdateConfig({heroDesign:{...config.heroDesign,backgroundColor:e.target.value}})} className="mt-1 h-10 w-full rounded border border-black/10"/></label><label className="text-xs font-medium">Texto<input type="color" value={config.heroDesign?.textColor || '#ffffff'} onChange={e=>onUpdateConfig({heroDesign:{...config.heroDesign,textColor:e.target.value}})} className="mt-1 h-10 w-full rounded border border-black/10"/></label></div>
+                  <label className="block text-xs font-medium text-neutral-700">Esquinas<select value={config.heroDesign?.radius || 'large'} onChange={e=>onUpdateConfig({heroDesign:{...config.heroDesign,radius:e.target.value as 'none'|'small'|'medium'|'large'}})} className="mt-1 w-full rounded-lg border border-black/15 px-3 py-2 text-sm"><option value="none">Rectas</option><option value="small">Pequeñas</option><option value="medium">Medias</option><option value="large">Redondeadas</option></select></label>
+                  <label className="block text-xs font-medium text-neutral-700">Oscurecimiento: {config.heroDesign?.overlay ?? 35}%<input type="range" min="0" max="80" value={config.heroDesign?.overlay ?? 35} onChange={e=>onUpdateConfig({heroDesign:{...config.heroDesign,overlay:Number(e.target.value)}})} className="mt-2 w-full"/></label>
+                </section>
+                <div className="rounded-lg bg-emerald-50 p-3 text-xs text-emerald-900">Usa Guardar para publicar los cambios. La portada es independiente en cada tienda.</div>
               </div>
             )}
 
@@ -1408,13 +1438,17 @@ export function StudioEditor({
                               <select aria-label="Tipo de selección" value={group.mode} onChange={(e) => saveGroups(groups.map((g,i) => i === groupIndex ? {...g,mode:e.target.value as 'single'|'multiple',maxSelections:e.target.value === 'single' ? 1 : Math.max(2,g.options.length)} : g))} className="rounded-md border border-black/15 px-2 py-2 text-xs"><option value="single">Una opción</option><option value="multiple">Varias opciones</option></select>
                               <button type="button" onClick={() => saveGroups(groups.filter((_,i) => i !== groupIndex))} className="rounded-md px-2 py-2 text-xs text-red-700">Eliminar grupo</button>
                             </div>
+                            <div className="rounded-md bg-orange-50 px-3 py-2 text-[11px] text-orange-950">Este grupo {group.pricingMode === 'replace' ? 'reemplaza el precio base' : 'se suma al precio base'}.</div>
+                            <label className="flex flex-wrap items-center gap-2 text-xs font-medium">Cómo se calcula el precio
+                              <select aria-label="Tipo de precio del grupo" value={group.pricingMode || 'add'} onChange={(e) => saveGroups(groups.map((g,i) => i === groupIndex ? {...g,pricingMode:e.target.value as 'add'|'replace',mode:e.target.value === 'replace' ? 'single' : g.mode,required:e.target.value === 'replace' ? true : g.required,minSelections:e.target.value === 'replace' ? 1 : g.minSelections,maxSelections:e.target.value === 'replace' ? 1 : g.maxSelections} : e.target.value === 'replace' && g.pricingMode === 'replace' ? {...g,pricingMode:'add' as const} : g))} className="rounded-md border border-black/15 px-2 py-2 text-xs"><option value="add">Sumar como adicional</option><option value="replace">Reemplazar precio base (tamaños)</option></select>
+                            </label>
                             <div className="flex flex-wrap items-center gap-3 text-xs">
                               <label className="flex items-center gap-1.5"><input type="checkbox" checked={group.required} onChange={(e) => saveGroups(groups.map((g,i) => i === groupIndex ? {...g,required:e.target.checked,minSelections:e.target.checked ? Math.max(1,g.minSelections || 0) : 0} : g))}/> Obligatorio</label>
                               {group.mode === 'multiple' && <label className="flex items-center gap-2">Máximo <input type="number" min="1" max={group.options.length} value={Math.min(group.maxSelections || group.options.length,group.options.length)} onChange={(e) => saveGroups(groups.map((g,i) => i === groupIndex ? {...g,maxSelections:Math.max(1,Math.min(g.options.length,Number(e.target.value)||1))} : g))} className="w-16 rounded border border-black/15 px-2 py-1"/></label>}
                             </div>
                             {group.options.map((option, optionIndex) => <div key={option.id} className="grid grid-cols-[minmax(0,1fr)_88px_auto_auto] items-center gap-2">
                               <input aria-label="Nombre de opción" value={option.name} onChange={(e) => saveGroups(groups.map((g,i) => i === groupIndex ? {...g,options:g.options.map((o,j) => j === optionIndex ? {...o,name:e.target.value} : o)} : g))} className="min-w-0 rounded-md border border-black/15 px-2 py-2 text-xs"/>
-                              <input aria-label="Precio adicional" type="number" min="0" step="any" value={option.price} onChange={(e) => saveGroups(groups.map((g,i) => i === groupIndex ? {...g,options:g.options.map((o,j) => j === optionIndex ? {...o,price:Math.max(0,Number(e.target.value)||0),included:Number(e.target.value)===0} : o)} : g))} className="w-full rounded-md border border-black/15 px-2 py-2 text-xs"/>
+                              <input aria-label={group.pricingMode === "replace" ? "Precio total de esta variante" : "Precio adicional"} placeholder={group.pricingMode === "replace" ? "Precio total" : "Extra"} type="number" min="0" step="any" value={option.price} onChange={(e) => saveGroups(groups.map((g,i) => i === groupIndex ? {...g,options:g.options.map((o,j) => j === optionIndex ? {...o,price:Math.max(0,Number(e.target.value)||0),included:Number(e.target.value)===0} : o)} : g))} className="w-full rounded-md border border-black/15 px-2 py-2 text-xs"/>
                               <label className="flex items-center gap-1 text-[10px]"><input type="checkbox" checked={option.available !== false} onChange={(e) => saveGroups(groups.map((g,i) => i === groupIndex ? {...g,options:g.options.map((o,j) => j === optionIndex ? {...o,available:e.target.checked} : o)} : g))}/> Activo</label>
                               <button type="button" aria-label="Eliminar opción" onClick={() => saveGroups(groups.map((g,i) => i === groupIndex ? {...g,options:g.options.filter((_,j) => j !== optionIndex)} : g).filter(g => g.options.length))} className="px-1 text-xs text-red-700">✕</button>
                             </div>)}
@@ -1424,7 +1458,7 @@ export function StudioEditor({
                             <button type="button" onClick={() => saveGroups([...groups,{id:'group-'+Date.now(),title:'Nuevo grupo',mode:'single',required:false,minSelections:0,maxSelections:1,options:[{id:'option-'+Date.now(),name:'Nueva opción',price:0,included:true,available:true}]}])} className="rounded-md bg-orange-700 px-3 py-2 text-xs font-semibold text-white">+ Agregar grupo</button>
                             <button type="button" onClick={() => setEditingProduct({...editingProduct,categoryData:{...(editingProduct.categoryData || {}),optionGroups:RESTAURANT_OPTIONS_EXAMPLE}})} className="rounded-md border border-orange-900/20 px-3 py-2 text-xs font-medium text-orange-900">Restaurar ejemplo</button>
                           </div>
-                          <p className="text-[10px] text-neutral-500">Configura tamaños, términos de cocción, ingredientes, extras o bebidas. Los precios se suman al plato. Desactiva opciones agotadas sin borrarlas.</p>
+                          <p className="text-[10px] text-neutral-500">Configura tamaños y extras. Los grupos marcados como “Reemplazar” establecen el precio completo de la variante; los grupos “Sumar” agregan adicionales. Desactiva opciones agotadas sin borrarlas.</p>
                         </div>;
                       })()}
                     </section>

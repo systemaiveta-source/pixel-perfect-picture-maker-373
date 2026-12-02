@@ -1,10 +1,11 @@
 import { Package } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type CSSProperties } from 'react';
 
 interface ResilientImageProps {
   src?: string;
   alt: string;
   className?: string;
+  style?: CSSProperties;
   fallbackTitle?: string;
 }
 
@@ -12,6 +13,7 @@ export function ResilientImage({
   src,
   alt,
   className = '',
+  style,
   fallbackTitle,
 }: ResilientImageProps) {
   const [failed, setFailed] = useState(false);
@@ -45,6 +47,7 @@ export function ResilientImage({
       referrerPolicy="no-referrer"
       onError={() => setFailed(true)}
       className={className}
+      style={style}
     />
   );
 }

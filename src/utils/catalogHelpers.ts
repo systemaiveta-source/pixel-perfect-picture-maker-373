@@ -7,7 +7,7 @@ import type {
   OrderStatus,
 } from '../types/catalog';
 import { getCategoryExperience } from '../data/categoryExperiences';
-import { getRestaurantSelectedOptions } from './restaurantOptions';
+import { getRestaurantSelectedOptions, getRestaurantSelectionPrice, getRestaurantUnitBasePrice, parseRestaurantOptionGroups } from './restaurantOptions';
 
 export const DEFAULT_PUBLIC_APP_ORIGIN = 'https://whatsshop.app';
 export const SOCIAL_PREVIEW_FUNCTION_URL = 'https://uozukxwezkqpfhjlzwjz.supabase.co/functions/v1/social-preview';
@@ -228,8 +228,10 @@ export function buildOrderSummaryText(
     const linkedProductExtras = (item.selectedExtras || []).filter(value => value.startsWith('linked-product-extra::'))
       .map(value => products.find(extra => extra.id === value.slice('linked-product-extra::'.length)))
       .filter((extra): extra is CatalogProduct => Boolean(extra));
-    const extrasUnit = selectedExtras.reduce((sum, extra) => sum + extra.price, 0) + configuredOptions.reduce((sum, extra) => sum + extra.price, 0) + linkedProductExtras.reduce((sum, extra) => sum + extra.price, 0);
-    const subtotal = (product.price + extrasUnit) * item.quantity;
+    const optionKeys = (item.selectedExtras || []).filter(value => value.startsWith('restaurant-option::')).map(value => value.slice('restaurant-option::'.length));
+    const extrasUnit = selectedExtras.reduce((sum, extra) => sum + extra.price, 0) + getRestaurantSelectionPrice(parseRestaurantOptionGroups(product.categoryData?.optionGroups), optionKeys) + linkedProductExtras.reduce((sum, extra) => sum + extra.price, 0);
+    const selectedBasePrice = getRestaurantUnitBasePrice(product.price, product.categoryData?.optionGroups, item.selectedExtras || []);
+    const subtotal = (selectedBasePrice + extrasUnit) * item.quantity;
     total += subtotal;
     const variantStr = item.variant ? ` (${item.variant})` : '';
     const skuStr = config.showSku && product.sku ? ` [${product.sku}]` : '';

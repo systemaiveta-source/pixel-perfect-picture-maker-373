@@ -74,6 +74,11 @@ export function StorefrontView({
   const categoryExperience = getCategoryExperience(config.storeCategory);
   const isRestaurantStore = config.storeCategory === 'restaurante';
   const hasRestaurantCoverImage = Boolean(config.heroImageUrl) && !config.heroImageUrl.includes('hero_catalog_showcase_1795556693694.jpg');
+  const heroDesign = config.heroDesign || {};
+  const heroMinHeight = heroDesign.height === 'small' ? '220px' : heroDesign.height === 'medium' ? '320px' : heroDesign.height === 'full' ? 'min(78vh, 760px)' : '420px';
+  const heroRadius = heroDesign.radius === 'none' ? '0px' : heroDesign.radius === 'small' ? '8px' : heroDesign.radius === 'medium' ? '16px' : '28px';
+  const heroSectionStyle = { backgroundColor: heroDesign.backgroundColor || undefined, color: heroDesign.textColor || undefined, borderRadius: heroRadius, minHeight: heroMinHeight, textAlign: heroDesign.alignment || undefined } as const;
+  const heroImageStyle = { objectPosition: heroDesign.imagePosition || 'center', filter: 'brightness(' + (1 - Math.min(80, Math.max(0, heroDesign.overlay ?? 0)) / 100) + ')' } as const;
 
   const visibleProducts = useMemo(() => {
     return products.filter((p) =>
@@ -324,7 +329,7 @@ export function StorefrontView({
         {activeLayout === 'classic-store' && <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-5"><p className="text-xs font-semibold tracking-wide uppercase text-[var(--ink-muted)]">{categoryExperience.headline}</p><p className="mt-1 text-sm text-[var(--ink-muted)]">{categoryExperience.storefrontIntro}</p></div>}
         {/* Hero Section */}
         {(activeLayout === 'classic-store' || activeLayout === 'restaurant-menu') && config.heroLayout === 'split' && (
-          <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 lg:py-14">
+          <section style={heroSectionStyle} className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 lg:py-14">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-stretch">
               <div className="lg:col-span-6 flex flex-col justify-between gap-8 py-2">
                 <div className="space-y-5">
@@ -382,7 +387,7 @@ export function StorefrontView({
               {(!isRestaurantStore || hasRestaurantCoverImage) && (
                 <div className="lg:col-span-6 min-w-0">
                   <div className={`h-full min-h-[220px] sm:min-h-[280px] lg:min-h-[420px] overflow-hidden bg-[var(--surface-muted)] border border-[var(--hairline)] ${radius}`}>
-                    <ResilientImage src={config.heroImageUrl} alt={`Imagen de portada de ${config.storeName}`} fallbackTitle={config.storeName} className="w-full h-full min-h-[220px] object-cover aspect-[16/9] lg:aspect-auto" />
+                    <ResilientImage src={config.heroImageUrl} alt={`Imagen de portada de ${config.storeName}`} fallbackTitle={config.storeName} style={heroImageStyle} className="w-full h-full min-h-[220px] object-cover aspect-[16/9] lg:aspect-auto" />
                   </div>
                 </div>
               )}
@@ -391,7 +396,7 @@ export function StorefrontView({
         )}
 
         {(activeLayout === 'classic-store' || activeLayout === 'restaurant-menu') && config.heroLayout === 'centered' && (
-          <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-16">
+          <section style={heroSectionStyle} className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-16">
             <div className="max-w-3xl mx-auto text-center space-y-5">
               {config.logoUrl && (
                 <ResilientImage
@@ -432,14 +437,14 @@ export function StorefrontView({
             </div>
             {(!isRestaurantStore || hasRestaurantCoverImage) && (
               <div className={`mt-10 overflow-hidden bg-[var(--surface-muted)] border border-[var(--hairline)] max-h-[440px] ${radius}`}>
-                <ResilientImage src={config.heroImageUrl} alt={`Imagen de portada de ${config.storeName}`} fallbackTitle={config.storeName} className="w-full h-full object-cover aspect-[16/9]" />
+                <ResilientImage src={config.heroImageUrl} alt={`Imagen de portada de ${config.storeName}`} fallbackTitle={config.storeName} style={heroImageStyle} className="w-full h-full object-cover aspect-[16/9]" />
               </div>
             )}
           </section>
         )}
 
         {(activeLayout === 'classic-store' || activeLayout === 'restaurant-menu') && config.heroLayout === 'compact' && (
-          <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-6 space-y-6">
+          <section style={heroSectionStyle} className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-6 space-y-6">
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-6 border-b border-[var(--hairline)]">
               <div className="flex items-center gap-4">
                 {config.logoUrl && (
