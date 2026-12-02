@@ -130,3 +130,16 @@ export const RESTAURANT_OPTIONS_EXAMPLE = JSON.stringify([
     ],
   },
 ], null, 2);
+
+
+/** Resolve selected cart tokens against the current product configuration. */
+export function getRestaurantSelectedOptions(raw: string | undefined, selectedValues: string[]) {
+  const groups = parseRestaurantOptionGroups(raw);
+  const selected = new Set(selectedValues);
+  return groups.flatMap((group) => group.options
+    .filter((option) => selected.has(`restaurant-option::${group.id}::${option.id}`))
+    .map((option) => ({
+      name: `${group.title} / ${option.name}`,
+      price: option.included ? 0 : option.price,
+    })));
+}
