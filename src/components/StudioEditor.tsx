@@ -2191,10 +2191,10 @@ export function StudioEditor({
                       type="button"
                       disabled={uploadingImage}
                       onClick={() => heroFileInputRef.current?.click()}
-                      className="inline-flex items-center gap-1.5 text-xs font-medium text-[#171716] hover:underline cursor-pointer"
+                      className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-lg bg-[#171716] px-3 text-xs font-semibold text-white hover:bg-neutral-800 disabled:opacity-50 cursor-pointer"
                     >
                       <Upload className="w-3.5 h-3.5" />
-                      <span>{uploadingImage ? 'Subiendo...' : 'Subir portada'}</span>
+                      <span>{uploadingImage ? 'Subiendo...' : config.heroImageUrl ? 'Cambiar portada' : 'Subir desde dispositivo'}</span>
                     </button>
                     <input
                       ref={heroFileInputRef}
@@ -2213,17 +2213,28 @@ export function StudioEditor({
                     />
                     <span className="min-w-0 flex-1 text-[11px] leading-5 text-neutral-500">La portada se carga directamente desde tu móvil o computadora.</span>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      onUpdateConfig({
-                        heroImageUrl: DEFAULT_CATALOG_STATE.config.heroImageUrl,
-                      })
-                    }
-                    className="text-[11px] text-neutral-500 hover:text-neutral-900 underline cursor-pointer"
-                  >
-                    Usar foto editorial por defecto
-                  </button>
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                    {config.heroImageUrl && (
+                      <button
+                        type="button"
+                        onClick={() => onUpdateConfig({ heroImageUrl: '' })}
+                        className="min-h-9 text-[11px] font-medium text-red-600 hover:text-red-700 underline cursor-pointer"
+                      >
+                        Quitar portada
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() =>
+                        onUpdateConfig({
+                          heroImageUrl: DEFAULT_CATALOG_STATE.config.heroImageUrl,
+                        })
+                      }
+                      className="min-h-9 text-[11px] text-neutral-500 hover:text-neutral-900 underline cursor-pointer"
+                    >
+                      Usar foto editorial por defecto
+                    </button>
+                  </div>
                 </div>
               </div>
             )}
