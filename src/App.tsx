@@ -14,6 +14,7 @@ import { OrderPaymentProofPage } from './components/OrderPaymentProofPage';
 import { useSearchMetadata } from './components/SearchMetadata';
 import { getProfile, getUserStores } from './lib/catalogService';
 import { supabase } from './lib/supabase';
+import { publishPlatformVisitors } from './lib/platformPresence';
 import type { AppUser } from './types/auth';
 import type { StoreRecord, UserProfile } from './types/catalog';
 
@@ -57,6 +58,11 @@ export default function App() {
     const role = isAdmin ? 'admin' : isSalesAgent ? 'agent' : user ? 'merchant' : 'visitor';
     const channel = supabase.channel('whatsshop-live-platform-monitor', {
       config: { presence: { key: visitorId } },
+    });
+    channel.on('presence', { event: 'sync' }, () => {
+      const current = Object.values(channel.presenceState<{ visitor_id: string; route: string; role: string; last_seen: string }>()).flat()
+        .filter((item) => item.role !== 'admin');
+      publishPlatformVisitors(current);
     });
     const payload = {
       visitor_id: visitorId,
