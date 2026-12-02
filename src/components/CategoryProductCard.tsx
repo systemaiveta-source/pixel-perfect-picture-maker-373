@@ -81,7 +81,7 @@ export function CategoryProductCard({ product, config, categoryId, layout, radiu
 
   return (
     <article className={`category-product-card category-product-card--${isProduce ? 'produce' : isFood ? 'food' : isGrocery ? 'grocery' : isStay ? 'stay' : isTravel ? 'travel' : isProperty ? 'property' : isVehicle ? 'vehicle' : isBook ? 'book' : isService ? 'service' : 'retail'} category-product-card--category-${(categoryId || 'otros').replace(/[^a-z0-9-]/g, '')} category-product-card--display-${displayMode} group ${displayMode === 'list' ? 'flex flex-row items-stretch' : 'flex flex-col'} min-w-0 bg-[var(--surface)] border border-[var(--hairline)] overflow-hidden transition-transform duration-200 hover:-translate-y-0.5 ${radius}`}>
-      <button type="button" onClick={() => onOpen(product)} className="relative block w-full text-left overflow-hidden bg-[var(--surface-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]">
+      <button type="button" onClick={() => onOpen(product)} className={`relative block text-left overflow-hidden bg-[var(--surface-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] ${displayMode === 'list' ? 'w-32 sm:w-52 shrink-0' : 'w-full'}`}>
         <div className={`category-product-card__media ${displayMode === 'list' ? 'w-32 sm:w-52 shrink-0 aspect-square' : displayMode === 'compact' ? 'aspect-square' : isBook ? 'aspect-[3/4]' : isFood ? 'aspect-[5/4]' : isStay || isTravel || isProperty || isVehicle ? 'aspect-[16/10]' : 'aspect-[4/3]'}`}>
           <ResilientImage src={product.imageUrl} alt={product.name} fallbackTitle={product.name} className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.035]" />
         </div>
