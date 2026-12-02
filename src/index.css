@@ -4009,3 +4009,29 @@ html.dark .studio-editor-shell .studio-editor-tab:hover {
   .category-storefront__chips { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); }
   .category-storefront__chips button { width:100%; min-width:0; }
 }
+
+
+/* Category-aware product specifications: compact, scannable and responsive. */
+.category-product-card__specs {
+  display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.55rem;
+  padding:.8rem; border:1px solid var(--hairline); border-radius:.75rem;
+  background:var(--surface-muted); min-width:0;
+}
+.category-product-card__specs > div { min-width:0; display:flex; flex-direction:column; gap:.18rem; }
+.category-product-card__specs dt { color:var(--ink-muted); font-size:.61rem; line-height:1.25; text-transform:uppercase; letter-spacing:.055em; font-weight:750; }
+.category-product-card__specs dd { color:var(--ink); font-size:.73rem; line-height:1.4; font-weight:600; overflow-wrap:anywhere; }
+.category-product-card__specs--farmacia { border-left:3px solid #16839a; }
+.category-product-card__specs--tecnologia { border-left:3px solid #5478bd; }
+.category-product-card__specs--ropa { border-left:3px solid #9d607c; }
+.category-product-card__specs--ferreteria,
+.category-product-card__specs--automotriz { border-left:3px solid #c58a28; }
+.category-product-card__specs--mascotas { border-left:3px solid #5d9a63; }
+.category-product-card__specs--mayorista { border-left:3px solid #547c9e; }
+.category-product-card__specs--joyeria { border-left:3px solid #b58b42; }
+.category-product-card__specs--clinicas,
+.category-product-card__specs--opticas { border-left:3px solid #4d9b9a; }
+html.dark .category-product-card__specs { background:var(--surface-muted); border-color:var(--hairline); }
+@media(max-width:380px) {
+  .category-product-card__specs { gap:.45rem; padding:.65rem; }
+  .category-product-card__specs dd { font-size:.68rem; }
+}
