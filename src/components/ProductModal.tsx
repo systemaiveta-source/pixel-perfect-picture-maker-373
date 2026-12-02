@@ -203,10 +203,10 @@ export function ProductModal({
               <p className="text-[15px] leading-relaxed text-[var(--ink-muted)]">
                 {product.description}
               </p>
-              {product.categoryData && Object.entries(product.categoryData).some(([, value]) => String(value || '').trim()) && (
+              {product.categoryData && Object.entries(product.categoryData).filter(([key, value]) => !['optionGroups','extras','menuItemType','menuSection'].includes(key) && String(value || '').trim()).length > 0 && (
                 <dl className="grid grid-cols-1 sm:grid-cols-2 gap-2 rounded-xl border border-[var(--hairline)] bg-[var(--surface-muted)] p-3">
-                  {Object.entries(product.categoryData).filter(([, value]) => String(value || '').trim()).map(([key, value]) => (
-                    <div key={key} className="min-w-0"><dt className="text-[10px] font-semibold uppercase tracking-wide text-[var(--ink-muted)]">{categoryFields.find((field) => field.key === key)?.label || key.replace(/_/g, ' ')}</dt><dd className="text-xs text-[var(--ink)] break-words">{value}</dd></div>
+                  {Object.entries(product.categoryData).filter(([key, value]) => !['optionGroups','extras','menuItemType','menuSection'].includes(key) && String(value || '').trim()).map(([key, value]) => (
+                    <div key={key} className="min-w-0"><dt className="text-[10px] font-semibold uppercase tracking-wide text-[var(--ink-muted)]">{key === 'comboIncludes' ? 'Este combo incluye' : key === 'menuNote' ? 'Información' : categoryFields.find((field) => field.key === key)?.label || key.replace(/_/g, ' ')}</dt><dd className="text-xs text-[var(--ink)] break-words whitespace-pre-line">{value}</dd></div>
                   ))}
                 </dl>
               )}
