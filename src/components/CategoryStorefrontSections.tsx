@@ -98,11 +98,15 @@ export function CategoryStorefrontSections({ categoryId, storeName, layout = 'au
   const cards = heroDesign.cards ?? defaultCards;
   const height = heroDesign.height === 'small' ? 250 : heroDesign.height === 'medium' ? 320 : heroDesign.height === 'full' ? 'min(78vh, 760px)' : resolved === 'restaurant-menu' ? 320 : 300;
   const radius = heroDesign.radius === 'small' ? 8 : heroDesign.radius === 'medium' ? 14 : heroDesign.radius === 'large' ? 22 : 0;
-  const frameWidth = heroDesign.frameEnabled === false ? 0 : Math.min(8, Math.max(0, heroDesign.frameWidth ?? 1));
+  // The merchant edits the original outer hero frame (the gap around the banner),
+  // not a second border drawn inside the banner panel.
+  const frameWidth = heroDesign.frameEnabled === false ? 0 : Math.min(40, Math.max(0, heroDesign.frameWidth ?? 4));
   const frameColor = heroDesign.frameColor || '#8B5E3C';
   const frameEndColor = heroDesign.frameEndColor || '#D6B38A';
   const frameStyle = heroDesign.frameStyle || 'gradient';
-  const frameBorderStyle = frameStyle === 'double' ? 'double' : frameStyle === 'dashed' ? 'dashed' : frameStyle === 'dotted' ? 'dotted' : 'solid';
+  const frameBackground = frameStyle === 'gradient'
+    ? `linear-gradient(135deg, ${frameColor} 0%, ${frameEndColor} 48%, ${frameColor} 100%)`
+    : frameColor;
   const width = heroDesign.width === 'standard' ? '960px' : heroDesign.width === 'full' ? '100%' : '1280px';
   const textAlign = heroDesign.alignment || 'left';
   const bannerImage = heroImageUrl || (resolved === 'restaurant-menu' ? 'https://eccdn.com.au/images/44D39AE4-482D-4C28-A98B-735EE9B78208/44D39AE4-482D-4C28-A98B-735EE9B78208_image_4_1779348821164.jpg' : resolved === 'grocery-market' ? 'https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=1800&q=85' : '');
@@ -118,8 +122,8 @@ export function CategoryStorefrontSections({ categoryId, storeName, layout = 'au
   const imageY = imagePosition === 'top' ? '20%' : imagePosition === 'bottom' ? '80%' : '50%';
   return (
     <section data-storefront-layout={resolved} data-storefront-category={categoryId || "otros"} className={`category-storefront category-storefront--${resolved} category-storefront--category-${(categoryId || "otros").replace(/[^a-z0-9-]/g, "")} mx-auto w-full px-4 pb-8 sm:px-6 lg:px-8`} aria-label={`Experiencia comercial de ${storeName}`}>
-      <div className="category-storefront__hero mx-auto w-full" style={{ maxWidth: width }}>
-        <div className="category-storefront__hero-panel relative isolate grid w-full min-w-0 max-w-full grid-cols-1 items-center gap-4 overflow-hidden border p-3 sm:gap-5 sm:p-7 lg:grid-cols-[1.15fr_.85fr] lg:gap-8 lg:p-9" style={{ minHeight: height, borderRadius: radius, borderWidth: frameWidth, borderStyle: frameWidth > 0 ? frameBorderStyle : 'none', borderColor: frameStyle === 'gradient' ? 'transparent' : frameColor, background: frameBackground, backgroundColor: bannerBackgroundColor, color: bannerTextColor, textAlign, alignItems: heroDesign.verticalPosition === 'top' ? 'start' : heroDesign.verticalPosition === 'bottom' ? 'end' : 'center' }}>
+      <div className="category-storefront__hero mx-auto w-full" style={{ maxWidth: width, padding: frameWidth, border: 0, borderRadius: radius, background: frameWidth > 0 ? frameBackground : 'transparent', boxSizing: 'border-box' }}>
+        <div className="category-storefront__hero-panel relative isolate grid w-full min-w-0 max-w-full grid-cols-1 items-center gap-4 overflow-hidden border-0 p-3 sm:gap-5 sm:p-7 lg:grid-cols-[1.15fr_.85fr] lg:gap-8 lg:p-9" style={{ minHeight: height, border: 0, borderRadius: Math.max(0, radius - frameWidth), background: bannerBackgroundColor, color: bannerTextColor, textAlign, alignItems: heroDesign.verticalPosition === 'top' ? 'start' : heroDesign.verticalPosition === 'bottom' ? 'end' : 'center' }}>
           {bannerImage && <img src={bannerImage} alt={`Imagen principal de ${storeName}`} loading="eager" className="absolute inset-0 h-full w-full object-cover" style={{ objectPosition: imageX + ' ' + imageY, filter: `brightness(${1 - overlay / 100})` }} />}
           {bannerImage && <div className="absolute inset-0" aria-hidden="true" style={{ background: `linear-gradient(90deg, rgba(0,0,0,${overlay / 100}) 0%, rgba(0,0,0,${overlay / 100 * .82}) 55%, rgba(0,0,0,${overlay / 100 * .22}) 100%)` }} />}
           <div className={`relative z-10 min-w-0 max-w-full space-y-3 sm:space-y-4 ${cardPosition === 'left' ? 'lg:col-start-2' : 'lg:col-start-1'}`}>
