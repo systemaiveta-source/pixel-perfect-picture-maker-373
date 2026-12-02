@@ -710,7 +710,7 @@ export function StudioEditor({
               { id: 'design' as StudioTab, label: 'Diseño', icon: Palette },
               { id: 'brand' as StudioTab, label: 'Negocio', icon: SlidersHorizontal },
               { id: 'whatsapp' as StudioTab, label: 'Compartir', icon: MessageCircle },
-              { id: 'import' as StudioTab, label: 'Importar', icon: FileUp },
+              { id: 'import' as StudioTab, label: 'Administración avanzada', icon: FileSpreadsheet },
             ].map((tab) => {
               const Icon = tab.icon;
               const active = activeTab === tab.id;
