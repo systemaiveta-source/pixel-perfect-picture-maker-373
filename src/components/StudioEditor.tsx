@@ -56,6 +56,7 @@ import { ResilientImage } from './ResilientImage';
 import { StorefrontView } from './StorefrontView';
 import { WhatsAppPublishPanel } from './WhatsAppPublishPanel';
 import { getCategoryExperience } from '../data/categoryExperiences';
+import { RESTAURANT_OPTIONS_EXAMPLE } from '../utils/restaurantOptions';
 
 export type StudioTab = 'design' | 'products' | 'whatsapp' | 'import' | 'brand';
 
@@ -1312,6 +1313,20 @@ export function StudioEditor({
                       ))}
                     </div>
                   </section>
+
+                  {store.storeCategory === 'restaurante' && (
+                    <section className="rounded-xl border border-orange-900/15 bg-orange-50/60 p-4 space-y-2.5">
+                      <div>
+                        <h3 className="text-sm font-semibold text-neutral-900">Configurador de opciones del plato</h3>
+                        <p className="text-[11px] text-neutral-600">Define grupos de selección, tamaños, ingredientes, extras y precios. El cliente verá estas opciones al abrir el plato.</p>
+                      </div>
+                      <textarea rows={13} value={editingProduct.categoryData?.optionGroups || ''} onChange={(e) => setEditingProduct({ ...editingProduct, categoryData: { ...(editingProduct.categoryData || {}), optionGroups: e.target.value } })} placeholder={RESTAURANT_OPTIONS_EXAMPLE} className="w-full rounded-lg border border-black/15 bg-white px-3 py-2.5 font-mono text-[11px] leading-relaxed focus:outline-none focus:ring-2 focus:ring-orange-700" />
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="text-[10px] text-neutral-600">Formato JSON: modo single/multiple, selección mínima/máxima y opciones con precio.</span>
+                        <button type="button" onClick={() => setEditingProduct({ ...editingProduct, categoryData: { ...(editingProduct.categoryData || {}), optionGroups: RESTAURANT_OPTIONS_EXAMPLE } })} className="min-h-[32px] rounded-md border border-orange-900/20 bg-white px-2.5 py-1.5 text-[10px] font-semibold text-orange-900">Cargar ejemplo editable</button>
+                      </div>
+                    </section>
+                  )}
 
                   <div className="grid grid-cols-2 gap-3">
                     <div>
