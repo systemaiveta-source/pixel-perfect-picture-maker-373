@@ -1,4 +1,4 @@
-import { CalendarDays, MapPin, MessageCircle, Share2, ShoppingBag, BedDouble, BookOpen, Clock3, Ruler, Users } from 'lucide-react';
+import { CalendarDays, MapPin, Share2, BedDouble, Clock3, Ruler, Users } from 'lucide-react';
 import type { CatalogConfig, CatalogProduct } from '../types/catalog';
 import { formatPrice, getStockLabel } from '../utils/catalogHelpers';
 import { ResilientImage } from './ResilientImage';
