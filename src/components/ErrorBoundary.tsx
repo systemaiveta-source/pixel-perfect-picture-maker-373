@@ -9,6 +9,33 @@ interface ErrorBoundaryState {
   message: string;
 }
 
+function isStaleAssetError(error: Error): boolean {
+  const detail = `${error.name || ''}: ${error.message || ''}`;
+  return /ChunkLoadError|Loading chunk [\d]+ failed|Failed to fetch dynamically imported module|Importing a module script failed|Unable to preload CSS for/i.test(detail);
+}
+
+function recoverFromStaleAsset(): void {
+  // A PWA may keep an older entry bundle while a deployment has already
+  // replaced one of its lazy-loaded route chunks. Retry with a fresh document
+  // request, preserving the user's URL, auth session, cart and local data.
+  // The timestamp guard prevents an infinite reload loop if the deployment
+  // itself is incomplete or a chunk is genuinely missing.
+  const recoveryKey = 'whatsshop:stale-asset-recovery-at';
+  try {
+    const previousAttempt = Number(window.sessionStorage.getItem(recoveryKey) || 0);
+    if (previousAttempt && Date.now() - previousAttempt < 90_000) return;
+
+    window.sessionStorage.setItem(recoveryKey, String(Date.now()));
+    const freshUrl = new URL(window.location.href);
+    freshUrl.searchParams.set('__ws_asset_refresh', String(Date.now()));
+    window.location.replace(freshUrl.toString());
+  } catch {
+    // Storage can be unavailable in restricted browser contexts. A normal
+    // reload is still safer than asking every user to uninstall the PWA.
+    window.location.reload();
+  }
+}
+
 export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
   state: ErrorBoundaryState = {
     hasError: false,
@@ -24,6 +51,9 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
 
   componentDidCatch(error: Error, info: ErrorInfo) {
     console.error('UI ErrorBoundary:', error, info);
+    if (isStaleAssetError(error)) {
+      recoverFromStaleAsset();
+    }
   }
 
   render() {
