@@ -22,6 +22,7 @@ create policy "platform_activity_insert_visitor"
     event_type = 'route_view'
     and char_length(coalesce(route, '')) <= 240
     and char_length(coalesce(visitor_id, '')) <= 80
+    and ((auth.uid() is null and actor_uid is null) or actor_uid = auth.uid())
   );
 
 drop policy if exists "platform_activity_admin_read" on public.platform_activity;
