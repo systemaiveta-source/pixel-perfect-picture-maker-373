@@ -9,6 +9,7 @@ type ActivityRow = {
   visitor_id: string | null;
   actor_uid?: string | null;
   country_code: string | null;
+  entity_id?: string | null;
   created_at: string;
 };
 
@@ -58,7 +59,7 @@ export function LivePlatformMonitor() {
       const since = new Date(Date.now() - 90 * 86400000).toISOString();
       const { data, error } = await supabase
         .from('platform_activity')
-        .select('id,event_type,route,visitor_id,actor_uid,country_code,created_at')
+        .select('id,event_type,route,visitor_id,actor_uid,country_code,entity_id,created_at')
         .gte('created_at', since)
         .order('created_at', { ascending: false })
         .limit(10000);
@@ -101,15 +102,21 @@ export function LivePlatformMonitor() {
   const startedSessions = new Set(checkoutStarts.map((event) => event.visitor_id).filter(Boolean));
   const abandoned = [...startedSessions].filter((id) => !submittedSessions.has(id)).length;
   const abandonRate = startedSessions.size ? Math.round((abandoned / startedSessions.size) * 100) : 0;
-  const countryStats = new Map<string, Set<string>>();
+  const countryStats = new Map<string, { visitors: Set<string>; stores: Set<string> }>();
+  const ensureCountry = (code: string) => {
+    if (!countryStats.has(code)) countryStats.set(code, { visitors: new Set(), stores: new Set() });
+    return countryStats.get(code)!;
+  };
   pageViews.forEach((event) => {
-    const country = event.country_code || 'unknown';
-    if (!countryStats.has(country)) countryStats.set(country, new Set());
-    if (event.visitor_id) countryStats.get(country)?.add(event.visitor_id);
+    const stats = ensureCountry(event.country_code || 'unknown');
+    if (event.visitor_id) stats.visitors.add(event.visitor_id);
+  });
+  periodEvents.filter((event) => event.event_type === 'store' && event.entity_id).forEach((event) => {
+    ensureCountry(event.country_code || 'unknown').stores.add(event.entity_id!);
   });
   const countries = [...countryStats.entries()]
-    .map(([code, ids]) => ({ code, name: code === 'unknown' ? 'País no identificado' : (countryNames[code] || code), visitors: ids.size }))
-    .sort((a, b) => b.visitors - a.visitors);
+    .map(([code, stats]) => ({ code, name: code === 'unknown' ? 'País no identificado' : (countryNames[code] || code), visitors: stats.visitors.size, stores: stats.stores.size }))
+    .sort((a, b) => b.visitors - a.visitors || b.stores - a.stores);
   const storeEvents = periodEvents.filter((event) => event.event_type === 'store');
   const formatTime = (value: string) => new Date(value).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
   const metricCard = (title: string, value: number | string, detail: string, icon: ReactNode) => (
@@ -163,10 +170,13 @@ export function LivePlatformMonitor() {
         <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
           <div className="rounded-xl border border-black/10 bg-white p-4 space-y-3">
             <h3 className="text-sm font-semibold flex items-center gap-2"><Globe2 className="h-4 w-4" /> Visitantes por país</h3>
-            {countries.length === 0 ? <p className="py-4 text-xs text-[#777]">Todavía no hay visitas en este período.</p> : <div className="space-y-2 max-h-[360px] overflow-y-auto">
-              {countries.map((country) => <div key={country.code} className="flex items-center justify-between gap-3 border-b border-black/5 pb-2 text-xs"><span>{country.name}</span><strong className="tabular-nums">{asCount(country.visitors)}</strong></div>)}
-            </div>}
-            <p className="text-[10px] text-[#888]">El país se identifica con el código telefónico declarado por la cuenta cuando está disponible. Las visitas anónimas pueden figurar como no identificadas.</p>
+            {countries.length === 0 ? <p className="py-4 text-xs text-[#777]">Todavía no hay datos por país en este período.</p> : <>
+              <div className="grid grid-cols-[1fr_72px_72px] gap-2 border-b border-black/10 pb-2 text-[10px] font-semibold text-[#777]"><span>País</span><span className="text-right">Visitantes</span><span className="text-right">Tiendas</span></div>
+              <div className="space-y-2 max-h-[360px] overflow-y-auto">
+                {countries.map((country) => <div key={country.code} className="grid grid-cols-[1fr_72px_72px] gap-2 border-b border-black/5 pb-2 text-xs"><span>{country.name}</span><strong className="text-right tabular-nums">{asCount(country.visitors)}</strong><strong className="text-right tabular-nums">{asCount(country.stores)}</strong></div>)}
+              </div>
+            </>}
+            <p className="text-[10px] text-[#888]">El país se identifica con el código telefónico declarado por la cuenta o tienda cuando está disponible. Las visitas anónimas pueden figurar como no identificadas. Las tiendas se cuentan de forma única.</p>
           </div>
           <div className="rounded-xl border border-black/10 bg-white p-4 space-y-3">
             <h3 className="text-sm font-semibold flex items-center gap-2"><Activity className="h-4 w-4" /> Personas navegando ahora</h3>
