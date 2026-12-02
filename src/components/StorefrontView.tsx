@@ -27,6 +27,7 @@ import {
 import { ResilientImage } from './ResilientImage';
 import { getCategoryExperience } from '../data/categoryExperiences';
 import { CategoryStorefrontSections } from './CategoryStorefrontSections';
+import { CategoryProductCard } from './CategoryProductCard';
 
 interface StorefrontViewProps {
   config: CatalogConfig;
@@ -571,122 +572,20 @@ export function StorefrontView({
             </div>
           ) : (
             <div className={`grid ${gridColsClass} gap-6 lg:gap-8`}>
-              {filteredProducts.map((product) => {
-                const isOutOfStock = product.stockStatus === 'out_of_stock';
-                const hasDiscount =
-                  typeof product.compareAtPrice === 'number' &&
-                  product.compareAtPrice > product.price;
-                return (
-                  <article
-                    key={product.id}
-                    className={`group flex flex-col bg-[var(--surface)] border border-[var(--hairline)] overflow-hidden transition-transform duration-200 hover:-translate-y-0.5 ${radius}`}
-                  >
-                    <button
-                      type="button"
-                      onClick={() => handleOpenProduct(product)}
-                      className="text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] cursor-pointer"
-                    >
-                      <div className={`w-full overflow-hidden bg-[var(--surface-muted)] ${categoryImageRatio}`}>
-                        <ResilientImage
-                          src={product.imageUrl}
-                          alt={product.name}
-                          fallbackTitle={product.name}
-                          className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
-                        />
-                      </div>
-                    </button>
-
-                    <div className="p-5 flex-1 flex flex-col justify-between gap-4">
-                      <button
-                        type="button"
-                        onClick={() => handleOpenProduct(product)}
-                        className="text-left space-y-1.5 cursor-pointer"
-                      >
-                        <div className="flex flex-wrap items-center gap-1.5 text-xs text-[var(--ink-muted)]">
-                          <span>{product.category}</span>
-                          <span aria-hidden="true">·</span>
-                          <span>{getStockLabel(product.stockStatus)}</span>
-                          {hasDiscount && (
-                            <>
-                              <span aria-hidden="true">·</span>
-                              <span className="font-medium text-[var(--accent)]">Oferta</span>
-                            </>
-                          )}
-                          {config.showSku && product.sku && (
-                            <>
-                              <span aria-hidden="true">·</span>
-                              <span className="font-mono-num">{product.sku}</span>
-                            </>
-                          )}
-                        </div>
-                        <h3 className="text-base font-semibold leading-snug text-[var(--ink)]">
-                          {product.name}
-                        </h3>
-                        <p className="text-xs leading-relaxed text-[var(--ink-muted)] line-clamp-2">
-                          {product.description}
-                        </p>
-                        {product.categoryData && Object.entries(product.categoryData).filter(([, value]) => String(value || '').trim()).slice(0, 3).length > 0 && (
-                          <div className="flex flex-wrap gap-1.5 pt-1">
-                            {Object.entries(product.categoryData).filter(([, value]) => String(value || '').trim()).slice(0, 3).map(([key, value]) => {
-                              const field = categoryExperience.fields.find((item) => item.key === key);
-                              return (
-                                <span key={key} className="inline-flex max-w-full rounded-full border border-[var(--hairline)] bg-[var(--surface-muted)] px-2.5 py-1 text-[10px] leading-tight text-[var(--ink-muted)]">
-                                  <strong className="mr-1 font-medium text-[var(--ink)]">{field?.label || key}:</strong>
-                                  <span className="truncate">{value}</span>
-                                </span>
-                              );
-                            })}
-                          </div>
-                        )}
-                      </button>
-
-                      <div className="pt-3 border-t border-[var(--hairline)] flex items-center justify-between gap-2">
-                        {config.showPrices ? (
-                          <div className="flex items-baseline gap-2 min-w-0">
-                            <span className="text-[15px] font-semibold tabular-nums text-[var(--ink)]">
-                              {formatPrice(product.price, config.currency)}
-                            </span>
-                            {hasDiscount && product.compareAtPrice && (
-                              <span className="text-xs line-through tabular-nums text-[var(--ink-muted)]">
-                                {formatPrice(product.compareAtPrice, config.currency)}
-                              </span>
-                            )}
-                          </div>
-                        ) : (
-                          <span className="text-xs text-[var(--ink-muted)]">
-                            Consultar precio
-                          </span>
-                        )}
-
-                        <div className="flex items-center gap-1.5 shrink-0">
-                          <button
-                            type="button"
-                            onClick={() => void handleShareProduct(product)}
-                            aria-label={`Compartir ${product.name}`}
-                            title="Compartir producto"
-                            className={`min-h-[40px] min-w-[40px] inline-flex items-center justify-center gap-1.5 px-2.5 py-2 text-xs font-medium border border-[var(--hairline)] text-[var(--ink)] hover:bg-[var(--surface-muted)] cursor-pointer ${radius}`}
-                          >
-                            <Share2 className="w-4 h-4" />
-                            <span className="hidden sm:inline">Compartir</span>
-                          </button>
-                          <button
-                            type="button"
-                            disabled={isOutOfStock}
-                            onClick={() => requestOnlyCategories.has(config.storeCategory || '') ? handleOpenProduct(product) : onQuickAdd(product)}
-                            className={`min-h-[40px] px-3 py-2 text-xs font-medium transition-colors whitespace-nowrap cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed ${radius} ${
-                              isOutOfStock
-                                ? 'bg-[var(--surface-muted)] text-[var(--ink-muted)]'
-                                : 'bg-[var(--surface-muted)] text-[var(--ink)] hover:bg-[var(--accent)] hover:text-[var(--accent-ink)]'
-                            }`}
-                          >
-                            {isOutOfStock ? 'No disponible' : categoryAction}
-                          </button>
-                        </div>
-                      </div>
-                    </div>
-                  </article>
-                );
-              })}
+              {filteredProducts.map((product) => (
+                <CategoryProductCard
+                  key={product.id}
+                  product={product}
+                  config={config}
+                  categoryId={config.storeCategory}
+                  radius={radius}
+                  categoryAction={categoryAction}
+                  requestOnly={requestOnlyCategories.has(config.storeCategory || '')}
+                  onOpen={handleOpenProduct}
+                  onQuickAdd={onQuickAdd}
+                  onShare={(item) => void handleShareProduct(item)}
+                />
+              ))}
             </div>
           )}
         </section>
