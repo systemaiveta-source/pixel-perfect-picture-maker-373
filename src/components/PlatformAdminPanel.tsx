@@ -34,6 +34,7 @@ import {
   adminToggleStoreStatus,
   adminToggleStoreVisibility,
   adminUpdateStoreCategory,
+  adminCreateStoreForUser,
   DEFAULT_PLATFORM_PLANS,
   getAllPaymentRequestsForAdmin,
   getAllPlatformOrdersForAdmin,
@@ -109,6 +110,12 @@ export function PlatformAdminPanel({ onNavigate, onSignOut }: PlatformAdminPanel
   const [subscriptionPlans, setSubscriptionPlans] = useState<SubscriptionPlanConfig[]>(DEFAULT_PLATFORM_PLANS.subscriptionPlans || []);
   const [paymentMethods, setPaymentMethods] = useState<PaymentMethodConfig[]>(DEFAULT_PLATFORM_PLANS.paymentMethods || []);
   const [advertisingPricing, setAdvertisingPricing] = useState(DEFAULT_PLATFORM_PLANS.advertisingPricing);
+  const [newStoreOwnerUid, setNewStoreOwnerUid] = useState('');
+  const [newStoreName, setNewStoreName] = useState('');
+  const [newStoreSlug, setNewStoreSlug] = useState('');
+  const [newStoreCategory, setNewStoreCategory] = useState('tienda');
+  const [creatingStore, setCreatingStore] = useState(false);
+
 
   const [shareBaseUrl, setShareBaseUrl] = useState<string>(() => {
     try {
@@ -370,6 +377,45 @@ export function PlatformAdminPanel({ onNavigate, onSignOut }: PlatformAdminPanel
       setFeedback(
         err instanceof Error ? err.message : 'Error al actualizar catálogo.'
       );
+    }
+  };
+
+
+  const handleCreateStoreForUser = async (event: FormEvent) => {
+    event.preventDefault();
+    const profile = profiles.find((item) => item.uid === newStoreOwnerUid);
+    const storeName = newStoreName.trim();
+    const slug = newStoreSlug.trim().toLowerCase();
+    if (!profile) {
+      setFeedback('Selecciona el usuario al que se le asignará la tienda.');
+      return;
+    }
+    if (!storeName || storeName.length < 2 || storeName.length > 80) {
+      setFeedback('El nombre de la tienda debe tener entre 2 y 80 caracteres.');
+      return;
+    }
+    if (!/^[a-z0-9-]{3,60}$/.test(slug)) {
+      setFeedback('El enlace debe tener entre 3 y 60 caracteres: letras minúsculas, números y guiones.');
+      return;
+    }
+    if (!profile.whatsappNumber?.trim()) {
+      setFeedback('Este usuario no tiene un WhatsApp registrado. Completa su número antes de crear la tienda.');
+      return;
+    }
+    setCreatingStore(true);
+    setFeedback(null);
+    try {
+      const created = await adminCreateStoreForUser(profile, storeName, slug, newStoreCategory);
+      setNewStoreName('');
+      setNewStoreSlug('');
+      setNewStoreCategory('tienda');
+      await loadOverview(false);
+      setFeedback(`Tienda /tienda/${created.slug} creada y asignada a ${profile.email}. Ya puede administrarla desde su cuenta.`);
+      setTab('stores');
+    } catch (err) {
+      setFeedback(err instanceof Error ? err.message : 'No se pudo crear la tienda para este usuario.');
+    } finally {
+      setCreatingStore(false);
     }
   };
 
@@ -1122,7 +1168,51 @@ export function PlatformAdminPanel({ onNavigate, onSignOut }: PlatformAdminPanel
 
         {/* USERS TAB */}
         {tab === 'users' && (
-          <section className="p-5 rounded-xl bg-white border border-black/10 overflow-x-auto">
+          <>
+            <form onSubmit={handleCreateStoreForUser} className="mb-5 rounded-xl border border-black/10 bg-white p-5 sm:p-6 space-y-4">
+              <div>
+                <h2 className="text-sm font-semibold">Crear una tienda para un usuario</h2>
+                <p className="mt-1 text-xs text-[#5C5B57]">Selecciona una cuenta existente. La tienda quedará vinculada a ese usuario y aparecerá en su panel al iniciar sesión.</p>
+              </div>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <label className="text-xs font-medium text-[#5C5B57]">
+                  Usuario propietario
+                  <select required value={newStoreOwnerUid} onChange={(e) => setNewStoreOwnerUid(e.target.value)} className="mt-1 w-full min-h-[40px] rounded-lg border border-black/15 bg-white px-3 py-2 text-sm">
+                    <option value="">Seleccionar usuario…</option>
+                    {profiles.map((profile) => {
+                      const storeCount = stores.filter((store) => store.ownerUid === profile.uid).length;
+                      return <option key={profile.uid} value={profile.uid}>{profile.ownerName} · {profile.email}{storeCount ? ` · ${storeCount} tienda(s)` : ' · Sin tienda'}</option>;
+                    })}
+                  </select>
+                </label>
+                <label className="text-xs font-medium text-[#5C5B57]">
+                  Nombre del comercio
+                  <input required minLength={2} maxLength={80} value={newStoreName} onChange={(e) => {
+                    const value = e.target.value;
+                    setNewStoreName(value);
+                    setNewStoreSlug(value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 50));
+                  }} placeholder="Ej. Farmacia Central" className="mt-1 w-full min-h-[40px] rounded-lg border border-black/15 bg-white px-3 py-2 text-sm" />
+                </label>
+                <label className="text-xs font-medium text-[#5C5B57]">
+                  Enlace de la tienda
+                  <input required minLength={3} maxLength={60} pattern="[a-z0-9-]+" value={newStoreSlug} onChange={(e) => setNewStoreSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 60))} placeholder="farmacia-central" className="mt-1 w-full min-h-[40px] rounded-lg border border-black/15 bg-white px-3 py-2 text-sm" />
+                  <span className="mt-1 block text-[10px] font-normal">Se publicará como /tienda/{newStoreSlug || 'enlace'}</span>
+                </label>
+                <label className="text-xs font-medium text-[#5C5B57]">
+                  Categoría comercial
+                  <select required value={newStoreCategory} onChange={(e) => setNewStoreCategory(e.target.value)} className="mt-1 w-full min-h-[40px] rounded-lg border border-black/15 bg-white px-3 py-2 text-sm">
+                    {STORE_CATEGORIES.map((category) => <option key={category.id} value={category.id}>{category.emoji} {category.label}</option>)}
+                  </select>
+                </label>
+              </div>
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <p className="text-[11px] text-[#5C5B57]">Se crea como tienda privada y activa, con plan Free. El propietario podrá completar su catálogo y publicarla cuando esté lista.</p>
+                <button type="submit" disabled={creatingStore || profiles.length === 0} className="min-h-[40px] shrink-0 rounded-lg bg-[#1B5E3A] px-5 py-2 text-xs font-semibold text-white disabled:opacity-50">
+                  {creatingStore ? 'Creando tienda…' : 'Crear y asignar tienda'}
+                </button>
+              </div>
+            </form>
+            <section className="p-5 rounded-xl bg-white border border-black/10 overflow-x-auto">
             <table className="w-full text-left text-xs border-collapse">
               <thead>
                 <tr className="border-b border-black/10 text-[#5C5B57]">
@@ -1201,7 +1291,8 @@ export function PlatformAdminPanel({ onNavigate, onSignOut }: PlatformAdminPanel
                 ))}
               </tbody>
             </table>
-          </section>
+            </section>
+          </>
         )}
 
         {/* STORES TAB */}
