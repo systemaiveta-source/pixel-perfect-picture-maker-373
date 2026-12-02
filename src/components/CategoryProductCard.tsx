@@ -22,19 +22,19 @@ export function CategoryProductCard({ product, config, categoryId, layout, radiu
   const isOut = product.stockStatus === 'out_of_stock';
   const discounted = typeof product.compareAtPrice === 'number' && product.compareAtPrice > product.price;
   const fields = Object.entries(product.categoryData || {}).filter(([, v]) => String(v || '').trim()).slice(0, 3);
-  const isFood = ['restaurante', 'panaderia', 'supermercado', 'carniceria', 'frutas-verduras', 'bebidas'].includes(categoryId || '') || layout === 'restaurant-menu';
+  const isFood = ['restaurante', 'panaderia'].includes(categoryId || '') || layout === 'restaurant-menu';
   const isProduce = categoryId === 'frutas-verduras';
+  const isGrocery = ['supermercado','carniceria','frutas-verduras','bebidas','agropecuario'].includes(categoryId || '') || layout === 'grocery-market';
   const isVehicle = categoryId === 'vehiculos' || layout === 'vehicle-market';
   const isStay = categoryId === 'hoteles' || layout === 'hotel-booking';
   const isTravel = categoryId === 'viajes' || layout === 'travel-booking';
   const isProperty = categoryId === 'inmobiliaria' || layout === 'property-portal';
-  const isMenu = categoryId === 'restaurante' || categoryId === 'panaderia' || layout === 'restaurant-menu';
   const isBook = categoryId === 'libreria';
   const isService = ['servicios', 'clinicas', 'talleres', 'educacion', 'fotografia', 'eventos', 'transporte', 'construccion', 'lavanderia', 'imprenta'].includes(categoryId || '');
   const action = isOut ? 'No disponible' : categoryAction;
 
   return (
-    <article className={`category-product-card category-product-card--${isProduce ? 'produce' : isFood ? 'food' : isStay ? 'stay' : isTravel ? 'travel' : isProperty ? 'property' : isVehicle ? 'vehicle' : isBook ? 'book' : isService ? 'service' : 'retail'} group flex flex-col min-w-0 bg-[var(--surface)] border border-[var(--hairline)] overflow-hidden transition-transform duration-200 hover:-translate-y-0.5 ${radius}`}>
+    <article className={`category-product-card category-product-card--${isProduce ? 'produce' : isFood ? 'food' : isGrocery ? 'grocery' : isStay ? 'stay' : isTravel ? 'travel' : isProperty ? 'property' : isVehicle ? 'vehicle' : isBook ? 'book' : isService ? 'service' : 'retail'} group flex flex-col min-w-0 bg-[var(--surface)] border border-[var(--hairline)] overflow-hidden transition-transform duration-200 hover:-translate-y-0.5 ${radius}`}>
       <button type="button" onClick={() => onOpen(product)} className="relative block w-full text-left overflow-hidden bg-[var(--surface-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]">
         <div className={`category-product-card__media ${isBook ? 'aspect-[3/4]' : isFood ? 'aspect-[5/4]' : isStay || isTravel || isProperty || isVehicle ? 'aspect-[16/10]' : 'aspect-[4/3]'}`}>
           <ResilientImage src={product.imageUrl} alt={product.name} fallbackTitle={product.name} className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.035]" />
