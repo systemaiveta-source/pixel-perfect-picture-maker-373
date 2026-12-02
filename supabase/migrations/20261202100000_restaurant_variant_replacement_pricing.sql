@@ -148,7 +148,7 @@ begin
     v_line_subtotal := null;
   end loop;
 
-  if v_order_extras > 0 then
+  if v_order_extras <> 0 then
     update public.orders
        set total_amount = total_amount + v_order_extras
      where id = p_order_id;
