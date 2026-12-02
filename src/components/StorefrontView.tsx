@@ -72,6 +72,8 @@ export function StorefrontView({
 
   const radius = getRadiusClass(config.cardRadius);
   const categoryExperience = getCategoryExperience(config.storeCategory);
+  const isRestaurantStore = config.storeCategory === 'restaurante';
+  const hasRestaurantCoverImage = Boolean(config.heroImageUrl) && !config.heroImageUrl.includes('hero_catalog_showcase_1795556693694.jpg');
 
   const visibleProducts = useMemo(() => {
     return products.filter((p) =>
@@ -377,18 +379,13 @@ export function StorefrontView({
                 </div>
               </div>
 
-              <div className="lg:col-span-6">
-                <div
-                  className={`h-full min-h-[260px] lg:min-h-[420px] overflow-hidden bg-[var(--surface-muted)] border border-[var(--hairline)] ${radius}`}
-                >
-                  <ResilientImage
-                    src={config.heroImageUrl}
-                    alt={config.storeName}
-                    fallbackTitle={config.storeName}
-                    className="w-full h-full object-cover aspect-[16/9] lg:aspect-auto"
-                  />
+              {(!isRestaurantStore || hasRestaurantCoverImage) && (
+                <div className="lg:col-span-6 min-w-0">
+                  <div className={`h-full min-h-[220px] sm:min-h-[280px] lg:min-h-[420px] overflow-hidden bg-[var(--surface-muted)] border border-[var(--hairline)] ${radius}`}>
+                    <ResilientImage src={config.heroImageUrl} alt={`Imagen de portada de ${config.storeName}`} fallbackTitle={config.storeName} className="w-full h-full min-h-[220px] object-cover aspect-[16/9] lg:aspect-auto" />
+                  </div>
                 </div>
-              </div>
+              )}
             </div>
           </section>
         )}
@@ -433,16 +430,11 @@ export function StorefrontView({
                 )}
               </div>
             </div>
-            <div
-              className={`mt-10 overflow-hidden bg-[var(--surface-muted)] border border-[var(--hairline)] max-h-[440px] ${radius}`}
-            >
-              <ResilientImage
-                src={config.heroImageUrl}
-                alt={config.storeName}
-                fallbackTitle={config.storeName}
-                className="w-full h-full object-cover aspect-[16/9]"
-              />
-            </div>
+            {(!isRestaurantStore || hasRestaurantCoverImage) && (
+              <div className={`mt-10 overflow-hidden bg-[var(--surface-muted)] border border-[var(--hairline)] max-h-[440px] ${radius}`}>
+                <ResilientImage src={config.heroImageUrl} alt={`Imagen de portada de ${config.storeName}`} fallbackTitle={config.storeName} className="w-full h-full object-cover aspect-[16/9]" />
+              </div>
+            )}
           </section>
         )}
 
@@ -479,7 +471,7 @@ export function StorefrontView({
               )}
             </div>
 
-            {config.heroImageUrl && (
+            {config.heroImageUrl && (!isRestaurantStore || hasRestaurantCoverImage) && (
               <div
                 className={`overflow-hidden bg-[var(--surface-muted)] border border-[var(--hairline)] max-h-[280px] ${radius}`}
               >
