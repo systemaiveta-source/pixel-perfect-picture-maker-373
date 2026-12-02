@@ -461,7 +461,7 @@ export function StorefrontView({
                     <div className="flex items-end justify-between gap-3 border-b border-[var(--hairline)] pb-3">
                       <div><h2 className="text-xl sm:text-2xl font-semibold text-[var(--ink)]">{section}</h2><p className="text-xs text-[var(--ink-muted)]">{items.length} {items.length === 1 ? 'opción' : 'opciones'}</p></div>
                     </div>
-                    <div data-product-display={productDisplayMode} className={`catalog-products-grid grid ${gridColsClass} ${productDisplayMode === 'compact' || productDisplayMode === 'list' ? 'gap-3' : 'gap-4 sm:gap-5 lg:gap-6'}`} data-product-display={productDisplayMode}>
+                    <div className={`catalog-products-grid grid ${gridColsClass} ${productDisplayMode === 'compact' || productDisplayMode === 'list' ? 'gap-3' : 'gap-4 sm:gap-5 lg:gap-6'}`} data-product-display={productDisplayMode}>
                       {items.map((product) => (
                   <CategoryProductCard key={product.id} product={product} config={config} categoryId={config.storeCategory} layout={activeLayout} radius={radius}
                     categoryAction={activeLayout === 'property-portal' ? 'Ver propiedad' : activeLayout === 'vehicle-market' ? 'Consultar vehículo' : activeLayout === 'travel-booking' ? 'Consultar paquete' : activeLayout === 'hotel-booking' ? 'Consultar habitación' : activeLayout === 'rental-car-booking' ? 'Consultar renta' : activeLayout === 'service-booking' ? 'Solicitar información' : categoryAction}
@@ -473,7 +473,7 @@ export function StorefrontView({
                 ))}
               </div>
             ) : (
-              <div data-product-display={productDisplayMode} className={`catalog-products-grid grid ${gridColsClass} ${productDisplayMode === 'compact' || productDisplayMode === 'list' ? 'gap-3' : 'gap-4 sm:gap-5 lg:gap-6'}`} data-product-display={productDisplayMode}>
+              <div className={`catalog-products-grid grid ${gridColsClass} ${productDisplayMode === 'compact' || productDisplayMode === 'list' ? 'gap-3' : 'gap-4 sm:gap-5 lg:gap-6'}`} data-product-display={productDisplayMode}>
                 {filteredProducts.map((product) => (
                   <CategoryProductCard key={product.id} product={product} config={config} categoryId={config.storeCategory} layout={activeLayout} radius={radius}
                     categoryAction={activeLayout === 'property-portal' ? 'Ver propiedad' : activeLayout === 'vehicle-market' ? 'Consultar vehículo' : activeLayout === 'travel-booking' ? 'Consultar paquete' : activeLayout === 'hotel-booking' ? 'Consultar habitación' : activeLayout === 'rental-car-booking' ? 'Consultar renta' : activeLayout === 'service-booking' ? 'Solicitar información' : categoryAction}
