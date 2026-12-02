@@ -143,6 +143,7 @@ export function StudioEditor({
 
   const [newCategoryName, setNewCategoryName] = useState('');
   const [showCategoryManager, setShowCategoryManager] = useState(false);
+  const [linkedExtraCategory, setLinkedExtraCategory] = useState('Todas');
 
   const [bulkText, setBulkText] = useState('');
   const [feedback, setFeedback] = useState<string | null>(null);
@@ -1367,8 +1368,12 @@ export function StudioEditor({
                   {store.storeCategory === 'restaurante' && (
                     <section className="rounded-xl border border-orange-200 bg-orange-50/70 p-4 space-y-3">
                       <div><h3 className="text-sm font-semibold text-orange-950">Complementos del plato desde tu catálogo</h3><p className="text-[11px] leading-relaxed text-orange-900">Primero crea cada bebida, extra o postre como artículo con su propio precio. Aquí solo los vinculas; el cliente los podrá agregar y el sistema tomará el precio de ese artículo.</p></div>
+                      <select value={linkedExtraCategory} onChange={e => setLinkedExtraCategory(e.target.value)} aria-label="Filtrar complementos por categoría" className="w-full rounded-lg border border-orange-200 bg-white px-3 py-2.5 text-xs text-neutral-900">
+                        <option value="Todas">Todas las categorías</option>
+                        {Array.from(new Set(products.filter(p => p.id !== editingProduct.id && p.stockStatus !== 'out_of_stock').map(p => p.category))).sort().map(category => <option key={category} value={category}>{category}</option>)}
+                      </select>
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                        {products.filter(p => p.id !== editingProduct.id && p.stockStatus !== 'out_of_stock' && p.price >= 0).map(extra => {
+                        {products.filter(p => p.id !== editingProduct.id && p.stockStatus !== 'out_of_stock' && p.price >= 0 && (linkedExtraCategory === 'Todas' || p.category === linkedExtraCategory)).map(extra => {
                           const linked = (() => { try { return JSON.parse(editingProduct.categoryData?.linkedExtraProductIds || '[]') as string[]; } catch { return []; } })();
                           const checked = linked.includes(extra.id);
                           return <label key={extra.id} className="flex min-w-0 items-center gap-2 rounded-lg border border-orange-200 bg-white p-2.5 text-xs cursor-pointer">
