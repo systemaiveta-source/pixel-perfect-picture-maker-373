@@ -36,5 +36,8 @@ jobs:
       - name: Type-check
         run: bun run lint
 
+      - name: Test restaurant option and variant pricing
+        run: bun test src/test/restaurant-options.test.ts
+
       - name: Build production assets
         run: bun run build
