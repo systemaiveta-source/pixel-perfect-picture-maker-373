@@ -1238,7 +1238,16 @@ export function StudioEditor({
                       {categoryExperience.fields.map((field) => (
                         <label key={field.key} className="block text-xs font-medium text-neutral-700 space-y-1">
                           <span>{field.label}</span>
-                          <input type="text" value={editingProduct.categoryData?.[field.key] || ''} onChange={(e) => setEditingProduct({ ...editingProduct, categoryData: { ...(editingProduct.categoryData || {}), [field.key]: e.target.value } })} placeholder={field.placeholder} className="w-full px-3 py-2.5 text-sm rounded-lg border border-black/15 bg-white focus:outline-none focus:ring-2 focus:ring-[#171716]" />
+                          {field.kind === 'select' ? (
+                            <select value={editingProduct.categoryData?.[field.key] || ''} onChange={(e) => setEditingProduct({ ...editingProduct, categoryData: { ...(editingProduct.categoryData || {}), [field.key]: e.target.value } })} className="w-full px-3 py-2.5 text-sm rounded-lg border border-black/15 bg-white focus:outline-none focus:ring-2 focus:ring-[#171716]">
+                              <option value="">{field.placeholder}</option>
+                              {(field.options || []).map((option) => <option key={option} value={option}>{option}</option>)}
+                            </select>
+                          ) : field.kind === 'textarea' ? (
+                            <textarea rows={3} value={editingProduct.categoryData?.[field.key] || ''} onChange={(e) => setEditingProduct({ ...editingProduct, categoryData: { ...(editingProduct.categoryData || {}), [field.key]: e.target.value } })} placeholder={field.placeholder} className="w-full px-3 py-2.5 text-sm rounded-lg border border-black/15 bg-white focus:outline-none focus:ring-2 focus:ring-[#171716]" />
+                          ) : (
+                            <input type={field.kind === 'number' ? 'number' : 'text'} value={editingProduct.categoryData?.[field.key] || ''} onChange={(e) => setEditingProduct({ ...editingProduct, categoryData: { ...(editingProduct.categoryData || {}), [field.key]: e.target.value } })} placeholder={field.placeholder} className="w-full px-3 py-2.5 text-sm rounded-lg border border-black/15 bg-white focus:outline-none focus:ring-2 focus:ring-[#171716]" />
+                          )}
                         </label>
                       ))}
                     </div>
