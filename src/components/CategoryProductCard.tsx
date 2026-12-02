@@ -1,0 +1,103 @@
+import { CalendarDays, MapPin, MessageCircle, Share2, ShoppingBag, BedDouble, BookOpen, Clock3, Ruler, Users } from 'lucide-react';
+import type { CatalogConfig, CatalogProduct } from '../types/catalog';
+import { formatPrice, getStockLabel } from '../utils/catalogHelpers';
+import { ResilientImage } from './ResilientImage';
+
+interface Props {
+  product: CatalogProduct;
+  config: CatalogConfig;
+  categoryId?: string;
+  radius: string;
+  categoryAction: string;
+  requestOnly: boolean;
+  onOpen: (product: CatalogProduct) => void;
+  onQuickAdd: (product: CatalogProduct) => void;
+  onShare: (product: CatalogProduct) => void;
+}
+
+const value = (product: CatalogProduct, key: string) => String(product.categoryData?.[key] || '').trim();
+
+export function CategoryProductCard({ product, config, categoryId, radius, categoryAction, requestOnly, onOpen, onQuickAdd, onShare }: Props) {
+  const isOut = product.stockStatus === 'out_of_stock';
+  const discounted = typeof product.compareAtPrice === 'number' && product.compareAtPrice > product.price;
+  const fields = Object.entries(product.categoryData || {}).filter(([, v]) => String(v || '').trim()).slice(0, 3);
+  const isFood = ['restaurante', 'panaderia', 'supermercado', 'carniceria', 'frutas-verduras', 'bebidas'].includes(categoryId || '');
+  const isStay = categoryId === 'hoteles';
+  const isTravel = categoryId === 'viajes';
+  const isProperty = categoryId === 'inmobiliaria';
+  const isBook = categoryId === 'libreria';
+  const isService = ['servicios', 'clinicas', 'talleres', 'educacion', 'fotografia', 'eventos', 'transporte', 'construccion', 'lavanderia', 'imprenta'].includes(categoryId || '');
+  const action = isOut ? 'No disponible' : categoryAction;
+
+  return (
+    <article className={`category-product-card category-product-card--${isFood ? 'food' : isStay ? 'stay' : isTravel ? 'travel' : isProperty ? 'property' : isBook ? 'book' : isService ? 'service' : 'retail'} group flex flex-col min-w-0 bg-[var(--surface)] border border-[var(--hairline)] overflow-hidden transition-transform duration-200 hover:-translate-y-0.5 ${radius}`}>
+      <button type="button" onClick={() => onOpen(product)} className="relative block w-full text-left overflow-hidden bg-[var(--surface-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]">
+        <div className={`category-product-card__media ${isBook ? 'aspect-[3/4]' : isFood ? 'aspect-[5/4]' : isStay || isTravel || isProperty ? 'aspect-[16/10]' : 'aspect-[4/3]'}`}>
+          <ResilientImage src={product.imageUrl} alt={product.name} fallbackTitle={product.name} className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.035]" />
+        </div>
+        {discounted && <span className="absolute top-3 left-3 rounded-full bg-[var(--accent)] text-[var(--accent-ink)] px-3 py-1 text-[10px] font-semibold">Oferta</span>}
+        {isProperty && value(product, 'operation') && <span className="absolute top-3 right-3 rounded-full bg-[var(--surface)]/95 px-3 py-1 text-[10px] font-semibold text-[var(--ink)]">{value(product, 'operation')}</span>}
+      </button>
+
+      <div className={`category-product-card__body p-4 sm:p-5 flex-1 flex flex-col gap-3 ${isBook ? 'text-center' : ''}`}>
+        <div className="flex items-center justify-between gap-2 text-[10px] uppercase tracking-wide text-[var(--ink-muted)]">
+          <span className="truncate">{product.category}</span>
+          <span className="shrink-0">{getStockLabel(product.stockStatus)}</span>
+        </div>
+        <button type="button" onClick={() => onOpen(product)} className={`text-left ${isBook ? 'text-center' : ''}`}>
+          <h3 className="text-base sm:text-lg font-semibold leading-snug text-[var(--ink)]">{product.name}</h3>
+          <p className="mt-1.5 text-xs leading-relaxed text-[var(--ink-muted)] line-clamp-3">{product.description}</p>
+        </button>
+
+        {isFood && (value(product, 'ingredients') || value(product, 'sides') || value(product, 'sizes')) && (
+          <div className="rounded-lg bg-[var(--surface-muted)] px-3 py-2 text-xs text-[var(--ink-muted)] space-y-1">
+            {value(product, 'ingredients') && <p><strong className="text-[var(--ink)]">Ingredientes:</strong> {value(product, 'ingredients')}</p>}
+            {value(product, 'sides') && <p><strong className="text-[var(--ink)]">Acompaña:</strong> {value(product, 'sides')}</p>}
+            {value(product, 'sizes') && <p><strong className="text-[var(--ink)]">Porción:</strong> {value(product, 'sizes')}</p>}
+          </div>
+        )}
+        {isStay && (
+          <div className="grid grid-cols-2 gap-2 text-xs text-[var(--ink-muted)]">
+            {value(product, 'capacity') && <span className="inline-flex items-center gap-1"><Users className="w-3.5 h-3.5" />{value(product, 'capacity')}</span>}
+            {value(product, 'beds') && <span className="inline-flex items-center gap-1"><BedDouble className="w-3.5 h-3.5" />{value(product, 'beds')}</span>}
+            {value(product, 'room_type') && <span className="col-span-2">{value(product, 'room_type')}</span>}
+            {value(product, 'amenities') && <span className="col-span-2 line-clamp-2">{value(product, 'amenities')}</span>}
+          </div>
+        )}
+        {(isTravel || isProperty) && (
+          <div className="grid grid-cols-2 gap-2 text-xs text-[var(--ink-muted)]">
+            {(value(product, 'destination') || value(product, 'location')) && <span className="col-span-2 inline-flex items-center gap-1"><MapPin className="w-3.5 h-3.5 shrink-0" />{value(product, 'destination') || value(product, 'location')}</span>}
+            {value(product, 'duration') && <span className="inline-flex items-center gap-1"><Clock3 className="w-3.5 h-3.5" />{value(product, 'duration')}</span>}
+            {value(product, 'bedrooms_bathrooms') && <span className="inline-flex items-center gap-1"><BedDouble className="w-3.5 h-3.5" />{value(product, 'bedrooms_bathrooms')}</span>}
+            {value(product, 'area') && <span className="inline-flex items-center gap-1"><Ruler className="w-3.5 h-3.5" />{value(product, 'area')}</span>}
+            {value(product, 'availability') && <span className="inline-flex items-center gap-1"><CalendarDays className="w-3.5 h-3.5" />{value(product, 'availability')}</span>}
+          </div>
+        )}
+        {isBook && (
+          <div className="text-xs text-[var(--ink-muted)] space-y-1">
+            {value(product, 'author') && <p>Por {value(product, 'author')}</p>}
+            {value(product, 'publisher') && <p>{value(product, 'publisher')}</p>}
+            {value(product, 'format') && <p>{value(product, 'format')}</p>}
+          </div>
+        )}
+        {!isFood && !isStay && !isTravel && !isProperty && !isBook && fields.length > 0 && (
+          <div className="flex flex-wrap gap-1.5">
+            {fields.map(([key, fieldValue]) => <span key={key} className="max-w-full rounded-full border border-[var(--hairline)] bg-[var(--surface-muted)] px-2.5 py-1 text-[10px] text-[var(--ink-muted)]"><strong className="text-[var(--ink)]">{key.replace(/_/g, ' ')}:</strong> {String(fieldValue)}</span>)}
+          </div>
+        )}
+
+        <div className="mt-auto pt-3 border-t border-[var(--hairline)] flex items-center justify-between gap-2">
+          {config.showPrices ? <div className="min-w-0">
+            <span className="text-base font-semibold tabular-nums text-[var(--ink)]">{formatPrice(product.price, config.currency)}</span>
+            {discounted && product.compareAtPrice && <span className="ml-2 text-xs line-through text-[var(--ink-muted)]">{formatPrice(product.compareAtPrice, config.currency)}</span>}
+          </div> : <span className="text-xs text-[var(--ink-muted)]">Consultar precio</span>}
+          <div className="flex items-center gap-1.5 shrink-0">
+            <button type="button" onClick={() => onShare(product)} aria-label={`Compartir ${product.name}`} className={`min-h-[40px] min-w-[40px] inline-flex items-center justify-center border border-[var(--hairline)] text-[var(--ink)] ${radius}`}><Share2 className="w-4 h-4" /></button>
+            <button type="button" disabled={isOut} onClick={() => requestOnly ? onOpen(product) : onQuickAdd(product)} className={`min-h-[40px] px-3 py-2 text-xs font-medium whitespace-nowrap disabled:opacity-45 ${radius} bg-[var(--accent)] text-[var(--accent-ink)]`}>{action}</button>
+          </div>
+        </div>
+        {isService && <p className="text-[10px] text-[var(--ink-muted)]">Atención bajo consulta · Contacta para coordinar</p>}
+      </div>
+    </article>
+  );
+}
