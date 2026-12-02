@@ -11,6 +11,7 @@ import {
 } from '../utils/catalogHelpers';
 import { ResilientImage } from './ResilientImage';
 import { getCategoryExperience } from '../data/categoryExperiences';
+import { parseRestaurantOptionGroups, restaurantSelectionKey, validateRestaurantSelections, getRestaurantSelectionPrice } from '../utils/restaurantOptions';
 
 interface ProductModalProps {
   product: CatalogProduct | null;
@@ -66,7 +67,9 @@ export function ProductModal({
   const categoryFields = getCategoryExperience(config.storeCategory).fields;
   const isOutOfStock = product.stockStatus === 'out_of_stock';
   const restaurantExtras = config.storeCategory === 'restaurante' ? parseRestaurantExtras(product.categoryData?.extras) : [];
-  const extrasUnitPrice = restaurantExtras.filter((extra) => selectedExtras.includes(extra.name)).reduce((sum, extra) => sum + extra.price, 0);
+  const restaurantOptionGroups = config.storeCategory === 'restaurante' ? parseRestaurantOptionGroups(product.categoryData?.optionGroups) : [];
+  const selectedOptionKeys = selectedExtras.filter((value) => value.startsWith('restaurant-option::')).map((value) => value.slice('restaurant-option::'.length));
+  const extrasUnitPrice = restaurantExtras.filter((extra) => selectedExtras.includes(extra.name)).reduce((sum, extra) => sum + extra.price, 0) + getRestaurantSelectionPrice(restaurantOptionGroups, selectedOptionKeys);
   const requestOnlyCategories = new Set([
     'viajes', 'inmobiliaria', 'hoteles', 'vehiculos', 'servicios', 'clinicas', 'talleres',
     'construccion', 'transporte', 'educacion', 'eventos', 'fotografia',
@@ -208,6 +211,38 @@ export function ProductModal({
                 </dl>
               )}
 
+              {restaurantOptionGroups.length > 0 && (
+                <section className="space-y-3 pt-2">
+                  <div><h3 className="text-sm font-semibold text-[var(--ink)]">Personaliza tu pedido</h3><p className="text-[11px] text-[var(--ink-muted)]">Elige las opciones de este producto. Los adicionales se suman automáticamente.</p></div>
+                  {restaurantOptionGroups.map((group) => {
+                    const groupKeys = group.options.map((option) => restaurantSelectionKey(group.id, option.id));
+                    const currentKeys = selectedExtras.filter((value) => value.startsWith('restaurant-option::')).map((value) => value.slice('restaurant-option::'.length));
+                    const groupSelected = currentKeys.filter((key) => groupKeys.includes(key));
+                    return (
+                      <fieldset key={group.id} className="space-y-2 rounded-xl border border-[var(--hairline)] p-3">
+                        <legend className="px-1 text-xs font-semibold text-[var(--ink)]">{group.title} {group.required && <span className="text-red-600">*</span>}</legend>
+                        <p className="text-[10px] text-[var(--ink-muted)]">{group.mode === 'single' ? 'Selecciona una opción' : 'Puedes elegir hasta ' + (group.maxSelections ?? group.options.length)}</p>
+                        {group.options.filter((option) => option.available !== false).map((option) => {
+                          const key = restaurantSelectionKey(group.id, option.id);
+                          const checked = groupSelected.includes(key);
+                          return (
+                            <label key={option.id} className="flex min-h-9 items-center justify-between gap-3 text-xs cursor-pointer">
+                              <span className="flex min-w-0 items-center gap-2"><input type={group.mode === 'single' ? 'radio' : 'checkbox'} name={group.id} checked={checked} onChange={(event) => {
+                                const withoutGroup = selectedExtras.filter((value) => !value.startsWith('restaurant-option::') || !groupKeys.includes(value.slice('restaurant-option::'.length)));
+                                const next = event.target.checked ? [...withoutGroup, 'restaurant-option::' + key] : withoutGroup;
+                                setSelectedExtras(next);
+                              }} /><span>{option.name}{option.included ? ' · Incluido' : ''}</span></span>
+                              <strong className="whitespace-nowrap tabular-nums">{option.included || option.price === 0 ? 'Incluido' : '+' + formatPrice(option.price, config.currency)}</strong>
+                            </label>
+                          );
+                        })}
+                      </fieldset>
+                    );
+                  })}
+                  <p className="text-xs font-semibold text-[var(--ink)]">Precio por unidad personalizado: {formatPrice(product.price + extrasUnitPrice, config.currency)}</p>
+                </section>
+              )}
+
               {restaurantExtras.length > 0 && (
                 <section className="space-y-2 pt-2">
                   <h3 className="text-xs font-semibold text-[var(--ink)]">Personaliza tu plato · Extras</h3>
@@ -282,7 +317,11 @@ export function ProductModal({
                     type="button"
                     disabled={isOutOfStock}
                     onClick={() => {
-                      onAddToCart(product, selectedVariant, quantity, selectedExtras);
+                      const selectionError = validateRestaurantSelections(restaurantOptionGroups, selectedOptionKeys);
+                      if (selectionError) { window.alert(selectionError); return; }
+                      const encodedOptions = restaurantOptionGroups.flatMap((group) => group.options.filter((option) => selectedOptionKeys.includes(restaurantSelectionKey(group.id, option.id))).map((option) => group.title + ' / ' + option.name + ': ' + (option.included ? 0 : option.price)));
+                      const legacyExtras = selectedExtras.filter((value) => !value.startsWith('restaurant-option::'));
+                      onAddToCart(product, selectedVariant, quantity, [...legacyExtras, ...encodedOptions]);
                       onClose();
                     }}
                     className={`flex-1 min-h-[44px] px-5 py-2.5 inline-flex items-center justify-center gap-2 text-sm font-medium transition-opacity cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed ${radius} bg-[var(--accent)] text-[var(--accent-ink)] hover:opacity-90`}
