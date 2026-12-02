@@ -383,11 +383,25 @@ export function MerchantDashboard({
     }, isAdmin);
   }, [store?.id, profile.uid, isAdmin]);
 
-  // Reflect plan approvals and membership requests immediately in every open dashboard/PWA.
+  // Refresh only the records affected by membership events. Reloading the entire
+  // dashboard here set loading=true and unmounted the editor during cosmetic saves.
   useEffect(() => {
     if (!store?.id || !store.slug) return;
-    return subscribeStoreMembership(store.id, () => { void loadStoreData(store.slug); });
-  }, [store?.id, store?.slug, loadStoreData]);
+    const activeStoreId = store.id;
+    const activeSlug = store.slug;
+    return subscribeStoreMembership(activeStoreId, (source) => {
+      if (source === 'store') {
+        void getStoreBundle(activeSlug, false).then((bundle) => {
+          if (!bundle || bundle.store.id !== activeStoreId) return;
+          setStore((current) => current?.id === activeStoreId ? { ...current, ...bundle.store } : current);
+        }).catch(() => undefined);
+        return;
+      }
+      void getUserPaymentRequests(profile.uid, activeSlug)
+        .then(setPaymentRequests)
+        .catch(() => undefined);
+    });
+  }, [store?.id, store?.slug, profile.uid]);
 
   const activeOrderCount = useMemo(
     () => orders.filter((order) => order.status !== 'completed' && order.status !== 'cancelled').length,
