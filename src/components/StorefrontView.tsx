@@ -362,7 +362,7 @@ export function StorefrontView({
                   type="search"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder={activeLayout === "property-portal" ? "Buscar por zona, propiedad o tipo..." : activeLayout === "vehicle-market" ? "Buscar marca, modelo o año..." : activeLayout === "travel-booking" ? "Buscar destino o paquete..." : activeLayout === "hotel-booking" ? "Buscar habitación o servicio..." : activeLayout === "restaurant-menu" ? "Buscar plato o bebida..." : activeLayout === "grocery-market" ? "Buscar frutas, verduras o productos..." : "Buscar producto o SKU..."}
+                  placeholder={activeLayout === "property-portal" ? "Buscar por zona, propiedad o tipo..." : activeLayout === "vehicle-market" ? "Buscar marca, modelo o año..." : activeLayout === "travel-booking" ? "Buscar destino o paquete..." : activeLayout === "hotel-booking" ? "Buscar habitación o servicio..." : activeLayout === "rental-car-booking" ? "Buscar marca, modelo o tipo de auto..." : activeLayout === "restaurant-menu" ? "Buscar plato o bebida..." : activeLayout === "grocery-market" ? "Buscar frutas, verduras o productos..." : "Buscar producto o SKU..."}
                   aria-label="Buscar producto"
                   className={`w-full min-h-[40px] pl-10 pr-3.5 py-2 text-sm bg-[var(--surface)] border border-[var(--hairline)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)] ${radius}`}
                 />
