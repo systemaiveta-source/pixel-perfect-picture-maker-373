@@ -29,6 +29,7 @@ const config = JSON.stringify([
     options: [
       { id: 'cheese', name: 'Queso extra', price: 20 },
       { id: 'bacon', name: 'Tocineta', price: 30 },
+      { id: 'onion', name: 'Cebolla caramelizada', price: 15 },
     ],
   },
 ]);
@@ -61,7 +62,7 @@ describe('restaurant option groups', () => {
       restaurantSelectionKey('size', 'large'),
       restaurantSelectionKey('extras', 'cheese'),
       restaurantSelectionKey('extras', 'bacon'),
-      restaurantSelectionKey('extras', 'third'),
-    ])).toBeNull();
+      restaurantSelectionKey('extras', 'onion'),
+     ]))).toContain('máximo 2');
   });
 });
