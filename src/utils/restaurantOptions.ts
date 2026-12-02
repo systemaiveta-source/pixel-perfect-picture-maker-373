@@ -54,7 +54,7 @@ export function parseRestaurantOptionGroups(raw: string | undefined): Restaurant
       if (!options.length) return [];
       const mode: RestaurantChoiceMode = group.mode === 'multiple' ? 'multiple' : 'single';
       const minSelections = Math.max(0, Math.floor(Number(group.minSelections ?? (group.required ? 1 : 0))));
-      const maxSelections = group.maxSelections == null
+      const requestedMax = group.maxSelections == null
         ? (mode === 'single' ? 1 : options.length)
         : Math.max(1, Math.floor(Number(group.maxSelections)));
       return [{
@@ -63,7 +63,7 @@ export function parseRestaurantOptionGroups(raw: string | undefined): Restaurant
         mode,
         required: Boolean(group.required),
         minSelections,
-        maxSelections,
+        maxSelections: Math.min(requestedMax, mode === 'single' ? 1 : options.length),
         options,
       }];
     });
@@ -78,24 +78,41 @@ export function restaurantSelectionKey(groupId: string, optionId: string): strin
 
 export function getRestaurantSelectionPrice(
   groups: RestaurantOptionGroup[],
-  selectedKeys: string[]
+  selectedKeys: string[],
 ): number {
   const selected = new Set(selectedKeys);
   return groups.reduce((total, group) => total + group.options.reduce((groupTotal, option) => {
-    if (!selected.has(restaurantSelectionKey(group.id, option.id))) return groupTotal;
+    if (!option.available || !selected.has(restaurantSelectionKey(group.id, option.id))) return groupTotal;
     return groupTotal + (option.included ? 0 : option.price);
   }, 0), 0);
 }
 
 export function validateRestaurantSelections(
   groups: RestaurantOptionGroup[],
-  selectedKeys: string[]
+  selectedKeys: string[],
 ): string | null {
   const selected = new Set(selectedKeys);
+  const selectableKeys = new Set(
+    groups.flatMap((group) => group.options
+      .filter((option) => option.available !== false)
+      .map((option) => restaurantSelectionKey(group.id, option.id))),
+  );
+
+  if ([...selected].some((key) => !selectableKeys.has(key))) {
+    return 'Una de las opciones seleccionadas ya no está disponible. Revisa tu personalización.';
+  }
+
   for (const group of groups) {
-    const count = group.options.filter((option) => selected.has(restaurantSelectionKey(group.id, option.id))).length;
+    const availableCount = group.options.filter((option) => option.available !== false).length;
+    const count = group.options.filter((option) =>
+      option.available !== false && selected.has(restaurantSelectionKey(group.id, option.id))
+    ).length;
     const min = group.minSelections ?? (group.required ? 1 : 0);
-    const max = group.maxSelections ?? (group.mode === 'single' ? 1 : group.options.length);
+    const max = Math.min(group.maxSelections ?? (group.mode === 'single' ? 1 : availableCount), group.mode === 'single' ? 1 : availableCount);
+
+    if (availableCount < min) {
+      return `No hay suficientes opciones disponibles en “${group.title}”. Contacta al restaurante.`;
+    }
     if (count < min) return `Selecciona al menos ${min} opción(es) en “${group.title}”.`;
     if (count > max) return `Puedes seleccionar como máximo ${max} opción(es) en “${group.title}”.`;
   }
@@ -137,7 +154,7 @@ export function getRestaurantSelectedOptions(raw: string | undefined, selectedVa
   const groups = parseRestaurantOptionGroups(raw);
   const selected = new Set(selectedValues);
   return groups.flatMap((group) => group.options
-    .filter((option) => selected.has(`restaurant-option::${group.id}::${option.id}`))
+    .filter((option) => option.available !== false && selected.has(`restaurant-option::${group.id}::${option.id}`))
     .map((option) => ({
       name: `${group.title} / ${option.name}`,
       price: option.included ? 0 : option.price,
