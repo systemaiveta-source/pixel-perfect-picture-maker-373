@@ -163,10 +163,16 @@ export function buildSingleProductWhatsAppUrl(
     '',
     `• ${quantity}x ${product.name}${variantText}${skuText}${priceText}`,
   ];
+  if (product.categoryData) {
+    for (const [key, value] of Object.entries(product.categoryData)) {
+      const cleanValue = String(value || '').trim();
+      if (cleanValue) lines.push(`  ${key.replace(/_/g, ' ')}: ${cleanValue}`);
+    }
+  }
   if (imageLink) {
     lines.push(`  Foto del artículo: ${imageLink}`);
   }
-  lines.push('', '¿Me confirmas disponibilidad y envío?');
+  lines.push('', '¿Me confirmas disponibilidad, condiciones y próximos pasos?');
   return `https://wa.me/${digits}?text=${encodeURIComponent(lines.join('\n'))}`;
 }
 
@@ -205,6 +211,12 @@ export function buildOrderSummaryText(
       ? ` — ${formatPrice(subtotal, config.currency)}`
       : '';
     lines.push(`• ${item.quantity}x ${product.name}${variantStr}${skuStr}${priceStr}`);
+    if (product.categoryData) {
+      for (const [key, value] of Object.entries(product.categoryData)) {
+        const cleanValue = String(value || '').trim();
+        if (cleanValue) lines.push(`  ${key.replace(/_/g, ' ')}: ${cleanValue}`);
+      }
+    }
     const imageLink = toAbsoluteMediaUrl(product.imageUrl, config);
     if (imageLink) {
       lines.push(`  Foto: ${imageLink}`);
