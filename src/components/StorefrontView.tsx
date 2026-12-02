@@ -26,6 +26,7 @@ import {
 } from '../utils/catalogHelpers';
 import { ResilientImage } from './ResilientImage';
 import { getCategoryExperience } from '../data/categoryExperiences';
+import { CategoryStorefrontSections } from './CategoryStorefrontSections';
 
 interface StorefrontViewProps {
   config: CatalogConfig;
@@ -469,6 +470,8 @@ export function StorefrontView({
             )}
           </section>
         )}
+
+        <CategoryStorefrontSections categoryId={config.storeCategory} storeName={config.storeName} />
 
         {/* Search & Category Filter Toolbar */}
         <section
