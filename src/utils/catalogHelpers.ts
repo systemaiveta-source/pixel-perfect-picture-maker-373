@@ -150,6 +150,19 @@ function getCategoryDataLabel(category: string | undefined, key: string): string
   return field?.label || key.replace(/_/g, ' ');
 }
 
+export interface RestaurantExtraOption { name: string; price: number }
+
+export function parseRestaurantExtras(raw: string | undefined): RestaurantExtraOption[] {
+  return (raw || '').split(/[\\n,;]+/).map((line) => {
+    const separator = line.indexOf(':');
+    if (separator < 1) return null;
+    const name = line.slice(0, separator).trim();
+    const priceText = line.slice(separator + 1).replace(/[^0-9.]/g, '');
+    const price = Number(priceText);
+    return name && Number.isFinite(price) && price >= 0 ? { name, price } : null;
+  }).filter((item): item is RestaurantExtraOption => item !== null);
+}
+
 export function buildSingleProductWhatsAppUrl(
   config: CatalogConfig,
   product: CatalogProduct,
@@ -209,7 +222,9 @@ export function buildOrderSummaryText(
   for (const item of cartItems) {
     const product = products.find((p) => p.id === item.productId);
     if (!product) continue;
-    const subtotal = product.price * item.quantity;
+    const selectedExtras = parseRestaurantExtras(product.categoryData?.extras).filter((extra) => (item.selectedExtras || []).includes(extra.name));
+    const extrasUnit = selectedExtras.reduce((sum, extra) => sum + extra.price, 0);
+    const subtotal = (product.price + extrasUnit) * item.quantity;
     total += subtotal;
     const variantStr = item.variant ? ` (${item.variant})` : '';
     const skuStr = config.showSku && product.sku ? ` [${product.sku}]` : '';
@@ -217,6 +232,7 @@ export function buildOrderSummaryText(
       ? ` — ${formatPrice(subtotal, config.currency)}`
       : '';
     lines.push(`• ${item.quantity}x ${product.name}${variantStr}${skuStr}${priceStr}`);
+    for (const extra of selectedExtras) lines.push(`  + ${extra.name}: ${formatPrice(extra.price * item.quantity, config.currency)}`);
     if (product.categoryData) {
       for (const [key, value] of Object.entries(product.categoryData)) {
         const cleanValue = String(value || '').trim();
