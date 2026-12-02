@@ -523,7 +523,7 @@ export function StudioEditor({
       product.description, product.stockQuantity ?? '', product.stockStatus, product.featured ? 'true' : 'false',
       (product.variants || []).join('|'),
     ].map(quote).join(';'));
-    const content = '\\uFEFF' + [headers.join(';'), ...rows].join('\\r\\n');
+    const content = '\uFEFF' + [headers.join(';'), ...rows].join('\r\n');
     const url = URL.createObjectURL(new Blob([content], { type: 'text/csv;charset=utf-8' }));
     const link = document.createElement('a');
     link.href = url;
