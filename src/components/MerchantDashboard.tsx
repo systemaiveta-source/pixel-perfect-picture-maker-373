@@ -124,6 +124,9 @@ export function MerchantDashboard({
   const [selectedSlug, setSelectedSlug] = useState<string>(
     initialSlug || stores[0]?.slug || ''
   );
+  const [rolePermissions, setRolePermissions] = useState<Record<string, string[]>>({});
+  const canAccessModule = (module: string, action = 'view') =>
+    isAdmin || store?.ownerUid === profile.uid || (rolePermissions[module] || []).includes(action);
   // Keep the verification checkout draft across mobile file-picker app switches
   // and browser tab restoration. Only storage paths/URLs and form choices are saved.
   const verificationDraftKey = `whatsshop:verification-draft:${profile.uid}`;
@@ -294,6 +297,20 @@ export function MerchantDashboard({
         }
 
         setStore(bundle.store);
+        if (isAdmin || bundle.store.ownerUid === profile.uid) {
+          setRolePermissions({ accounting: ['view','create','edit','delete'], sales: ['view','create','edit','delete'], inventory: ['view','create','edit','delete'], settings: ['view','create','edit','delete'] });
+        } else {
+          const { data: assignment, error: assignmentError } = await supabase
+            .from('store_user_role_assignments')
+            .select('store_access_roles(permissions)')
+            .eq('store_id', bundle.store.id)
+            .eq('user_id', profile.uid)
+            .eq('is_active', true)
+            .maybeSingle();
+          if (assignmentError) throw new Error(assignmentError.message);
+          const linkedRole = assignment?.store_access_roles as { permissions?: Record<string, string[]> } | null;
+          setRolePermissions(linkedRole?.permissions || {});
+        }
         setSettings(bundle.settings);
         setConfig(storeToCatalogConfig(bundle.store, bundle.settings));
         setCategories(bundle.categories);
@@ -1007,7 +1024,7 @@ export function MerchantDashboard({
     );
   }
 
-  if (section === 'accounting' && store) {
+  if (section === 'accounting' && store && canAccessModule('accounting', 'view')) {
     return <div className="min-h-screen bg-[#FAF9F6] px-4 py-6 text-[#171716] sm:px-6 lg:px-8"><div className="mx-auto max-w-7xl"><AccountingDashboard store={store} settings={settings} orders={orders} onExit={() => setSection('overview')} /></div></div>;
   }
 
@@ -1290,7 +1307,7 @@ export function MerchantDashboard({
               <BarChart3 className="w-4 h-4" />
               <span>Resumen</span>
             </button>
-            <button
+            {canAccessModule('sales', 'view') && <button
               type="button"
               onClick={() => setSection('orders')}
               className={`min-h-[40px] px-4 py-2 inline-flex items-center gap-2 text-xs font-medium rounded-lg cursor-pointer ${
@@ -1301,8 +1318,8 @@ export function MerchantDashboard({
             >
               <ShoppingBag className="w-4 h-4" />
               <span className="tabular-nums">Pedidos ({activeOrderCount})</span>
-            </button>
-            <button
+            </button>}
+            {isAdmin || store?.ownerUid === profile.uid ? <button
               type="button"
               onClick={() => setSection('agents')}
               className={`min-h-[40px] px-4 py-2 inline-flex items-center gap-2 text-xs font-medium rounded-lg cursor-pointer ${
@@ -1311,23 +1328,23 @@ export function MerchantDashboard({
             >
               <Smartphone className="w-4 h-4" />
               <span>Agentes ({agents.length}/{planLimits.maxAgents})</span>
-            </button>
+            </button> : null}
             
-            <button type="button" onClick={() => setSection('advertising')} className={'min-h-[40px] px-4 py-2 inline-flex items-center gap-2 text-xs font-medium rounded-lg cursor-pointer ' + (section === 'advertising' ? 'bg-[#171716] text-white' : 'text-[#5C5B57] hover:text-[#171716]')}>
+            {(isAdmin || store?.ownerUid === profile.uid) && <button type="button" onClick={() => setSection('advertising')} className={'min-h-[40px] px-4 py-2 inline-flex items-center gap-2 text-xs font-medium rounded-lg cursor-pointer ' + (section === 'advertising' ? 'bg-[#171716] text-white' : 'text-[#5C5B57] hover:text-[#171716]')}>
               <Megaphone className="w-4 h-4" /><span>Publicidad</span>
-            </button>
-            <button type="button" onClick={() => setSection('membership')} className={'min-h-[40px] px-4 py-2 inline-flex items-center gap-2 text-xs font-medium rounded-lg cursor-pointer ' + (section === 'membership' ? 'bg-[#171716] text-white' : 'text-[#5C5B57] hover:text-[#171716]')}>
+            </button>}
+            {(isAdmin || store?.ownerUid === profile.uid) && <button type="button" onClick={() => setSection('membership')} className={'min-h-[40px] px-4 py-2 inline-flex items-center gap-2 text-xs font-medium rounded-lg cursor-pointer ' + (section === 'membership' ? 'bg-[#171716] text-white' : 'text-[#5C5B57] hover:text-[#171716]')}>
               <ShieldCheck className="w-4 h-4" /><span>Planes y membresía</span>
-            </button>
-<button
+            </button>}
+{(isAdmin || store?.ownerUid === profile.uid) && <button
               type="button"
               onClick={() => setSection('checkout')}
               className={`min-h-[40px] px-4 py-2 inline-flex items-center gap-2 text-xs font-medium rounded-lg cursor-pointer ${section === 'checkout' ? 'bg-[#171716] text-white' : 'text-[#5C5B57] hover:text-[#171716]'}`}
             >
               <Truck className="w-4 h-4" />
               <span>Pagos, pasarelas y envíos</span>
-            </button>
-            <button
+            </button>}
+            {canAccessModule('inventory', 'edit') && <button
               type="button"
               onClick={() => {
                 setEditorInitialTab('products');
@@ -1337,8 +1354,8 @@ export function MerchantDashboard({
             >
               <Palette className="w-4 h-4" />
               <span>Editar catálogo y fotos</span>
-            </button>
-            <button
+            </button>}
+            {canAccessModule('inventory', 'edit') && <button
               type="button"
               onClick={() => {
                 setEditorInitialTab('import');
@@ -1348,15 +1365,15 @@ export function MerchantDashboard({
             >
               <FileSpreadsheet className="w-4 h-4" />
               <span>Administración avanzada</span>
-            </button>
-            <button
+            </button>}
+            {canAccessModule('accounting', 'view') && <button
               type="button"
               onClick={() => setSection('accounting')}
               className={`min-h-[40px] px-4 py-2 inline-flex items-center gap-2 text-xs font-semibold rounded-lg border border-[#1B5E3A]/20 bg-[#F2F8F2] text-[#1B5E3A] hover:bg-[#E8F3E8] cursor-pointer ${section === 'accounting' ? 'ring-2 ring-[#1B5E3A]/30' : ''}`}
             >
               <BookOpen className="w-4 h-4" />
               <span>Contabilidad</span>
-            </button>
+            </button>}
           </div>
 
           <button
