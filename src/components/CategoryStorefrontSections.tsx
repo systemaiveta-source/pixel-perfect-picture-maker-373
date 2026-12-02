@@ -97,6 +97,7 @@ export function CategoryStorefrontSections({ categoryId, storeName, layout = 'au
   const radius = heroDesign.radius === 'small' ? 8 : heroDesign.radius === 'medium' ? 14 : heroDesign.radius === 'large' ? 22 : 0;
   const width = heroDesign.width === 'standard' ? '960px' : heroDesign.width === 'full' ? '100%' : '1280px';
   const textAlign = heroDesign.alignment || 'left';
+  const bannerImage = heroImageUrl || (resolved === 'restaurant-menu' ? 'https://eccdn.com.au/images/44D39AE4-482D-4C28-A98B-735EE9B78208/44D39AE4-482D-4C28-A98B-735EE9B78208_image_4_1779348821164.jpg' : resolved === 'grocery-market' ? 'https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=1800&q=85' : '');
   const overlay = bannerImage ? Math.min(90, Math.max(0, heroDesign.overlay ?? 30)) : 0;
   const bannerTextColor = heroDesign.textColor || (bannerImage ? '#ffffff' : 'var(--ink)');
   const bannerBackgroundColor = heroDesign.backgroundColor || 'var(--surface)';
@@ -104,7 +105,6 @@ export function CategoryStorefrontSections({ categoryId, storeName, layout = 'au
   const imagePosition = heroDesign.imagePosition || 'center';
   const imageX = imagePosition === 'left' ? '25%' : imagePosition === 'right' ? '75%' : '50%';
   const imageY = imagePosition === 'top' ? '20%' : imagePosition === 'bottom' ? '80%' : '50%';
-  const bannerImage = heroImageUrl || (resolved === 'restaurant-menu' ? 'https://eccdn.com.au/images/44D39AE4-482D-4C28-A98B-735EE9B78208/44D39AE4-482D-4C28-A98B-735EE9B78208_image_4_1779348821164.jpg' : resolved === 'grocery-market' ? 'https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=1800&q=85' : '');
   return (
     <section data-storefront-layout={resolved} data-storefront-category={categoryId || "otros"} className={`category-storefront category-storefront--${resolved} category-storefront--category-${(categoryId || "otros").replace(/[^a-z0-9-]/g, "")} mx-auto w-full px-4 pb-8 sm:px-6 lg:px-8`} aria-label={`Experiencia comercial de ${storeName}`}>
       <div className="category-storefront__hero mx-auto w-full" style={{ maxWidth: width }}>
