@@ -3467,3 +3467,60 @@ html.dark .category-directory button[aria-label="Activar modo oscuro"] {
   .category-product-card--book .category-product-card__media { width: min(100%, 11rem); }
   .category-product-card__body { padding: .9rem; }
 }
+
+
+/* Category-native storefronts: each business type gets its own visual language */
+.category-storefront { padding-top: 1.25rem; }
+.category-storefront__hero { position:relative; display:flex; align-items:center; justify-content:space-between; gap:2rem; min-height:260px; overflow:hidden; padding:clamp(1.5rem,4vw,3.5rem); border:1px solid var(--hairline); background:var(--surface); }
+.category-storefront__copy { position:relative; z-index:1; max-width:690px; }
+.category-storefront__eyebrow { font-size:.68rem; font-weight:800; letter-spacing:.16em; }
+.category-storefront__copy h2 { margin-top:.75rem; font-family:var(--font-display,inherit); font-size:clamp(2rem,4.5vw,3.8rem); line-height:1.04; font-weight:700; letter-spacing:-.045em; }
+.category-storefront__intro { max-width:58ch; margin-top:1rem; color:var(--ink-muted); font-size:.95rem; line-height:1.7; }
+.category-storefront__chips { display:flex; flex-wrap:wrap; gap:.5rem; margin-top:1.25rem; }
+.category-storefront__chips span { padding:.48rem .8rem; border:1px solid var(--hairline); border-radius:999px; background:var(--surface); font-size:.72rem; font-weight:600; }
+.category-storefront__action { display:inline-flex; align-items:center; gap:.5rem; margin-top:1.5rem; padding:.85rem 1.2rem; border-radius:999px; background:var(--accent); color:var(--accent-ink); font-size:.8rem; font-weight:700; }
+.category-storefront__symbol { flex:0 0 auto; display:grid; place-items:center; width:clamp(7rem,19vw,15rem); aspect-ratio:1; border-radius:50%; background:var(--surface-muted); font-size:clamp(4rem,10vw,8rem); }
+.category-storefront__trust { display:flex; flex-wrap:wrap; justify-content:space-between; gap:.7rem 1.5rem; padding:.85rem 1.25rem; border:1px solid var(--hairline); border-top:0; background:var(--surface); color:var(--ink-muted); font-size:.68rem; }
+.category-storefront__trust span:first-child { color:var(--ink); font-weight:700; }
+.category-storefront--grocery-market .category-storefront__hero { background:linear-gradient(115deg,#e8f5e9 0%,#f5faed 54%,#d5ead4 100%); border-radius:1.5rem 1.5rem .35rem .35rem; color:#174b2d; }
+.category-storefront--grocery-market .category-storefront__intro { color:#42654d; }
+.category-storefront--grocery-market .category-storefront__symbol { background:#c9e7c9; }
+.category-storefront--grocery-market .category-storefront__chips span { background:#f7fff4; border-color:#c6dec5; color:#285b37; }
+.category-storefront--restaurant-menu .category-storefront__hero { background:linear-gradient(120deg,#2c1710,#6a2c18 58%,#a54b21); color:#fff8ef; border:0; border-radius:1.2rem; }
+.category-storefront--restaurant-menu .category-storefront__intro { color:#f2d8c7; }
+.category-storefront--restaurant-menu .category-storefront__symbol { background:#ffffff18; }
+.category-storefront--restaurant-menu .category-storefront__chips span { background:#ffffff14; border-color:#ffffff40; }
+.category-storefront--property-portal .category-storefront__hero { background:linear-gradient(120deg,#102b46,#1e5274 62%,#8caebd); color:white; border:0; border-radius:.6rem; }
+.category-storefront--property-portal .category-storefront__intro { color:#d8e8f0; }
+.category-storefront--property-portal .category-storefront__symbol { background:#ffffff20; }
+.category-storefront--property-portal .category-storefront__chips span { background:#ffffff16; border-color:#ffffff40; }
+.category-storefront--vehicle-market .category-storefront__hero { background:linear-gradient(120deg,#101820,#273a48 60%,#526a73); color:#f4f7f8; border:0; border-radius:1rem; }
+.category-storefront--vehicle-market .category-storefront__intro { color:#d0dce0; }
+.category-storefront--vehicle-market .category-storefront__symbol { background:#ffffff16; }
+.category-storefront--vehicle-market .category-storefront__chips span { background:#ffffff12; border-color:#ffffff38; }
+.category-storefront--travel-booking .category-storefront__hero { background:linear-gradient(115deg,#063b55,#087e91 60%,#7dc7c0); color:white; border:0; border-radius:1.5rem; }
+.category-storefront--travel-booking .category-storefront__intro { color:#d9f3f1; }
+.category-storefront--travel-booking .category-storefront__symbol { background:#ffffff22; }
+.category-storefront--travel-booking .category-storefront__chips span { background:#ffffff18; border-color:#ffffff45; }
+.category-storefront--hotel-booking .category-storefront__hero { background:linear-gradient(115deg,#30251e,#705b49 60%,#b69d7c); color:#fffaf2; border:0; border-radius:.5rem; }
+.category-storefront--hotel-booking .category-storefront__intro { color:#eee1d1; }
+.category-storefront--hotel-booking .category-storefront__symbol { background:#ffffff1c; }
+.category-storefront--hotel-booking .category-storefront__chips span { background:#ffffff14; border-color:#ffffff40; }
+.category-storefront--fashion-editorial .category-storefront__hero { background:linear-gradient(115deg,#f5f0e9,#e6d9ca 65%,#c8b4a1); color:#29221e; border:0; border-radius:0; }
+.category-storefront--fashion-editorial .category-storefront__intro { color:#65574d; }
+.category-storefront--fashion-editorial .category-storefront__symbol { background:#ffffff80; }
+.category-storefront--service-booking .category-storefront__hero { background:linear-gradient(115deg,#edf3f7,#dce8ef 65%,#c3d5df); color:#18374a; border:0; border-radius:1rem; }
+.category-storefront--service-booking .category-storefront__intro { color:#506d7d; }
+.category-storefront--service-booking .category-storefront__symbol { background:#ffffff90; }
+.category-product-card--produce { border-radius:1rem; border-color:#d4e7d4; box-shadow:0 6px 20px rgba(27,90,45,.08); }
+.category-product-card--produce .category-product-card__media { aspect-ratio:1; }
+.category-product-card--produce .category-product-card__body { background:linear-gradient(180deg,#fff,#f5fbf3); }
+.category-product-card--vehicle { border-radius:.9rem; box-shadow:0 10px 26px rgba(20,35,45,.12); }
+.category-product-card--vehicle .category-product-card__media { aspect-ratio:16/10; }
+.category-product-card--vehicle .category-product-card__body { border-top:3px solid var(--accent); }
+@media(max-width:640px) {
+ .category-storefront__hero { min-height:0; padding:1.35rem; }
+ .category-storefront__symbol { width:5rem; font-size:2.8rem; }
+ .category-storefront__trust { display:grid; grid-template-columns:1fr; }
+ .category-storefront__copy h2 { font-size:2rem; }
+}
