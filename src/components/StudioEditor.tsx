@@ -376,7 +376,7 @@ export function StudioEditor({
   const handleUploadCarouselImages = async (e: ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || []);
     if (!files.length) return;
-    const current = config.imageCarousel || { enabled: false, images: [], position: 'after-hero' as const, ratio: '16:9' as const, backgroundColor: '#f3f4f6', radius: 'medium' as const, autoplay: false };
+    const current = config.imageCarousel || { enabled: false, images: [], position: 'after-hero' as const, ratio: '16:7' as const, backgroundColor: '#f3f4f6', radius: 'medium' as const, autoplay: true };
     const slots = Math.max(0, 4 - current.images.length);
     if (!slots) { setFeedback('El carrusel admite un máximo de cuatro imágenes. Elimina una para agregar otra.'); e.target.value = ''; return; }
     if (files.length > slots) setFeedback(`Solo se subirán ${slots} imagen(es): el máximo del carrusel es cuatro.`);
@@ -811,7 +811,7 @@ export function StudioEditor({
                   <label className="block text-xs font-medium text-neutral-700">Texto del botón<input value={config.heroDesign?.ctaLabel ?? ''} placeholder={config.heroCtaLabel || 'Ver catálogo'} onChange={e=>onUpdateConfig({heroDesign:{...config.heroDesign,ctaLabel:e.target.value}})} className="mt-1 w-full rounded-lg border border-black/15 px-3 py-2 text-sm"/></label>
                   <label className="block text-xs font-medium text-neutral-700">Accesos rápidos (separados por coma)<input value={(config.heroDesign?.chips ?? []).join(', ')} placeholder="Novedades, Ofertas, Destacados" onChange={e=>onUpdateConfig({heroDesign:{...config.heroDesign,chips:e.target.value.split(',').map(v=>v.trim()).filter(Boolean).slice(0,10)}})} className="mt-1 w-full rounded-lg border border-black/15 px-3 py-2 text-sm"/></label>
                   <button type="button" disabled={uploadingImage} onClick={()=>heroFileInputRef.current?.click()} className="w-full rounded-lg bg-neutral-900 px-3 py-2.5 text-xs font-semibold text-white">{uploadingImage?'Subiendo imagen…':'Cambiar imagen de portada'}</button>
-                  <label className="block text-xs font-medium text-neutral-700">URL de imagen<input type="url" value={config.heroImageUrl} onChange={e=>onUpdateConfig({heroImageUrl:e.target.value})} className="mt-1 w-full rounded-lg border border-black/15 px-3 py-2 text-xs"/></label>
+                  <p className="text-[11px] leading-5 text-neutral-500">Selecciona la portada desde las fotos o archivos guardados en tu dispositivo. WhatsShop optimiza y guarda la imagen automáticamente.</p>
                 </section>
                 <section className="rounded-xl border border-black/10 p-3 space-y-3">
                   <h3 className="text-xs font-semibold text-neutral-900">Tarjetas del banner (hasta 4)</h3>
@@ -834,6 +834,9 @@ export function StudioEditor({
                   <label className="block text-xs font-medium text-neutral-700">Posición de imagen<select value={config.heroDesign?.imagePosition || 'center'} onChange={e=>onUpdateConfig({heroDesign:{...config.heroDesign,imagePosition:e.target.value as 'left'|'center'|'right'|'top'|'bottom'}})} className="mt-1 w-full rounded-lg border border-black/15 px-3 py-2 text-sm"><option value="left">Izquierda</option><option value="center">Centro</option><option value="right">Derecha</option><option value="top">Arriba</option><option value="bottom">Abajo</option></select></label>
                 </section>
                 <section className="rounded-xl border border-black/10 p-3 space-y-3">
+                  <h3 className="text-xs font-semibold text-neutral-900">Marco de la portada</h3>
+                  <label className="flex items-center justify-between gap-3 text-xs font-medium text-neutral-700"><span>Mostrar marco</span><input type="checkbox" checked={config.heroDesign?.frameEnabled !== false} onChange={e=>onUpdateConfig({heroDesign:{...config.heroDesign,frameEnabled:e.target.checked}})} className="h-4 w-4 accent-emerald-700"/></label>
+                  <div className="grid grid-cols-2 gap-3"><label className="text-xs font-medium text-neutral-700">Tono del marco<input type="color" value={config.heroDesign?.frameColor || '#DED8CE'} onChange={e=>onUpdateConfig({heroDesign:{...config.heroDesign,frameColor:e.target.value}})} className="mt-1 h-10 w-full rounded border border-black/10"/></label><label className="text-xs font-medium text-neutral-700">Grosor: {config.heroDesign?.frameWidth ?? 1}px<input type="range" min="0" max="8" step="1" value={config.heroDesign?.frameWidth ?? 1} onChange={e=>onUpdateConfig({heroDesign:{...config.heroDesign,frameWidth:Number(e.target.value),frameEnabled:Number(e.target.value)>0}})} className="mt-3 w-full"/></label></div>
                   <h3 className="text-xs font-semibold text-neutral-900">Apariencia</h3>
                   <div className="grid grid-cols-2 gap-3"><label className="text-xs font-medium">Fondo<input type="color" value={config.heroDesign?.backgroundColor || '#111827'} onChange={e=>onUpdateConfig({heroDesign:{...config.heroDesign,backgroundColor:e.target.value}})} className="mt-1 h-10 w-full rounded border border-black/10"/></label><label className="text-xs font-medium">Texto<input type="color" value={config.heroDesign?.textColor || '#ffffff'} onChange={e=>onUpdateConfig({heroDesign:{...config.heroDesign,textColor:e.target.value}})} className="mt-1 h-10 w-full rounded border border-black/10"/></label></div>
                   <div className="grid grid-cols-2 gap-3"><label className="text-xs font-medium">Color del botón<input type="color" value={config.heroDesign?.accentColor || '#34d399'} onChange={e=>onUpdateConfig({heroDesign:{...config.heroDesign,accentColor:e.target.value}})} className="mt-1 h-10 w-full rounded border border-black/10"/></label><label className="text-xs font-medium">Fondo de tarjetas<input type="color" value={config.heroDesign?.cardBackgroundColor || '#202020'} onChange={e=>onUpdateConfig({heroDesign:{...config.heroDesign,cardBackgroundColor:e.target.value}})} className="mt-1 h-10 w-full rounded border border-black/10"/></label></div>
@@ -847,7 +850,7 @@ export function StudioEditor({
             
 
             {activeTab === 'carousel' && (() => {
-              const carousel = config.imageCarousel || { enabled: false, images: [], position: 'after-hero' as const, ratio: '16:9' as const, backgroundColor: '#f3f4f6', radius: 'medium' as const, autoplay: false };
+              const carousel = config.imageCarousel || { enabled: false, images: [], position: 'after-hero' as const, ratio: '16:7' as const, backgroundColor: '#f3f4f6', radius: 'medium' as const, autoplay: true };
               const updateCarousel = (patch: Partial<typeof carousel>) => onUpdateConfig({ imageCarousel: { ...carousel, ...patch, images: (patch.images || carousel.images).slice(0,4) } });
               const positions = [{value:'after-hero',label:'Debajo de la portada'},{value:'before-categories',label:'Antes de las categorías'},{value:'after-categories',label:'Debajo de las categorías'},{value:'before-products',label:'Antes de los productos'},{value:'after-products',label:'Debajo de los productos'},{value:'bottom',label:'Al final de la tienda'}] as const;
               return <div className="space-y-5">
@@ -864,7 +867,7 @@ export function StudioEditor({
                   <label className="block text-xs font-medium">Posición dentro de la tienda<select value={carousel.position} onChange={e=>updateCarousel({position:e.target.value as typeof carousel.position})} className="mt-1 w-full rounded-lg border border-black/15 px-3 py-2 text-sm">{positions.map(p=><option key={p.value} value={p.value}>{p.label}</option>)}</select></label>
                   <label className="block text-xs font-medium">Proporción del marco<select value={carousel.ratio} onChange={e=>updateCarousel({ratio:e.target.value as typeof carousel.ratio})} className="mt-1 w-full rounded-lg border border-black/15 px-3 py-2 text-sm"><option value="16:9">Panorámico 16:9</option><option value="16:7">Banner ancho 16:7</option><option value="4:3">Clásico 4:3</option><option value="1:1">Cuadrado 1:1</option></select></label>
                   <div className="grid grid-cols-2 gap-3"><label className="text-xs font-medium">Fondo de adaptación<input type="color" value={carousel.backgroundColor} onChange={e=>updateCarousel({backgroundColor:e.target.value})} className="mt-1 h-10 w-full rounded border border-black/10"/></label><label className="text-xs font-medium">Esquinas<select value={carousel.radius} onChange={e=>updateCarousel({radius:e.target.value as typeof carousel.radius})} className="mt-1 h-10 w-full rounded-lg border border-black/15 px-2"><option value="none">Rectas</option><option value="small">Pequeñas</option><option value="medium">Medias</option><option value="large">Redondas</option></select></label></div>
-                  <label className="flex items-center gap-2 text-xs"><input type="checkbox" checked={carousel.autoplay} onChange={e=>updateCarousel({autoplay:e.target.checked})} className="h-4 w-4"/>Avanzar automáticamente</label>
+                  <p className="text-[11px] leading-5 text-neutral-500">{carousel.images.length > 2 ? "Con tres o cuatro imágenes, el carrusel avanza automáticamente de derecha a izquierda." : "Al agregar una tercera imagen, el carrusel comenzará a avanzar automáticamente."}</p>
                 </section>
                 <p className="rounded-lg bg-emerald-50 p-3 text-xs text-emerald-900">La vista pública conserva la imagen completa con ajuste “contain”; no corta bordes, textos ni elementos del diseño. Guarda para publicar los cambios.</p>
               </div>;
@@ -2208,13 +2211,7 @@ export function StudioEditor({
                       fallbackTitle={config.storeName}
                       className="w-20 h-12 rounded-lg object-cover border border-black/10 bg-white shrink-0"
                     />
-                    <input
-                      type="url"
-                      value={config.heroImageUrl}
-                      onChange={(e) => onUpdateConfig({ heroImageUrl: e.target.value })}
-                      placeholder="URL de imagen de portada..."
-                      className="flex-1 px-3 py-2 text-xs rounded-lg border border-black/15 bg-white"
-                    />
+                    <span className="min-w-0 flex-1 text-[11px] leading-5 text-neutral-500">La portada se carga directamente desde tu móvil o computadora.</span>
                   </div>
                   <button
                     type="button"
