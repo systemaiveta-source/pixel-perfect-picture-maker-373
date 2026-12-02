@@ -27,6 +27,7 @@ import { ResilientImage } from './ResilientImage';
 import { getCategoryExperience } from '../data/categoryExperiences';
 import { CategoryStorefrontSections } from './CategoryStorefrontSections';
 import { CategoryProductCard } from './CategoryProductCard';
+import { StorefrontImageCarousel } from './StorefrontImageCarousel';
 
 interface StorefrontViewProps {
   config: CatalogConfig;
@@ -172,6 +173,10 @@ export function StorefrontView({
       : ratioClass;
   const activeLayout = config.storefrontLayout && config.storefrontLayout !== 'auto' ? config.storefrontLayout : (config.storeCategory === 'restaurante' || config.storeCategory === 'panaderia' ? 'restaurant-menu' : ['supermercado','frutas-verduras','carniceria','bebidas','agropecuario'].includes(config.storeCategory || '') ? 'grocery-market' : config.storeCategory === 'inmobiliaria' ? 'property-portal' : config.storeCategory === 'vehiculos' ? 'vehicle-market' : config.storeCategory === 'viajes' ? 'travel-booking' : config.storeCategory === 'hoteles' ? 'hotel-booking' : ['ropa','joyeria','belleza','fotografia'].includes(config.storeCategory || '') ? 'fashion-editorial' : ['servicios','clinicas','talleres','educacion','eventos','transporte','lavanderia','opticas','construccion'].includes(config.storeCategory || '') ? 'service-booking' : 'classic-store');
   const productDisplayMode = config.productDisplayMode || 'grid';
+  const carouselConfig = config.imageCarousel;
+  const showCarousel = Boolean(carouselConfig?.enabled && carouselConfig.images?.length);
+  const carouselRadius = carouselConfig?.radius === 'none' ? 'rounded-none' : carouselConfig?.radius === 'small' ? 'rounded-md' : carouselConfig?.radius === 'large' ? 'rounded-3xl' : 'rounded-xl';
+  const imageCarousel = showCarousel ? <StorefrontImageCarousel config={carouselConfig!} storeName={config.storeName} /> : null;
   const gridColsClass = productDisplayMode === 'list' ? 'grid-cols-1' : productDisplayMode === 'compact' || productDisplayMode === 'mosaic' ? 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-4' : activeLayout === 'grocery-market' ? 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-4' : ['property-portal','vehicle-market','travel-booking','hotel-booking'].includes(activeLayout) ? 'grid-cols-1 sm:grid-cols-2' : activeLayout === 'restaurant-menu' ? 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-2' : config.gridColumns === 2 ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3';
 
   const handleCopyStoreLink = async () => {
@@ -491,7 +496,9 @@ export function StorefrontView({
           </section>
         )}
 
+        {showCarousel && carouselConfig?.position === 'after-hero' && imageCarousel}
         <CategoryStorefrontSections categoryId={config.storeCategory} storeName={config.storeName} layout={config.storefrontLayout || 'auto'} heroImageUrl={config.heroImageUrl} onQuickSearch={(query) => { setSelectedCategory('Todos'); setSearchQuery(query); }} />
+        {showCarousel && carouselConfig?.position === 'before-categories' && imageCarousel}
 
         {/* Search & Category Filter Toolbar */}
         <section
@@ -570,7 +577,10 @@ export function StorefrontView({
           </div>
         </section>
 
+        {showCarousel && carouselConfig?.position === 'after-categories' && imageCarousel}
+
         {/* Product Collection Grid */}
+        {showCarousel && carouselConfig?.position === 'before-products' && imageCarousel}
         <section
           id="catalogo"
           className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-16"
@@ -643,6 +653,9 @@ export function StorefrontView({
             )
           )}
         </section>
+
+        {showCarousel && carouselConfig?.position === 'after-products' && imageCarousel}
+        {showCarousel && carouselConfig?.position === 'bottom' && imageCarousel}
 
         {/* Direct WhatsApp & Store Story Section */}
         <section
