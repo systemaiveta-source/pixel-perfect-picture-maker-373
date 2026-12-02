@@ -1002,6 +1002,7 @@ export async function submitPublicOrder(store: StoreRecord, currency: CurrencyCo
       productId: item.product.id,
       quantity: item.quantity,
       variant: item.variant || 'Estándar',
+      selectedExtras: item.selectedExtras || [],
     })),
   });
 
