@@ -72,6 +72,7 @@ import { SalesAgentsManager } from './SalesAgentsManager';
 import { StoreMembershipGrant } from './StoreMembershipGrant';
 import { AdvertisingAdminManager } from './AdvertisingComponents';
 import { LivePlatformMonitor } from './LivePlatformMonitor';
+import { PwaInstallAnalytics } from './PwaInstallAnalytics';
 import { StoreRolesManager } from './StoreRolesManager';
 
 interface PlatformAdminPanelProps {
@@ -79,7 +80,7 @@ interface PlatformAdminPanelProps {
   onSignOut: () => Promise<void>;
 }
 
-type AdminTab = 'payments' | 'share' | 'users' | 'stores' | 'orders' | 'plans' | 'methods' | 'logs' | 'agents' | 'advertising' | 'live' | 'roles';
+type AdminTab = 'payments' | 'share' | 'users' | 'stores' | 'orders' | 'plans' | 'methods' | 'logs' | 'agents' | 'advertising' | 'live' | 'roles' | 'pwa';
 
 const ADMIN_SHARE_BASE_KEY = 'catalogo_admin_share_base_url';
 
@@ -653,6 +654,7 @@ export function PlatformAdminPanel({ onNavigate, onSignOut }: PlatformAdminPanel
             { id: 'agents' as AdminTab, label: 'Promotores comerciales' },
             { id: 'roles' as AdminTab, label: 'Roles y permisos' },
             { id: 'live' as AdminTab, label: 'Rendimiento internacional' },
+            { id: 'pwa' as AdminTab, label: 'Instalaciones PWA' },
             { id: 'users' as AdminTab, label: `Usuarios (${profiles.length})` },
             { id: 'stores' as AdminTab, label: `Catálogos (${stores.length})` },
             { id: 'orders' as AdminTab, label: `Pedidos (${orders.length})` },
@@ -678,6 +680,7 @@ export function PlatformAdminPanel({ onNavigate, onSignOut }: PlatformAdminPanel
         {tab === 'agents' && <SalesAgentsManager />}
         {tab === 'roles' && <StoreRolesManager profiles={profiles} stores={stores} />}
         {tab === 'live' && <LivePlatformMonitor stores={stores} orders={orders} paymentRequests={paymentRequests} />}
+        {tab === 'pwa' && <PwaInstallAnalytics />}
 
         {/* SHARE PLATFORM TAB */}
         {tab === 'share' && (
