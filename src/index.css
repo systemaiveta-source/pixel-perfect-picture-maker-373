@@ -3535,163 +3535,163 @@ html.dark .category-directory button[aria-label="Activar modo oscuro"] {
 .category-storefront--category-restaurante .category-storefront__hero { background:linear-gradient(118deg,#542316 0%,#542316 58%,#efd3c0 145%); color:#fff7ef; border:0; border-radius:1.35rem 1.35rem .45rem .45rem; }
 .category-storefront--category-restaurante .category-storefront__intro { color:#efd3c0; }
 .category-storefront--category-restaurante .category-storefront__symbol { background:#fff0e3; border:1px solid #efd3c0; }
-.category-storefront--category-restaurante .category-storefront__chips span { background:#fff0e3; border-color:#efd3c0; color:#fff7ef; }
+.category-storefront--category-restaurante .category-storefront__chips span { background:#ffffff18; border-color:#ffffff55; color:inherit; }
 .category-storefront--category-supermercado .category-storefront__hero { background:linear-gradient(118deg,#173e2a 0%,#173e2a 58%,#cde5d0 145%); color:#f4fff5; border:0; border-radius:1.2rem .35rem 1.2rem .35rem; }
 .category-storefront--category-supermercado .category-storefront__intro { color:#cde5d0; }
 .category-storefront--category-supermercado .category-storefront__symbol { background:#e8f6e8; border:1px solid #cde5d0; }
-.category-storefront--category-supermercado .category-storefront__chips span { background:#e8f6e8; border-color:#cde5d0; color:#f4fff5; }
+.category-storefront--category-supermercado .category-storefront__chips span { background:#ffffff18; border-color:#ffffff55; color:inherit; }
 .category-storefront--category-tienda .category-storefront__hero { background:linear-gradient(118deg,#27344b 0%,#27344b 58%,#dce4f2 145%); color:#f5f7ff; border:0; border-radius:.85rem; }
 .category-storefront--category-tienda .category-storefront__intro { color:#dce4f2; }
 .category-storefront--category-tienda .category-storefront__symbol { background:#e9eef8; border:1px solid #dce4f2; }
-.category-storefront--category-tienda .category-storefront__chips span { background:#e9eef8; border-color:#dce4f2; color:#f5f7ff; }
+.category-storefront--category-tienda .category-storefront__chips span { background:#ffffff18; border-color:#ffffff55; color:inherit; }
 .category-storefront--category-farmacia .category-storefront__hero { background:linear-gradient(118deg,#064b60 0%,#064b60 58%,#c7e8ef 145%); color:#f1fcff; border:0; border-radius:.8rem; }
 .category-storefront--category-farmacia .category-storefront__intro { color:#c7e8ef; }
 .category-storefront--category-farmacia .category-storefront__symbol { background:#e1f7fb; border:1px solid #c7e8ef; }
-.category-storefront--category-farmacia .category-storefront__chips span { background:#e1f7fb; border-color:#c7e8ef; color:#f1fcff; }
+.category-storefront--category-farmacia .category-storefront__chips span { background:#ffffff18; border-color:#ffffff55; color:inherit; }
 .category-storefront--category-ropa .category-storefront__hero { background:linear-gradient(118deg,#4c263c 0%,#4c263c 58%,#ead2df 145%); color:#fff7fb; border:0; border-radius:0; }
 .category-storefront--category-ropa .category-storefront__intro { color:#ead2df; }
 .category-storefront--category-ropa .category-storefront__symbol { background:#f9eaf2; border:1px solid #ead2df; }
-.category-storefront--category-ropa .category-storefront__chips span { background:#f9eaf2; border-color:#ead2df; color:#fff7fb; }
+.category-storefront--category-ropa .category-storefront__chips span { background:#ffffff18; border-color:#ffffff55; color:inherit; }
 .category-storefront--category-tecnologia .category-storefront__hero { background:linear-gradient(118deg,#152d56 0%,#152d56 58%,#cbd9f2 145%); color:#f3f7ff; border:0; border-radius:.55rem; }
 .category-storefront--category-tecnologia .category-storefront__intro { color:#cbd9f2; }
 .category-storefront--category-tecnologia .category-storefront__symbol { background:#e4edff; border:1px solid #cbd9f2; }
-.category-storefront--category-tecnologia .category-storefront__chips span { background:#e4edff; border-color:#cbd9f2; color:#f3f7ff; }
+.category-storefront--category-tecnologia .category-storefront__chips span { background:#ffffff18; border-color:#ffffff55; color:inherit; }
 .category-storefront--category-belleza .category-storefront__hero { background:linear-gradient(118deg,#692c51 0%,#692c51 58%,#efd0e5 145%); color:#fff5fb; border:0; border-radius:1.8rem 0 1.8rem 0; }
 .category-storefront--category-belleza .category-storefront__intro { color:#efd0e5; }
 .category-storefront--category-belleza .category-storefront__symbol { background:#f9e5f2; border:1px solid #efd0e5; }
-.category-storefront--category-belleza .category-storefront__chips span { background:#f9e5f2; border-color:#efd0e5; color:#fff5fb; }
+.category-storefront--category-belleza .category-storefront__chips span { background:#ffffff18; border-color:#ffffff55; color:inherit; }
 .category-storefront--category-hogar .category-storefront__hero { background:linear-gradient(118deg,#57402b 0%,#57402b 58%,#ead9c5 145%); color:#fffaf2; border:0; border-radius:1.4rem; }
 .category-storefront--category-hogar .category-storefront__intro { color:#ead9c5; }
 .category-storefront--category-hogar .category-storefront__symbol { background:#f5e9d8; border:1px solid #ead9c5; }
-.category-storefront--category-hogar .category-storefront__chips span { background:#f5e9d8; border-color:#ead9c5; color:#fffaf2; }
+.category-storefront--category-hogar .category-storefront__chips span { background:#ffffff18; border-color:#ffffff55; color:inherit; }
 .category-storefront--category-libreria .category-storefront__hero { background:linear-gradient(118deg,#45351f 0%,#45351f 58%,#e6d7b8 145%); color:#fffaf0; border:0; border-radius:.25rem; }
 .category-storefront--category-libreria .category-storefront__intro { color:#e6d7b8; }
 .category-storefront--category-libreria .category-storefront__symbol { background:#f3ead4; border:1px solid #e6d7b8; }
-.category-storefront--category-libreria .category-storefront__chips span { background:#f3ead4; border-color:#e6d7b8; color:#fffaf0; }
+.category-storefront--category-libreria .category-storefront__chips span { background:#ffffff18; border-color:#ffffff55; color:inherit; }
 .category-storefront--category-ferreteria .category-storefront__hero { background:linear-gradient(118deg,#57390a 0%,#57390a 58%,#e8d29b 145%); color:#fff9e8; border:0; border-radius:.5rem; }
 .category-storefront--category-ferreteria .category-storefront__intro { color:#e8d29b; }
 .category-storefront--category-ferreteria .category-storefront__symbol { background:#f7ebc8; border:1px solid #e8d29b; }
-.category-storefront--category-ferreteria .category-storefront__chips span { background:#f7ebc8; border-color:#e8d29b; color:#fff9e8; }
+.category-storefront--category-ferreteria .category-storefront__chips span { background:#ffffff18; border-color:#ffffff55; color:inherit; }
 .category-storefront--category-mascotas .category-storefront__hero { background:linear-gradient(118deg,#28552f 0%,#28552f 58%,#d0e9c8 145%); color:#f6fff3; border:0; border-radius:1.25rem; }
 .category-storefront--category-mascotas .category-storefront__intro { color:#d0e9c8; }
 .category-storefront--category-mascotas .category-storefront__symbol { background:#e8f5e1; border:1px solid #d0e9c8; }
-.category-storefront--category-mascotas .category-storefront__chips span { background:#e8f5e1; border-color:#d0e9c8; color:#f6fff3; }
+.category-storefront--category-mascotas .category-storefront__chips span { background:#ffffff18; border-color:#ffffff55; color:inherit; }
 .category-storefront--category-automotriz .category-storefront__hero { background:linear-gradient(118deg,#273541 0%,#273541 58%,#d0dce3 145%); color:#f4f8fb; border:0; border-radius:.6rem; }
 .category-storefront--category-automotriz .category-storefront__intro { color:#d0dce3; }
 .category-storefront--category-automotriz .category-storefront__symbol { background:#e6eef2; border:1px solid #d0dce3; }
-.category-storefront--category-automotriz .category-storefront__chips span { background:#e6eef2; border-color:#d0dce3; color:#f4f8fb; }
+.category-storefront--category-automotriz .category-storefront__chips span { background:#ffffff18; border-color:#ffffff55; color:inherit; }
 .category-storefront--category-vehiculos .category-storefront__hero { background:linear-gradient(118deg,#14232d 0%,#14232d 58%,#c9d7df 145%); color:#f4f8fa; border:0; border-radius:1rem; }
 .category-storefront--category-vehiculos .category-storefront__intro { color:#c9d7df; }
 .category-storefront--category-vehiculos .category-storefront__symbol { background:#e6eef2; border:1px solid #c9d7df; }
-.category-storefront--category-vehiculos .category-storefront__chips span { background:#e6eef2; border-color:#c9d7df; color:#f4f8fa; }
+.category-storefront--category-vehiculos .category-storefront__chips span { background:#ffffff18; border-color:#ffffff55; color:inherit; }
 .category-storefront--category-servicios .category-storefront__hero { background:linear-gradient(118deg,#263c57 0%,#263c57 58%,#d4e0ee 145%); color:#f5f9ff; border:0; border-radius:.7rem; }
 .category-storefront--category-servicios .category-storefront__intro { color:#d4e0ee; }
 .category-storefront--category-servicios .category-storefront__symbol { background:#e8f0f8; border:1px solid #d4e0ee; }
-.category-storefront--category-servicios .category-storefront__chips span { background:#e8f0f8; border-color:#d4e0ee; color:#f5f9ff; }
+.category-storefront--category-servicios .category-storefront__chips span { background:#ffffff18; border-color:#ffffff55; color:inherit; }
 .category-storefront--category-panaderia .category-storefront__hero { background:linear-gradient(118deg,#69351d 0%,#69351d 58%,#efd3b9 145%); color:#fff8ef; border:0; border-radius:1.5rem 1.5rem .35rem .35rem; }
 .category-storefront--category-panaderia .category-storefront__intro { color:#efd3b9; }
 .category-storefront--category-panaderia .category-storefront__symbol { background:#f8e8d8; border:1px solid #efd3b9; }
-.category-storefront--category-panaderia .category-storefront__chips span { background:#f8e8d8; border-color:#efd3b9; color:#fff8ef; }
+.category-storefront--category-panaderia .category-storefront__chips span { background:#ffffff18; border-color:#ffffff55; color:inherit; }
 .category-storefront--category-carniceria .category-storefront__hero { background:linear-gradient(118deg,#642b2b 0%,#642b2b 58%,#edceca 145%); color:#fff6f4; border:0; border-radius:.65rem; }
 .category-storefront--category-carniceria .category-storefront__intro { color:#edceca; }
 .category-storefront--category-carniceria .category-storefront__symbol { background:#f8e7e4; border:1px solid #edceca; }
-.category-storefront--category-carniceria .category-storefront__chips span { background:#f8e7e4; border-color:#edceca; color:#fff6f4; }
+.category-storefront--category-carniceria .category-storefront__chips span { background:#ffffff18; border-color:#ffffff55; color:inherit; }
 .category-storefront--category-frutas-verduras .category-storefront__hero { background:linear-gradient(118deg,#205332 0%,#205332 58%,#cce6c7 145%); color:#f5fff2; border:0; border-radius:1.5rem .4rem 1.5rem .4rem; }
 .category-storefront--category-frutas-verduras .category-storefront__intro { color:#cce6c7; }
 .category-storefront--category-frutas-verduras .category-storefront__symbol { background:#e5f5df; border:1px solid #cce6c7; }
-.category-storefront--category-frutas-verduras .category-storefront__chips span { background:#e5f5df; border-color:#cce6c7; color:#f5fff2; }
+.category-storefront--category-frutas-verduras .category-storefront__chips span { background:#ffffff18; border-color:#ffffff55; color:inherit; }
 .category-storefront--category-bebidas .category-storefront__hero { background:linear-gradient(118deg,#263f65 0%,#263f65 58%,#d1def1 145%); color:#f4f8ff; border:0; border-radius:1.8rem; }
 .category-storefront--category-bebidas .category-storefront__intro { color:#d1def1; }
 .category-storefront--category-bebidas .category-storefront__symbol { background:#e6efff; border:1px solid #d1def1; }
-.category-storefront--category-bebidas .category-storefront__chips span { background:#e6efff; border-color:#d1def1; color:#f4f8ff; }
+.category-storefront--category-bebidas .category-storefront__chips span { background:#ffffff18; border-color:#ffffff55; color:inherit; }
 .category-storefront--category-joyeria .category-storefront__hero { background:linear-gradient(118deg,#4b3b19 0%,#4b3b19 58%,#e9dfb7 145%); color:#fffdf4; border:0; border-radius:0; }
 .category-storefront--category-joyeria .category-storefront__intro { color:#e9dfb7; }
 .category-storefront--category-joyeria .category-storefront__symbol { background:#f8f1d7; border:1px solid #e9dfb7; }
-.category-storefront--category-joyeria .category-storefront__chips span { background:#f8f1d7; border-color:#e9dfb7; color:#fffdf4; }
+.category-storefront--category-joyeria .category-storefront__chips span { background:#ffffff18; border-color:#ffffff55; color:inherit; }
 .category-storefront--category-deportes .category-storefront__hero { background:linear-gradient(118deg,#173e55 0%,#173e55 58%,#c8e3ef 145%); color:#f2fbff; border:0; border-radius:.8rem; }
 .category-storefront--category-deportes .category-storefront__intro { color:#c8e3ef; }
 .category-storefront--category-deportes .category-storefront__symbol { background:#e1f4fb; border:1px solid #c8e3ef; }
-.category-storefront--category-deportes .category-storefront__chips span { background:#e1f4fb; border-color:#c8e3ef; color:#f2fbff; }
+.category-storefront--category-deportes .category-storefront__chips span { background:#ffffff18; border-color:#ffffff55; color:inherit; }
 .category-storefront--category-jugueteria .category-storefront__hero { background:linear-gradient(118deg,#684a13 0%,#684a13 58%,#f0dfaa 145%); color:#fffbed; border:0; border-radius:1.7rem; }
 .category-storefront--category-jugueteria .category-storefront__intro { color:#f0dfaa; }
 .category-storefront--category-jugueteria .category-storefront__symbol { background:#fbf1d1; border:1px solid #f0dfaa; }
-.category-storefront--category-jugueteria .category-storefront__chips span { background:#fbf1d1; border-color:#f0dfaa; color:#fffbed; }
+.category-storefront--category-jugueteria .category-storefront__chips span { background:#ffffff18; border-color:#ffffff55; color:inherit; }
 .category-storefront--category-floreria .category-storefront__hero { background:linear-gradient(118deg,#65354f 0%,#65354f 58%,#efd2e3 145%); color:#fff6fb; border:0; border-radius:2rem 0 .5rem 2rem; }
 .category-storefront--category-floreria .category-storefront__intro { color:#efd2e3; }
 .category-storefront--category-floreria .category-storefront__symbol { background:#f9e8f2; border:1px solid #efd2e3; }
-.category-storefront--category-floreria .category-storefront__chips span { background:#f9e8f2; border-color:#efd2e3; color:#fff6fb; }
+.category-storefront--category-floreria .category-storefront__chips span { background:#ffffff18; border-color:#ffffff55; color:inherit; }
 .category-storefront--category-hoteles .category-storefront__hero { background:linear-gradient(118deg,#443326 0%,#443326 58%,#e6d6c4 145%); color:#fffaf3; border:0; border-radius:.45rem; }
 .category-storefront--category-hoteles .category-storefront__intro { color:#e6d6c4; }
 .category-storefront--category-hoteles .category-storefront__symbol { background:#f5e9dc; border:1px solid #e6d6c4; }
-.category-storefront--category-hoteles .category-storefront__chips span { background:#f5e9dc; border-color:#e6d6c4; color:#fffaf3; }
+.category-storefront--category-hoteles .category-storefront__chips span { background:#ffffff18; border-color:#ffffff55; color:inherit; }
 .category-storefront--category-viajes .category-storefront__hero { background:linear-gradient(118deg,#075266 0%,#075266 58%,#bde5e4 145%); color:#f0ffff; border:0; border-radius:1.5rem; }
 .category-storefront--category-viajes .category-storefront__intro { color:#bde5e4; }
 .category-storefront--category-viajes .category-storefront__symbol { background:#dcf6f2; border:1px solid #bde5e4; }
-.category-storefront--category-viajes .category-storefront__chips span { background:#dcf6f2; border-color:#bde5e4; color:#f0ffff; }
+.category-storefront--category-viajes .category-storefront__chips span { background:#ffffff18; border-color:#ffffff55; color:inherit; }
 .category-storefront--category-transporte .category-storefront__hero { background:linear-gradient(118deg,#34404b 0%,#34404b 58%,#d9e0e6 145%); color:#f7f9fb; border:0; border-radius:.6rem; }
 .category-storefront--category-transporte .category-storefront__intro { color:#d9e0e6; }
 .category-storefront--category-transporte .category-storefront__symbol { background:#edf1f4; border:1px solid #d9e0e6; }
-.category-storefront--category-transporte .category-storefront__chips span { background:#edf1f4; border-color:#d9e0e6; color:#f7f9fb; }
+.category-storefront--category-transporte .category-storefront__chips span { background:#ffffff18; border-color:#ffffff55; color:inherit; }
 .category-storefront--category-educacion .category-storefront__hero { background:linear-gradient(118deg,#333f71 0%,#333f71 58%,#d9ddf4 145%); color:#f7f8ff; border:0; border-radius:.3rem; }
 .category-storefront--category-educacion .category-storefront__intro { color:#d9ddf4; }
 .category-storefront--category-educacion .category-storefront__symbol { background:#ebedfb; border:1px solid #d9ddf4; }
-.category-storefront--category-educacion .category-storefront__chips span { background:#ebedfb; border-color:#d9ddf4; color:#f7f8ff; }
+.category-storefront--category-educacion .category-storefront__chips span { background:#ffffff18; border-color:#ffffff55; color:inherit; }
 .category-storefront--category-inmobiliaria .category-storefront__hero { background:linear-gradient(118deg,#183d59 0%,#183d59 58%,#c9dce9 145%); color:#f4faff; border:0; border-radius:.45rem 1.4rem 1.4rem .45rem; }
 .category-storefront--category-inmobiliaria .category-storefront__intro { color:#c9dce9; }
 .category-storefront--category-inmobiliaria .category-storefront__symbol { background:#e4f0f7; border:1px solid #c9dce9; }
-.category-storefront--category-inmobiliaria .category-storefront__chips span { background:#e4f0f7; border-color:#c9dce9; color:#f4faff; }
+.category-storefront--category-inmobiliaria .category-storefront__chips span { background:#ffffff18; border-color:#ffffff55; color:inherit; }
 .category-storefront--category-agropecuario .category-storefront__hero { background:linear-gradient(118deg,#3b4d20 0%,#3b4d20 58%,#dbe8bd 145%); color:#f8ffed; border:0; border-radius:1.2rem .35rem 1.2rem .35rem; }
 .category-storefront--category-agropecuario .category-storefront__intro { color:#dbe8bd; }
 .category-storefront--category-agropecuario .category-storefront__symbol { background:#edf5d8; border:1px solid #dbe8bd; }
-.category-storefront--category-agropecuario .category-storefront__chips span { background:#edf5d8; border-color:#dbe8bd; color:#f8ffed; }
+.category-storefront--category-agropecuario .category-storefront__chips span { background:#ffffff18; border-color:#ffffff55; color:inherit; }
 .category-storefront--category-industrial .category-storefront__hero { background:linear-gradient(118deg,#343b43 0%,#343b43 58%,#d9dfe3 145%); color:#f7f9fa; border:0; border-radius:.35rem; }
 .category-storefront--category-industrial .category-storefront__intro { color:#d9dfe3; }
 .category-storefront--category-industrial .category-storefront__symbol { background:#edf0f2; border:1px solid #d9dfe3; }
-.category-storefront--category-industrial .category-storefront__chips span { background:#edf0f2; border-color:#d9dfe3; color:#f7f9fa; }
+.category-storefront--category-industrial .category-storefront__chips span { background:#ffffff18; border-color:#ffffff55; color:inherit; }
 .category-storefront--category-imprenta .category-storefront__hero { background:linear-gradient(118deg,#3b356c 0%,#3b356c 58%,#d9d2f0 145%); color:#f8f6ff; border:0; border-radius:.35rem 1.2rem; }
 .category-storefront--category-imprenta .category-storefront__intro { color:#d9d2f0; }
 .category-storefront--category-imprenta .category-storefront__symbol { background:#eeeaff; border:1px solid #d9d2f0; }
-.category-storefront--category-imprenta .category-storefront__chips span { background:#eeeaff; border-color:#d9d2f0; color:#f8f6ff; }
+.category-storefront--category-imprenta .category-storefront__chips span { background:#ffffff18; border-color:#ffffff55; color:inherit; }
 .category-storefront--category-fotografia .category-storefront__hero { background:linear-gradient(118deg,#292d4b 0%,#292d4b 58%,#d4d6ec 145%); color:#f7f7ff; border:0; border-radius:0; }
 .category-storefront--category-fotografia .category-storefront__intro { color:#d4d6ec; }
 .category-storefront--category-fotografia .category-storefront__symbol { background:#e9eafb; border:1px solid #d4d6ec; }
-.category-storefront--category-fotografia .category-storefront__chips span { background:#e9eafb; border-color:#d4d6ec; color:#f7f7ff; }
+.category-storefront--category-fotografia .category-storefront__chips span { background:#ffffff18; border-color:#ffffff55; color:inherit; }
 .category-storefront--category-talleres .category-storefront__hero { background:linear-gradient(118deg,#4b3426 0%,#4b3426 58%,#e6d1bf 145%); color:#fff8f1; border:0; border-radius:.55rem; }
 .category-storefront--category-talleres .category-storefront__intro { color:#e6d1bf; }
 .category-storefront--category-talleres .category-storefront__symbol { background:#f5e7da; border:1px solid #e6d1bf; }
-.category-storefront--category-talleres .category-storefront__chips span { background:#f5e7da; border-color:#e6d1bf; color:#fff8f1; }
+.category-storefront--category-talleres .category-storefront__chips span { background:#ffffff18; border-color:#ffffff55; color:inherit; }
 .category-storefront--category-construccion .category-storefront__hero { background:linear-gradient(118deg,#5a3b27 0%,#5a3b27 58%,#ead5c3 145%); color:#fff9f2; border:0; border-radius:.45rem 1.2rem .45rem .45rem; }
 .category-storefront--category-construccion .category-storefront__intro { color:#ead5c3; }
 .category-storefront--category-construccion .category-storefront__symbol { background:#f6e9dd; border:1px solid #ead5c3; }
-.category-storefront--category-construccion .category-storefront__chips span { background:#f6e9dd; border-color:#ead5c3; color:#fff9f2; }
+.category-storefront--category-construccion .category-storefront__chips span { background:#ffffff18; border-color:#ffffff55; color:inherit; }
 .category-storefront--category-clinicas .category-storefront__hero { background:linear-gradient(118deg,#15524f 0%,#15524f 58%,#c4e8e2 145%); color:#f1fffd; border:0; border-radius:1rem; }
 .category-storefront--category-clinicas .category-storefront__intro { color:#c4e8e2; }
 .category-storefront--category-clinicas .category-storefront__symbol { background:#e2f6f2; border:1px solid #c4e8e2; }
-.category-storefront--category-clinicas .category-storefront__chips span { background:#e2f6f2; border-color:#c4e8e2; color:#f1fffd; }
+.category-storefront--category-clinicas .category-storefront__chips span { background:#ffffff18; border-color:#ffffff55; color:inherit; }
 .category-storefront--category-opticas .category-storefront__hero { background:linear-gradient(118deg,#254d70 0%,#254d70 58%,#cbdff0 145%); color:#f4faff; border:0; border-radius:1.5rem 0; }
 .category-storefront--category-opticas .category-storefront__intro { color:#cbdff0; }
 .category-storefront--category-opticas .category-storefront__symbol { background:#e4f1fb; border:1px solid #cbdff0; }
-.category-storefront--category-opticas .category-storefront__chips span { background:#e4f1fb; border-color:#cbdff0; color:#f4faff; }
+.category-storefront--category-opticas .category-storefront__chips span { background:#ffffff18; border-color:#ffffff55; color:inherit; }
 .category-storefront--category-lavanderia .category-storefront__hero { background:linear-gradient(118deg,#28556b 0%,#28556b 58%,#c9e5ef 145%); color:#f2fbff; border:0; border-radius:1.5rem; }
 .category-storefront--category-lavanderia .category-storefront__intro { color:#c9e5ef; }
 .category-storefront--category-lavanderia .category-storefront__symbol { background:#e4f4fa; border:1px solid #c9e5ef; }
-.category-storefront--category-lavanderia .category-storefront__chips span { background:#e4f4fa; border-color:#c9e5ef; color:#f2fbff; }
+.category-storefront--category-lavanderia .category-storefront__chips span { background:#ffffff18; border-color:#ffffff55; color:inherit; }
 .category-storefront--category-eventos .category-storefront__hero { background:linear-gradient(118deg,#563064 0%,#563064 58%,#e7cfee 145%); color:#fff6ff; border:0; border-radius:1.8rem 1.8rem .4rem .4rem; }
 .category-storefront--category-eventos .category-storefront__intro { color:#e7cfee; }
 .category-storefront--category-eventos .category-storefront__symbol { background:#f5e6f8; border:1px solid #e7cfee; }
-.category-storefront--category-eventos .category-storefront__chips span { background:#f5e6f8; border-color:#e7cfee; color:#fff6ff; }
+.category-storefront--category-eventos .category-storefront__chips span { background:#ffffff18; border-color:#ffffff55; color:inherit; }
 .category-storefront--category-artesanias .category-storefront__hero { background:linear-gradient(118deg,#684327 0%,#684327 58%,#ead6bd 145%); color:#fff9f0; border:0; border-radius:1.2rem .3rem 1.2rem .3rem; }
 .category-storefront--category-artesanias .category-storefront__intro { color:#ead6bd; }
 .category-storefront--category-artesanias .category-storefront__symbol { background:#f7ebdb; border:1px solid #ead6bd; }
-.category-storefront--category-artesanias .category-storefront__chips span { background:#f7ebdb; border-color:#ead6bd; color:#fff9f0; }
+.category-storefront--category-artesanias .category-storefront__chips span { background:#ffffff18; border-color:#ffffff55; color:inherit; }
 .category-storefront--category-segunda-mano .category-storefront__hero { background:linear-gradient(118deg,#385247 0%,#385247 58%,#d1e4d9 145%); color:#f5fcf8; border:0; border-radius:.5rem; }
 .category-storefront--category-segunda-mano .category-storefront__intro { color:#d1e4d9; }
 .category-storefront--category-segunda-mano .category-storefront__symbol { background:#e8f3ec; border:1px solid #d1e4d9; }
-.category-storefront--category-segunda-mano .category-storefront__chips span { background:#e8f3ec; border-color:#d1e4d9; color:#f5fcf8; }
+.category-storefront--category-segunda-mano .category-storefront__chips span { background:#ffffff18; border-color:#ffffff55; color:inherit; }
 .category-storefront--category-mayorista .category-storefront__hero { background:linear-gradient(118deg,#25435e 0%,#25435e 58%,#cedce9 145%); color:#f4f9ff; border:0; border-radius:.45rem; }
 .category-storefront--category-mayorista .category-storefront__intro { color:#cedce9; }
 .category-storefront--category-mayorista .category-storefront__symbol { background:#e5eef7; border:1px solid #cedce9; }
-.category-storefront--category-mayorista .category-storefront__chips span { background:#e5eef7; border-color:#cedce9; color:#f4f9ff; }
+.category-storefront--category-mayorista .category-storefront__chips span { background:#ffffff18; border-color:#ffffff55; color:inherit; }
 .category-storefront--category-otros .category-storefront__hero { background:linear-gradient(120deg,#283b36,#46675b 62%,#b5c9bd); color:#f7fff9; border-radius:1rem; border:0; }
 .category-storefront--category-otros .category-storefront__intro { color:#d8e9df; }
 .category-storefront--category-otros .category-storefront__symbol { background:#ffffff20; }
