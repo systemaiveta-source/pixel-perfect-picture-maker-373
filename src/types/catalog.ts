@@ -3,6 +3,7 @@ export type FontPairingId = 'editorial-serif' | 'modern-sans' | 'urban-geometric
 export type HeroLayoutId = 'split' | 'centered' | 'compact';
 export type CardRadiusId = 'sharp' | 'soft' | 'rounded';
 export type ImageRatioId = '4:3' | '1:1';
+export type StorefrontLayoutId = 'auto' | 'grocery-market' | 'restaurant-menu' | 'property-portal' | 'vehicle-market' | 'travel-booking' | 'hotel-booking' | 'fashion-editorial' | 'service-booking' | 'classic-store';
 export type CurrencyCode = string;
 export type StockStatus = 'available' | 'preorder' | 'out_of_stock';
 export type UserPlanId = 'free' | 'pro' | 'business' | 'enterprise';
@@ -39,6 +40,7 @@ export interface CatalogProduct {
 export interface CatalogConfig {
   storeName: string;
   storeCategory?: string;
+  storefrontLayout?: StorefrontLayoutId;
   tagline: string;
   storyTitle: string;
   storyBody: string;
@@ -221,6 +223,7 @@ export interface StoreSettingsRecord {
   cardRadius: CardRadiusId;
   announcementText: string;
   showAnnouncement: boolean;
+  storefrontLayout?: StorefrontLayoutId;
   updatedAt?: unknown;
 }
 
