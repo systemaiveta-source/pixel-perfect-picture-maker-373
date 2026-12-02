@@ -1335,6 +1335,30 @@ export function StudioEditor({
                   </section>
 
                   {store.storeCategory === 'restaurante' && (
+                    <section className="rounded-xl border border-orange-900/15 bg-orange-50/50 p-4 space-y-3">
+                      <div><h3 className="text-sm font-semibold text-neutral-900">Organización del menú</h3><p className="text-[11px] text-neutral-600">Clasifica cada producto para que el cliente encuentre fácilmente lo que desea.</p></div>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <label className="space-y-1 text-xs font-medium text-neutral-700">Sección del menú
+                          <select value={editingProduct.categoryData?.menuSection || editingProduct.category || 'Platos principales'} onChange={(e) => setEditingProduct({ ...editingProduct, categoryData: { ...(editingProduct.categoryData || {}), menuSection: e.target.value } })} className="w-full rounded-lg border border-black/15 bg-white px-3 py-2.5 text-sm">
+                            {['Entradas','Platos principales','Menú del día','Combos','Bebidas','Acompañamientos','Postres','Promociones'].map((name) => <option key={name}>{name}</option>)}
+                          </select>
+                        </label>
+                        <label className="space-y-1 text-xs font-medium text-neutral-700">Tipo de producto
+                          <select value={editingProduct.categoryData?.menuItemType || 'dish'} onChange={(e) => setEditingProduct({ ...editingProduct, categoryData: { ...(editingProduct.categoryData || {}), menuItemType: e.target.value } })} className="w-full rounded-lg border border-black/15 bg-white px-3 py-2.5 text-sm">
+                            <option value="dish">Plato individual</option><option value="combo">Combo / menú completo</option><option value="drink">Bebida</option><option value="side">Acompañamiento</option><option value="dessert">Postre</option>
+                          </select>
+                        </label>
+                      </div>
+                      <label className="block space-y-1 text-xs font-medium text-neutral-700">Qué incluye (especialmente para combos)
+                        <textarea rows={2} value={editingProduct.categoryData?.comboIncludes || ''} onChange={(e) => setEditingProduct({ ...editingProduct, categoryData: { ...(editingProduct.categoryData || {}), comboIncludes: e.target.value } })} placeholder="Ej.: hamburguesa, papas medianas y bebida de  nuestro menú" className="w-full rounded-lg border border-black/15 bg-white px-3 py-2.5 text-sm"/>
+                      </label>
+                      <label className="block space-y-1 text-xs font-medium text-neutral-700">Disponibilidad / nota para el cliente
+                        <input value={editingProduct.categoryData?.menuNote || ''} onChange={(e) => setEditingProduct({ ...editingProduct, categoryData: { ...(editingProduct.categoryData || {}), menuNote: e.target.value } })} placeholder="Ej.: Disponible todo el día" className="w-full rounded-lg border border-black/15 bg-white px-3 py-2.5 text-sm"/>
+                      </label>
+                    </section>
+                  )}
+
+                  {store.storeCategory === 'restaurante' && (
                     <section className="rounded-xl border border-orange-900/15 bg-orange-50/60 p-4 space-y-2.5">
                       <div>
                         <h3 className="text-sm font-semibold text-neutral-900">Configurador de opciones del plato</h3>
