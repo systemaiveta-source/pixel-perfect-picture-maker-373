@@ -530,6 +530,36 @@ export function MerchantDashboard({
     [config, store, schedulePersistConfig]
   );
 
+  const handleExitStudio = async () => {
+    if (!store || !config) {
+      setSection('overview');
+      return;
+    }
+    // Flush any pending autosave before unmounting the editor so the last
+    // change is not lost when an admin exits immediately after editing.
+    if (saveTimerRef.current !== null) {
+      window.clearTimeout(saveTimerRef.current);
+      saveTimerRef.current = null;
+      setSaveStatus('saving');
+      try {
+        await saveStoreAndSettings(
+          store,
+          config,
+          store.published,
+          categories,
+          productRecords,
+          true
+        );
+        setSaveStatus('saved');
+        setSection('overview');
+      } catch {
+        setSaveStatus('error');
+      }
+      return;
+    }
+    setSection('overview');
+  };
+
   const handleTogglePublish = async () => {
     if (!store || !config || store.status !== 'active') return;
     const nextPublished = !store.published;
@@ -1048,7 +1078,7 @@ export function MerchantDashboard({
         onExportStoreJson={handleExportStoreJson}
         onImportStoreJson={handleImportStoreJson}
         onOpenPublicStore={() => onNavigate(`/tienda/${store.slug}`)}
-        onExitStudio={() => setSection('overview')}
+        onExitStudio={handleExitStudio}
         onSignOut={onSignOut}
       />
     );
