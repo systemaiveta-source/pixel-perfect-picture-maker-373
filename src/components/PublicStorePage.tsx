@@ -111,7 +111,7 @@ export function PublicStorePage({
       const nextUrl = `${window.location.pathname}${query ? `?${query}` : ''}${window.location.hash}`;
       window.history.replaceState({}, '', nextUrl);
     }
-  }, [slug]);
+  }, [slug, currentUid]);
 
   useEffect(() => {
     const productId = new URLSearchParams(window.location.search).get('producto')?.trim();
@@ -156,11 +156,38 @@ export function PublicStorePage({
 
           const isStoreOwner = Boolean(currentUid && currentUid === previewBundle.store.ownerUid);
           let isPlatformAdmin = false;
+          let isDelegatedStoreAdmin = false;
           if (!isStoreOwner) {
             const { data: adminResult, error: adminError } = await supabase.rpc('is_platform_admin');
             isPlatformAdmin = !adminError && adminResult === true;
           }
-          isAuthorizedAdminPreview = isStoreOwner || isPlatformAdmin;
+          // Store staff with permission to edit/view settings must also be able
+          // to inspect the real catalog in the editor preview. This check is
+          // scoped to the exact store and signed-in user; RLS remains enforced.
+          if (!isStoreOwner && !isPlatformAdmin && currentUid) {
+            const { data: assignment, error: assignmentError } = await supabase
+              .from('store_user_role_assignments')
+              .select('store_access_roles(permissions,is_active)')
+              .eq('store_id', previewBundle.store.id)
+              .eq('user_id', currentUid)
+              .eq('is_active', true)
+              .maybeSingle();
+            if (!assignmentError) {
+              const relatedRole = assignment?.store_access_roles as
+                | { permissions?: Record<string, string[]>; is_active?: boolean }
+                | Array<{ permissions?: Record<string, string[]>; is_active?: boolean }>
+                | null;
+              const role = Array.isArray(relatedRole) ? relatedRole[0] : relatedRole;
+              const settingsPermissions = role?.permissions?.settings || [];
+              const inventoryPermissions = role?.permissions?.inventory || [];
+              isDelegatedStoreAdmin = Boolean(role?.is_active) && (
+                settingsPermissions.includes('view') ||
+                settingsPermissions.includes('edit') ||
+                inventoryPermissions.includes('view')
+              );
+            }
+          }
+          isAuthorizedAdminPreview = isStoreOwner || isPlatformAdmin || isDelegatedStoreAdmin;
           return isAuthorizedAdminPreview ? previewBundle : null;
         }
 
