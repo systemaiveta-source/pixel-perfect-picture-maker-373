@@ -5,6 +5,7 @@ import { ThemeToggle } from './components/ThemeToggle';
 import { ErrorBoundary } from './components/ErrorBoundary.tsx';
 import { UpdateAvailable } from './components/UpdateAvailable';
 import './index.css';
+import './dashboard-theme.css';
 
 // Capture Chrome's install event before React mounts. The browser can emit
 // beforeinstallprompt early; a component useEffect may otherwise miss it.
