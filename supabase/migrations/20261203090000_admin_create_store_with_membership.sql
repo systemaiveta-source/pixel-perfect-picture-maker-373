@@ -20,10 +20,10 @@ BEGIN
   IF auth.uid() IS NULL OR NOT coalesce(private.is_platform_admin(), false) THEN
     RAISE EXCEPTION 'No tienes permisos para crear tiendas y asignar membresías.' USING ERRCODE = '42501';
   END IF;
-  IF p_plan NOT IN ('free', 'pro', 'business', 'enterprise') THEN
+  IF p_plan IS NULL OR p_plan NOT IN ('free', 'pro', 'business', 'enterprise') THEN
     RAISE EXCEPTION 'El plan de membresía seleccionado no es válido.' USING ERRCODE = '22023';
   END IF;
-  IF p_duration_months NOT IN (1, 3, 6, 12) THEN
+  IF p_duration_months IS NULL OR p_duration_months NOT IN (1, 3, 6, 12) THEN
     RAISE EXCEPTION 'La duración debe ser de 1, 3, 6 o 12 meses.' USING ERRCODE = '22023';
   END IF;
 
