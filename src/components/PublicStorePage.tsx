@@ -317,7 +317,7 @@ export function PublicStorePage({
         event: '*', schema: 'public', table: 'stores', filter: 'slug=eq.' + slug,
       }, () => {
         window.clearTimeout(timer);
-        timer = window.setTimeout(() => loadBundleRef.current(true), 200);
+        timer = window.setTimeout(() => loadBundleRef.current(true), 600);
       })
       .subscribe((status, error) => {
         if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
