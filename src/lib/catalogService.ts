@@ -873,7 +873,8 @@ export async function getStoreBundle(
 
 export async function saveStoreAndSettings(
   store: StoreRecord, config: CatalogConfig, published: boolean,
-  categories: CategoryRecord[], products: ProductRecord[]
+  categories: CategoryRecord[], products: ProductRecord[],
+  requireSettingsPermission = false
 ): Promise<void> {
   const { data: authData, error: authError } = await supabase.auth.getUser();
   if (authError || !authData.user) {
@@ -893,8 +894,8 @@ export async function saveStoreAndSettings(
     const linkedRole = accessRow?.store_access_roles as { permissions?: Record<string, string[]> } | null;
     canEditSettings = (linkedRole?.permissions?.settings || []).includes('edit');
   }
-  if (!canEditSettings) {
-    throw new Error('Tu usuario no tiene permiso para editar la configuración de esta tienda.');
+  if (!canEditSettings && requireSettingsPermission) {
+    throw new Error('Tu usuario no tiene permiso para editar el diseño y la configuración de esta tienda. Solicita al propietario el permiso de edición de ajustes.');
   }
 
   const effectivePublished = store.status === 'active' ? published : false;
@@ -910,7 +911,8 @@ export async function saveStoreAndSettings(
     if (!savedStore) throw new Error('No se pudo guardar la tienda. Verifica que sigues teniendo acceso como administrador.');
   }
 
-  const { data: savedSettings, error: settingsError } = await supabase.from('store_settings').update({
+  const { data: savedSettings, error: settingsError } = canEditSettings
+    ? await supabase.from('store_settings').update({
     is_public:isPublic, story_title:config.storyTitle.trim().slice(0,140),
     story_body:config.storyBody.trim().slice(0,600), location_line:config.locationLine.trim().slice(0,140),
     hours_line:config.hoursLine.trim().slice(0,120), currency:config.currency,
@@ -922,9 +924,10 @@ export async function saveStoreAndSettings(
     font_pairing:config.fontPairing, hero_layout:config.heroLayout, grid_columns:config.gridColumns,
     product_display_mode:config.productDisplayMode || 'grid', image_ratio:config.imageRatio, card_radius:config.cardRadius, storefront_layout:config.storefrontLayout || 'auto',
     announcement_text:config.announcementText.trim().slice(0,160), show_announcement:config.showAnnouncement,
-  }).eq('store_id',store.id).eq('owner_uid',store.ownerUid).select('store_id').maybeSingle();
+    }).eq('store_id',store.id).eq('owner_uid',store.ownerUid).select('store_id').maybeSingle()
+    : { data: null, error: null };
   if (settingsError) throw new Error(settingsError.message);
-  if (!savedSettings) {
+  if (canEditSettings && !savedSettings) {
     throw new Error('No se guardó la configuración: no se encontró el registro de ajustes de esta tienda o no tienes permiso para modificarlo.');
   }
 
