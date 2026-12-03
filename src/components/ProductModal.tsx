@@ -105,14 +105,14 @@ export function ProductModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-black/55 backdrop-blur-[2px]"
+      className="product-detail-overlay fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-black/55 backdrop-blur-[2px]"
       onClick={onClose}
       role="dialog"
       aria-modal="true"
       aria-labelledby="pdp-title"
     >
       <div
-        className={`relative w-full max-w-4xl max-h-[92vh] overflow-y-auto bg-[var(--surface)] text-[var(--ink)] border border-[var(--hairline)] shadow-2xl ${radius}`}
+        className={`product-detail-panel relative w-full max-w-5xl max-h-[92vh] overflow-hidden bg-[var(--surface)] text-[var(--ink)] border border-[var(--hairline)] shadow-2xl ${radius}`}
         onClick={(e) => e.stopPropagation()}
       >
         <button
@@ -124,14 +124,14 @@ export function ProductModal({
           <X className="w-5 h-5" />
         </button>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 items-stretch">
-          <div className="bg-[var(--surface-muted)] flex flex-col">
-            <div className="flex-1 min-h-[260px] md:min-h-[380px]">
+        <div className="product-detail-grid grid grid-cols-1 md:grid-cols-2 items-stretch">
+          <div className="product-detail-media bg-[var(--surface-muted)] flex flex-col min-w-0">
+            <div className="product-detail-main-image flex-1 min-h-0 min-w-0">
               <ResilientImage
                 src={activeImage || product.imageUrl}
                 alt={product.name}
                 fallbackTitle={product.name}
-                className="w-full h-full object-cover aspect-[4/3] md:aspect-auto"
+                className="w-full h-full object-contain"
               />
             </div>
 
@@ -163,7 +163,7 @@ export function ProductModal({
             )}
           </div>
 
-          <div className="p-6 sm:p-8 flex flex-col justify-between gap-6">
+          <div className="product-detail-info p-4 sm:p-6 lg:p-8 flex flex-col justify-between gap-6 min-w-0">
             <div className="space-y-4">
               <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--ink-muted)]">
                 <span>{product.category}</span>
@@ -314,7 +314,7 @@ export function ProductModal({
               )}
             </div>
 
-            <div className="space-y-3 pt-4 border-t border-[var(--hairline)]">
+            <div className="product-detail-actions space-y-3 pt-4 border-t border-[var(--hairline)]">
               <div className="flex items-center gap-3">
                 <div
                   className={`inline-flex items-center border border-[var(--hairline)] bg-[var(--canvas)] ${radius}`}
