@@ -882,8 +882,11 @@ export async function saveStoreAndSettings(
   }
 
   const isStoreOwner = authData.user.id === store.ownerUid;
-  let canEditSettings = isStoreOwner;
-  if (!isStoreOwner) {
+  const { data: adminResult, error: adminCheckError } = await supabase.rpc('is_platform_admin');
+  if (adminCheckError) throw new Error(adminCheckError.message);
+  const isPlatformAdmin = adminResult === true;
+  let canEditSettings = isStoreOwner || isPlatformAdmin;
+  if (!isStoreOwner && !isPlatformAdmin) {
     const { data: accessRow, error: accessError } = await supabase.from('store_user_role_assignments')
       .select('store_access_roles(permissions)')
       .eq('store_id', store.id)
@@ -900,7 +903,7 @@ export async function saveStoreAndSettings(
 
   const effectivePublished = store.status === 'active' ? published : false;
   const isPublic = effectivePublished && store.status === 'active';
-  if (isStoreOwner) {
+  if (isStoreOwner || isPlatformAdmin) {
     const { data: savedStore, error: storeError } = await supabase.from('stores').update({
       store_name: config.storeName.trim().slice(0,80) || store.storeName,
       whatsapp_number: (config.whatsappNumber ?? '').trim().slice(0,25) || store.whatsappNumber,
@@ -931,7 +934,7 @@ export async function saveStoreAndSettings(
     throw new Error('No se guardó la configuración: no se encontró el registro de ajustes de esta tienda o no tienes permiso para modificarlo.');
   }
 
-  if (isStoreOwner && published !== store.published) {
+  if ((isStoreOwner || isPlatformAdmin) && published !== store.published) {
     const [cats,prods]=await Promise.all([
       supabase.from('categories').update({is_public:isPublic}).eq('store_id',store.id).eq('owner_uid',store.ownerUid),
       supabase.from('products').update({is_public:isPublic}).eq('store_id',store.id).eq('owner_uid',store.ownerUid),
