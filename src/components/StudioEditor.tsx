@@ -134,9 +134,20 @@ export function StudioEditor({
   const [previewViewport, setPreviewViewport] = useState<'desktop' | 'mobile'>('desktop');
   const [showMobilePreview, setShowMobilePreview] = useState(false);
 
-  const [editingProduct, setEditingProduct] = useState<CatalogProduct | null>(null);
-  const [isNewProduct, setIsNewProduct] = useState(false);
-  const [variantsInput, setVariantsInput] = useState('');
+  // Keep an in-progress product form recoverable if the browser suspends,
+  // the admin switches apps/tabs, or the editor is temporarily unmounted.
+  const productDraftStorageKey = `whatsshop:product-draft:${store.id}`;
+  const [initialProductDraft] = useState(() => {
+    try {
+      const raw = window.localStorage.getItem(productDraftStorageKey);
+      return raw ? JSON.parse(raw) as { product?: CatalogProduct; isNew?: boolean; variants?: string } : null;
+    } catch {
+      return null;
+    }
+  });
+  const [editingProduct, setEditingProduct] = useState<CatalogProduct | null>(initialProductDraft?.product || null);
+  const [isNewProduct, setIsNewProduct] = useState(Boolean(initialProductDraft?.isNew));
+  const [variantsInput, setVariantsInput] = useState(initialProductDraft?.variants || '');
   const [productSearch, setProductSearch] = useState('');
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [savingProduct, setSavingProduct] = useState(false);
@@ -165,6 +176,25 @@ export function StudioEditor({
   const editableHeroCards = config.heroDesign?.cards ?? (isRestaurantStore ? [{ icon: '🍔', title: 'Favoritos de la casa', description: 'Hamburguesas y platos preparados al momento' }, { icon: '🍕', title: 'Arma tu pedido', description: 'Elige tamaños y agrega tus extras favoritos' }, { icon: '🛵', title: 'Entrega o retiro', description: 'Selecciona cómo quieres recibir tu pedido al finalizar' }] : store.storeCategory === 'supermercado' ? [{ icon: '🥬', title: 'Frescos del día', description: 'Frutas, verduras y productos seleccionados' }, { icon: '🏷️', title: 'Ofertas y ahorro', description: 'Promociones visibles en cada producto' }, { icon: '🚚', title: 'Entrega o retiro', description: 'Elige la modalidad disponible al finalizar tu compra' }] : [{ icon: '✦', title: 'Productos destacados', description: 'Conoce las novedades y selecciones de este comercio' }, { icon: '✦', title: 'Atención personalizada', description: 'Resuelve tus dudas directamente con el negocio' }, { icon: '✓', title: 'Compra con confianza', description: 'Consulta disponibilidad y detalles de cada artículo' }]);
   const publicUrl = buildSocialPreviewUrl(config);
   const atProductLimit = products.length >= planLimits.maxProducts;
+
+  // Persist every edit immediately. The saved draft is scoped to this store
+  // and is removed only after a successful save or an explicit cancel.
+  useEffect(() => {
+    try {
+      if (!editingProduct) {
+        window.localStorage.removeItem(productDraftStorageKey);
+        return;
+      }
+      window.localStorage.setItem(productDraftStorageKey, JSON.stringify({
+        product: editingProduct,
+        isNew: isNewProduct,
+        variants: variantsInput,
+        savedAt: Date.now(),
+      }));
+    } catch {
+      // Storage may be unavailable; keep the live form usable.
+    }
+  }, [productDraftStorageKey, editingProduct, isNewProduct, variantsInput]);
 
   const categoryFieldCoverage = useMemo(() => categoryExperience.fields.map((field) => {
     const completed = products.filter((product) => String(product.categoryData?.[field.key] || '').trim().length > 0).length;
