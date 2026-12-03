@@ -4927,3 +4927,61 @@ html.dark .storefront-page [role="alertdialog"] {
 @media (prefers-reduced-motion: reduce) {
   .category-product-card { transition: none; }
 }
+
+
+/* Universal storefront product rails: fixed card sizing, horizontal touch scrolling. */
+@layer components {
+  .catalog-products-carousel {
+    display: flex;
+    width: 100%;
+    min-width: 0;
+    gap: .875rem;
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding: .15rem .1rem .85rem;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: .1rem;
+    overscroll-behavior-inline: contain;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: thin;
+    scrollbar-color: var(--hairline) transparent;
+  }
+  .catalog-products-carousel > .category-product-card,
+  .catalog-products-carousel > article {
+    flex: 0 0 clamp(220px, 78vw, 290px);
+    width: clamp(220px, 78vw, 290px);
+    min-width: 0;
+    max-width: 82vw;
+    height: 100%;
+    scroll-snap-align: start;
+  }
+  .catalog-products-carousel[data-product-display="mosaic"] > * {
+    flex-basis: clamp(250px, 84vw, 340px);
+    width: clamp(250px, 84vw, 340px);
+  }
+  .catalog-products-carousel[data-product-display="grid"] > * {
+    flex-basis: clamp(220px, 72vw, 290px);
+    width: clamp(220px, 72vw, 290px);
+  }
+  .catalog-products-carousel[data-product-display="list"] > * {
+    flex-basis: min(86vw, 520px);
+    width: min(86vw, 520px);
+  }
+  .catalog-products-carousel[data-product-display="compact"] > * {
+    flex-basis: clamp(176px, 58vw, 220px);
+    width: clamp(176px, 58vw, 220px);
+  }
+  .catalog-products-carousel .category-product-card {
+    min-height: 100%;
+  }
+  @media (min-width: 768px) {
+    .catalog-products-carousel { gap: 1rem; }
+    .catalog-products-carousel[data-product-display="mosaic"] > * { flex-basis: 320px; width: 320px; }
+    .catalog-products-carousel[data-product-display="grid"] > * { flex-basis: 270px; width: 270px; }
+    .catalog-products-carousel[data-product-display="list"] > * { flex-basis: min(58vw, 520px); width: min(58vw, 520px); }
+    .catalog-products-carousel[data-product-display="compact"] > * { flex-basis: 210px; width: 210px; }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .catalog-products-carousel { scroll-behavior: smooth; }
+  }
+}
