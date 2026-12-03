@@ -875,32 +875,42 @@ export async function saveStoreAndSettings(
   store: StoreRecord, config: CatalogConfig, published: boolean,
   categories: CategoryRecord[], products: ProductRecord[]
 ): Promise<void> {
-  const { data: authData } = await supabase.auth.getUser();
-  const isStoreOwner = authData.user?.id === store.ownerUid;
+  const { data: authData, error: authError } = await supabase.auth.getUser();
+  if (authError || !authData.user) {
+    throw new Error('Tu sesión expiró. Inicia sesión nuevamente para guardar los cambios.');
+  }
+
+  const isStoreOwner = authData.user.id === store.ownerUid;
   let canEditSettings = isStoreOwner;
-  if (!isStoreOwner && authData.user?.id) {
-    const { data: accessRow } = await supabase.from('store_user_role_assignments')
+  if (!isStoreOwner) {
+    const { data: accessRow, error: accessError } = await supabase.from('store_user_role_assignments')
       .select('store_access_roles(permissions)')
       .eq('store_id', store.id)
       .eq('user_id', authData.user.id)
       .eq('is_active', true)
       .maybeSingle();
+    if (accessError) throw new Error(accessError.message);
     const linkedRole = accessRow?.store_access_roles as { permissions?: Record<string, string[]> } | null;
     canEditSettings = (linkedRole?.permissions?.settings || []).includes('edit');
   }
+  if (!canEditSettings) {
+    throw new Error('Tu usuario no tiene permiso para editar la configuración de esta tienda.');
+  }
+
   const effectivePublished = store.status === 'active' ? published : false;
   const isPublic = effectivePublished && store.status === 'active';
   if (isStoreOwner) {
-    const { error: storeError } = await supabase.from('stores').update({
+    const { data: savedStore, error: storeError } = await supabase.from('stores').update({
       store_name: config.storeName.trim().slice(0,80) || store.storeName,
       whatsapp_number: (config.whatsappNumber ?? '').trim().slice(0,25) || store.whatsappNumber,
       tagline: config.tagline.trim().slice(0,240), logo_url: (config.logoUrl || '').slice(0,500),
       published: effectivePublished, products_count: products.length,
-    }).eq('id',store.id).eq('owner_uid',store.ownerUid);
+    }).eq('id',store.id).eq('owner_uid',store.ownerUid).select('id').maybeSingle();
     if (storeError) throw new Error(storeError.message);
+    if (!savedStore) throw new Error('No se pudo guardar la tienda. Verifica que sigues teniendo acceso como administrador.');
   }
-  if (canEditSettings) {
-    const { error: settingsError } = await supabase.from('store_settings').update({
+
+  const { data: savedSettings, error: settingsError } = await supabase.from('store_settings').update({
     is_public:isPublic, story_title:config.storyTitle.trim().slice(0,140),
     story_body:config.storyBody.trim().slice(0,600), location_line:config.locationLine.trim().slice(0,140),
     hours_line:config.hoursLine.trim().slice(0,120), currency:config.currency,
@@ -912,9 +922,12 @@ export async function saveStoreAndSettings(
     font_pairing:config.fontPairing, hero_layout:config.heroLayout, grid_columns:config.gridColumns,
     product_display_mode:config.productDisplayMode || 'grid', image_ratio:config.imageRatio, card_radius:config.cardRadius, storefront_layout:config.storefrontLayout || 'auto',
     announcement_text:config.announcementText.trim().slice(0,160), show_announcement:config.showAnnouncement,
-    }).eq('store_id',store.id).eq('owner_uid',store.ownerUid);
-    if (settingsError) throw new Error(settingsError.message);
+  }).eq('store_id',store.id).eq('owner_uid',store.ownerUid).select('store_id').maybeSingle();
+  if (settingsError) throw new Error(settingsError.message);
+  if (!savedSettings) {
+    throw new Error('No se guardó la configuración: no se encontró el registro de ajustes de esta tienda o no tienes permiso para modificarlo.');
   }
+
   if (isStoreOwner && published !== store.published) {
     const [cats,prods]=await Promise.all([
       supabase.from('categories').update({is_public:isPublic}).eq('store_id',store.id).eq('owner_uid',store.ownerUid),
