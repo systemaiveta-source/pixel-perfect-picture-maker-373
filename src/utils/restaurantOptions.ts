@@ -28,6 +28,29 @@ export interface RestaurantSelection {
   unitPrice: number;
 }
 
+/** Editor-only reader: keep empty labels and groups while a merchant is typing. */
+export function readRestaurantOptionDraft(raw: string | undefined): RestaurantOptionGroup[] {
+  try {
+    const value: unknown = JSON.parse(raw ?? '[]');
+    if (!Array.isArray(value)) return [];
+    return value.filter((group): group is RestaurantOptionGroup => Boolean(
+      group && typeof group === 'object' && typeof group.id === 'string'
+      && typeof group.title === 'string' && Array.isArray(group.options)
+      && group.options.every((option: RestaurantOption) => option && typeof option.id === 'string' && typeof option.name === 'string')
+    ));
+  } catch { return []; }
+}
+
+export function validateRestaurantOptionDraft(raw: string | undefined): string | null {
+  for (const group of readRestaurantOptionDraft(raw)) {
+    if (!group.title.trim()) return 'Escribe el nombre del grupo de opciones o elimínalo.';
+    if (!group.options.length) return `Agrega una opción a “${group.title}” o elimina el grupo.`;
+    if (group.options.some(option => !option.name.trim())) return `Completa el nombre de las opciones de “${group.title}”.`;
+    if (group.options.some(option => !Number.isFinite(option.price) || option.price < 0)) return 'Ingresa precios válidos para las opciones.';
+  }
+  return null;
+}
+
 /** Read the admin-authored JSON stored with a restaurant product. Invalid JSON is ignored safely. */
 export function parseRestaurantOptionGroups(raw: string | undefined): RestaurantOptionGroup[] {
   if (!raw?.trim()) return [];

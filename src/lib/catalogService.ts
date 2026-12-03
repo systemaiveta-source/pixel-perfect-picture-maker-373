@@ -1,4 +1,5 @@
 import { DEFAULT_CATALOG_STATE } from '../data/defaultCatalog';
+import { buildStarterCatalog } from '../data/starterCatalog';
 import { isStoreCategory } from '../data/storeCategories';
 import type {
   AccountStatus,
@@ -478,64 +479,8 @@ export async function createAccountAndStore(payload: OnboardingPayload): Promise
   }
 
   const existingProfile = await getProfile(payload.uid);
-  // Restaurant stores start with a real menu structure, not unrelated generic demo products.
-  // Merchants add their own dishes and prices from the dashboard.
   const isRestaurantStore = payload.storeCategory === 'restaurante';
-  const restaurantPizzaDemo: CatalogProduct = {
-    id: 'restaurant-demo-pizza',
-    name: 'Pizza personal de prueba',
-    category: 'Pizzas',
-    price: payload.currency === 'NIO' ? 180 : 5.99,
-    description: 'Pizza personal recién preparada. Personaliza la receta con tus aderezos, toppings y una bebida adicional antes de agregarla al pedido.',
-    imageUrl: 'https://images.unsplash.com/photo-1513104890138-7c749659a591?auto=format&fit=crop&w=1200&q=85',
-    variants: ['Masa tradicional', 'Masa delgada'],
-    sku: 'PIZZA-DEMO-001',
-    stockStatus: 'available',
-    featured: true,
-    categoryData: {
-      menuSection: 'Pizzas',
-      ingredients: 'Salsa de tomate y queso mozzarella',
-      menuNote: 'Producto de demostración editable y eliminable por el administrador de la tienda.',
-      optionGroups: JSON.stringify([
-        {
-          id: 'pizza-extras',
-          title: 'Aderezos y extras',
-          mode: 'multiple',
-          required: false,
-          minSelections: 0,
-          maxSelections: 6,
-          options: [
-            { id: 'ranch', name: 'Aderezo ranch', price: payload.currency === 'NIO' ? 15 : 0.5 },
-            { id: 'chipotle', name: 'Aderezo chipotle', price: payload.currency === 'NIO' ? 15 : 0.5 },
-            { id: 'chile', name: 'Chips de chile', price: payload.currency === 'NIO' ? 10 : 0.35 },
-            { id: 'onion', name: 'Cebolla extra', price: 0, included: true },
-            { id: 'cheese', name: 'Queso extra', price: payload.currency === 'NIO' ? 35 : 1.15 },
-            { id: 'olives', name: 'Aceitunas', price: payload.currency === 'NIO' ? 20 : 0.65 }
-          ]
-        },
-        {
-          id: 'pizza-drink',
-          title: 'Bebida adicional',
-          mode: 'single',
-          required: false,
-          minSelections: 0,
-          maxSelections: 1,
-          options: [
-            { id: 'cola', name: 'Refresco cola 500 ml', price: payload.currency === 'NIO' ? 35 : 1.15 },
-            { id: 'orange-soda', name: 'Refresco naranja 500 ml', price: payload.currency === 'NIO' ? 35 : 1.15 },
-            { id: 'water', name: 'Agua 600 ml', price: payload.currency === 'NIO' ? 20 : 0.65 }
-          ]
-        }
-      ])
-    }
-  };
-  // Every new restaurant starts with one clearly labeled, editable pizza demo
-  // so owners can immediately test the in-product customization and checkout flow.
-  const starterProducts = isRestaurantStore
-    ? [restaurantPizzaDemo]
-    : payload.seedStarterProducts
-      ? DEFAULT_CATALOG_STATE.products.slice(0, 3)
-      : [];
+  const starterProducts = buildStarterCatalog(payload.storeCategory, payload.currency, payload.logoUrl);
   const safeOwnerName = payload.ownerName.trim().length >= 2 ? payload.ownerName.trim().slice(0, 100) : 'Propietario';
   const safeStoreName = payload.storeName.trim().length >= 2 ? payload.storeName.trim().slice(0, 80) : 'Mi Catálogo';
   const now = new Date();
@@ -579,7 +524,8 @@ export async function createAccountAndStore(payload: OnboardingPayload): Promise
     logoUrl: (payload.logoUrl || '').trim().slice(0, 500),
     published: isPublished,
     status: isPublished ? 'active' : 'pending_approval',
-    plan: payload.plan,
+    // Paid entitlements are granted only by approval; keep requested plan on the payment.
+    plan: 'free',
     productsCount: starterProducts.length,
     ordersCount: 0,
     createdAt: nowIso,
@@ -633,23 +579,7 @@ export async function createAccountAndStore(payload: OnboardingPayload): Promise
     throw new Error(settingsError.message);
   }
 
-  const restaurantMenuCategories = [
-    'Desayunos',
-    'Entradas',
-    'Platos principales',
-    'Hamburguesas',
-    'Pizzas',
-    'Acompañamientos',
-    'Bebidas',
-    'Postres',
-  ];
-  const categoryNames = Array.from(new Set(
-    isRestaurantStore
-      ? [...restaurantMenuCategories, ...starterProducts.map((product) => product.category)]
-      : starterProducts.length
-        ? starterProducts.map((product) => product.category)
-        : ['Destacados', 'General']
-  ));
+  const categoryNames = Array.from(new Set(starterProducts.map(product => product.category)));
   const categoryRows = categoryNames.map((name, index) => ({
     id: makeId('cat'), store_id: cleanSlug, owner_uid: payload.uid,
     is_public: isPublished, name: name.slice(0, 60), sort_order: index + 1,
@@ -729,10 +659,10 @@ export async function createAccountAndStore(payload: OnboardingPayload): Promise
     }
     void trackPlatformEvent('membership_payment_submitted', '/crear', payload.countryCode, payload.uid);
     await logSensitiveAction('SUBMIT_PAYMENT', 'payment_request', cleanSlug,
-      `Comprobante recibido para ${payload.durationMonths} meses por ${amountUsd} USD (${payload.annualBilling ? 'anual' : 'mensual'}).`);
+      `Comprobante recibido para ${payload.durationMonths} meses por ${amountUsd} USD (${payload.annualBilling ? 'anual' : 'mensual'}).`).catch(() => {});
   } else {
     await logSensitiveAction('START_FREE_TRIAL', 'store', cleanSlug,
-      `Prueba gratuita de 8 días iniciada para ${safeStoreName}.`);
+      `Prueba gratuita de 8 días iniciada para ${safeStoreName}.`).catch(() => {});
   }
 
   if (payload.verificationMonths) {
@@ -762,7 +692,7 @@ export async function createAccountAndStore(payload: OnboardingPayload): Promise
       throw new Error(verificationPaymentError.message);
     }
     await logSensitiveAction('SUBMIT_VERIFICATION_REQUEST', 'payment_request', cleanSlug,
-      `Complemento de insignia azul solicitado por ${verificationAmount} USD durante ${payload.verificationMonths} mes(es).`);
+      `Complemento de insignia azul solicitado por ${verificationAmount} USD durante ${payload.verificationMonths} mes(es).`).catch(() => {});
   }
 
   if (payload.referralCode?.trim()) {
@@ -1031,6 +961,8 @@ export async function upsertProductRecord(store: StoreRecord, product: CatalogPr
     galleryUrls: (product.galleryUrls || []).slice(0,5).map(u=>u.slice(0,500)),
     variants: product.variants.slice(0,15).map(v=>v.trim().slice(0,60)).filter(Boolean),
     sku: product.sku.trim().slice(0,40), stockStatus: product.stockStatus,
+    stockQuantity: product.stockQuantity,
+    categoryData: { ...(product.categoryData || {}) },
     featured: Boolean(product.featured), consultationsCount: product.consultationsCount || 0,
     updatedAt: new Date().toISOString(),
   };
@@ -1045,10 +977,11 @@ export async function upsertProductRecord(store: StoreRecord, product: CatalogPr
     featured: payload.featured, consultations_count: isNew ? 0 : payload.consultationsCount,
     category_data: payload.categoryData,
   };
-  const { error } = isNew
-    ? await supabase.from('products').insert(row)
-    : await supabase.from('products').update(row).eq('id', id).eq('store_id', store.id);
+  const { data: saved, error } = isNew
+    ? await supabase.from('products').insert(row).select('id').single()
+    : await supabase.from('products').update(row).eq('id', id).eq('store_id', store.id).select('id').single();
   if (error) throw new Error(error.message);
+  if (!saved) throw new Error('No se pudo guardar el producto en esta tienda. Tu borrador se conserva.');
   return payload;
 }
 

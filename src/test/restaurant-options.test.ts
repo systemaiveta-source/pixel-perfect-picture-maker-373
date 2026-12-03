@@ -7,6 +7,8 @@ import {
   parseRestaurantOptionGroups,
   restaurantSelectionKey,
   validateRestaurantSelections,
+  readRestaurantOptionDraft,
+  validateRestaurantOptionDraft,
 } from '../utils/restaurantOptions';
 
 const config = JSON.stringify([
@@ -39,6 +41,33 @@ const config = JSON.stringify([
 ]);
 
 describe('restaurant option groups', () => {
+  test('empty group names remain in the draft with their original IDs', () => {
+    const groups = readRestaurantOptionDraft(config);
+    groups[0].title = '';
+    const restored = readRestaurantOptionDraft(JSON.stringify(groups));
+    expect(restored).toHaveLength(2);
+    expect(restored[0].id).toBe('size');
+    expect(restored[0].title).toBe('');
+    expect(validateRestaurantOptionDraft(JSON.stringify(restored))).not.toBeNull();
+  });
+
+  test('clearing an option never removes it or its category group', () => {
+    const groups = readRestaurantOptionDraft(config);
+    groups[1].options[0].name = '';
+    const restored = readRestaurantOptionDraft(JSON.stringify(groups));
+    expect(restored[1].options).toHaveLength(3);
+    expect(restored[1].options[0].id).toBe('cheese');
+    expect(restored[1].options[0].name).toBe('');
+    restored[1].options[0].name = 'Queso';
+    expect(validateRestaurantOptionDraft(JSON.stringify(restored))).toBeNull();
+  });
+
+  test('removing the last option keeps the editable group', () => {
+    const groups = readRestaurantOptionDraft(config);
+    groups[0].options = [];
+    expect(readRestaurantOptionDraft(JSON.stringify(groups))[0].id).toBe('size');
+    expect(validateRestaurantOptionDraft(JSON.stringify(groups))).not.toBeNull();
+  });
   test('parses groups and ignores invalid JSON safely', () => {
     expect(parseRestaurantOptionGroups(config)).toHaveLength(2);
     expect(parseRestaurantOptionGroups('{invalid')).toEqual([]);

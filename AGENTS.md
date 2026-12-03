@@ -31,6 +31,9 @@ use the editor.
 
 ## Focused regression tests
 
+- Keep restaurant editor drafts separate from storefront normalization: empty labels must survive typing, while save validation rejects incomplete options.
+- Scope product drafts and pending image files by account and store; clear them only after successful saving or explicit discard so navigation cannot erase edits.
+- Build new-store examples through the shared starter catalog, never when loading an existing store; paid entitlements remain pending until authorized approval.
 - Run catalog helper regressions with `bun run test:catalog` using Node's native test assertions; these pure-function tests do not require the legacy router's test dependencies.
 - Honor the development supervisor's `--port` argument before the environment port so the existing preview server listens on the requested port.
 

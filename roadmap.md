@@ -1,12 +1,12 @@
 # Tareas actuales
 
-- [ ] Corregir el alta real de tiendas: validación, envío único, errores conservados y navegación al panel.
-- [ ] Poner el logo primero, con vista previa, progreso, confirmación, error y reintento.
-- [ ] Crear una plantilla atómica y editable de cinco categorías con productos solo para tiendas nuevas.
-- [ ] Reorganizar el formulario de producto y conservar un borrador persistente hasta guardar o cancelar.
-- [ ] Estabilizar la edición de extras y categorías al vaciar texto, sin remontajes ni acciones accidentales.
-- [ ] Ejecutar pruebas de reglas, tipos, compilación y flujos disponibles; verificar Supabase sin tocar datos reales.
-- [ ] Registrar los cambios en un commit y dejar la publicación lista si todas las comprobaciones necesarias pasan.
+- [ ] Validar el alta real con Supabase: corregidos plan efectivo, bloqueo de doble envío y navegación; falta sesión autorizada de prueba.
+- [x] Poner el logo primero, con vista previa, progreso por etapas, confirmación, error y reintento.
+- [ ] Completar atomicidad de creación: cinco categorías/productos implementados solo para altas nuevas; requiere acceso de escritura autorizado a Supabase para una operación transaccional.
+- [x] Reorganizar la imagen del producto al inicio y conservar datos/borrador e imágenes pendientes por cuenta/tienda hasta guardar o cancelar.
+- [ ] Verificar extras y categorías en navegador: corregido filtrado destructivo y pérdida de categoryData al guardar; pruebas de extras pasan, comprobación de interacción incompleta.
+- [ ] Terminar pruebas móvil/escritorio y persistencia: reglas locales y comprobación automática pasan; falta sesión de prueba, y se agotaron los créditos durante la prueba del navegador.
+- [ ] Preparar publicación tras validación completa: conserva fallo anterior de test:catalog en enlaces compartidos; no publicar todavía.
 
 - [x] Verificar mejoras de descubrimiento de WhatsShop: metadatos, categorías públicas del sitemap y comprobaciones de rastreo (7 pruebas y navegador sin errores).
 - [ ] Confirmar acceso a Search Console para consultar indexación real (requiere conectar una cuenta autorizada).

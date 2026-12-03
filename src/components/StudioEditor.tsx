@@ -57,7 +57,8 @@ import { ResilientImage } from './ResilientImage';
 import { StorefrontView } from './StorefrontView';
 import { WhatsAppPublishPanel } from './WhatsAppPublishPanel';
 import { getCategoryExperience } from '../data/categoryExperiences';
-import { RESTAURANT_OPTIONS_EXAMPLE, parseRestaurantOptionGroups } from '../utils/restaurantOptions';
+import { RESTAURANT_OPTIONS_EXAMPLE, readRestaurantOptionDraft, validateRestaurantOptionDraft } from '../utils/restaurantOptions';
+import { productDraftKey, readPendingImages, writePendingImages } from '../utils/productDraft';
 
 export type StudioTab = 'design' | 'hero' | 'carousel' | 'products' | 'whatsapp' | 'import' | 'brand';
 
@@ -96,7 +97,7 @@ function createEmptyProduct(): CatalogProduct {
     category: '',
     price: 0,
     description: '',
-    imageUrl: STARTER_IMAGES[0].url,
+    imageUrl: '',
     galleryUrls: [],
     variants: ['Estándar'],
     sku: `CAT-${String(Math.floor(100 + Math.random() * 900))}`,
@@ -136,10 +137,18 @@ export function StudioEditor({
 
   // Keep an in-progress product form recoverable if the browser suspends,
   // the admin switches apps/tabs, or the editor is temporarily unmounted.
-  const productDraftStorageKey = `whatsshop:product-draft:${store.id}`;
+  const productDraftStorageKey = productDraftKey(profile.uid, store.id);
   const [initialProductDraft] = useState(() => {
     try {
-      const raw = window.localStorage.getItem(productDraftStorageKey);
+      let raw = window.localStorage.getItem(productDraftStorageKey);
+      const legacyKey = `whatsshop:product-draft:${store.id}`;
+      if (!raw && profile.uid === store.ownerUid) {
+        raw = window.localStorage.getItem(legacyKey);
+        if (raw) {
+          window.localStorage.setItem(productDraftStorageKey, raw);
+          window.localStorage.removeItem(legacyKey);
+        }
+      }
       return raw ? JSON.parse(raw) as { product?: CatalogProduct; isNew?: boolean; variants?: string } : null;
     } catch {
       return null;
@@ -152,6 +161,12 @@ export function StudioEditor({
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [savingProduct, setSavingProduct] = useState(false);
   const [uploadingImage, setUploadingImage] = useState(false);
+  const [imageProgress, setImageProgress] = useState(0);
+  const [imageUploadError, setImageUploadError] = useState<string | null>(null);
+  const pendingProductUpload = useRef<{ files: File[]; mode: 'primary' | 'gallery' } | null>(null);
+  const [uploadPreview, setUploadPreview] = useState('');
+  const productSaveLock = useRef(false);
+  const [editorVisible, setEditorVisible] = useState(true);
 
   const [newCategoryName, setNewCategoryName] = useState('');
   const [showCategoryManager, setShowCategoryManager] = useState(false);
@@ -181,10 +196,7 @@ export function StudioEditor({
   // and is removed only after a successful save or an explicit cancel.
   useEffect(() => {
     try {
-      if (!editingProduct) {
-        window.localStorage.removeItem(productDraftStorageKey);
-        return;
-      }
+      if (!editingProduct) return;
       window.localStorage.setItem(productDraftStorageKey, JSON.stringify({
         product: editingProduct,
         isNew: isNewProduct,
@@ -224,7 +236,31 @@ export function StudioEditor({
     );
   }, [products, productSearch]);
 
+  const discardProductDraft = () => {
+    try { window.localStorage.removeItem(productDraftStorageKey); } catch { /* browser storage unavailable */ }
+    setEditingProduct(null);
+    pendingProductUpload.current = null;
+    setUploadPreview('');
+    setImageUploadError(null);
+    void writePendingImages(productDraftStorageKey, null).catch(() => {});
+  };
+
+  useEffect(() => () => { if (uploadPreview) URL.revokeObjectURL(uploadPreview); }, [uploadPreview]);
+
+  useEffect(() => {
+    let active = true;
+    void readPendingImages(productDraftStorageKey).then(pending => {
+      if (!active || !pending || pending.productId !== initialProductDraft?.product?.id) return;
+      pendingProductUpload.current = pending;
+      const first = pending.files[0];
+      if (first && pending.mode === 'primary') setUploadPreview(URL.createObjectURL(first));
+      setImageUploadError('La carga anterior quedó pendiente. Puedes reintentar sin seleccionar la imagen otra vez.');
+    }).catch(() => {});
+    return () => { active = false; };
+  }, [productDraftStorageKey, initialProductDraft]);
+
   const startNewProduct = () => {
+    if (editingProduct) { setEditorVisible(true); return; }
     if (atProductLimit) {
       setFeedback(
         `Alcanzaste el límite de ${planLimits.maxProducts} productos de tu plan (${store.plan.toUpperCase()}).`
@@ -237,12 +273,21 @@ export function StudioEditor({
       return;
     }
     const empty = createEmptyProduct();
+    empty.category = categories[0]?.name ?? '';
+    setEditorVisible(true);
     setEditingProduct(empty);
     setIsNewProduct(true);
     setVariantsInput(empty.variants.join(', '));
   };
 
   const startEditingProduct = (product: CatalogProduct) => {
+    if (editingProduct?.id === product.id) { setEditorVisible(true); return; }
+    if (editingProduct && editingProduct.id !== product.id) {
+      setEditorVisible(true);
+      setFeedback('Guarda o cancela el borrador actual antes de editar otro producto.');
+      return;
+    }
+    setEditorVisible(true);
     setEditingProduct({
       ...product,
       galleryUrls: [...(product.galleryUrls || [])],
@@ -253,12 +298,16 @@ export function StudioEditor({
   };
 
   const handleSaveProductSubmit = async () => {
-    if (!editingProduct || !editingProduct.name.trim()) return;
+    if (!editingProduct || !editingProduct.name.trim() || productSaveLock.current || uploadingImage) return;
+    if (isNewProduct && atProductLimit) { setFeedback(`Alcanzaste el límite de ${planLimits.maxProducts} productos de tu plan.`); return; }
+    const optionsError = isRestaurantStore ? validateRestaurantOptionDraft(editingProduct.categoryData?.optionGroups) : null;
+    if (optionsError) { setFeedback(optionsError); return; }
     const selectedCategory = categories.find((category) => category.name.trim().toLocaleLowerCase() === editingProduct.category.trim().toLocaleLowerCase());
     if (!selectedCategory) {
       setFeedback('Selecciona una categoría existente antes de guardar el artículo.');
       return;
     }
+    productSaveLock.current = true;
     setSavingProduct(true);
     try {
       const parsedVariants = variantsInput
@@ -283,13 +332,14 @@ export function StudioEditor({
       };
 
       await onSaveProduct(normalized, isNewProduct);
-      setEditingProduct(null);
+      discardProductDraft();
       setIsNewProduct(false);
     } catch (err) {
       setFeedback(
         err instanceof Error ? err.message : 'No se pudo guardar el producto.'
       );
     } finally {
+      productSaveLock.current = false;
       setSavingProduct(false);
     }
   };
@@ -315,7 +365,7 @@ export function StudioEditor({
       await onDeleteProduct(id);
       setConfirmDeleteId(null);
       if (editingProduct?.id === id) {
-        setEditingProduct(null);
+        discardProductDraft();
       }
     } catch (err) {
       setFeedback(
@@ -324,83 +374,54 @@ export function StudioEditor({
     }
   };
 
-  const handleUploadPrimaryAndGallery = async (
-    e: ChangeEvent<HTMLInputElement>,
-    mode: 'primary' | 'gallery'
-  ) => {
-    const files = Array.from(e.target.files || []);
-    if (files.length === 0 || !editingProduct) return;
-
-    const maxTotalImages = Math.max(1, planLimits.maxImagesPerProduct);
-    const maxGallerySlots = Math.max(0, maxTotalImages - 1);
-    const currentGallery = editingProduct.galleryUrls || [];
-    const availableSlots =
-      mode === 'primary'
-        ? maxTotalImages
-        : Math.max(0, maxGallerySlots - currentGallery.length);
-
-    if (availableSlots <= 0) {
-      setFeedback(
-        `Tu plan permite hasta ${maxTotalImages} fotos por producto. Elimina una foto de la galería para subir otra.`
-      );
-      e.target.value = '';
-      return;
-    }
-
-    const filesToUpload = files.slice(0, availableSlots);
-    if (files.length > availableSlots) {
-      setFeedback(
-        `Se subirán ${availableSlots} imagen(es) porque tu plan permite un máximo de ${maxTotalImages} fotos por producto.`
-      );
-    } else {
-      setFeedback(null);
-    }
-
+  const uploadProductFiles = async (files: File[], mode: 'primary' | 'gallery') => {
+    if (!files.length || !editingProduct || uploadingImage) return;
+    const productId = editingProduct.id;
+    const maxGallerySlots = Math.max(0, planLimits.maxImagesPerProduct - 1);
+    const availableSlots = mode === 'primary' ? planLimits.maxImagesPerProduct : maxGallerySlots - (editingProduct.galleryUrls?.length ?? 0);
+    if (availableSlots <= 0) { setFeedback(`Tu plan permite hasta ${planLimits.maxImagesPerProduct} fotos por producto.`); return; }
+    pendingProductUpload.current = { files: files.slice(0, availableSlots), mode };
+    await writePendingImages(productDraftStorageKey, { productId, ...pendingProductUpload.current }).catch(() => {
+      setFeedback('Este navegador no permite conservar la imagen pendiente al cerrarse. Los datos del producto se conservan.');
+    });
     setUploadingImage(true);
-    let addedBytesTotal = 0;
-
+    setImageUploadError(null);
+    setImageProgress(0);
+    if (mode === 'primary' && files[0]) setUploadPreview(URL.createObjectURL(files[0]));
+    let addedBytes = 0;
     try {
-      const uploadedUrls: string[] = [];
-      for (const file of filesToUpload) {
+      for (const [index, file] of files.slice(0, availableSlots).entries()) {
         const dataUrl = await compressImageFile(file, 960);
-        const result = await uploadValidatedImage(
-          dataUrl,
-          profile.storageUsedBytes + addedBytesTotal,
-          planLimits.maxStorageMb
-        );
-        uploadedUrls.push(result.url);
-        addedBytesTotal += result.bytes;
-      }
-
-      if (addedBytesTotal > 0) {
-        onStorageAdded(addedBytesTotal);
-      }
-
-      if (mode === 'primary' && uploadedUrls.length > 0) {
-        const [first, ...rest] = uploadedUrls;
-        const mergedGallery = [...currentGallery, ...rest].slice(0, maxGallerySlots);
-        setEditingProduct({
-          ...editingProduct,
-          imageUrl: first,
-          galleryUrls: mergedGallery,
+        const result = await uploadValidatedImage(dataUrl, profile.storageUsedBytes + addedBytes, planLimits.maxStorageMb);
+        addedBytes += result.bytes;
+        // Merge into the latest draft: typing during upload must not be overwritten.
+        setEditingProduct(current => {
+          if (!current || current.id !== productId) return current;
+          return mode === 'primary' && index === 0
+            ? { ...current, imageUrl: result.url }
+            : { ...current, galleryUrls: [...(current.galleryUrls ?? []), result.url].slice(0, maxGallerySlots) };
         });
-      } else if (uploadedUrls.length > 0) {
-        const mergedGallery = [...currentGallery, ...uploadedUrls].slice(0, maxGallerySlots);
-        setEditingProduct({
-          ...editingProduct,
-          galleryUrls: mergedGallery,
-        });
+        pendingProductUpload.current = { files: files.slice(index + 1, availableSlots), mode: 'gallery' };
+        await writePendingImages(productDraftStorageKey, pendingProductUpload.current.files.length
+          ? { productId, ...pendingProductUpload.current } : null).catch(() => {});
+        setImageProgress(Math.round((index + 1) / Math.min(files.length, availableSlots) * 100));
       }
+      pendingProductUpload.current = null;
+      setUploadPreview('');
     } catch (err) {
-      setFeedback(
-        err instanceof Error
-          ? err.message
-          : 'No se pudo subir la imagen. Verifica que sea JPG, PNG o WebP menor a 2 MB.'
-      );
+      const message = err instanceof Error ? err.message : 'No se pudo subir la imagen. Puedes reintentar.';
+      setImageUploadError(message);
+      setFeedback(message);
     } finally {
+      if (addedBytes) onStorageAdded(addedBytes);
       setUploadingImage(false);
-      e.target.value = '';
     }
+  };
+
+  const handleUploadPrimaryAndGallery = (event: ChangeEvent<HTMLInputElement>, mode: 'primary' | 'gallery') => {
+    const files = Array.from(event.target.files ?? []);
+    event.target.value = '';
+    void uploadProductFiles(files, mode);
   };
 
   const handleUploadCarouselImages = async (e: ChangeEvent<HTMLInputElement>) => {
@@ -798,7 +819,7 @@ export function StudioEditor({
                   type="button"
                   onClick={() => {
                     setActiveTab(tab.id);
-                    setEditingProduct(null);
+                    // Preserve the draft when switching sections.
                   }}
                   aria-label={tab.id === 'import' ? 'Administración avanzada' : tab.label}
                   title={tab.id === 'import' ? 'Administración avanzada' : tab.label}
@@ -1225,7 +1246,7 @@ export function StudioEditor({
             )}
 
             {/* TAB 2: PRODUCTS & CATEGORIES */}
-            {activeTab === 'products' && !editingProduct && (
+            {activeTab === 'products' && (!editingProduct || !editorVisible) && (
               <div className="space-y-4">
                 <div className="flex items-center justify-between gap-3">
                   <div>
@@ -1393,12 +1414,12 @@ export function StudioEditor({
             )}
 
             {/* PRODUCT CREATE / EDIT FORM */}
-            {activeTab === 'products' && editingProduct && (
+            {activeTab === 'products' && editingProduct && editorVisible && (
               <div className="space-y-4">
                 <div className="flex items-center justify-between">
                   <button
                     type="button"
-                    onClick={() => setEditingProduct(null)}
+                    onClick={() => setEditorVisible(false)}
                     className="inline-flex items-center gap-1.5 text-xs font-medium text-neutral-600 hover:text-neutral-900 cursor-pointer"
                   >
                     <ArrowLeft className="w-3.5 h-3.5" />
@@ -1407,14 +1428,152 @@ export function StudioEditor({
                   <button
                     type="button"
                     onClick={handleSaveProductSubmit}
-                    disabled={!editingProduct.name.trim() || !categories.some((category) => category.name.trim().toLocaleLowerCase() === editingProduct.category.trim().toLocaleLowerCase()) || savingProduct || uploadingImage}
+                    disabled={!editingProduct.name.trim() || !categories.some((category) => category.name.trim().toLocaleLowerCase() === editingProduct.category.trim().toLocaleLowerCase()) || savingProduct || uploadingImage || Boolean(imageUploadError)}
                     className="min-h-[38px] px-4 py-1.5 text-xs font-medium rounded-lg bg-[#171716] text-white hover:bg-neutral-800 disabled:opacity-40 cursor-pointer"
                   >
                     {savingProduct ? 'Guardando...' : 'Guardar producto'}
                   </button>
                 </div>
 
+                <button type="button" disabled={savingProduct || uploadingImage} onClick={discardProductDraft} className="text-xs text-muted-foreground">Cancelar y descartar borrador</button>
                 <div className="space-y-3.5">
+                  {/* Multi-Photo Upload Section */}
+                  <div className="space-y-3 pt-2 border-t border-black/10">
+                    <div className="flex items-center justify-between">
+                      <label className="text-xs font-medium text-neutral-700">
+                        Imagen principal del producto
+                      </label>
+                      <button
+                        type="button"
+                        disabled={uploadingImage || savingProduct}
+                        onClick={() => productFileInputRef.current?.click()}
+                        className="inline-flex items-center gap-1.5 text-xs font-medium text-[#171716] hover:underline cursor-pointer disabled:opacity-40"
+                      >
+                        <Upload className="w-3.5 h-3.5" />
+                        <span>{uploadingImage ? `Subiendo imagen… ${imageProgress}%` : 'Reemplazar imagen principal'}</span>
+                      </button>
+                      <input
+                        ref={productFileInputRef}
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp"
+                        multiple
+                        onChange={(e) => handleUploadPrimaryAndGallery(e, 'primary')}
+                        className="hidden"
+                      />
+                    </div>
+
+                    <div className="flex items-center gap-3">
+                      <div className="w-24 aspect-square sm:w-28 rounded-xl overflow-hidden bg-neutral-100 border border-black/10 shrink-0">
+                        <ResilientImage
+                          src={uploadPreview || editingProduct.imageUrl}
+                          alt={editingProduct.name || 'Vista previa'}
+                          className="w-full h-full object-cover"
+                        />
+                      </div>
+                      <input
+                        type="url"
+                        value={editingProduct.imageUrl}
+                        onChange={(e) =>
+                          setEditingProduct({
+                            ...editingProduct,
+                            imageUrl: e.target.value,
+                          })
+                        }
+                        placeholder="O pega URL de imagen..."
+                        className="flex-1 min-w-0 px-3 py-2 text-xs rounded-lg border border-black/15 focus:outline-none focus:ring-2 focus:ring-[#171716]"
+                      />
+                    </div>
+
+                    <div role="status" aria-live="polite" className="text-xs text-muted-foreground">
+                      {uploadingImage ? <progress aria-label="Carga de imagen" value={imageProgress} max={100} /> : !imageUploadError && editingProduct.imageUrl ? 'Imagen cargada' : 'Selecciona una imagen'}
+                    </div>
+                    {imageUploadError && <div role="alert" className="text-xs text-destructive">{imageUploadError}<button type="button" onClick={() => { const pending = pendingProductUpload.current; if (pending) void uploadProductFiles(pending.files, pending.mode); }} className="ml-2 underline">Reintentar carga</button></div>}
+                    {/* Galería adicional según plan (2, 3 o 5 imágenes totales por producto) */}
+                    {(() => {
+                      const maxTotal = Math.max(1, planLimits.maxImagesPerProduct);
+                      const maxGallery = Math.max(0, maxTotal - 1);
+                      const galleryList = (editingProduct.galleryUrls || []).slice(0, maxGallery);
+                      const totalUsed = (editingProduct.imageUrl ? 1 : 0) + galleryList.length;
+
+                      return (
+                        <div className="space-y-2 pt-1">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-xs font-medium text-neutral-700 tabular-nums">
+                              Fotos del producto ({Math.min(totalUsed, maxTotal)}/{maxTotal} según tu plan)
+                            </span>
+                            {galleryList.length < maxGallery && (
+                              <button
+                                type="button"
+                                disabled={uploadingImage || savingProduct}
+                                onClick={() => galleryFileInputRef.current?.click()}
+                                className="inline-flex min-h-10 items-center justify-center gap-1 rounded-lg border border-neutral-300 bg-white px-3 text-xs font-semibold text-neutral-800 hover:bg-neutral-50 cursor-pointer disabled:opacity-50"
+                              >
+                                <ImagePlus className="w-3.5 h-3.5" />
+                                <span>Agregar fotos a la galería ({galleryList.length}/{maxGallery})</span>
+                              </button>
+                            )}
+                            <input
+                              ref={galleryFileInputRef}
+                              type="file"
+                              accept="image/jpeg,image/png,image/webp"
+                              multiple
+                              onChange={(e) => handleUploadPrimaryAndGallery(e, 'gallery')}
+                              className="hidden"
+                            />
+                          </div>
+
+                          {galleryList.length > 0 && (
+                            <div className="flex flex-wrap gap-2">
+                              {galleryList.map((url, idx) => (
+                                <div
+                                  key={`${url}-${idx}`}
+                                  className="relative w-16 h-16 rounded-md overflow-hidden border border-black/15 bg-neutral-100"
+                                >
+                                  <ResilientImage
+                                    src={url}
+                                    alt={`Galería ${idx + 1}`}
+                                    className="w-full h-full object-cover"
+                                  />
+                                  <button
+                                    type="button"
+                                    aria-label="Quitar foto de galería"
+                                    onClick={() =>
+                                      setEditingProduct({
+                                        ...editingProduct,
+                                        galleryUrls: galleryList.filter((_, i) => i !== idx),
+                                      })
+                                    }
+                                    className="absolute top-0.5 right-0.5 w-5 h-5 rounded-full bg-black/70 text-white flex items-center justify-center cursor-pointer"
+                                  >
+                                    <X className="w-3 h-3" />
+                                  </button>
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })()}
+
+                    <div className="flex flex-wrap gap-1.5 pt-1">
+                      {STARTER_IMAGES.slice(0, 5).map((img) => (
+                        <button
+                          key={img.url}
+                          type="button"
+                          onClick={() =>
+                            setEditingProduct({ ...editingProduct, imageUrl: img.url })
+                          }
+                          className={`px-2 py-1 text-[11px] rounded border cursor-pointer ${
+                            editingProduct.imageUrl === img.url
+                              ? 'border-[#171716] bg-neutral-100 font-medium'
+                              : 'border-black/10 text-neutral-600 hover:bg-neutral-50'
+                          }`}
+                        >
+                          {img.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
                   <div>
                     <label className="block text-xs font-medium text-neutral-700 mb-1">
                       Nombre del {categoryExperience.itemLabel}
@@ -1540,7 +1699,7 @@ export function StudioEditor({
                         <p className="text-[11px] text-neutral-600">Define grupos de selección, tamaños, ingredientes, extras y precios. El cliente verá estas opciones al abrir el plato.</p>
                       </div>
                       {(() => {
-                        const groups = parseRestaurantOptionGroups(editingProduct.categoryData?.optionGroups || RESTAURANT_OPTIONS_EXAMPLE);
+                        const groups = readRestaurantOptionDraft(editingProduct.categoryData?.optionGroups ?? RESTAURANT_OPTIONS_EXAMPLE);
                         const saveGroups = (next: typeof groups) => setEditingProduct({ ...editingProduct, categoryData: { ...(editingProduct.categoryData || {}), optionGroups: JSON.stringify(next) } });
                         return <div className="space-y-3">
                           {groups.map((group, groupIndex) => <div key={group.id} className="rounded-lg border border-orange-900/15 bg-white p-3 space-y-3">
@@ -1561,7 +1720,7 @@ export function StudioEditor({
                               <input aria-label="Nombre de opción" value={option.name} onChange={(e) => saveGroups(groups.map((g,i) => i === groupIndex ? {...g,options:g.options.map((o,j) => j === optionIndex ? {...o,name:e.target.value} : o)} : g))} className="min-w-0 rounded-md border border-black/15 px-2 py-2 text-xs"/>
                               <input aria-label={group.pricingMode === "replace" ? "Precio total de esta variante" : "Precio adicional"} placeholder={group.pricingMode === "replace" ? "Precio total" : "Extra"} type="number" min="0" step="any" value={option.price} onChange={(e) => saveGroups(groups.map((g,i) => i === groupIndex ? {...g,options:g.options.map((o,j) => j === optionIndex ? {...o,price:Math.max(0,Number(e.target.value)||0),included:Number(e.target.value)===0} : o)} : g))} className="w-full rounded-md border border-black/15 px-2 py-2 text-xs"/>
                               <label className="flex items-center gap-1 text-[10px]"><input type="checkbox" checked={option.available !== false} onChange={(e) => saveGroups(groups.map((g,i) => i === groupIndex ? {...g,options:g.options.map((o,j) => j === optionIndex ? {...o,available:e.target.checked} : o)} : g))}/> Activo</label>
-                              <button type="button" aria-label="Eliminar opción" onClick={() => saveGroups(groups.map((g,i) => i === groupIndex ? {...g,options:g.options.filter((_,j) => j !== optionIndex)} : g).filter(g => g.options.length))} className="px-1 text-xs text-red-700">✕</button>
+                              <button type="button" aria-label="Eliminar opción" onClick={() => saveGroups(groups.map((g,i) => i === groupIndex ? {...g,options:g.options.filter((_,j) => j !== optionIndex)} : g))} className="px-1 text-xs text-red-700">✕</button>
                             </div>)}
                             <button type="button" onClick={() => saveGroups(groups.map((g,i) => i === groupIndex ? {...g,options:[...g.options,{id:'option-'+Date.now(),name:'Nueva opción',price:0,included:true,available:true}],maxSelections:g.mode === 'multiple' ? (g.maxSelections || g.options.length)+1 : 1} : g))} className="rounded-md border border-orange-900/20 px-3 py-2 text-xs font-medium text-orange-900">+ Agregar opción</button>
                           </div>)}
@@ -1726,139 +1885,7 @@ export function StudioEditor({
                     />
                   </div>
 
-                  {/* Multi-Photo Upload Section */}
-                  <div className="space-y-3 pt-2 border-t border-black/10">
-                    <div className="flex items-center justify-between">
-                      <label className="text-xs font-medium text-neutral-700">
-                        Imagen principal del producto
-                      </label>
-                      <button
-                        type="button"
-                        disabled={uploadingImage}
-                        onClick={() => productFileInputRef.current?.click()}
-                        className="inline-flex items-center gap-1.5 text-xs font-medium text-[#171716] hover:underline cursor-pointer disabled:opacity-40"
-                      >
-                        <Upload className="w-3.5 h-3.5" />
-                        <span>{uploadingImage ? 'Optimizando imagen...' : 'Reemplazar imagen principal'}</span>
-                      </button>
-                      <input
-                        ref={productFileInputRef}
-                        type="file"
-                        accept="image/jpeg,image/png,image/webp"
-                        multiple
-                        onChange={(e) => handleUploadPrimaryAndGallery(e, 'primary')}
-                        className="hidden"
-                      />
-                    </div>
 
-                    <div className="flex items-center gap-3">
-                      <div className="w-24 aspect-square sm:w-28 rounded-xl overflow-hidden bg-neutral-100 border border-black/10 shrink-0">
-                        <ResilientImage
-                          src={editingProduct.imageUrl}
-                          alt={editingProduct.name || 'Vista previa'}
-                          className="w-full h-full object-cover"
-                        />
-                      </div>
-                      <input
-                        type="url"
-                        value={editingProduct.imageUrl}
-                        onChange={(e) =>
-                          setEditingProduct({
-                            ...editingProduct,
-                            imageUrl: e.target.value,
-                          })
-                        }
-                        placeholder="O pega URL de imagen..."
-                        className="flex-1 px-3 py-2 text-xs rounded-lg border border-black/15 focus:outline-none focus:ring-2 focus:ring-[#171716]"
-                      />
-                    </div>
-
-                    {/* Galería adicional según plan (2, 3 o 5 imágenes totales por producto) */}
-                    {(() => {
-                      const maxTotal = Math.max(1, planLimits.maxImagesPerProduct);
-                      const maxGallery = Math.max(0, maxTotal - 1);
-                      const galleryList = (editingProduct.galleryUrls || []).slice(0, maxGallery);
-                      const totalUsed = (editingProduct.imageUrl ? 1 : 0) + galleryList.length;
-
-                      return (
-                        <div className="space-y-2 pt-1">
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="text-xs font-medium text-neutral-700 tabular-nums">
-                              Fotos del producto ({Math.min(totalUsed, maxTotal)}/{maxTotal} según tu plan)
-                            </span>
-                            {galleryList.length < maxGallery && (
-                              <button
-                                type="button"
-                                disabled={uploadingImage}
-                                onClick={() => galleryFileInputRef.current?.click()}
-                                className="inline-flex min-h-10 items-center justify-center gap-1 rounded-lg border border-neutral-300 bg-white px-3 text-xs font-semibold text-neutral-800 hover:bg-neutral-50 cursor-pointer disabled:opacity-50"
-                              >
-                                <ImagePlus className="w-3.5 h-3.5" />
-                                <span>Agregar fotos a la galería ({galleryList.length}/{maxGallery})</span>
-                              </button>
-                            )}
-                            <input
-                              ref={galleryFileInputRef}
-                              type="file"
-                              accept="image/jpeg,image/png,image/webp"
-                              multiple
-                              onChange={(e) => handleUploadPrimaryAndGallery(e, 'gallery')}
-                              className="hidden"
-                            />
-                          </div>
-
-                          {galleryList.length > 0 && (
-                            <div className="flex flex-wrap gap-2">
-                              {galleryList.map((url, idx) => (
-                                <div
-                                  key={`${url}-${idx}`}
-                                  className="relative w-16 h-16 rounded-md overflow-hidden border border-black/15 bg-neutral-100"
-                                >
-                                  <ResilientImage
-                                    src={url}
-                                    alt={`Galería ${idx + 1}`}
-                                    className="w-full h-full object-cover"
-                                  />
-                                  <button
-                                    type="button"
-                                    aria-label="Quitar foto de galería"
-                                    onClick={() =>
-                                      setEditingProduct({
-                                        ...editingProduct,
-                                        galleryUrls: galleryList.filter((_, i) => i !== idx),
-                                      })
-                                    }
-                                    className="absolute top-0.5 right-0.5 w-5 h-5 rounded-full bg-black/70 text-white flex items-center justify-center cursor-pointer"
-                                  >
-                                    <X className="w-3 h-3" />
-                                  </button>
-                                </div>
-                              ))}
-                            </div>
-                          )}
-                        </div>
-                      );
-                    })()}
-
-                    <div className="flex flex-wrap gap-1.5 pt-1">
-                      {STARTER_IMAGES.slice(0, 5).map((img) => (
-                        <button
-                          key={img.url}
-                          type="button"
-                          onClick={() =>
-                            setEditingProduct({ ...editingProduct, imageUrl: img.url })
-                          }
-                          className={`px-2 py-1 text-[11px] rounded border cursor-pointer ${
-                            editingProduct.imageUrl === img.url
-                              ? 'border-[#171716] bg-neutral-100 font-medium'
-                              : 'border-black/10 text-neutral-600 hover:bg-neutral-50'
-                          }`}
-                        >
-                          {img.label}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
                 </div>
               </div>
             )}

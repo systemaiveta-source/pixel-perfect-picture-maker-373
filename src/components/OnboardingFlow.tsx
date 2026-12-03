@@ -1,6 +1,6 @@
 import { ArrowLeft, ArrowRight, CheckCircle2, Copy, ImagePlus, Loader2, MessageCircle, ShieldCheck, Store } from 'lucide-react';
 import type { AppUser } from '../types/auth';
-import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import { checkSlugAvailable, createAccountAndStore, slugifyStoreName, uploadValidatedImage, uploadStoreVerificationDocument, PLAN_CATALOG, getSubscriptionConfiguration } from '../lib/catalogService';
 import { SUBSCRIPTION_OPTIONS, type SubscriptionChoice } from '../lib/subscriptionPlans';
 import type { StoreRecord, UserProfile, PaymentMethodConfig, SubscriptionPlanConfig, CurrencyCode } from '../types/catalog';
@@ -54,6 +54,7 @@ export function OnboardingFlow({ user, existingProfile, onComplete, onCancel }: 
       window.localStorage.setItem(onboardingDraftKey, JSON.stringify({
         countryCode, storeCountryCode, phoneDigits, ownerName, storeName, slug, slugTouched, tagline, storeCategory, currency,
         logoUrl, heroImageUrl, seedStarterProducts, selectedPlan, billingCycle, storeAddress, city, region, latitude, longitude, receiptImageUrl, referenceNumber,
+        ...overrides,
         selectedPaymentMethodId, addVerification, verificationMonths,
         identityDocumentPath: overrides.identityDocumentPath ?? identityDocumentPath,
         businessDocumentPath: overrides.businessDocumentPath ?? businessDocumentPath,
@@ -80,7 +81,7 @@ export function OnboardingFlow({ user, existingProfile, onComplete, onCancel }: 
   const [currencySearch, setCurrencySearch] = useState('');
   const [logoUrl, setLogoUrl] = useState(savedOnboardingDraft.logoUrl || '');
   const [heroImageUrl, setHeroImageUrl] = useState(savedOnboardingDraft.heroImageUrl || '');
-  const [seedStarterProducts, setSeedStarterProducts] = useState(Boolean(savedOnboardingDraft.seedStarterProducts));
+  const seedStarterProducts = true;
   const [uploading, setUploading] = useState<'logo' | 'hero' | 'receipt' | 'identity' | 'business' | null>(null);
   const [selectedPlan, setSelectedPlan] = useState<SubscriptionChoice>(savedOnboardingDraft.selectedPlan || 'trial');
   const [billingCycle, setBillingCycle] = useState<'monthly' | 'annual'>(savedOnboardingDraft.billingCycle || 'monthly');
@@ -117,6 +118,12 @@ export function OnboardingFlow({ user, existingProfile, onComplete, onCancel }: 
   const effectiveDurationMonths = billingCycle === 'annual' && !selectedOption.introductory ? 12 : 1;
   const effectivePriceUsd = configuredPlan ? (billingCycle === 'annual' && !selectedOption.introductory ? configuredPlan.priceUsd * 12 * (1 - (configuredPlan.annualDiscountPercent ?? 20) / 100) : configuredPlan.priceUsd) : Number(selectedOption.price.replace(/[^0-9.]/g, ''));
   const [submitting, setSubmitting] = useState(false);
+  const submitLock = useRef(false);
+  const completedStore = useRef<StoreRecord | null>(null);
+  const pendingImage = useRef<{ file: File; kind: 'logo' | 'hero' | 'receipt' } | null>(null);
+  const [logoPreview, setLogoPreview] = useState('');
+  const [imageProgress, setImageProgress] = useState(0);
+  const [imageError, setImageError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -188,21 +195,36 @@ export function OnboardingFlow({ user, existingProfile, onComplete, onCancel }: 
     return () => window.clearTimeout(timer);
   }, [slug]);
 
-  const handleImage = async (event: ChangeEvent<HTMLInputElement>, kind: 'logo' | 'hero' | 'receipt') => {
-    const file = event.target.files?.[0];
-    event.target.value = '';
-    if (!file) return;
+  useEffect(() => () => { if (logoPreview) URL.revokeObjectURL(logoPreview); }, [logoPreview]);
+
+  const uploadImage = async (file: File, kind: 'logo' | 'hero' | 'receipt') => {
+    if (uploading || submitting) return;
+    pendingImage.current = { file, kind };
     setError(null);
+    setImageError(null);
+    setImageProgress(0);
     setUploading(kind);
+    if (kind === 'logo') setLogoPreview(URL.createObjectURL(file));
     try {
       const dataUrl = await compressImageFile(file, kind === 'logo' ? 512 : 1400);
-      const uploaded = await uploadValidatedImage(dataUrl, 0, kind === 'receipt' ? 5 : 20);
-      if (kind === 'logo') setLogoUrl(uploaded.url);
-      else if (kind === 'hero') setHeroImageUrl(uploaded.url);
-      else setReceiptImageUrl(uploaded.url);
+      setImageProgress(40);
+      const uploaded = await uploadValidatedImage(dataUrl, existingProfile?.storageUsedBytes ?? 0, kind === 'receipt' ? 5 : 20);
+      if (kind === 'logo') { setLogoUrl(uploaded.url); persistOnboardingDraft({ logoUrl: uploaded.url }); setLogoPreview(''); }
+      else if (kind === 'hero') { setHeroImageUrl(uploaded.url); persistOnboardingDraft({ heroImageUrl: uploaded.url }); }
+      else { setReceiptImageUrl(uploaded.url); persistOnboardingDraft({ receiptImageUrl: uploaded.url }); }
+      pendingImage.current = null;
+      setImageProgress(100);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'No se pudo subir la imagen. Usa JPG, PNG o WebP.');
+      const message = err instanceof Error ? err.message : 'No se pudo subir la imagen. Usa JPG, PNG o WebP.';
+      setError(message);
+      setImageError(message);
     } finally { setUploading(null); }
+  };
+
+  const handleImage = (event: ChangeEvent<HTMLInputElement>, kind: 'logo' | 'hero' | 'receipt') => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (file) void uploadImage(file, kind);
   };
 
   const handleVerificationDocument = async (event: ChangeEvent<HTMLInputElement>, kind: 'identity' | 'business') => {
@@ -229,7 +251,11 @@ export function OnboardingFlow({ user, existingProfile, onComplete, onCancel }: 
 
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
-    if (submitting) return;
+    if (submitLock.current || uploading) return;
+    if (completedStore.current) {
+      try { await onComplete(completedStore.current); } catch { setError('Tu tienda ya está creada. No necesitas registrarla otra vez; vuelve al panel para abrirla.'); }
+      return;
+    }
     setError(null);
     const phone = phoneDigits.replace(/\D/g, '');
     if (phone.length < 6) { setError('Ingresa un número de WhatsApp válido con código de país.'); return; }
@@ -247,6 +273,7 @@ export function OnboardingFlow({ user, existingProfile, onComplete, onCancel }: 
       return;
     }
 
+    submitLock.current = true;
     setSubmitting(true);
     try {
       // Recheck the slug at submit time; the debounced preview may still be pending on mobile.
@@ -272,8 +299,8 @@ export function OnboardingFlow({ user, existingProfile, onComplete, onCancel }: 
         currency,
         seedStarterProducts,
         plan: selectedOption.plan,
-        durationMonths: effectiveDurationMonths,
-        isTrial: false,
+        durationMonths: selectedOption.isTrial ? 0 : effectiveDurationMonths,
+        isTrial: selectedOption.isTrial,
         subscriptionPlanId: selectedOption.configId,
         annualBilling: billingCycle === 'annual' && !selectedOption.introductory,
         storeAddress: storeAddress.trim(), city: city.trim(), region: region.trim(), latitude, longitude,
@@ -292,11 +319,12 @@ export function OnboardingFlow({ user, existingProfile, onComplete, onCancel }: 
           { documentType: 'business_registration' as const, storagePath: businessDocumentPath },
         ] : undefined,
       });
+      completedStore.current = store;
       try { window.localStorage.removeItem(onboardingDraftKey); } catch { /* ignore unavailable storage */ }
       await onComplete(store);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'No se pudo crear tu catálogo.');
-    } finally { setSubmitting(false); }
+    } finally { submitLock.current = false; setSubmitting(false); }
   };
 
   return (
@@ -312,7 +340,7 @@ export function OnboardingFlow({ user, existingProfile, onComplete, onCancel }: 
             <h1 className="font-display text-2xl sm:text-3xl font-semibold tracking-tight">Crea tu tienda en WhatsShop</h1>
             <p className="text-sm text-[#5C5B57]">Elige el plan que mejor se adapte a tu comercio. El primer mes de prueba cuesta $1. El descuento anual se muestra en cada plan y puede ser actualizado por el administrador general.</p>
           </div>
-          {error && <div className="p-3.5 rounded-lg bg-red-50 border border-red-200 text-xs text-red-800">{error}</div>}
+          {error && <div role="alert" className="p-3.5 rounded-lg bg-red-50 border border-red-200 text-xs text-red-800">{error}</div>}
           {referralCode && (
             <section aria-live="polite" className={`rounded-xl border p-4 space-y-1 ${referralStatus === 'valid' ? 'border-emerald-300 bg-emerald-50' : referralStatus === 'invalid' ? 'border-red-300 bg-red-50' : 'border-amber-300 bg-amber-50'}`}>
               <div className="flex items-center gap-2">
@@ -325,6 +353,17 @@ export function OnboardingFlow({ user, existingProfile, onComplete, onCancel }: 
             </section>
           )}
           <form noValidate onSubmit={handleSubmit} className="space-y-5">
+            <section className="space-y-3">
+              <h2 className="text-sm font-semibold">Logo e imagen de tu tienda</h2>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <label className="min-h-[88px] p-3 rounded-lg border border-dashed border-black/20 flex items-center gap-3 cursor-pointer"><ImagePlus className="w-5 h-5 text-[#1B5E3A]" /><span className="text-xs">{uploading === 'logo' ? 'Subiendo logo…' : logoUrl ? 'Imagen cargada · cambiar logo' : 'Subir logotipo'}</span><input type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => handleImage(e, 'logo')} disabled={Boolean(uploading) || submitting} className="sr-only" /></label>
+                <label className="min-h-[88px] p-3 rounded-lg border border-dashed border-black/20 flex items-center gap-3 cursor-pointer"><ImagePlus className="w-5 h-5 text-[#1B5E3A]" /><span className="text-xs">{uploading === 'hero' ? 'Subiendo portada…' : heroImageUrl ? 'Portada cargada · cambiar' : 'Subir portada'}</span><input type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => handleImage(e, 'hero')} disabled={Boolean(uploading) || submitting} className="sr-only" /></label>
+              </div>
+              {(logoPreview || logoUrl) && <img src={logoPreview || logoUrl} alt="Vista previa del logo" className="h-24 w-24 rounded-lg object-contain border border-border" />}
+              {uploading && <progress aria-label="Carga de imagen" value={imageProgress} max={100} className="w-full" />}
+              {imageError && <div role="alert" className="text-xs text-destructive">{imageError}<button type="button" onClick={() => { const pending = pendingImage.current; if (pending) void uploadImage(pending.file, pending.kind); }} className="ml-2 underline">Reintentar carga</button></div>}
+            </section>
+
             <section className="p-4 rounded-xl bg-[#FAF9F6] border border-black/10 space-y-3">
               <h2 className="text-sm font-semibold flex items-center gap-2"><MessageCircle className="w-4 h-4 text-[#1B5E3A]" />Tu número de WhatsApp</h2>
               <div className="grid grid-cols-1 sm:grid-cols-[180px_1fr] gap-3">
@@ -457,14 +496,7 @@ export function OnboardingFlow({ user, existingProfile, onComplete, onCancel }: 
                 <p className={`text-[11px] ${slugStatus === 'available' ? 'text-green-700' : slugStatus === 'taken' ? 'text-red-700' : 'text-[#5C5B57]'}`}>{slugStatus === 'available' ? 'Enlace disponible' : slugStatus === 'taken' ? 'Este enlace ya está ocupado' : slugStatus === 'checking' ? 'Verificando disponibilidad…' : 'Escribe el nombre de tu negocio. WhatsShop creará automáticamente la dirección de tu tienda.'}</p>
               </div>
               <textarea value={tagline} onChange={(e) => setTagline(e.target.value)} maxLength={240} rows={2} placeholder="Describe brevemente tu negocio (opcional)" className="w-full px-3.5 py-3 rounded-lg border border-black/15 text-sm resize-y" />
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3"><label className="text-xs text-[#5C5B57]">Moneda de tu tienda<input type="search" value={currencySearch} onChange={(e) => setCurrencySearch(e.target.value)} placeholder="Buscar moneda o código (ej. euro, EUR)" className="mt-1 mb-2 w-full min-h-[42px] px-3 rounded-lg border border-black/15 bg-white text-sm" /><select value={currency} onChange={(e) => setCurrency(e.target.value)} className="w-full min-h-[42px] px-3 rounded-lg border border-black/15 bg-white text-sm">{CURRENCY_OPTIONS.filter((item) => !currencySearch.trim() || item.code.toLowerCase().includes(currencySearch.trim().toLowerCase()) || item.name.toLowerCase().includes(currencySearch.trim().toLowerCase())).map((item) => <option key={item.code} value={item.code}>{item.code} — {item.name}</option>)}</select><span className="block mt-1 text-[11px]">Los precios y pedidos de tu tienda usarán esta moneda.</span></label><label className="flex items-center gap-2 text-xs text-[#5C5B57] self-end pb-3"><input type="checkbox" checked={seedStarterProducts} onChange={(e) => setSeedStarterProducts(e.target.checked)} className="accent-[#1B5E3A]" />Agregar productos de ejemplo editables</label></div>
-            </section>
-            <section className="space-y-3">
-              <h2 className="text-sm font-semibold">Imágenes de tu tienda (opcionales)</h2>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <label className="min-h-[88px] p-3 rounded-lg border border-dashed border-black/20 flex items-center gap-3 cursor-pointer"><ImagePlus className="w-5 h-5 text-[#1B5E3A]" /><span className="text-xs">{uploading === 'logo' ? 'Subiendo logo…' : logoUrl ? 'Logo cargado · cambiar' : 'Subir logotipo'}</span><input type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => handleImage(e, 'logo')} disabled={Boolean(uploading)} className="sr-only" /></label>
-                <label className="min-h-[88px] p-3 rounded-lg border border-dashed border-black/20 flex items-center gap-3 cursor-pointer"><ImagePlus className="w-5 h-5 text-[#1B5E3A]" /><span className="text-xs">{uploading === 'hero' ? 'Subiendo portada…' : heroImageUrl ? 'Portada cargada · cambiar' : 'Subir portada'}</span><input type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => handleImage(e, 'hero')} disabled={Boolean(uploading)} className="sr-only" /></label>
-              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3"><label className="text-xs text-[#5C5B57]">Moneda de tu tienda<input type="search" value={currencySearch} onChange={(e) => setCurrencySearch(e.target.value)} placeholder="Buscar moneda o código (ej. euro, EUR)" className="mt-1 mb-2 w-full min-h-[42px] px-3 rounded-lg border border-black/15 bg-white text-sm" /><select value={currency} onChange={(e) => setCurrency(e.target.value)} className="w-full min-h-[42px] px-3 rounded-lg border border-black/15 bg-white text-sm">{CURRENCY_OPTIONS.filter((item) => !currencySearch.trim() || item.code.toLowerCase().includes(currencySearch.trim().toLowerCase()) || item.name.toLowerCase().includes(currencySearch.trim().toLowerCase())).map((item) => <option key={item.code} value={item.code}>{item.code} — {item.name}</option>)}</select><span className="block mt-1 text-[11px]">Los precios y pedidos de tu tienda usarán esta moneda.</span></label></div>
             </section>
             <button type="submit" disabled={submitting || Boolean(uploading)} className="w-full min-h-[48px] px-6 py-3 inline-flex items-center justify-center gap-2 text-sm font-semibold rounded-lg bg-[#1B5E3A] text-white hover:opacity-90 disabled:opacity-50">{submitting ? <><Loader2 className="w-4 h-4 animate-spin" />Procesando…</> : <>{selectedOption.isTrial ? 'Activar prueba gratuita' : 'Enviar comprobante y crear tienda'} <ArrowRight className="w-4 h-4" /></>}</button>
           </form>

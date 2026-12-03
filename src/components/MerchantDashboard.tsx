@@ -760,15 +760,21 @@ export function MerchantDashboard({
   };
 
   const handleSaveProduct = async (product: CatalogProduct, isNew: boolean) => {
-    if (!store || !config) return;
+    if (!store || !config) throw new Error('La tienda no está disponible. Tu borrador se conserva.');
     setSaveStatus('saving');
-    const saved = await upsertProductRecord(store, product, isNew);
-    const nextRecords = isNew
-      ? [saved, ...productRecords]
-      : productRecords.map((p) => (p.id === saved.id ? saved : p));
-    setProductRecords(nextRecords);
-    await saveStoreAndSettings(store, config, store.published, categories, nextRecords);
-    setSaveStatus('saved');
+    try {
+      // A retry after a lost response updates the same product, never inserts a duplicate.
+      const saved = await upsertProductRecord(store, product, isNew && !productRecords.some(item => item.id === product.id));
+      const nextRecords = productRecords.some(item => item.id === saved.id)
+        ? productRecords.map(item => item.id === saved.id ? saved : item)
+        : [saved, ...productRecords];
+      setProductRecords(nextRecords);
+      await saveStoreAndSettings(store, config, store.published, categories, nextRecords);
+      setSaveStatus('saved');
+    } catch (error) {
+      setSaveStatus('error');
+      throw error;
+    }
   };
 
   const handleDeleteProduct = async (productId: string) => {

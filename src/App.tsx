@@ -229,7 +229,7 @@ function AppContent() {
   const handleOnboardingComplete = useCallback(
     async (createdStore: StoreRecord) => {
       if (user) {
-        await refreshAccount(user);
+        await refreshAccount(user).catch(() => { /* The persisted store can still load directly by slug. */ });
       }
       navigate(`/panel/${createdStore.slug}`);
     },
