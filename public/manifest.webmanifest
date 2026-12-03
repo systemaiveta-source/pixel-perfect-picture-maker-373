@@ -7,14 +7,16 @@
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "display_override": ["standalone"],
+  "display_override": [
+    "standalone"
+  ],
   "orientation": "portrait-primary",
-  "background_color": "#101714",
+  "background_color": "#071b11",
   "theme_color": "#087b35",
   "prefer_related_applications": false,
   "icons": [
     {
-      "src": "/whatsshop-app-icon.svg?v=20261201-official",
+      "src": "/whatsshop-app-icon.svg?v=20261203-official-v3",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any maskable"

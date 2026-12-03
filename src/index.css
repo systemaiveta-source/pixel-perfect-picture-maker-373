@@ -5062,3 +5062,7 @@ body {
   overflow-x: clip;
   overflow-y: visible;
 }
+
+/* Official WhatsShop brand assets follow the app's active theme, not only the OS theme. */
+html:not(.dark) .whatsshop-brand-logo--dark { display: none !important; }
+html.dark .whatsshop-brand-logo--light { display: none !important; }
