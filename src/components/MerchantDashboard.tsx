@@ -505,7 +505,8 @@ export function MerchantDashboard({
             nextConfig,
             nextPublished,
             categories,
-            productRecords
+            productRecords,
+            true
           );
           // Cosmetic editor changes must not replace the selected store object.
           // Replacing it here caused unnecessary dashboard subscriptions/rerenders
