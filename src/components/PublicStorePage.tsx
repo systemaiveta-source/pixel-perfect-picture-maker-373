@@ -129,6 +129,9 @@ export function PublicStorePage({
   }, [cartItems, cartStorageKey]);
 
   const [storeId, setStoreId] = useState<string | null>(null);
+  // Agent storefronts render the parent catalog, so live product/category
+  // subscriptions must target the catalog owner rather than the child store.
+  const [catalogStoreId, setCatalogStoreId] = useState<string | null>(null);
   const loadBundleRef = useRef<(silent: boolean) => void>(() => {});
 
   useEffect(() => {
@@ -168,9 +171,11 @@ export function PublicStorePage({
           if (!res || (!res.store.published && !isAuthorizedAdminPreview) || res.store.status !== 'active') {
             setBundle(null);
             setStoreId(null);
+            setCatalogStoreId(null);
             return;
           }
           setStoreId(res.store.id);
+          setCatalogStoreId(res.store.parentStoreId || res.store.id);
           setBundle({
             store: res.store,
             settings: res.settings,
@@ -218,26 +223,63 @@ export function PublicStorePage({
   }, [slug]);
 
   useEffect(() => {
-    // Live catalog: reload when the merchant edits the store, products,
-    // categories or settings.
-    if (!storeId) return;
+    // Live catalog: subscribe to the storefront identity/settings and to the
+    // canonical catalog (which may belong to the parent store for agent shops).
+    if (!storeId || !catalogStoreId) return;
     let timer: number | undefined;
+    let realtimeConnected = false;
+    let lastRefreshAt = Date.now();
     const schedule = () => {
       window.clearTimeout(timer);
-      timer = window.setTimeout(() => loadBundleRef.current(true), 400);
+      timer = window.setTimeout(() => {
+        if (document.visibilityState === 'visible') {
+          lastRefreshAt = Date.now();
+          loadBundleRef.current(true);
+        }
+      }, 350);
     };
-    const channel = supabase.channel('public-store-live-' + storeId);
-    channel
+    let channel = supabase.channel('public-store-live-' + storeId + '-' + catalogStoreId)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'stores', filter: 'id=eq.' + storeId }, schedule)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'products', filter: 'store_id=eq.' + storeId }, schedule)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'categories', filter: 'store_id=eq.' + storeId }, schedule)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'store_settings', filter: 'store_id=eq.' + storeId }, schedule)
-      .subscribe();
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'products', filter: 'store_id=eq.' + catalogStoreId }, schedule)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'categories', filter: 'store_id=eq.' + catalogStoreId }, schedule)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'store_settings', filter: 'store_id=eq.' + storeId }, schedule);
+
+    if (catalogStoreId !== storeId) {
+      channel = channel.on('postgres_changes', { event: '*', schema: 'public', table: 'stores', filter: 'id=eq.' + catalogStoreId }, schedule);
+    }
+
+    channel.subscribe((status, error) => {
+      realtimeConnected = status === 'SUBSCRIBED';
+      if (realtimeConnected) {
+        // Reconcile once after joining so a change made during a reconnect
+        // cannot remain invisible until the next database event.
+        schedule();
+      } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
+        console.warn('WhatsShop live catalog channel disconnected:', status, error);
+      }
+    });
+
+    // Realtime is the primary path. A lightweight reconciliation poll repairs
+    // missed events and recovers quickly when a mobile network drops the channel.
+    const recoveryInterval = window.setInterval(() => {
+      if (document.visibilityState !== 'visible') return;
+      if (!realtimeConnected || Date.now() - lastRefreshAt >= 60_000) schedule();
+    }, 15_000);
+
+    const handleResume = () => {
+      if (document.visibilityState === 'visible') schedule();
+    };
+    document.addEventListener('visibilitychange', handleResume);
+    window.addEventListener('online', handleResume);
+
     return () => {
       window.clearTimeout(timer);
+      window.clearInterval(recoveryInterval);
+      document.removeEventListener('visibilitychange', handleResume);
+      window.removeEventListener('online', handleResume);
       void supabase.removeChannel(channel);
     };
-  }, [storeId]);
+  }, [storeId, catalogStoreId]);
 
   const config = useMemo(() => {
     if (!bundle) return null;
