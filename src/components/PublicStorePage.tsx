@@ -139,10 +139,18 @@ export function PublicStorePage({
       if (!silent) setLoading(true);
       // Always ask the server for fresh catalog data so merchant changes show
       // up without clearing caches or reinstalling the app.
-      getStoreBundle(slug, true)
+      (async () => {
+        const previewRequested = new URLSearchParams(window.location.search).get('admin-preview') === '1';
+        let isAuthorizedAdminPreview = false;
+        if (previewRequested) {
+          const { data: adminResult, error: adminError } = await supabase.rpc('is_platform_admin');
+          isAuthorizedAdminPreview = !adminError && adminResult === true;
+        }
+        return getStoreBundle(slug, !isAuthorizedAdminPreview);
+      })()
         .then((res) => {
           if (!active || seq !== requestSeq) return;
-          if (!res || !res.store.published || res.store.status !== 'active') {
+          if (!res || (!res.store.published && new URLSearchParams(window.location.search).get('admin-preview') !== '1') || res.store.status !== 'active') {
             setBundle(null);
             setStoreId(null);
             return;
