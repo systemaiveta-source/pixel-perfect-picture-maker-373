@@ -1644,7 +1644,7 @@ export function PlatformAdminPanel({ onNavigate, onSignOut }: PlatformAdminPanel
 
             <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
               <div className="p-4 rounded-lg border border-black/10 bg-[#FAF9F6] space-y-3">
-                <h3 className="text-xs font-semibold">Mes de prueba ($1) / Plan Inicial ($10 al mes)</h3>
+                <h3 className="text-xs font-semibold">Mes de prueba ($1) / Plan Inicial ($5 al mes)</h3>
                 <div>
                   <label className="block text-[11px] text-[#5C5B57] mb-1">
                     Máx. productos
@@ -1757,7 +1757,7 @@ export function PlatformAdminPanel({ onNavigate, onSignOut }: PlatformAdminPanel
                 </div>
               </div>
               <div className="p-4 rounded-lg border border-black/10 bg-[#FAF9F6] space-y-3">
-                <h3 className="text-xs font-semibold">Plan Corporativo ($35 al mes) · 10 agentes</h3>
+                <h3 className="text-xs font-semibold">Plan Corporativo ($30 al mes) · 10 agentes</h3>
                 <div>
                   <label className="block text-[11px] text-[#5C5B57] mb-1">Máx. productos</label>
                   <input
