@@ -102,7 +102,8 @@ export function OnboardingFlow({ user, existingProfile, onComplete, onCancel }: 
   const [identityDocumentPath, setIdentityDocumentPath] = useState(savedOnboardingDraft.identityDocumentPath || '');
   const [businessDocumentPath, setBusinessDocumentPath] = useState(savedOnboardingDraft.businessDocumentPath || '');
   const selectedOption = SUBSCRIPTION_OPTIONS[selectedPlan];
-  const selectedPaymentMethod = paymentMethods.find((method) => method.id === selectedPaymentMethodId && method.enabled && (selectedOption.isTrial ? (addVerification && method.verification) : (method.subscriptions && (!addVerification || method.verification))));
+  const annualCheckBonus = billingCycle === 'annual' && !selectedOption.introductory;
+  const selectedPaymentMethod = paymentMethods.find((method) => method.id === selectedPaymentMethodId && method.enabled && (selectedOption.isTrial ? (addVerification && method.verification) : (method.subscriptions && (!addVerification || annualCheckBonus || method.verification))));
 
   const copyPaymentDetails = async () => {
     const accountDetails = (selectedPaymentMethod?.walletAddress || selectedPaymentMethod?.details || '').trim();
@@ -302,7 +303,7 @@ export function OnboardingFlow({ user, existingProfile, onComplete, onCancel }: 
         durationMonths: selectedOption.isTrial ? 0 : effectiveDurationMonths,
         isTrial: selectedOption.isTrial,
         subscriptionPlanId: selectedOption.configId,
-        annualBilling: billingCycle === 'annual' && !selectedOption.introductory,
+        annualBilling: annualCheckBonus,
         storeAddress: storeAddress.trim(), city: city.trim(), region: region.trim(), latitude, longitude,
         receiptImageUrl,
         referenceNumber,
@@ -313,8 +314,8 @@ export function OnboardingFlow({ user, existingProfile, onComplete, onCancel }: 
         referralCode,
         logoUrl,
         heroImageUrl,
-        verificationMonths: addVerification ? verificationMonths : undefined,
-        verificationDocuments: addVerification ? [
+        verificationMonths: addVerification && !annualCheckBonus ? verificationMonths : undefined,
+        verificationDocuments: addVerification && !annualCheckBonus ? [
           { documentType: 'identity' as const, storagePath: identityDocumentPath },
           { documentType: 'business_registration' as const, storagePath: businessDocumentPath },
         ] : undefined,
@@ -394,7 +395,13 @@ export function OnboardingFlow({ user, existingProfile, onComplete, onCancel }: 
                 ))}
               </div>
               {selectedPlan !== 'trial' && <div className="rounded-xl border border-[#1B5E3A]/20 bg-[#F2F8F2] p-4 space-y-2"><p className="text-xs font-semibold text-[#1B5E3A]">Forma de pago</p><div className="grid grid-cols-2 gap-2"><button type="button" onClick={() => setBillingCycle('monthly')} className={`min-h-10 rounded-lg border px-3 text-xs font-semibold ${billingCycle === 'monthly' ? 'border-[#1B5E3A] bg-white text-[#1B5E3A]' : 'border-black/10 bg-transparent text-[#5C5B57]'}`}>Mensual · ${configuredPlan?.priceUsd.toFixed(2) || '—'}</button><button type="button" onClick={() => setBillingCycle('annual')} className={`min-h-10 rounded-lg border px-3 text-xs font-semibold ${billingCycle === 'annual' ? 'border-[#1B5E3A] bg-white text-[#1B5E3A]' : 'border-black/10 bg-transparent text-[#5C5B57]'}`}>Anual · {configuredPlan?.annualDiscountPercent ?? 20}% menos</button></div><p className="text-[11px] text-[#5C5B57]">{billingCycle === 'annual' ? `Total anual: ${effectivePriceUsd.toFixed(2)} USD. Descuento aplicado: ${configuredPlan?.annualDiscountPercent ?? 20}%.` : `Puedes cambiar a facturación anual y ahorrar un ${configuredPlan?.annualDiscountPercent ?? 20}%.`}</p></div>}
-              <div className="rounded-xl border border-sky-200 bg-sky-50/60 p-4 space-y-3">
+              {annualCheckBonus ? (
+                <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-emerald-950 space-y-1" role="status">
+                  <div className="flex items-center gap-2 text-sm font-bold"><ShieldCheck className="h-5 w-5 text-sky-600" />¡Check azul gratis por 1 año!</div>
+                  <p className="text-xs">Este plan anual incluye la insignia azul de tienda verificada durante 12 meses, sin costo adicional. Se activará automáticamente cuando el administrador confirme tu pago. No necesitas contratar el complemento ni enviar documentos para esta promoción.</p>
+                </div>
+              ) : (
+                <div className="rounded-xl border border-sky-200 bg-sky-50/60 p-4 space-y-3">
                 <label className="flex items-start gap-3 cursor-pointer">
                   <input type="checkbox" checked={addVerification} onChange={(e) => setAddVerification(e.target.checked)} className="mt-1 accent-sky-600" />
                   <span>
@@ -449,6 +456,7 @@ export function OnboardingFlow({ user, existingProfile, onComplete, onCancel }: 
                   </div>
                 )}
               </div>
+              )}
               {(!selectedOption.isTrial || addVerification) && (
                 <div className="space-y-3 rounded-lg bg-white border border-black/10 p-3">
                   <div className="space-y-2">
