@@ -380,7 +380,6 @@ export function OrderTrackerModal({
                     <option value="shipped">Enviado</option>
                     <option value="completed">Entregado</option>
                     <option value="cancelled">Cancelado</option>
-                    <option value="cancelled">Cancelado</option>
                   </select>
                   <textarea
                     value={agentNote}
