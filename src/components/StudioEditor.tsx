@@ -54,7 +54,6 @@ import {
   parseBulkWhatsAppCatalogText,
 } from '../utils/catalogHelpers';
 import { ResilientImage } from './ResilientImage';
-import { StorefrontView } from './StorefrontView';
 import { WhatsAppPublishPanel } from './WhatsAppPublishPanel';
 import { getCategoryExperience } from '../data/categoryExperiences';
 import { RESTAURANT_OPTIONS_EXAMPLE, readRestaurantOptionDraft, validateRestaurantOptionDraft } from '../utils/restaurantOptions';
@@ -2331,15 +2330,13 @@ export function StudioEditor({
             }`}
           >
             <div className="max-h-[calc(100vh-9.5rem)] overflow-y-auto">
-              <StorefrontView
-                config={config}
-                products={products}
-                categoryNames={categories.map((c) => c.name)}
-                cartCount={0}
-                isPreview
-                onSelectProduct={() => {}}
-                onQuickAdd={() => {}}
-                onOpenCart={() => {}}
+              <iframe
+                key={store.id}
+                title={`Vista previa real de ${store.storeName}`}
+                src={`/tienda/${encodeURIComponent(store.slug)}?admin-preview=1`}
+                className="block w-full h-[calc(100vh-12rem)] min-h-[680px] border-0 bg-white"
+                loading="eager"
+                allow="clipboard-read; clipboard-write"
               />
             </div>
           </div>
