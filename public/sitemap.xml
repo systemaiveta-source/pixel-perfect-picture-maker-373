@@ -13,6 +13,8 @@
   <url><loc>https://whatsshop.app/categoria/ferreteria</loc></url>
   <url><loc>https://whatsshop.app/categoria/mascotas</loc></url>
   <url><loc>https://whatsshop.app/categoria/automotriz</loc></url>
+  <url><loc>https://whatsshop.app/categoria/vehiculos</loc></url>
+  <url><loc>https://whatsshop.app/categoria/renta-autos</loc></url>
   <url><loc>https://whatsshop.app/categoria/servicios</loc></url>
   <url><loc>https://whatsshop.app/categoria/panaderia</loc></url>
   <url><loc>https://whatsshop.app/categoria/carniceria</loc></url>
@@ -23,6 +25,7 @@
   <url><loc>https://whatsshop.app/categoria/jugueteria</loc></url>
   <url><loc>https://whatsshop.app/categoria/floreria</loc></url>
   <url><loc>https://whatsshop.app/categoria/hoteles</loc></url>
+  <url><loc>https://whatsshop.app/categoria/viajes</loc></url>
   <url><loc>https://whatsshop.app/categoria/transporte</loc></url>
   <url><loc>https://whatsshop.app/categoria/educacion</loc></url>
   <url><loc>https://whatsshop.app/categoria/inmobiliaria</loc></url>
@@ -43,5 +46,6 @@
   <url><loc>https://whatsshop.app/tienda/la-caribena</loc></url>
   <url><loc>https://whatsshop.app/tienda/lacteos-de-mi-tierra</loc></url>
   <url><loc>https://whatsshop.app/tienda/pulperia-los-angeles</loc></url>
+  <url><loc>https://whatsshop.app/tienda/vincitori-pizza</loc></url>
   <url><loc>https://whatsshop.app/tienda/whatshop</loc></url>
 </urlset>

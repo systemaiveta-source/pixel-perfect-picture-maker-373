@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { Component, useEffect, useState, type ReactNode } from 'react';
 import { MerchantDashboard } from './MerchantDashboard';
 import { getProfile, getStoreBundle, logSensitiveAction } from '../lib/catalogService';
 import type { StoreRecord, UserProfile } from '../types/catalog';
@@ -83,6 +83,7 @@ export function AdminStoreEditor({ slug, onNavigate }: AdminStoreEditorProps) {
         Modo de administración activo · Tienda {store.storeName} · Tu sesión de Super Admin permanece activa.
         <button type="button" onClick={() => onNavigate('/admin')} className="ml-3 font-semibold underline">Volver a Super Admin</button>
       </div>
+      <SupportErrorBoundary onBack={() => onNavigate('/admin')}>
       <MerchantDashboard
         profile={profile}
         stores={[store]}
@@ -95,6 +96,27 @@ export function AdminStoreEditor({ slug, onNavigate }: AdminStoreEditorProps) {
         signOutLabel="Salir del modo de soporte"
         onNavigate={onNavigate}
       />
+      </SupportErrorBoundary>
     </div>
   );
+}
+
+interface SupportBoundaryProps { children: ReactNode; onBack: () => void }
+class SupportErrorBoundary extends Component<SupportBoundaryProps, { message: string | null }> {
+  state = { message: null as string | null };
+  static getDerivedStateFromError(error: unknown) {
+    return { message: error instanceof Error ? error.message : 'Error inesperado al abrir el catálogo.' };
+  }
+  render() {
+    if (!this.state.message) return this.props.children;
+    return (
+      <div className="min-h-[60vh] flex items-center justify-center p-6">
+        <div className="max-w-md w-full rounded-xl border border-black/10 bg-white p-6 text-center space-y-3">
+          <h1 className="text-lg font-semibold">No se pudo mostrar el catálogo</h1>
+          <p className="text-sm text-[#5C5B57] break-words">{this.state.message}</p>
+          <button type="button" onClick={this.props.onBack} className="min-h-[40px] rounded-lg bg-[#171716] px-4 text-sm text-white">Volver a Super Admin</button>
+        </div>
+      </div>
+    );
+  }
 }
