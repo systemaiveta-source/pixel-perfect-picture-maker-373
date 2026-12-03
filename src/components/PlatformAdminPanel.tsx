@@ -265,24 +265,43 @@ export function PlatformAdminPanel({ onNavigate, onSignOut }: PlatformAdminPanel
   const realtimeRefreshTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
+    let realtimeConnected = false;
+    const refreshAfterChange = () => {
+      if (realtimeRefreshTimer.current) clearTimeout(realtimeRefreshTimer.current);
+      realtimeRefreshTimer.current = setTimeout(() => {
+        void loadOverview(false);
+        if (previewReceiptReq?.requestType === 'verification') {
+          void getStoreVerificationDocumentsForAdmin(previewReceiptReq.storeId)
+            .then(setVerificationDocuments)
+            .catch(() => undefined);
+        }
+      }, 250);
+    };
+
     const channel = supabase
       .channel('platform-admin-live-updates')
-      .on('postgres_changes', { event: '*', schema: 'public' }, () => {
-        if (realtimeRefreshTimer.current) clearTimeout(realtimeRefreshTimer.current);
-        realtimeRefreshTimer.current = setTimeout(() => {
-          void loadOverview(false);
-          if (previewReceiptReq?.requestType === 'verification') {
-            void getStoreVerificationDocumentsForAdmin(previewReceiptReq.storeId)
-              .then(setVerificationDocuments)
-              .catch(() => undefined);
-          }
-        }, 250);
-      })
-      .subscribe((status) => {
-        setRealtimeStatus(status === 'SUBSCRIBED' ? 'connected' : status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED' ? 'disconnected' : 'connecting');
+      .on('postgres_changes', { event: '*', schema: 'public' }, refreshAfterChange)
+      .subscribe((status, error) => {
+        realtimeConnected = status === 'SUBSCRIBED';
+        setRealtimeStatus(realtimeConnected ? 'connected' : status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED' ? 'disconnected' : 'connecting');
+        if (realtimeConnected) {
+          // Reconcile after every successful (re)connection to recover changes
+          // that happened while the device was offline or the channel was down.
+          refreshAfterChange();
+        } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
+          console.warn('WhatsShop platform-admin realtime disconnected:', status, error);
+        }
       });
 
+    // Do not leave the global admin dashboard stale if Realtime is unavailable.
+    const recoveryInterval = window.setInterval(() => {
+      if (!realtimeConnected && document.visibilityState === 'visible') {
+        void loadOverview(false);
+      }
+    }, 15_000);
+
     return () => {
+      window.clearInterval(recoveryInterval);
       if (realtimeRefreshTimer.current) clearTimeout(realtimeRefreshTimer.current);
       void supabase.removeChannel(channel);
     };
