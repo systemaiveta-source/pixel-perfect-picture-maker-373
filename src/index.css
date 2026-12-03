@@ -65,8 +65,15 @@
     min-height: 100%;
     margin: 0;
   }
-  body { overflow-x: hidden; overscroll-behavior-x: none; }
-  #root { overflow-x: clip; }
+  body {
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior-x: none;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-y;
+  }
+  html { overflow-y: auto; }
+  #root { overflow-x: clip; touch-action: pan-y; }
   img, video, canvas, svg { max-width: 100%; }
   input, select, textarea, button { max-width: 100%; font: inherit; }
   input, select, textarea { min-width: 0; }
