@@ -143,11 +143,25 @@ export function PublicStorePage({
       (async () => {
         const previewRequested = new URLSearchParams(window.location.search).get('admin-preview') === '1';
         isAuthorizedAdminPreview = false;
+
         if (previewRequested) {
-          const { data: adminResult, error: adminError } = await supabase.rpc('is_platform_admin');
-          isAuthorizedAdminPreview = !adminError && adminResult === true;
+          // The live editor preview is also used by the store owner, not only
+          // by the platform administrator. Fetch through RLS, then authorize
+          // the preview against the actual signed-in user and store owner.
+          const previewBundle = await getStoreBundle(slug, false);
+          if (!previewBundle) return null;
+
+          const isStoreOwner = Boolean(currentUid && currentUid === previewBundle.store.ownerUid);
+          let isPlatformAdmin = false;
+          if (!isStoreOwner) {
+            const { data: adminResult, error: adminError } = await supabase.rpc('is_platform_admin');
+            isPlatformAdmin = !adminError && adminResult === true;
+          }
+          isAuthorizedAdminPreview = isStoreOwner || isPlatformAdmin;
+          return isAuthorizedAdminPreview ? previewBundle : null;
         }
-        return getStoreBundle(slug, !isAuthorizedAdminPreview);
+
+        return getStoreBundle(slug, true);
       })()
         .then((res) => {
           if (!active || seq !== requestSeq) return;
