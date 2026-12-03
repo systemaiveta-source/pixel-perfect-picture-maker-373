@@ -104,6 +104,7 @@ export function PublicStorePage({
       setTrackerOpen(true);
       // Open a shared tracking URL once, then consume its deep-link parameters.
       params.delete('pedido');
+      params.delete('producto');
       params.delete('agente');
       params.delete('propietario');
       const query = params.toString();
@@ -114,7 +115,7 @@ export function PublicStorePage({
 
   useEffect(() => {
     const productId = new URLSearchParams(window.location.search).get('producto')?.trim();
-    if (!productId || !bundle) return;
+    if (!productId || !bundle || new URLSearchParams(window.location.search).has('pedido')) return;
     const sharedProduct = bundle.products.find((product) => product.id === productId);
     if (sharedProduct) setSelectedProduct(sharedProduct);
   }, [bundle, slug]);
