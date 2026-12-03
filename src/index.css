@@ -5042,3 +5042,23 @@ html.dark .storefront-page [role="alertdialog"] {
     border-radius: .75rem;
   }
 }
+
+
+/* WhatsShop document scrolling: keep vertical page pan available immediately on mobile/PWA. */
+html {
+  min-height: 100%;
+  overflow-x: clip;
+  overflow-y: auto;
+}
+body {
+  min-height: 100vh;
+  min-height: 100svh;
+  overflow-x: clip;
+  overflow-y: visible;
+}
+#root {
+  min-height: 100vh;
+  min-height: 100svh;
+  overflow-x: clip;
+  overflow-y: visible;
+}
