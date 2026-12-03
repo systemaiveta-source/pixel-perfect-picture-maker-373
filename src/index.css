@@ -4985,3 +4985,60 @@ html.dark .storefront-page [role="alertdialog"] {
     .catalog-products-carousel { scroll-behavior: smooth; }
   }
 }
+
+
+/* Global admin dashboard: clearer, consistent and accessible action controls. */
+@layer components {
+  .platform-admin-shell button {
+    border-radius: .75rem;
+    font-weight: 600;
+    letter-spacing: -.01em;
+    transition: background-color .16s ease, border-color .16s ease, color .16s ease, box-shadow .16s ease, transform .16s ease;
+  }
+  .platform-admin-shell button:focus-visible,
+  .platform-admin-shell select:focus-visible,
+  .platform-admin-shell input:focus-visible,
+  .platform-admin-shell textarea:focus-visible {
+    outline: 3px solid rgb(27 94 58 / 24%);
+    outline-offset: 2px;
+  }
+  .platform-admin-shell button:active:not(:disabled) { transform: translateY(1px); }
+  .platform-admin-shell button:disabled { cursor: not-allowed; }
+  .platform-admin-tabs {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 10.5rem), 1fr));
+    gap: .5rem;
+    padding: .65rem;
+    border-radius: 1rem;
+    box-shadow: 0 8px 24px rgb(23 23 22 / 4%);
+  }
+  .platform-admin-tabs > button {
+    display: inline-flex;
+    min-height: 2.8rem;
+    align-items: center;
+    justify-content: flex-start;
+    gap: .55rem;
+    padding: .65rem .85rem;
+    border: 1px solid transparent;
+    background: #f7f7f4;
+    color: #4d514c;
+    text-align: left;
+    line-height: 1.25;
+    white-space: normal;
+  }
+  .platform-admin-tabs > button:hover {
+    border-color: rgb(27 94 58 / 20%);
+    background: #edf4ef;
+    color: #174b30;
+  }
+  .platform-admin-tabs > button:has(svg.text-white) {
+    border-color: #174b30;
+    background: #174b30;
+    color: white;
+    box-shadow: 0 4px 12px rgb(23 75 48 / 18%);
+  }
+  .platform-admin-shell form select,
+  .platform-admin-shell form input {
+    border-radius: .75rem;
+  }
+}
