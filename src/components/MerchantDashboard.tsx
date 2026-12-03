@@ -996,7 +996,7 @@ export function MerchantDashboard({
   if (!store || !config || !settings) {
     return (
       <div className="min-h-screen bg-[#FAF9F6] text-[#171716] flex items-center justify-center p-6">
-        <div className="max-w-md w-full bg-white border border-black/10 rounded-xl p-8 text-center space-y-4">
+        <div className="max-w-md w-full bg-card border border-border rounded-xl p-8 text-center space-y-4">
           <h1 className="font-display text-2xl font-semibold">
             Crea tu primer catálogo
           </h1>
@@ -1323,14 +1323,14 @@ export function MerchantDashboard({
 
         {/* Mobile & Desktop Navigation Strip */}
         <div className="merchant-dashboard-nav flex flex-wrap items-center justify-between gap-3">
-          <div className="flex w-full flex-wrap items-center gap-1 p-1 bg-white border border-black/10 rounded-xl">
+          <div className="flex w-full flex-wrap items-center gap-1 p-1 bg-card border border-border rounded-xl">
             <button
               type="button"
               onClick={() => setSection('overview')}
               className={`min-h-[40px] px-4 py-2 inline-flex items-center gap-2 text-xs font-medium rounded-lg cursor-pointer ${
                 section === 'overview'
-                  ? 'bg-[#171716] text-white'
-                  : 'text-[#5C5B57] hover:text-[#171716]'
+                  ? 'bg-primary text-primary-foreground'
+                  : 'text-foreground hover:bg-muted hover:text-foreground'
               }`}
             >
               <BarChart3 className="w-4 h-4" />
@@ -1341,8 +1341,8 @@ export function MerchantDashboard({
               onClick={() => setSection('orders')}
               className={`min-h-[40px] px-4 py-2 inline-flex items-center gap-2 text-xs font-medium rounded-lg cursor-pointer ${
                 section === 'orders'
-                  ? 'bg-[#171716] text-white'
-                  : 'text-[#5C5B57] hover:text-[#171716]'
+                  ? 'bg-primary text-primary-foreground'
+                  : 'text-foreground hover:bg-muted hover:text-foreground'
               }`}
             >
               <ShoppingBag className="w-4 h-4" />
@@ -1352,26 +1352,26 @@ export function MerchantDashboard({
               type="button"
               onClick={() => setSection('agents')}
               className={`min-h-[40px] px-4 py-2 inline-flex items-center gap-2 text-xs font-medium rounded-lg cursor-pointer ${
-                section === 'agents' ? 'bg-[#171716] text-white' : 'text-[#5C5B57] hover:text-[#171716]'
+                section === 'agents' ? 'bg-primary text-primary-foreground' : 'text-foreground hover:bg-muted hover:text-foreground'
               }`}
             >
               <Smartphone className="w-4 h-4" />
               <span>Agentes ({agents.length}/{planLimits.maxAgents})</span>
             </button> : null}
             
-            {(isAdmin || store?.ownerUid === profile.uid) && <button type="button" onClick={() => setSection('advertising')} className={'min-h-[40px] px-4 py-2 inline-flex items-center gap-2 text-xs font-medium rounded-lg cursor-pointer ' + (section === 'advertising' ? 'bg-[#171716] text-white' : 'text-[#5C5B57] hover:text-[#171716]')}>
+            {(isAdmin || store?.ownerUid === profile.uid) && <button type="button" onClick={() => setSection('advertising')} className={'min-h-[40px] px-4 py-2 inline-flex items-center gap-2 text-xs font-medium rounded-lg cursor-pointer ' + (section === 'advertising' ? 'bg-primary text-primary-foreground' : 'text-foreground hover:bg-muted hover:text-foreground')}>
               <Megaphone className="w-4 h-4" /><span>Publicidad</span>
             </button>}
-            {(isAdmin || store?.ownerUid === profile.uid) && <button type="button" onClick={() => setSection('membership')} className={'min-h-[40px] px-4 py-2 inline-flex items-center gap-2 text-xs font-medium rounded-lg cursor-pointer ' + (section === 'membership' ? 'bg-[#171716] text-white' : 'text-[#5C5B57] hover:text-[#171716]')}>
+            {(isAdmin || store?.ownerUid === profile.uid) && <button type="button" onClick={() => setSection('membership')} className={'min-h-[40px] px-4 py-2 inline-flex items-center gap-2 text-xs font-medium rounded-lg cursor-pointer ' + (section === 'membership' ? 'bg-primary text-primary-foreground' : 'text-foreground hover:bg-muted hover:text-foreground')}>
               <ShieldCheck className="w-4 h-4" /><span>Planes y membresía</span>
             </button>}
-            {!isAdmin && store?.ownerUid === profile.uid && <button type="button" onClick={() => setSection('team')} className={'min-h-[40px] px-4 py-2 inline-flex items-center gap-2 text-xs font-medium rounded-lg cursor-pointer ' + (section === 'team' ? 'bg-[#171716] text-white' : 'text-[#5C5B57] hover:text-[#171716]')}>
+            {!isAdmin && store?.ownerUid === profile.uid && <button type="button" onClick={() => setSection('team')} className={'min-h-[40px] px-4 py-2 inline-flex items-center gap-2 text-xs font-medium rounded-lg cursor-pointer ' + (section === 'team' ? 'bg-primary text-primary-foreground' : 'text-foreground hover:bg-muted hover:text-foreground')}>
               <ShieldCheck className="w-4 h-4" /><span>Equipo y permisos</span>
             </button>}
 {(isAdmin || store?.ownerUid === profile.uid) && <button
               type="button"
               onClick={() => setSection('checkout')}
-              className={`min-h-[40px] px-4 py-2 inline-flex items-center gap-2 text-xs font-medium rounded-lg cursor-pointer ${section === 'checkout' ? 'bg-[#171716] text-white' : 'text-[#5C5B57] hover:text-[#171716]'}`}
+              className={`min-h-[40px] px-4 py-2 inline-flex items-center gap-2 text-xs font-medium rounded-lg cursor-pointer ${section === 'checkout' ? 'bg-primary text-primary-foreground' : 'text-foreground hover:bg-muted hover:text-foreground'}`}
             >
               <Truck className="w-4 h-4" />
               <span>Pagos, pasarelas y envíos</span>
@@ -1382,7 +1382,7 @@ export function MerchantDashboard({
                 setEditorInitialTab('products');
                 setSection('editor');
               }}
-              className="min-h-[40px] px-4 py-2 inline-flex items-center gap-2 text-xs font-medium rounded-lg text-[#5C5B57] hover:text-[#171716] cursor-pointer"
+              className="min-h-[40px] px-4 py-2 inline-flex items-center gap-2 text-xs font-medium rounded-lg text-foreground hover:bg-muted hover:text-foreground cursor-pointer"
             >
               <Palette className="w-4 h-4" />
               <span>Editar catálogo y fotos</span>
@@ -1393,7 +1393,7 @@ export function MerchantDashboard({
                 setEditorInitialTab('import');
                 setSection('editor');
               }}
-              className="min-h-[40px] px-4 py-2 inline-flex items-center gap-2 text-xs font-semibold rounded-lg border border-[#1B5E3A]/20 bg-[#F2F8F2] text-[#1B5E3A] hover:bg-[#E8F3E8] cursor-pointer"
+              className="min-h-[40px] px-4 py-2 inline-flex items-center gap-2 text-xs font-semibold rounded-lg border border-emerald-700/20 bg-emerald-50 text-emerald-800 hover:bg-emerald-100 dark:border-emerald-300/20 dark:bg-emerald-950/40 dark:text-emerald-200 dark:hover:bg-emerald-900/50 cursor-pointer"
             >
               <FileSpreadsheet className="w-4 h-4" />
               <span>Administración avanzada</span>
@@ -1401,7 +1401,7 @@ export function MerchantDashboard({
             {canAccessModule('accounting', 'view') && <button
               type="button"
               onClick={() => setSection('accounting')}
-              className={`min-h-[40px] px-4 py-2 inline-flex items-center gap-2 text-xs font-semibold rounded-lg border border-[#1B5E3A]/20 bg-[#F2F8F2] text-[#1B5E3A] hover:bg-[#E8F3E8] cursor-pointer ${section === 'accounting' ? 'ring-2 ring-[#1B5E3A]/30' : ''}`}
+              className={`min-h-[40px] px-4 py-2 inline-flex items-center gap-2 text-xs font-semibold rounded-lg border border-emerald-700/20 bg-emerald-50 text-emerald-800 hover:bg-emerald-100 dark:border-emerald-300/20 dark:bg-emerald-950/40 dark:text-emerald-200 dark:hover:bg-emerald-900/50 cursor-pointer ${section === 'accounting' ? 'ring-2 ring-[#1B5E3A]/30' : ''}`}
             >
               <BookOpen className="w-4 h-4" />
               <span>Contabilidad</span>
