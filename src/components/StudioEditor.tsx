@@ -861,8 +861,15 @@ export function StudioEditor({
                   <label className="block text-xs font-medium text-neutral-700">Descripción<textarea value={config.heroDesign?.description ?? ''} placeholder={config.tagline || 'Describe tu comercio'} onChange={e=>onUpdateConfig({heroDesign:{...config.heroDesign,description:e.target.value}})} rows={3} className="mt-1 w-full rounded-lg border border-black/15 px-3 py-2 text-sm"/></label>
                   <label className="block text-xs font-medium text-neutral-700">Texto del botón<input value={config.heroDesign?.ctaLabel ?? ''} placeholder={config.heroCtaLabel || 'Ver catálogo'} onChange={e=>onUpdateConfig({heroDesign:{...config.heroDesign,ctaLabel:e.target.value}})} className="mt-1 w-full rounded-lg border border-black/15 px-3 py-2 text-sm"/></label>
                   <label className="block text-xs font-medium text-neutral-700">Accesos rápidos (separados por coma)<input value={(config.heroDesign?.chips ?? []).join(', ')} placeholder="Novedades, Ofertas, Destacados" onChange={e=>onUpdateConfig({heroDesign:{...config.heroDesign,chips:e.target.value.split(',').map(v=>v.trim()).filter(Boolean).slice(0,10)}})} className="mt-1 w-full rounded-lg border border-black/15 px-3 py-2 text-sm"/></label>
-                  <button type="button" disabled={uploadingImage} onClick={()=>heroFileInputRef.current?.click()} className="w-full rounded-lg bg-neutral-900 px-3 py-2.5 text-xs font-semibold text-white">{uploadingImage?'Subiendo imagen…':'Cambiar imagen de portada'}</button>
-                  <p className="text-[11px] leading-5 text-neutral-500">Selecciona la portada desde las fotos o archivos guardados en tu dispositivo. WhatsShop optimiza y guarda la imagen automáticamente.</p>
+                  <button type="button" disabled={uploadingImage} onClick={()=>heroFileInputRef.current?.click()} className="w-full rounded-lg bg-neutral-900 px-3 py-2.5 text-xs font-semibold text-white disabled:opacity-50 disabled:cursor-wait">{uploadingImage?'Subiendo imagen…':'Cambiar imagen de portada'}</button>
+                  <input
+                    ref={heroFileInputRef}
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    onChange={(event) => handleUploadStoreAsset(event, 'hero')}
+                    className="hidden"
+                  />
+                  <p className="text-[11px] leading-5 text-neutral-500">Selecciona la portada desde las fotos o archivos guardados en tu dispositivo. WhatsShop optimiza la imagen y actualiza la vista previa; el cambio se guarda automáticamente en esta tienda.</p>
                 </section>
                 <section className="rounded-xl border border-black/10 p-3 space-y-3">
                   <h3 className="text-xs font-semibold text-neutral-900">Tarjetas del banner (hasta 4)</h3>
