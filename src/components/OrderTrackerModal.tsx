@@ -362,7 +362,7 @@ export function OrderTrackerModal({
                 </div>
               </div>
 
-              {(agentActionToken || ownerActionToken || isStoreOwner) && tracking.status !== 'completed' && tracking.status !== 'cancelled' && (
+              {(agentActionToken || ownerActionToken || isStoreOwner) && (
                 <section className={`p-4 border border-[var(--accent)] bg-[var(--surface)] space-y-3 ${radius}`}>
                   <div>
                     <h3 className="text-sm font-semibold">{agentActionToken ? "Acciones del agente asignado" : "Administrar pedido"}</h3>
@@ -374,10 +374,12 @@ export function OrderTrackerModal({
                     className={`w-full min-h-[42px] px-3 text-sm border border-[var(--hairline)] bg-[var(--canvas)] ${radius}`}
                     aria-label="Nuevo estado del pedido"
                   >
+                    <option value="pending">Pendiente</option>
                     <option value="confirmed">Confirmado</option>
                     <option value="preparing">En preparación</option>
                     <option value="shipped">Enviado</option>
                     <option value="completed">Entregado</option>
+                    <option value="cancelled">Cancelado</option>
                     <option value="cancelled">Cancelado</option>
                   </select>
                   <textarea
