@@ -247,7 +247,7 @@ export function PublicStorePage({
       window.removeEventListener('pageshow', refresh);
       window.clearInterval(intervalId);
     };
-  }, [slug]);
+  }, [slug, currentUid]);
 
   useEffect(() => {
     // Live catalog: subscribe to the storefront identity/settings and to the
