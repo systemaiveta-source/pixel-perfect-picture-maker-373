@@ -801,7 +801,7 @@ export function StudioEditor({
           }`}
         >
           {/* Tab Strip */}
-          <div className="studio-editor-tabs px-2 sm:px-3 pt-3 pb-2 border-b border-black/10 grid grid-cols-7 gap-1 bg-neutral-50/70">
+          <div className="studio-editor-tabs px-3 sm:px-4 pt-3 pb-3 border-b border-neutral-200 grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-7 gap-2 bg-slate-100">
             {[
               { id: 'products' as StudioTab, label: 'Productos', icon: Store },
               { id: 'design' as StudioTab, label: 'Diseño', icon: Palette },
@@ -823,13 +823,13 @@ export function StudioEditor({
                   }}
                   aria-label={tab.id === 'import' ? 'Administración avanzada' : tab.label}
                   title={tab.id === 'import' ? 'Administración avanzada' : tab.label}
-                  className={`studio-editor-tab min-h-[46px] min-w-0 w-full px-1.5 py-2 flex flex-col items-center justify-center gap-1 text-[10px] leading-tight font-medium rounded-lg transition-colors cursor-pointer ${
+                  className={`studio-editor-tab min-h-[68px] min-w-0 w-full px-2 py-2.5 flex flex-col items-center justify-center gap-2 text-xs leading-tight font-semibold border-2 rounded-xl transition-colors cursor-pointer ${
                     active
-                      ? 'bg-[#171716] text-white'
-                      : 'text-neutral-600 hover:text-neutral-900 hover:bg-black/5'
+                      ? 'bg-emerald-800 text-white border-emerald-800 shadow-sm'
+                      : 'bg-white text-slate-800 border-slate-300 hover:border-emerald-700 hover:bg-emerald-50'
                   }`}
                 >
-                  <Icon className="w-3.5 h-3.5 shrink-0" />
+                  <Icon className="w-5 h-5 shrink-0" />
                   <span className="min-w-0 max-w-full text-center whitespace-normal break-words">{tab.id === 'import' ? 'Avanzado' : tab.label}</span>
                 </button>
               );
@@ -1429,25 +1429,25 @@ export function StudioEditor({
                     type="button"
                     onClick={handleSaveProductSubmit}
                     disabled={!editingProduct.name.trim() || !categories.some((category) => category.name.trim().toLocaleLowerCase() === editingProduct.category.trim().toLocaleLowerCase()) || savingProduct || uploadingImage || Boolean(imageUploadError)}
-                    className="min-h-[38px] px-4 py-1.5 text-xs font-medium rounded-lg bg-[#171716] text-white hover:bg-neutral-800 disabled:opacity-40 cursor-pointer"
+                    className="min-h-12 px-5 py-2.5 text-sm font-bold rounded-xl bg-emerald-700 text-white hover:bg-emerald-800 shadow-sm disabled:opacity-50 cursor-pointer"
                   >
                     {savingProduct ? 'Guardando...' : 'Guardar producto'}
                   </button>
                 </div>
 
-                <button type="button" disabled={savingProduct || uploadingImage} onClick={discardProductDraft} className="text-xs text-muted-foreground">Cancelar y descartar borrador</button>
+                <button type="button" disabled={savingProduct || uploadingImage} onClick={discardProductDraft} className="min-h-11 inline-flex items-center justify-center rounded-lg border-2 border-rose-300 bg-rose-50 px-4 text-sm font-semibold text-rose-800 hover:bg-rose-100">Cancelar y descartar borrador</button>
                 <div className="space-y-3.5">
                   {/* Multi-Photo Upload Section */}
                   <div className="space-y-3 pt-2 border-t border-black/10">
                     <div className="flex items-center justify-between">
-                      <label className="text-xs font-medium text-neutral-700">
+                      <label className="text-sm font-bold text-slate-900">
                         Imagen principal del producto
                       </label>
                       <button
                         type="button"
                         disabled={uploadingImage || savingProduct}
                         onClick={() => productFileInputRef.current?.click()}
-                        className="inline-flex items-center gap-1.5 text-xs font-medium text-[#171716] hover:underline cursor-pointer disabled:opacity-40"
+                        className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border-2 border-emerald-700 bg-emerald-700 px-4 text-sm font-bold text-white hover:bg-emerald-800 cursor-pointer disabled:opacity-50"
                       >
                         <Upload className="w-3.5 h-3.5" />
                         <span>{uploadingImage ? `Subiendo imagen… ${imageProgress}%` : 'Reemplazar imagen principal'}</span>
@@ -1480,7 +1480,7 @@ export function StudioEditor({
                           })
                         }
                         placeholder="O pega URL de imagen..."
-                        className="flex-1 min-w-0 px-3 py-2 text-xs rounded-lg border border-black/15 focus:outline-none focus:ring-2 focus:ring-[#171716]"
+                        className="flex-1 min-w-0 min-h-11 px-3 py-2.5 text-sm rounded-lg border-2 border-slate-300 bg-white text-slate-900 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-700"
                       />
                     </div>
 
