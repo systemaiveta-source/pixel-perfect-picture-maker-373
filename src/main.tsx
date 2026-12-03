@@ -5,6 +5,7 @@ import { ThemeToggle } from './components/ThemeToggle';
 import { ErrorBoundary } from './components/ErrorBoundary.tsx';
 import { UpdateAvailable } from './components/UpdateAvailable';
 import './index.css';
+import './storefront-product-card-uniform.css';
 import './dashboard-theme.css';
 
 // Capture Chrome's install event before React mounts. The browser can emit
