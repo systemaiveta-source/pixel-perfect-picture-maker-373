@@ -21,6 +21,11 @@ export function useSearchMetadata(path: string) {
     setMeta('property', 'og:title', metadata.title);
     setMeta('property', 'og:description', metadata.description);
     setMeta('property', 'og:type', 'website');
+    setMeta('property', 'og:image', 'https://whatsshop.app/whatsshop-social-preview.svg?v=20261203-official-v3');
+    setMeta('property', 'og:image:alt', 'Logotipo oficial de WhatsShop');
+    setMeta('name', 'twitter:card', 'summary_large_image');
+    setMeta('name', 'twitter:image', 'https://whatsshop.app/whatsshop-social-preview.svg?v=20261203-official-v3');
+    setMeta('name', 'twitter:image:alt', 'Logotipo oficial de WhatsShop');
     setMeta('property', 'og:url', metadata.canonical);
     setMeta('name', 'twitter:title', metadata.title);
     setMeta('name', 'twitter:description', metadata.description);
