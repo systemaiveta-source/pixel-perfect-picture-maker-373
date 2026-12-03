@@ -41,7 +41,6 @@ export function PublicStorePage({
 }: PublicStorePageProps) {
   const { setBranding } = useStoreAppBranding();
   const [loading, setLoading] = useState(true);
-  const [splashVisible, setSplashVisible] = useState(true);
   const [storeLogoLoaded, setStoreLogoLoaded] = useState(false);
 
   const [bundle, setBundle] = useState<{
@@ -308,6 +307,29 @@ export function PublicStorePage({
     };
   }, [storeId, catalogStoreId]);
 
+  // Keep watching the store by its stable slug even while it is suspended and
+  // therefore absent from the public catalog. This lets an already-open link
+  // recover automatically as soon as an administrator republishes it.
+  useEffect(() => {
+    let timer: number | undefined;
+    const channel = supabase.channel('public-store-status-' + slug)
+      .on('postgres_changes', {
+        event: '*', schema: 'public', table: 'stores', filter: 'slug=eq.' + slug,
+      }, () => {
+        window.clearTimeout(timer);
+        timer = window.setTimeout(() => loadBundleRef.current(true), 200);
+      })
+      .subscribe((status, error) => {
+        if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
+          console.warn('WhatsShop storefront status channel disconnected:', status, error);
+        }
+      });
+    return () => {
+      window.clearTimeout(timer);
+      void supabase.removeChannel(channel);
+    };
+  }, [slug]);
+
   const config = useMemo(() => {
     if (!bundle) return null;
     return storeToCatalogConfig(bundle.store, bundle.settings);
@@ -316,12 +338,6 @@ export function PublicStorePage({
   useEffect(() => {
     setStoreLogoLoaded(false);
   }, [config?.logoUrl]);
-
-  useEffect(() => {
-    if (loading || !bundle || !config) return;
-    const timeout = window.setTimeout(() => setSplashVisible(false), 900);
-    return () => window.clearTimeout(timeout);
-  }, [loading, bundle, config]);
 
   useEffect(() => {
     // The slug is available before the catalog request finishes, so the generic
@@ -593,7 +609,7 @@ export function PublicStorePage({
     [recentOrderIds]
   );
 
-  if (loading || (splashVisible && bundle && config)) {
+  if (loading) {
     return (
       <main
         aria-label={loading ? "Cargando tienda" : `Abriendo ${config?.storeName || "tienda"}`}
