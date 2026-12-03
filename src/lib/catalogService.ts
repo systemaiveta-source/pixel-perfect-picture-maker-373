@@ -79,7 +79,7 @@ export const PLAN_CATALOG: Record<
     maxAgents: 2,
     description: 'Para comercios en crecimiento con mayor inventario y múltiples catálogos.',
     features: [
-      'Hasta 1,000 productos',
+      'Hasta 250 productos',
       'Hasta 3 fotos por producto',
       '250 MB de almacenamiento',
       'Analítica de productos consultados',
@@ -94,7 +94,7 @@ export const PLAN_CATALOG: Record<
     maxAgents: 5,
     description: 'Para distribuidoras y marcas con catálogos extensos y exportación Meta.',
     features: [
-      'Hasta 250 productos',
+      'Hasta 1,000 productos',
       'Hasta 5 fotos por producto',
       '1 GB de almacenamiento',
       'Respaldos y exportación CSV Meta',
