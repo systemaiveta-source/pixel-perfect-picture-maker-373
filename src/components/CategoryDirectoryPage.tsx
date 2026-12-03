@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, Search, Store } from 'lucide-react';
 import { getPublicStoresDirectory } from '../lib/catalogService';
+import { supabase } from '../lib/supabase';
 import type { StoreRecord } from '../types/catalog';
 import { STORE_CATEGORIES, getStoreCategoryLabel } from '../data/storeCategories';
 import { ResilientImage } from './ResilientImage';
@@ -20,20 +21,40 @@ export function CategoryDirectoryPage({ categoryId, onNavigate }: CategoryDirect
   const category = STORE_CATEGORIES.find((item) => item.id === categoryId);
   useEffect(() => {
     let active = true;
-    const load = async () => {
-      setLoading(true);
+    let refreshTimer: number | undefined;
+    const load = async (showLoader = false) => {
+      if (showLoader) setLoading(true);
       try {
         const rows = await getPublicStoresDirectory();
         if (active) setStores(rows);
       } catch {
-        if (active) setStores([]);
+        if (active && showLoader) setStores([]);
       } finally {
-        if (active) setLoading(false);
+        if (active && showLoader) setLoading(false);
       }
     };
-    void load();
-    const timer = window.setInterval(() => { void load(); }, 30000);
-    return () => { active = false; window.clearInterval(timer); };
+    const scheduleRefresh = () => {
+      window.clearTimeout(refreshTimer);
+      refreshTimer = window.setTimeout(() => { void load(false); }, 250);
+    };
+
+    void load(true);
+    const channel = supabase.channel('public-store-directory-live')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'stores' }, scheduleRefresh)
+      .subscribe((status, error) => {
+        if (status === 'SUBSCRIBED') scheduleRefresh();
+        else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
+          console.warn('WhatsShop public directory realtime disconnected:', status, error);
+        }
+      });
+    // Keep a low-frequency fallback for browsers or networks where Realtime is unavailable.
+    const timer = window.setInterval(() => { if (document.visibilityState === 'visible') void load(false); }, 30000);
+    return () => {
+      active = false;
+      window.clearTimeout(refreshTimer);
+      window.clearInterval(timer);
+      void supabase.removeChannel(channel);
+    };
   }, []);
   const filtered = useMemo(() => stores.filter((store) =>
     (store.storeCategory || 'tienda') === categoryId &&
