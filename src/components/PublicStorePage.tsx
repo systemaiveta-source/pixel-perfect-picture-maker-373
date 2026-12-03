@@ -134,6 +134,7 @@ export function PublicStorePage({
   useEffect(() => {
     let active = true;
     let requestSeq = 0;
+    let isAuthorizedAdminPreview = false;
     const load = (silent: boolean) => {
       const seq = ++requestSeq;
       if (!silent) setLoading(true);
@@ -141,7 +142,7 @@ export function PublicStorePage({
       // up without clearing caches or reinstalling the app.
       (async () => {
         const previewRequested = new URLSearchParams(window.location.search).get('admin-preview') === '1';
-        let isAuthorizedAdminPreview = false;
+        isAuthorizedAdminPreview = false;
         if (previewRequested) {
           const { data: adminResult, error: adminError } = await supabase.rpc('is_platform_admin');
           isAuthorizedAdminPreview = !adminError && adminResult === true;
@@ -150,7 +151,7 @@ export function PublicStorePage({
       })()
         .then((res) => {
           if (!active || seq !== requestSeq) return;
-          if (!res || (!res.store.published && new URLSearchParams(window.location.search).get('admin-preview') !== '1') || res.store.status !== 'active') {
+          if (!res || (!res.store.published && !isAuthorizedAdminPreview) || res.store.status !== 'active') {
             setBundle(null);
             setStoreId(null);
             return;
