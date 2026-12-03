@@ -2,7 +2,6 @@ import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 const PhoneAuth = lazy(() => import('./components/PhoneAuth').then(m => ({ default: m.PhoneAuth })));
 const AdminEmailAccess = lazy(() => import('./components/AdminEmailAccess').then(m => ({ default: m.AdminEmailAccess })));
 const DeviceLink = lazy(() => import('./components/DeviceLink').then(m => ({ default: m.DeviceLink })));
-const LandingPage = lazy(() => import('./components/LandingPage').then(m => ({ default: m.LandingPage })));
 const CategoryDirectoryPage = lazy(() => import('./components/CategoryDirectoryPage').then(m => ({ default: m.CategoryDirectoryPage })));
 const MerchantDashboard = lazy(() => import('./components/MerchantDashboard').then(m => ({ default: m.MerchantDashboard })));
 const OnboardingFlow = lazy(() => import('./components/OnboardingFlow').then(m => ({ default: m.OnboardingFlow })));
@@ -11,6 +10,7 @@ const SalesAgentDashboard = lazy(() => import('./components/SalesAgentDashboard'
 const AdminStoreEditor = lazy(() => import('./components/AdminStoreEditor').then(m => ({ default: m.AdminStoreEditor })));
 const PublicStorePage = lazy(() => import('./components/PublicStorePage').then(m => ({ default: m.PublicStorePage })));
 const OrderPaymentProofPage = lazy(() => import('./components/OrderPaymentProofPage').then(m => ({ default: m.OrderPaymentProofPage })));
+import { LandingPage } from './components/LandingPage';
 import { useSearchMetadata } from './components/SearchMetadata';
 import { getProfile, getUserStores } from './lib/catalogService';
 import { supabase } from './lib/supabase';
