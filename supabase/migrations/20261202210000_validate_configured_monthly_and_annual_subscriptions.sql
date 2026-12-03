@@ -36,7 +36,7 @@ begin
       when jsonb_typeof(ps.subscription_plans) = 'array' then ps.subscription_plans
       else '[]'::jsonb
     end
-  ) as plan_item
+  ) as plans(plan_item)
   where ps.id = 'plans'
     and plan_item ->> 'id' = new.subscription_plan_id
     and coalesce((plan_item ->> 'enabled')::boolean, false)
@@ -80,7 +80,7 @@ begin
         when jsonb_typeof(ps.payment_methods) = 'array' then ps.payment_methods
         else '[]'::jsonb
       end
-    ) as method_item
+    ) as methods(method_item)
     where ps.id = 'plans'
       and method_item ->> 'id' = new.payment_method_id
       and coalesce((method_item ->> 'enabled')::boolean, false)
