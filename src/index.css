@@ -5067,3 +5067,78 @@ body {
    Keep the white-wordmark official logo visible in both themes for reliable contrast. */
 .whatsshop-logo-pair .whatsshop-brand-logo--light { display: none !important; }
 .whatsshop-logo-pair .whatsshop-brand-logo--dark { display: block !important; }
+
+
+/* Platform admin dark theme: restore readable contrast for the navigation and dashboard controls. */
+:is(html.dark, body.dark, html[data-theme="dark"]) .platform-admin-shell {
+  background: #0b1511 !important;
+  color: #e8f2ec !important;
+}
+:is(html.dark, body.dark, html[data-theme="dark"]) .platform-admin-shell > header {
+  background: #14231c !important;
+  border-color: #31483b !important;
+  color: #f1f7f3 !important;
+}
+:is(html.dark, body.dark, html[data-theme="dark"]) .platform-admin-shell h1,
+:is(html.dark, body.dark, html[data-theme="dark"]) .platform-admin-shell h2,
+:is(html.dark, body.dark, html[data-theme="dark"]) .platform-admin-shell h3,
+:is(html.dark, body.dark, html[data-theme="dark"]) .platform-admin-shell p,
+:is(html.dark, body.dark, html[data-theme="dark"]) .platform-admin-shell label,
+:is(html.dark, body.dark, html[data-theme="dark"]) .platform-admin-shell li,
+:is(html.dark, body.dark, html[data-theme="dark"]) .platform-admin-shell span {
+  color: inherit;
+}
+:is(html.dark, body.dark, html[data-theme="dark"]) .platform-admin-shell .text-\[\#5C5B57\],
+:is(html.dark, body.dark, html[data-theme="dark"]) .platform-admin-shell .text-\[\#171716\] {
+  color: #c2d2c8 !important;
+}
+:is(html.dark, body.dark, html[data-theme="dark"]) .platform-admin-tabs {
+  background: #14231c !important;
+  border-color: #31483b !important;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 24%);
+}
+:is(html.dark, body.dark, html[data-theme="dark"]) .platform-admin-tabs > button {
+  background: #203329 !important;
+  border-color: #385444 !important;
+  color: #e5f1e9 !important;
+}
+:is(html.dark, body.dark, html[data-theme="dark"]) .platform-admin-tabs > button svg {
+  color: #7ed6a0 !important;
+}
+:is(html.dark, body.dark, html[data-theme="dark"]) .platform-admin-tabs > button:hover {
+  background: #294735 !important;
+  border-color: #5c9b73 !important;
+  color: #ffffff !important;
+}
+:is(html.dark, body.dark, html[data-theme="dark"]) .platform-admin-tabs > button:has(svg.text-white) {
+  background: #17613b !important;
+  border-color: #58a879 !important;
+  color: #ffffff !important;
+}
+:is(html.dark, body.dark, html[data-theme="dark"]) .platform-admin-shell .bg-white,
+:is(html.dark, body.dark, html[data-theme="dark"]) .platform-admin-shell .bg-\[\#FAF9F6\],
+:is(html.dark, body.dark, html[data-theme="dark"]) .platform-admin-shell .bg-neutral-50 {
+  background-color: #17271f !important;
+  color: #e8f2ec !important;
+}
+:is(html.dark, body.dark, html[data-theme="dark"]) .platform-admin-shell [class*="border-black/"] {
+  border-color: #344b3e !important;
+}
+:is(html.dark, body.dark, html[data-theme="dark"]) .platform-admin-shell input,
+:is(html.dark, body.dark, html[data-theme="dark"]) .platform-admin-shell select,
+:is(html.dark, body.dark, html[data-theme="dark"]) .platform-admin-shell textarea {
+  background-color: #0f1d16 !important;
+  color: #f1f7f3 !important;
+  border-color: #496352 !important;
+}
+:is(html.dark, body.dark, html[data-theme="dark"]) .platform-admin-shell input::placeholder,
+:is(html.dark, body.dark, html[data-theme="dark"]) .platform-admin-shell textarea::placeholder {
+  color: #9db2a4 !important;
+}
+:is(html.dark, body.dark, html[data-theme="dark"]) .platform-admin-shell button:not(.platform-admin-tabs > button) {
+  color: inherit;
+}
+:is(html.dark, body.dark, html[data-theme="dark"]) .platform-admin-shell button.bg-\\[\\#171716\\],
+:is(html.dark, body.dark, html[data-theme="dark"]) .platform-admin-shell button.bg-\\[\\#1B5E3A\\] {
+  color: #ffffff !important;
+}
