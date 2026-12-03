@@ -1016,7 +1016,11 @@ export function MerchantDashboard({
     }
   };
 
-  if (loading) {
+  // Keep the current dashboard/editor mounted while refreshing the same store.
+  // The previous unconditional loading gate unmounted StudioEditor on every
+  // background reload, which also destroyed and recreated its live-preview iframe.
+  // Only block the UI for the first load or while switching to another store.
+  if (loading && (!store || store.slug !== selectedSlug || !config || !settings)) {
     return (
       <div className="min-h-screen bg-[#FAF9F6] flex items-center justify-center p-6">
         <p className="text-sm text-[#5C5B57]">Cargando tu panel de administración...</p>
