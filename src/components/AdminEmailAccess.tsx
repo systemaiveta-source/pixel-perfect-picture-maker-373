@@ -3,6 +3,7 @@ import { ArrowLeft, Loader2, Mail, ShieldCheck } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 
 const OWNER_EMAIL = 'systemaiveta@gmail.com';
+const PRODUCTION_APP_URL = 'https://whatsshop-social-server.onrender.com';
 
 export function AdminEmailAccess({ onCancel }: { onCancel: () => void }) {
   const [busy, setBusy] = useState(false);
@@ -22,10 +23,9 @@ export function AdminEmailAccess({ onCancel }: { onCancel: () => void }) {
         email: OWNER_EMAIL,
         options: {
           shouldCreateUser: false,
-          // Always send the magic link back to the public production app. Using
-          // window.location.origin can point at a preview/local host in some
-          // launch contexts, producing an unusable localhost callback.
-          emailRedirectTo: 'https://whatsahop.lovable.app/admin',
+          // Always return to the React app deployed on Render. The Lovable URL
+          // is a legacy host and must not receive new administrator sessions.
+          emailRedirectTo: `${PRODUCTION_APP_URL}/admin`,
         },
       });
       if (authError) throw authError;
