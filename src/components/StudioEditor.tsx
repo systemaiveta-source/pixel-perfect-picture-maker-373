@@ -179,6 +179,7 @@ export function StudioEditor({
   const productFileInputRef = useRef<HTMLInputElement>(null);
   const galleryFileInputRef = useRef<HTMLInputElement>(null);
   const heroFileInputRef = useRef<HTMLInputElement>(null);
+  const heroDesignFileInputRef = useRef<HTMLInputElement>(null);
   const carouselFileInputRef = useRef<HTMLInputElement>(null);
   const logoFileInputRef = useRef<HTMLInputElement>(null);
   const jsonImportInputRef = useRef<HTMLInputElement>(null);
@@ -443,7 +444,7 @@ export function StudioEditor({
       }
       if (bytesAdded) onStorageAdded(bytesAdded);
       onUpdateConfig({ imageCarousel: { ...current, enabled: true, images: images.slice(0,4) } });
-      setFeedback('Imágenes agregadas al carrusel. Guarda los cambios para publicarlos.');
+      setFeedback('Imágenes agregadas al carrusel. Se guardarán automáticamente en esta tienda.');
     } catch (err) { setFeedback(err instanceof Error ? err.message : 'No se pudieron subir las imágenes del carrusel.'); }
     finally { setUploadingImage(false); e.target.value = ''; }
   };
@@ -861,9 +862,9 @@ export function StudioEditor({
                   <label className="block text-xs font-medium text-neutral-700">Descripción<textarea value={config.heroDesign?.description ?? ''} placeholder={config.tagline || 'Describe tu comercio'} onChange={e=>onUpdateConfig({heroDesign:{...config.heroDesign,description:e.target.value}})} rows={3} className="mt-1 w-full rounded-lg border border-black/15 px-3 py-2 text-sm"/></label>
                   <label className="block text-xs font-medium text-neutral-700">Texto del botón<input value={config.heroDesign?.ctaLabel ?? ''} placeholder={config.heroCtaLabel || 'Ver catálogo'} onChange={e=>onUpdateConfig({heroDesign:{...config.heroDesign,ctaLabel:e.target.value}})} className="mt-1 w-full rounded-lg border border-black/15 px-3 py-2 text-sm"/></label>
                   <label className="block text-xs font-medium text-neutral-700">Accesos rápidos (separados por coma)<input value={(config.heroDesign?.chips ?? []).join(', ')} placeholder="Novedades, Ofertas, Destacados" onChange={e=>onUpdateConfig({heroDesign:{...config.heroDesign,chips:e.target.value.split(',').map(v=>v.trim()).filter(Boolean).slice(0,10)}})} className="mt-1 w-full rounded-lg border border-black/15 px-3 py-2 text-sm"/></label>
-                  <button type="button" disabled={uploadingImage} onClick={()=>heroFileInputRef.current?.click()} className="w-full rounded-lg bg-neutral-900 px-3 py-2.5 text-xs font-semibold text-white disabled:opacity-50 disabled:cursor-wait">{uploadingImage?'Subiendo imagen…':'Cambiar imagen de portada'}</button>
+                  <button type="button" disabled={uploadingImage} onClick={()=>heroDesignFileInputRef.current?.click()} className="w-full rounded-lg bg-neutral-900 px-3 py-2.5 text-xs font-semibold text-white disabled:opacity-50 disabled:cursor-wait">{uploadingImage?'Subiendo imagen…':'Cambiar imagen de portada'}</button>
                   <input
-                    ref={heroFileInputRef}
+                    ref={heroDesignFileInputRef}
                     type="file"
                     accept="image/jpeg,image/png,image/webp"
                     onChange={(event) => handleUploadStoreAsset(event, 'hero')}
