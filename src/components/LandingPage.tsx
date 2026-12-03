@@ -269,7 +269,10 @@ export function LandingPage({
       <header className="landing-header sticky top-0 z-40 border-b border-emerald-950/20 bg-[#004B3C] text-white shadow-[0_3px_20px_rgba(0,0,0,0.14)]">
         <div className="landing-header-inner landing-header-grid mx-auto grid w-full max-w-[1600px] items-center px-4 sm:px-6 lg:px-9">
           <button type="button" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })} aria-label="WhatsShop, inicio" className="landing-brand shrink-0">
-            <img src="/whatsshop-logo.svg" alt="WhatsShop" decoding="async" fetchPriority="high" className="whatsshop-brand-logo block w-auto object-contain" />
+            <picture className="block shrink-0">
+              <source media="(prefers-color-scheme: light)" srcSet="/whatsshop-logo-light.svg?v=20261203-official-v3" />
+              <img src="/whatsshop-logo.svg?v=20261203-official-v3" alt="WhatsShop" decoding="async" fetchPriority="high" className="whatsshop-brand-logo block w-auto object-contain" />
+            </picture>
           </button>
           <label className="landing-country-search flex min-w-0 items-center gap-2 rounded-full border border-white/50 bg-white px-3 text-[#174D39] shadow-sm">
             <MapPin className="h-4 w-4 shrink-0 text-[#267A45]" />
@@ -441,7 +444,7 @@ export function LandingPage({
         <div className="relative mx-auto grid max-w-[1320px] gap-9 sm:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr_1.2fr]">
           <div className="space-y-4">
             <button type="button" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })} aria-label="Volver al inicio de WhatsShop" className="inline-flex items-center rounded-xl bg-white/10 px-3 py-2 ring-1 ring-white/15 transition hover:bg-white/15">
-              <img src="/whatsshop-logo.svg" alt="WhatsShop" className="h-9 w-auto max-w-[150px] object-contain" loading="lazy" />
+              <picture className="block"><source media="(prefers-color-scheme: light)" srcSet="/whatsshop-logo-light.svg?v=20261203-official-v3" /><img src="/whatsshop-logo.svg?v=20261203-official-v3" alt="WhatsShop" className="h-9 w-auto max-w-[150px] object-contain" loading="lazy" /></picture>
             </button>
             <p className="max-w-sm text-sm leading-6 text-emerald-50/80">Descubre comercios, explora productos y encuentra todo lo que necesitas en un solo lugar.</p>
             <button type="button" onClick={() => onNavigate('/crear/nueva')} className="inline-flex min-h-10 items-center gap-2 rounded-full bg-white px-4 text-xs font-extrabold text-[#075442] shadow-lg transition hover:-translate-y-0.5 hover:bg-emerald-50">Publica tu comercio <ArrowRight className="h-4 w-4" /></button>
