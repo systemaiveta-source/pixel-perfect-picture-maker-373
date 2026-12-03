@@ -54,6 +54,7 @@ import {
   parseBulkWhatsAppCatalogText,
 } from '../utils/catalogHelpers';
 import { ResilientImage } from './ResilientImage';
+import { StorefrontView } from './StorefrontView';
 import { WhatsAppPublishPanel } from './WhatsAppPublishPanel';
 import { getCategoryExperience } from '../data/categoryExperiences';
 import { RESTAURANT_OPTIONS_EXAMPLE, readRestaurantOptionDraft, validateRestaurantOptionDraft } from '../utils/restaurantOptions';
@@ -2329,14 +2330,21 @@ export function StudioEditor({
               previewViewport === 'mobile' ? 'max-w-[390px]' : 'max-w-full'
             }`}
           >
-            <div className="max-h-[calc(100vh-9.5rem)] overflow-y-auto">
-              <iframe
+            <div className="max-h-[calc(100vh-9.5rem)] overflow-y-auto bg-white">
+              <div className="border-b border-emerald-200 bg-emerald-50 px-3 py-2 text-[11px] font-medium text-emerald-900">
+                Vista de cliente · Los cambios del editor se reflejan aquí al instante
+              </div>
+              <StorefrontView
                 key={store.id}
-                title={`Vista previa real de ${store.storeName}`}
-                src={`/tienda/${encodeURIComponent(store.slug)}?admin-preview=1`}
-                className="block w-full h-[calc(100vh-12rem)] min-h-[680px] border-0 bg-white"
-                loading="eager"
-                allow="clipboard-read; clipboard-write"
+                config={config}
+                products={products}
+                categoryNames={categories.map((category) => category.name)}
+                cartCount={0}
+                isPreview={true}
+                isOwner={false}
+                onSelectProduct={() => {}}
+                onQuickAdd={() => {}}
+                onOpenCart={() => {}}
               />
             </div>
           </div>
