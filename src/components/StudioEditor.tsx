@@ -801,7 +801,7 @@ export function StudioEditor({
           }`}
         >
           {/* Tab Strip */}
-          <div className="studio-editor-tabs px-2 sm:px-3 pt-3 pb-2 border-b border-black/10 grid grid-cols-7 gap-1 bg-neutral-50/70">
+          <div className="studio-editor-tabs px-3 sm:px-4 pt-3 pb-3 border-b border-neutral-200 grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-7 gap-2 bg-slate-100">
             {[
               { id: 'products' as StudioTab, label: 'Productos', icon: Store },
               { id: 'design' as StudioTab, label: 'Diseño', icon: Palette },
@@ -823,13 +823,13 @@ export function StudioEditor({
                   }}
                   aria-label={tab.id === 'import' ? 'Administración avanzada' : tab.label}
                   title={tab.id === 'import' ? 'Administración avanzada' : tab.label}
-                  className={`studio-editor-tab min-h-[46px] min-w-0 w-full px-1.5 py-2 flex flex-col items-center justify-center gap-1 text-[10px] leading-tight font-medium rounded-lg transition-colors cursor-pointer ${
+                  className={`studio-editor-tab min-h-[68px] min-w-0 w-full px-2 py-2.5 flex flex-col items-center justify-center gap-2 text-xs leading-tight font-semibold border-2 rounded-xl transition-colors cursor-pointer ${
                     active
-                      ? 'bg-[#171716] text-white'
-                      : 'text-neutral-600 hover:text-neutral-900 hover:bg-black/5'
+                      ? 'bg-emerald-800 text-white border-emerald-800 shadow-sm'
+                      : 'bg-white text-slate-800 border-slate-300 hover:border-emerald-700 hover:bg-emerald-50'
                   }`}
                 >
-                  <Icon className="w-3.5 h-3.5 shrink-0" />
+                  <Icon className="w-5 h-5 shrink-0" />
                   <span className="min-w-0 max-w-full text-center whitespace-normal break-words">{tab.id === 'import' ? 'Avanzado' : tab.label}</span>
                 </button>
               );
@@ -1429,25 +1429,25 @@ export function StudioEditor({
                     type="button"
                     onClick={handleSaveProductSubmit}
                     disabled={!editingProduct.name.trim() || !categories.some((category) => category.name.trim().toLocaleLowerCase() === editingProduct.category.trim().toLocaleLowerCase()) || savingProduct || uploadingImage || Boolean(imageUploadError)}
-                    className="min-h-[38px] px-4 py-1.5 text-xs font-medium rounded-lg bg-[#171716] text-white hover:bg-neutral-800 disabled:opacity-40 cursor-pointer"
+                    className="min-h-12 px-5 py-2.5 text-sm font-bold rounded-xl bg-emerald-700 text-white hover:bg-emerald-800 shadow-sm disabled:opacity-50 cursor-pointer"
                   >
                     {savingProduct ? 'Guardando...' : 'Guardar producto'}
                   </button>
                 </div>
 
-                <button type="button" disabled={savingProduct || uploadingImage} onClick={discardProductDraft} className="text-xs text-muted-foreground">Cancelar y descartar borrador</button>
+                <button type="button" disabled={savingProduct || uploadingImage} onClick={discardProductDraft} className="min-h-11 inline-flex items-center justify-center rounded-lg border-2 border-rose-300 bg-rose-50 px-4 text-sm font-semibold text-rose-800 hover:bg-rose-100">Cancelar y descartar borrador</button>
                 <div className="space-y-3.5">
                   {/* Multi-Photo Upload Section */}
                   <div className="space-y-3 pt-2 border-t border-black/10">
                     <div className="flex items-center justify-between">
-                      <label className="text-xs font-medium text-neutral-700">
+                      <label className="text-sm font-bold text-slate-900">
                         Imagen principal del producto
                       </label>
                       <button
                         type="button"
                         disabled={uploadingImage || savingProduct}
                         onClick={() => productFileInputRef.current?.click()}
-                        className="inline-flex items-center gap-1.5 text-xs font-medium text-[#171716] hover:underline cursor-pointer disabled:opacity-40"
+                        className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border-2 border-emerald-700 bg-emerald-700 px-4 text-sm font-bold text-white hover:bg-emerald-800 cursor-pointer disabled:opacity-50"
                       >
                         <Upload className="w-3.5 h-3.5" />
                         <span>{uploadingImage ? `Subiendo imagen… ${imageProgress}%` : 'Reemplazar imagen principal'}</span>
@@ -1480,7 +1480,7 @@ export function StudioEditor({
                           })
                         }
                         placeholder="O pega URL de imagen..."
-                        className="flex-1 min-w-0 px-3 py-2 text-xs rounded-lg border border-black/15 focus:outline-none focus:ring-2 focus:ring-[#171716]"
+                        className="flex-1 min-w-0 min-h-11 px-3 py-2.5 text-sm rounded-lg border-2 border-slate-300 bg-white text-slate-900 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-700"
                       />
                     </div>
 
@@ -1667,24 +1667,25 @@ export function StudioEditor({
                   )}
 
                   {store.storeCategory === 'restaurante' && (
-                    <section className="rounded-xl border border-orange-200 bg-orange-50/70 p-4 space-y-3">
-                      <div><h3 className="text-sm font-semibold text-orange-950">Complementos del plato desde tu catálogo</h3><p className="text-[11px] leading-relaxed text-orange-900">Primero crea cada bebida, extra o postre como artículo con su propio precio. Aquí solo los vinculas; el cliente los podrá agregar y el sistema tomará el precio de ese artículo.</p></div>
-                      <select value={linkedExtraCategory} onChange={e => setLinkedExtraCategory(e.target.value)} aria-label="Filtrar complementos por categoría" className="w-full rounded-lg border border-orange-200 bg-white px-3 py-2.5 text-xs text-neutral-900">
+                    <section className="rounded-xl border-2 border-orange-300 bg-white p-4 sm:p-5 space-y-4 shadow-sm">
+                      <div className="space-y-1.5"><h3 className="text-base font-bold text-neutral-950">Complementos del plato desde tu catálogo</h3><p className="text-sm leading-relaxed text-neutral-800">Primero crea cada bebida, extra o postre como artículo con su propio precio. Aquí solo los vinculas; el cliente los podrá agregar y el sistema tomará el precio de ese artículo.</p></div>
+                      <label className="block space-y-1 text-sm font-semibold text-neutral-900">Filtrar por categoría
+                      <select value={linkedExtraCategory} onChange={e => setLinkedExtraCategory(e.target.value)} aria-label="Filtrar complementos por categoría" className="w-full min-h-11 rounded-lg border-2 border-neutral-400 bg-white px-3 py-2.5 text-sm font-medium text-neutral-950 focus:outline-none focus:ring-2 focus:ring-orange-600">
                         <option value="Todas">Todas las categorías</option>
                         {Array.from(new Set(products.filter(p => p.id !== editingProduct.id && p.stockStatus !== 'out_of_stock').map(p => p.category))).sort().map(category => <option key={category} value={category}>{category}</option>)}
-                      </select>
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      </select></label>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         {products.filter(p => p.id !== editingProduct.id && p.stockStatus !== 'out_of_stock' && p.price >= 0 && (linkedExtraCategory === 'Todas' || p.category === linkedExtraCategory)).map(extra => {
                           const linked = (() => { try { return JSON.parse(editingProduct.categoryData?.linkedExtraProductIds || '[]') as string[]; } catch { return []; } })();
                           const checked = linked.includes(extra.id);
-                          return <label key={extra.id} className="flex min-w-0 items-center gap-2 rounded-lg border border-orange-200 bg-white p-2.5 text-xs cursor-pointer">
+                          return <label key={extra.id} className="flex min-w-0 min-h-[58px] items-center gap-3 rounded-lg border border-neutral-300 bg-white p-3 text-sm text-neutral-950 shadow-sm cursor-pointer hover:border-orange-500 focus-within:ring-2 focus-within:ring-orange-500">
                             <input type="checkbox" checked={checked} onChange={e => {
                               const current = (() => { try { return JSON.parse(editingProduct.categoryData?.linkedExtraProductIds || '[]') as string[]; } catch { return []; } })();
                               const next = e.target.checked ? [...current, extra.id] : current.filter(id => id !== extra.id);
                               setEditingProduct({...editingProduct,categoryData:{...(editingProduct.categoryData || {}),linkedExtraProductIds:JSON.stringify(next)}});
-                            }} className="h-4 w-4 accent-orange-700"/>
-                            <span className="min-w-0 flex-1"><span className="block truncate font-semibold text-neutral-900">{extra.name}</span><span className="block text-[10px] text-neutral-600">{extra.category} · {formatPrice(extra.price,config.currency)}</span></span>
-                            <span className="shrink-0 font-semibold text-orange-900">{formatPrice(extra.price,config.currency)}</span>
+                            }} className="h-5 w-5 shrink-0 accent-orange-700"/>
+                            <span className="min-w-0 flex-1"><span className="block truncate text-sm font-bold text-neutral-950">{extra.name}</span><span className="block text-xs font-medium text-neutral-700">{extra.category}</span></span>
+                            <span className="shrink-0 text-sm font-bold text-orange-800">{formatPrice(extra.price,config.currency)}</span>
                           </label>;
                         })}
                       </div>
