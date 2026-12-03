@@ -1439,25 +1439,31 @@ export async function adminCreateStoreForUser(
   profile: UserProfile,
   storeName: string,
   slug: string,
-  storeCategory: string
-): Promise<{ id: string; slug: string }> {
+  storeCategory: string,
+  plan: UserPlanId,
+  durationMonths: number
+): Promise<{ id: string; slug: string; expiresAt: string }> {
   if (!isStoreCategory(storeCategory)) throw new Error('Selecciona una categoría comercial válida.');
   const cleanName = storeName.trim();
   const cleanSlug = slugifyStoreName(slug);
   if (cleanName.length < 2 || cleanName.length > 80) throw new Error('El nombre de la tienda debe tener entre 2 y 80 caracteres.');
   if (!/^[a-z0-9-]{3,60}$/.test(cleanSlug)) throw new Error('El enlace de la tienda no es válido.');
-  const { data, error } = await supabase.rpc('admin_create_store_for_user', {
+  if (!['free', 'pro', 'business', 'enterprise'].includes(plan)) throw new Error('Selecciona un plan de membresía válido.');
+  if (![1, 3, 6, 12].includes(durationMonths)) throw new Error('La duración debe ser de 1, 3, 6 o 12 meses.');
+  const { data, error } = await supabase.rpc('admin_create_store_with_membership', {
     p_owner_uid: profile.uid,
     p_store_name: cleanName,
     p_slug: cleanSlug,
     p_store_category: storeCategory,
+    p_plan: plan,
+    p_duration_months: durationMonths,
   });
   if (error) throw new Error(error.message);
   const row = Array.isArray(data) ? data[0] : data;
-  if (!row?.store_id || !row?.store_slug) throw new Error('La base de datos no confirmó la creación de la tienda.');
-  await logSensitiveAction('ADMIN_CREATE_STORE', 'store', row.store_id,
-    `Tienda /tienda/${row.store_slug} creada por el administrador para ${profile.email} en categoría ${storeCategory}.`);
-  return { id: row.store_id, slug: row.store_slug };
+  if (!row?.store_id || !row?.store_slug || !row?.expires_at) throw new Error('La base de datos no confirmó la creación de la tienda y su membresía.');
+  await logSensitiveAction('ADMIN_CREATE_STORE_WITH_MEMBERSHIP', 'store', row.store_id,
+    `Tienda /tienda/${row.store_slug} creada para ${profile.email}; plan=${plan}; duración=${durationMonths} meses; categoría=${storeCategory}; vence=${row.expires_at}.`);
+  return { id: row.store_id, slug: row.store_slug, expiresAt: row.expires_at };
 }
 
 
