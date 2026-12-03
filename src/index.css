@@ -4665,3 +4665,28 @@ html.dark .storefront-page [role="alertdialog"] {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+
+/* Clear, high-contrast navigation and action controls across merchant tools. */
+@layer components {
+  .studio-editor-tabs { gap: .55rem; }
+  .studio-editor-tab { min-height: 4.25rem; font-size: .78rem; line-height: 1.25; }
+  .studio-editor-tab:focus-visible,
+  .merchant-dashboard-nav button:focus-visible,
+  .studio-editor-shell button:focus-visible { outline: 3px solid #0f766e; outline-offset: 2px; }
+  .merchant-dashboard-nav > div:first-child > button {
+    min-height: 3rem; border: 1px solid #cbd5e1; background: #f8fafc; color: #1e293b;
+    font-size: .82rem; font-weight: 700; line-height: 1.25; box-shadow: 0 1px 2px rgb(15 23 42 / .06);
+  }
+  .merchant-dashboard-nav > div:first-child > button[class*="bg-[#171716]"] { border-color: #171716; background: #171716; color: #fff; }
+  .merchant-dashboard-nav > div:first-child > button[class*="bg-[#F2F8F2]"] { border: 1px solid #166534; background: #ecfdf5; color: #14532d; }
+  .studio-editor-shell button { touch-action: manipulation; }
+}
+@media (max-width: 640px) {
+  .studio-editor-tabs { grid-template-columns: repeat(3, minmax(0, 1fr)); padding: .85rem; gap: .55rem; }
+  .studio-editor-tab { min-height: 4.5rem; padding: .65rem .35rem; font-size: .76rem; }
+  .studio-editor-shell aside > .flex-1.overflow-y-auto { padding: 1rem; }
+  .merchant-dashboard-nav > div:first-child { gap: .55rem; padding: .65rem; }
+  .merchant-dashboard-nav > div:first-child > button { min-height: 3.25rem; padding: .65rem .55rem; font-size: .78rem; }
+}
+@media (max-width: 360px) { .studio-editor-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
