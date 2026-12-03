@@ -209,7 +209,7 @@ function AppContent() {
     // After login or a restored session, send existing store owners straight to their own dashboard.
     // A sign-out clears the user, so this never redirects logged-out visitors.
     if (
-      (path === '/' || path === '/login') &&
+      path === '/login' &&
       user &&
       !authLoading &&
       !accountLoading &&
