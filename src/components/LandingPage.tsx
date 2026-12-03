@@ -266,7 +266,7 @@ export function LandingPage({
 
   return (
     <div className="landing-page min-h-screen w-full max-w-full overflow-x-clip bg-[#F7F7F5] pb-20 text-[#20251F] md:pb-0">
-      <header className="landing-header sticky top-0 z-40 border-b border-emerald-950/20 bg-[#004B3C] text-white shadow-[0_3px_20px_rgba(0,0,0,0.14)]">
+      <header className="landing-header md:sticky md:top-0 z-40 touch-pan-y border-b border-emerald-950/20 bg-[#004B3C] text-white shadow-[0_3px_20px_rgba(0,0,0,0.14)]">
         <div className="landing-header-inner landing-header-grid mx-auto grid w-full max-w-[1600px] items-center px-4 sm:px-6 lg:px-9">
           <button type="button" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })} aria-label="WhatsShop, inicio" className="landing-brand shrink-0">
             <span className="whatsshop-logo-pair block shrink-0">
