@@ -187,6 +187,18 @@ export function PublicStorePage({
     };
     loadBundleRef.current = load;
     load(false);
+    // The editor embeds this page as an authorized live preview. Re-fetching
+    // on every focus/pageshow/visibility event creates a verification loop when
+    // the dashboard and iframe repeatedly exchange focus. The preview already
+    // receives precise store/product/settings updates through Supabase Realtime
+    // below, so keep it to one initial fetch plus realtime changes.
+    const isEditorPreview = new URLSearchParams(window.location.search).get('admin-preview') === '1';
+    if (isEditorPreview) {
+      return () => {
+        active = false;
+      };
+    }
+
     const refresh = () => {
       if (document.visibilityState === 'visible') load(true);
     };
