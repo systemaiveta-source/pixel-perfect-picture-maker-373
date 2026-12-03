@@ -147,6 +147,21 @@ export function StorefrontView({
     values: Array.from(new Set(visibleProducts.map((product) => String(product.categoryData?.[field.key] || '').trim()).filter(Boolean))).sort((a, b) => a.localeCompare(b, 'es')),
   })).filter((field) => field.values.length > 1), [categoryExperience, visibleProducts]);
 
+  const catalogCategorySections = useMemo(() => {
+    if (config.storeCategory === 'restaurante') return restaurantMenuSections;
+    const grouped = new Map<string, typeof filteredProducts>();
+    for (const product of filteredProducts) {
+      const section = String(product.category || 'Otros').trim() || 'Otros';
+      if (!grouped.has(section)) grouped.set(section, []);
+      grouped.get(section)!.push(product);
+    }
+    const preferred = (categoryNames || []).map((name) => String(name).trim());
+    return [...grouped.entries()].sort(([a], [b]) => {
+      const ai = preferred.indexOf(a), bi = preferred.indexOf(b);
+      return (ai < 0 ? 999 : ai) - (bi < 0 ? 999 : bi) || a.localeCompare(b, 'es');
+    });
+  }, [config.storeCategory, filteredProducts, restaurantMenuSections, categoryNames]);
+
   const whatsappDirectChat = `https://wa.me/${sanitizePhoneDigits(config.whatsappNumber)}`;
   const whatsappCatalogLink = buildWhatsAppCatalogUrl(config);
   const publicUrl = getEffectivePublicUrl(config);
@@ -454,34 +469,27 @@ export function StorefrontView({
               )}
             </div>
           ) : (
-            config.storeCategory === 'restaurante' ? (
-              <div className="space-y-10">
-                {restaurantMenuSections.map(([section, items]) => (
-                  <section key={section} aria-label={section} className="space-y-4">
-                    <div className="flex items-end justify-between gap-3 border-b border-[var(--hairline)] pb-3">
-                      <div><h2 className="text-xl sm:text-2xl font-semibold text-[var(--ink)]">{section}</h2><p className="text-xs text-[var(--ink-muted)]">{items.length} {items.length === 1 ? 'opción' : 'opciones'}</p></div>
+            <div className="space-y-9 sm:space-y-11">
+              {catalogCategorySections.map(([section, items]) => (
+                <section key={section} aria-label={section} className="catalog-category-section min-w-0 space-y-3 sm:space-y-4">
+                  <div className="flex items-end justify-between gap-3 border-b border-[var(--hairline)] pb-3">
+                    <div className="min-w-0">
+                      <h3 className="text-lg sm:text-xl font-semibold text-[var(--ink)]">{section}</h3>
+                      <p className="text-xs text-[var(--ink-muted)]">{items.length} {items.length === 1 ? 'artículo' : 'artículos'}</p>
                     </div>
-                    <div className={`catalog-products-grid grid ${gridColsClass} ${productDisplayMode === 'compact' || productDisplayMode === 'list' ? 'gap-3' : 'gap-4 sm:gap-5 lg:gap-6'}`} data-product-display={productDisplayMode}>
-                      {items.map((product) => (
-                  <CategoryProductCard key={product.id} product={product} config={config} categoryId={config.storeCategory} layout={activeLayout} radius={radius}
-                    categoryAction={activeLayout === 'property-portal' ? 'Ver propiedad' : activeLayout === 'vehicle-market' ? 'Consultar vehículo' : activeLayout === 'travel-booking' ? 'Consultar paquete' : activeLayout === 'hotel-booking' ? 'Consultar habitación' : activeLayout === 'rental-car-booking' ? 'Consultar renta' : activeLayout === 'service-booking' ? 'Solicitar información' : categoryAction}
-                    requestOnly={requestOnlyCategories.has(config.storeCategory || '') || ['property-portal','vehicle-market','rental-car-booking','travel-booking','hotel-booking','service-booking'].includes(activeLayout)}
-                    onOpen={handleOpenProduct} onQuickAdd={onQuickAdd} onShare={(item) => void handleShareProduct(item)} />
-                ))}
-                    </div>
-                  </section>
-                ))}
-              </div>
-            ) : (
-              <div className={`catalog-products-grid grid ${gridColsClass} ${productDisplayMode === 'compact' || productDisplayMode === 'list' ? 'gap-3' : 'gap-4 sm:gap-5 lg:gap-6'}`} data-product-display={productDisplayMode}>
-                {filteredProducts.map((product) => (
-                  <CategoryProductCard key={product.id} product={product} config={config} categoryId={config.storeCategory} layout={activeLayout} radius={radius}
-                    categoryAction={activeLayout === 'property-portal' ? 'Ver propiedad' : activeLayout === 'vehicle-market' ? 'Consultar vehículo' : activeLayout === 'travel-booking' ? 'Consultar paquete' : activeLayout === 'hotel-booking' ? 'Consultar habitación' : activeLayout === 'rental-car-booking' ? 'Consultar renta' : activeLayout === 'service-booking' ? 'Solicitar información' : categoryAction}
-                    requestOnly={requestOnlyCategories.has(config.storeCategory || '') || ['property-portal','vehicle-market','rental-car-booking','travel-booking','hotel-booking','service-booking'].includes(activeLayout)}
-                    onOpen={handleOpenProduct} onQuickAdd={onQuickAdd} onShare={(item) => void handleShareProduct(item)} />
-                ))}
-              </div>
-            )
+                    {items.length > 1 && <span className="shrink-0 text-[10px] text-[var(--ink-muted)]">Desliza para ver más <span aria-hidden="true">← →</span></span>}
+                  </div>
+                  <div className="catalog-products-carousel" data-product-display={productDisplayMode} aria-label={`Productos de ${section}`}>
+                    {items.map((product) => (
+                      <CategoryProductCard key={product.id} product={product} config={config} categoryId={config.storeCategory} layout={activeLayout} radius={radius}
+                        categoryAction={activeLayout === 'property-portal' ? 'Ver propiedad' : activeLayout === 'vehicle-market' ? 'Consultar vehículo' : activeLayout === 'travel-booking' ? 'Consultar paquete' : activeLayout === 'hotel-booking' ? 'Consultar habitación' : activeLayout === 'rental-car-booking' ? 'Consultar renta' : activeLayout === 'service-booking' ? 'Solicitar información' : categoryAction}
+                        requestOnly={requestOnlyCategories.has(config.storeCategory || '') || ['property-portal','vehicle-market','rental-car-booking','travel-booking','hotel-booking','service-booking'].includes(activeLayout)}
+                        onOpen={handleOpenProduct} onQuickAdd={onQuickAdd} onShare={(item) => void handleShareProduct(item)} />
+                    ))}
+                  </div>
+                </section>
+              ))}
+            </div>
           )}
         </section>
 
