@@ -4650,16 +4650,26 @@ html.dark .storefront-page [role="alertdialog"] {
   .storefront-page > header > div {
     gap: .75rem 1rem;
   }
-  .storefront-page .catalog-products-grid {
+  /* Preserve the merchant-selected presentation on tablets, including grocery stores. */
+  .storefront-page .catalog-products-grid[data-product-display="grid"],
+  .storefront-page .catalog-products-grid[data-product-display="mosaic"] {
     grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .storefront-page .catalog-products-grid[data-product-display="compact"] {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
   .storefront-page .catalog-products-grid[data-product-display="list"] {
     grid-template-columns: minmax(0, 1fr);
   }
 }
 @media (min-width: 1025px) {
-  .storefront-page .catalog-products-grid {
+  /* Grid and mosaic remain visually distinct; compact fits more products per row. */
+  .storefront-page .catalog-products-grid[data-product-display="grid"],
+  .storefront-page .catalog-products-grid[data-product-display="mosaic"] {
     grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .storefront-page .catalog-products-grid[data-product-display="compact"] {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
   }
   .storefront-page .catalog-products-grid[data-product-display="list"] {
     grid-template-columns: minmax(0, 1fr);
