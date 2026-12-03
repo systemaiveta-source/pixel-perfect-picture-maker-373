@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 const PhoneAuth = lazy(() => import('./components/PhoneAuth').then(m => ({ default: m.PhoneAuth })));
 const AdminEmailAccess = lazy(() => import('./components/AdminEmailAccess').then(m => ({ default: m.AdminEmailAccess })));
 const DeviceLink = lazy(() => import('./components/DeviceLink').then(m => ({ default: m.DeviceLink })));
@@ -38,6 +38,10 @@ function AppContent() {
   const [stores, setStores] = useState<StoreRecord[]>([]);
   const [isAdmin, setIsAdmin] = useState(false);
   const [isSalesAgent, setIsSalesAgent] = useState(false);
+  // Auth token refreshes must never put protected routes back into their
+  // blocking initial-load state. That would unmount the admin editor/preview.
+  const accountInitializedRef = useRef(false);
+  const accountUserIdRef = useRef<string | null>(null);
   const [visitorId] = useState(() => {
     try {
       const key = 'whatsshop:visitor-session';
@@ -109,16 +113,17 @@ function AppContent() {
     return () => window.removeEventListener('popstate', handlePop);
   }, []);
 
-  const refreshAccount = useCallback(async (currentUser: AppUser | null) => {
+  const refreshAccount = useCallback(async (currentUser: AppUser | null, blockUi = true) => {
     if (!currentUser) {
       setProfile(null);
       setStores([]);
       setIsAdmin(false);
       setIsSalesAgent(false);
+      if (blockUi) setAccountLoading(false);
       return;
     }
 
-    setAccountLoading(true);
+    if (blockUi) setAccountLoading(true);
 
     const [adminCheck, agentCheck, accountData] = await Promise.allSettled([
       supabase.rpc('is_platform_admin'),
@@ -150,12 +155,12 @@ function AppContent() {
       setProfile(null);
       setStores([]);
     } finally {
-      setAccountLoading(false);
+      if (blockUi) setAccountLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
+    const { data: listener } = supabase.auth.onAuthStateChange((event, session) => {
       const authUser = session?.user;
       const nextUser: AppUser | null = authUser ? {
         uid: authUser.id,
@@ -168,10 +173,24 @@ function AppContent() {
       } : null;
       setUser(nextUser);
       setAuthLoading(false);
+
+      // Supabase emits TOKEN_REFRESHED during normal session maintenance.
+      // The authenticated user and their platform role have not changed, so
+      // do not re-query profiles/roles or toggle accountLoading for this event.
+      // Doing so replaces protected routes with the loading screen and remounts
+      // AdminStoreEditor + its live-preview iframe, creating a reload loop.
+      if (event === 'TOKEN_REFRESHED') return;
+
+      const nextUid = nextUser?.uid ?? null;
+      const shouldBlockUi = !accountInitializedRef.current || accountUserIdRef.current !== nextUid;
+      accountInitializedRef.current = true;
+      accountUserIdRef.current = nextUid;
+
       // Do not await Supabase requests inside onAuthStateChange; that can hold
-      // the auth lock and prevent the role query from completing.
+      // the auth lock and prevent the role query from completing. For updates
+      // to the same user, refresh data silently without unmounting protected UI.
       queueMicrotask(() => {
-        void refreshAccount(nextUser);
+        void refreshAccount(nextUser, shouldBlockUi);
       });
     });
     return () => listener.subscription.unsubscribe();
