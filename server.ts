@@ -233,7 +233,7 @@ async function startServer() {
       res.setHeader('Content-Type', contentType);
       res.setHeader('X-Content-Type-Options', 'nosniff');
       res.setHeader('Content-Disposition', 'inline');
-      res.setHeader('Cache-Control', 'public, max-age=86400, stale-while-revalidate=604800');
+      res.setHeader('Cache-Control', 'public, max-age=0, must-revalidate');
       res.setHeader('Accept-Ranges', upstream.headers.get('accept-ranges') || 'bytes');
       const etag = upstream.headers.get('etag');
       const lastModified = upstream.headers.get('last-modified');
