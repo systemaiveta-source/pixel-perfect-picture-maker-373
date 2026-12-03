@@ -68,7 +68,7 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) {
         void registration.update().catch((error) => {
           console.warn('WhatsShop initial update check failed:', error);
         });
-        const intervalId = window.setInterval(checkForUpdate, 5 * 60_000);
+        const intervalId = window.setInterval(checkForUpdate, 60_000);
         const handleVisibility = () => {
           if (document.visibilityState === 'visible') {
             checkForUpdate();
@@ -125,7 +125,7 @@ window.addEventListener('load', () => {
       console.warn('WhatsShop production version check failed:', error);
     }
   };
-  const intervalId = window.setInterval(() => void checkProductionBuild(), 20_000);
+  const intervalId = window.setInterval(() => void checkProductionBuild(), 10_000);
   const onResume = () => void checkProductionBuild();
   document.addEventListener('visibilitychange', onResume);
   window.addEventListener('pageshow', onResume);
