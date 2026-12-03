@@ -379,7 +379,8 @@ export function StudioEditor({
     if (!files.length || !editingProduct || uploadingImage) return;
     const productId = editingProduct.id;
     const maxGallerySlots = Math.max(0, planLimits.maxImagesPerProduct - 1);
-    const availableSlots = mode === 'primary' ? planLimits.maxImagesPerProduct : maxGallerySlots - (editingProduct.galleryUrls?.length ?? 0);
+    // The primary slot is always exactly one image. Extra selections belong in the gallery. 
+    const availableSlots = mode === 'primary' ? 1 : maxGallerySlots - (editingProduct.galleryUrls?.length ?? 0);
     if (availableSlots <= 0) { setFeedback(`Tu plan permite hasta ${planLimits.maxImagesPerProduct} fotos por producto.`); return; }
     pendingProductUpload.current = { files: files.slice(0, availableSlots), mode };
     await writePendingImages(productDraftStorageKey, { productId, ...pendingProductUpload.current }).catch(() => {
@@ -1455,41 +1456,45 @@ export function StudioEditor({
                         type="button"
                         disabled={uploadingImage || savingProduct}
                         onClick={() => productFileInputRef.current?.click()}
-                        className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border-2 border-emerald-700 bg-emerald-700 px-4 text-sm font-bold text-white hover:bg-emerald-800 cursor-pointer disabled:opacity-50"
+                        className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border-2 border-emerald-700 bg-emerald-700 px-4 py-2 text-sm font-bold text-white hover:bg-emerald-800 cursor-pointer disabled:opacity-50"
                       >
-                        <Upload className="w-3.5 h-3.5" />
-                        <span>{uploadingImage ? `Subiendo imagen… ${imageProgress}%` : 'Reemplazar imagen principal'}</span>
+                        <Upload className="w-4 h-4" />
+                        <span>{uploadingImage ? `Subiendo imagen… ${imageProgress}%` : editingProduct.imageUrl ? 'Cambiar imagen desde dispositivo' : 'Cargar imagen desde dispositivo'}</span>
                       </button>
                       <input
                         ref={productFileInputRef}
                         type="file"
                         accept="image/jpeg,image/png,image/webp"
-                        multiple
                         onChange={(e) => handleUploadPrimaryAndGallery(e, 'primary')}
-                        className="hidden"
+                        className="sr-only"
                       />
                     </div>
 
-                    <div className="flex items-center gap-3">
+                    <div className="flex flex-col sm:flex-row sm:items-center gap-3">
                       <div className="w-24 aspect-square sm:w-28 rounded-xl overflow-hidden bg-neutral-100 border border-black/10 shrink-0">
                         <ResilientImage
                           src={uploadPreview || editingProduct.imageUrl}
-                          alt={editingProduct.name || 'Vista previa'}
+                          alt={editingProduct.name || 'Vista previa de imagen principal'}
                           className="w-full h-full object-cover"
                         />
                       </div>
-                      <input
-                        type="url"
-                        value={editingProduct.imageUrl}
-                        onChange={(e) =>
-                          setEditingProduct({
-                            ...editingProduct,
-                            imageUrl: e.target.value,
-                          })
-                        }
-                        placeholder="O pega URL de imagen..."
-                        className="flex-1 min-w-0 min-h-11 px-3 py-2.5 text-sm rounded-lg border-2 border-slate-300 bg-white text-slate-900 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-700"
-                      />
+                      <div className="flex-1 min-w-0 space-y-1.5">
+                        <p className="text-xs font-semibold text-slate-800">Imagen principal</p>
+                        <input
+                          type="url"
+                          value={editingProduct.imageUrl}
+                          onChange={(e) =>
+                            setEditingProduct({
+                              ...editingProduct,
+                              imageUrl: e.target.value,
+                            })
+                          }
+                          placeholder="También puedes pegar una URL de imagen"
+                          aria-label="URL alternativa de la imagen principal"
+                          className="w-full min-w-0 min-h-11 px-3 py-2.5 text-sm rounded-lg border-2 border-slate-300 bg-white text-slate-900 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-700"
+                        />
+                        <p className="text-[11px] text-slate-600">Selecciona JPG, PNG o WebP desde tu teléfono o computadora. Los PDF se pueden adjuntar como documentos, pero no pueden mostrarse como imagen principal.</p>
+                      </div>
                     </div>
 
                     <div role="status" aria-live="polite" className="text-xs text-muted-foreground">
