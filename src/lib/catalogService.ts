@@ -1382,25 +1382,34 @@ export async function adminToggleProfileStatus(profile:UserProfile,nextStatus:Ac
 
 export async function adminToggleStoreStatus(store:StoreRecord,nextStatus:StoreStatus,nextPlan:UserPlanId,suspensionMessage=''):Promise<void>{
   const isSuspending = nextStatus === 'suspended';
+  const isReactivating = nextStatus === 'active';
   const {data,error}=await supabase.from('stores').update({
     status:nextStatus, plan:nextPlan,
-    ...(isSuspending ? { published:false, suspension_message:suspensionMessage.trim().slice(0,1000) } : {}),
+    ...(isSuspending
+      ? { published:false, suspension_message:suspensionMessage.trim().slice(0,1000) }
+      : isReactivating
+        ? { published:true, suspension_message:null }
+        : {}),
   }).eq('id',store.id).select('id').maybeSingle();
   if(error)throw new Error(error.message);
   if(!data)throw new Error('No se encontró la tienda o no tienes permisos para modificarla.');
-  // Reactivating a suspended store does not automatically make it public.
-  const {error:settingsError}=await supabase.from('store_settings').update({is_public:false}).eq('store_id',store.id);
+
+  // Public visibility must be restored together with the store status. Otherwise
+  // the dashboard says "active" while the public catalog remains hidden.
+  const shouldBePublic = isReactivating;
+  const {error:settingsError}=await supabase.from('store_settings')
+    .update({is_public:shouldBePublic}).eq('store_id',store.id);
   if(settingsError)throw new Error(settingsError.message);
-  if(isSuspending){
-    const [categories,products]=await Promise.all([
-      supabase.from('categories').update({is_public:false}).eq('store_id',store.id),
-      supabase.from('products').update({is_public:false}).eq('store_id',store.id),
-    ]);
-    if(categories.error)throw new Error(categories.error.message);
-    if(products.error)throw new Error(products.error.message);
-  }
+
+  const [categories,products]=await Promise.all([
+    supabase.from('categories').update({is_public:shouldBePublic}).eq('store_id',store.id),
+    supabase.from('products').update({is_public:shouldBePublic}).eq('store_id',store.id),
+  ]);
+  if(categories.error)throw new Error(categories.error.message);
+  if(products.error)throw new Error(products.error.message);
+
   await logSensitiveAction(isSuspending?'SUSPEND_STORE':'UPDATE_STORE','store',store.id,
-    `Tienda ${store.slug} actualizada a estado=${nextStatus}, plan=${nextPlan}${isSuspending ? `; mensaje al propietario: ${suspensionMessage.trim().slice(0,1000) || 'Sin mensaje adicional'}` : ''}`);
+    `Tienda ${store.slug} actualizada a estado=${nextStatus}, plan=${nextPlan}${isSuspending ? `; mensaje al propietario: ${suspensionMessage.trim().slice(0,1000) || 'Sin mensaje adicional'}` : isReactivating ? '; publicación, configuración, categorías y productos restaurados' : ''}`);
 }
 
 export async function updateStoreCategory(store: StoreRecord, storeCategory: string): Promise<void> {
