@@ -5063,6 +5063,7 @@ body {
   overflow-y: visible;
 }
 
-/* Official WhatsShop brand assets follow the app's active theme, not only the OS theme. */
-html:not(.dark) .whatsshop-brand-logo--dark { display: none !important; }
-html.dark .whatsshop-brand-logo--light { display: none !important; }
+/* WhatsShop landing header and footer use a dark green surface in both themes.
+   Keep the white-wordmark official logo visible in both themes for reliable contrast. */
+.whatsshop-logo-pair .whatsshop-brand-logo--light { display: none !important; }
+.whatsshop-logo-pair .whatsshop-brand-logo--dark { display: block !important; }
