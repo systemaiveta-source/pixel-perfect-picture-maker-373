@@ -1,0 +1,100 @@
+/* WhatsShop dashboard color system: every admin surface follows the active theme. */
+:root {
+  --dash-canvas: #f7f8f6;
+  --dash-surface: #ffffff;
+  --dash-surface-raised: #f1f3f0;
+  --dash-text: #171b18;
+  --dash-muted: #59645d;
+  --dash-border: rgba(23, 27, 24, .14);
+  --dash-input: #ffffff;
+  --dash-input-text: #171b18;
+  --dash-hover: #edf1ed;
+}
+.dark {
+  --dash-canvas: #101714;
+  --dash-surface: #18221c;
+  --dash-surface-raised: #202d25;
+  --dash-text: #f1f5f2;
+  --dash-muted: #bdc9c0;
+  --dash-border: rgba(224, 238, 228, .16);
+  --dash-input: #202d25;
+  --dash-input-text: #f1f5f2;
+  --dash-hover: #29382f;
+}
+.platform-admin-shell,
+.merchant-dashboard-shell,
+.sales-agent-dashboard {
+  background-color: var(--dash-canvas);
+  color: var(--dash-text);
+  color-scheme: light;
+}
+.dark .platform-admin-shell,
+.dark .merchant-dashboard-shell,
+.dark .sales-agent-dashboard {
+  background-color: var(--dash-canvas) !important;
+  color: var(--dash-text) !important;
+  color-scheme: dark;
+}
+.platform-admin-shell :is(header, section, article, aside, [role="dialog"]),
+.merchant-dashboard-shell :is(header, section, article, aside, [role="dialog"]),
+.sales-agent-dashboard :is(header, section, article, aside, [role="dialog"]) {
+  border-color: var(--dash-border);
+}
+.platform-admin-shell :is(.bg-white, [class~="bg-white"], [class*="bg-[#FAF9F6]"], .bg-neutral-50, .bg-gray-50, .bg-slate-50),
+.merchant-dashboard-shell :is(.bg-white, [class~="bg-white"], [class*="bg-[#FAF9F6]"], .bg-neutral-50, .bg-gray-50, .bg-slate-50),
+.sales-agent-dashboard :is(.bg-white, [class~="bg-white"], [class*="bg-[#FAF9F6]"], .bg-neutral-50, .bg-gray-50, .bg-slate-50) {
+  background-color: var(--dash-surface) !important;
+}
+.dark :is(.platform-admin-shell, .merchant-dashboard-shell, .sales-agent-dashboard) :is(
+  [class*="bg-white"], [class*="bg-[#FAF9F6]"], [class*="bg-neutral-50"],
+  [class*="bg-gray-50"], [class*="bg-slate-50"], [class*="bg-stone-50"],
+  [class*="bg-amber-50"], [class*="bg-yellow-50"], [class*="bg-emerald-50"],
+  [class*="bg-green-50"], [class*="bg-sky-50"], [class*="bg-blue-50"],
+  [class*="bg-red-50"], [class*="bg-orange-50"], [class*="bg-violet-50"]
+) {
+  background-color: var(--dash-surface) !important;
+}
+.platform-admin-shell :is([class*="text-[#171716]"], [class*="text-[#5C5B57]"], [class*="text-neutral-"], [class*="text-gray-700"], [class*="text-gray-800"], [class*="text-slate-700"], [class*="text-slate-800"]),
+.merchant-dashboard-shell :is([class*="text-[#171716]"], [class*="text-[#5C5B57]"], [class*="text-neutral-"], [class*="text-gray-700"], [class*="text-gray-800"], [class*="text-slate-700"], [class*="text-slate-800"]),
+.sales-agent-dashboard :is([class*="text-[#171716]"], [class*="text-[#5C5B57]"], [class*="text-neutral-"], [class*="text-gray-700"], [class*="text-gray-800"], [class*="text-slate-700"], [class*="text-slate-800"]) {
+  color: var(--dash-text) !important;
+}
+.dark :is(.platform-admin-shell, .merchant-dashboard-shell, .sales-agent-dashboard) :is(
+  [class*="text-[#171716]"], [class*="text-[#5C5B57]"], [class*="text-neutral-"],
+  [class*="text-gray-"], [class*="text-slate-"], [class*="text-stone-"],
+  [class*="text-amber-"], [class*="text-yellow-"], [class*="text-emerald-"],
+  [class*="text-green-"], [class*="text-sky-"], [class*="text-blue-"],
+  [class*="text-red-"], [class*="text-orange-"], [class*="text-violet-"]
+) {
+  color: var(--dash-text) !important;
+}
+:is(.platform-admin-shell, .merchant-dashboard-shell, .sales-agent-dashboard) :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea) {
+  background-color: var(--dash-input) !important;
+  color: var(--dash-input-text) !important;
+  border-color: var(--dash-border) !important;
+}
+:is(.platform-admin-shell, .merchant-dashboard-shell, .sales-agent-dashboard) :is(input, textarea, select)::placeholder {
+  color: var(--dash-muted) !important;
+  opacity: 1;
+}
+:is(.platform-admin-shell, .merchant-dashboard-shell, .sales-agent-dashboard) :is(button, a, [role="button"]) {
+  -webkit-tap-highlight-color: transparent;
+}
+:is(.platform-admin-shell, .merchant-dashboard-shell, .sales-agent-dashboard) :is(button, a):not([class*="bg-"]):hover {
+  background-color: var(--dash-hover);
+}
+:is(.platform-admin-shell, .merchant-dashboard-shell, .sales-agent-dashboard) :is(.border, [class*="border-black/"], [class*="border-neutral-"], [class*="divide-black/"]) {
+  border-color: var(--dash-border);
+}
+:is(.platform-admin-shell, .merchant-dashboard-shell, .sales-agent-dashboard) :is(table, th, td, tr) {
+  border-color: var(--dash-border);
+}
+.dark :is(.platform-admin-shell, .merchant-dashboard-shell, .sales-agent-dashboard) :is(.divide-y > *, .divide-x > *) {
+  border-color: var(--dash-border);
+}
+.dark :is(.platform-admin-shell, .merchant-dashboard-shell, .sales-agent-dashboard) :is([role="dialog"], .fixed.inset-0 > div) {
+  background-color: var(--dash-surface) !important;
+  color: var(--dash-text);
+  border-color: var(--dash-border);
+}
+/* Sales-agent dashboard uses the same theme tokens as both admin dashboards. */
