@@ -114,6 +114,8 @@ export function PlatformAdminPanel({ onNavigate, onSignOut }: PlatformAdminPanel
   const [newStoreName, setNewStoreName] = useState('');
   const [newStoreSlug, setNewStoreSlug] = useState('');
   const [newStoreCategory, setNewStoreCategory] = useState('tienda');
+  const [newStorePlan, setNewStorePlan] = useState<UserPlanId>('free');
+  const [newStoreDuration, setNewStoreDuration] = useState(1);
   const [creatingStore, setCreatingStore] = useState(false);
 
 
@@ -424,12 +426,16 @@ export function PlatformAdminPanel({ onNavigate, onSignOut }: PlatformAdminPanel
     setCreatingStore(true);
     setFeedback(null);
     try {
-      const created = await adminCreateStoreForUser(profile, storeName, slug, newStoreCategory);
+      const created = await adminCreateStoreForUser(profile, storeName, slug, newStoreCategory, newStorePlan, newStoreDuration);
+      const assignedPlan = subscriptionPlans.find((option) => option.enabled && option.id !== 'trial-month' && option.plan === newStorePlan);
       setNewStoreName('');
       setNewStoreSlug('');
       setNewStoreCategory('tienda');
+      setNewStorePlan('free');
+      setNewStoreDuration(1);
       await loadOverview(false);
-      setFeedback(`Tienda /tienda/${created.slug} creada y asignada a ${profile.email}. Ya puede administrarla desde su cuenta.`);
+      const expiryLabel = created.expiresAt ? new Date(created.expiresAt).toLocaleDateString('es-NI', { day: '2-digit', month: 'short', year: 'numeric' }) : 'registrado';
+      setFeedback(`Tienda /tienda/${created.slug} creada para ${profile.email} con membresía ${assignedPlan?.label || newStorePlan}, por ${newStoreDuration} ${newStoreDuration === 1 ? 'mes' : 'meses'}. Vence: ${expiryLabel}.`);
       setTab('stores');
     } catch (err) {
       setFeedback(err instanceof Error ? err.message : 'No se pudo crear la tienda para este usuario.');
@@ -707,25 +713,26 @@ export function PlatformAdminPanel({ onNavigate, onSignOut }: PlatformAdminPanel
         {/* Navigation Tabs */}
         <div className="platform-admin-tabs flex w-full flex-wrap items-center p-1 bg-white border border-black/10 rounded-xl gap-1">
           {[
-            { id: 'methods' as AdminTab, label: 'Métodos de pago' },
+            { id: 'methods' as AdminTab, icon: CreditCard, label: 'Métodos de pago' },
             {
               id: 'payments' as AdminTab,
+              icon: CheckCircle2,
               label:
                 metrics.pendingPayments > 0
                   ? `Comprobantes (${metrics.pendingPayments} pend.)`
                   : `Comprobantes (${paymentRequests.length})`,
             },
-            { id: 'share' as AdminTab, label: 'Compartir sistema' },
-            { id: 'agents' as AdminTab, label: 'Promotores comerciales' },
-            { id: 'roles' as AdminTab, label: 'Roles y permisos' },
-            { id: 'live' as AdminTab, label: 'Rendimiento internacional' },
-            { id: 'pwa' as AdminTab, label: 'Instalaciones PWA' },
-            { id: 'users' as AdminTab, label: `Usuarios (${profiles.length})` },
-            { id: 'stores' as AdminTab, label: `Catálogos (${stores.length})` },
-            { id: 'orders' as AdminTab, label: `Pedidos (${orders.length})` },
-            { id: 'plans' as AdminTab, label: 'Planes y límites' },
-            { id: 'advertising' as AdminTab, label: 'Publicidad y tarifas' },
-            { id: 'logs' as AdminTab, label: 'Registro de actividad' },
+            { id: 'share' as AdminTab, icon: Share2, label: 'Compartir sistema' },
+            { id: 'agents' as AdminTab, icon: Users, label: 'Promotores comerciales' },
+            { id: 'roles' as AdminTab, icon: ShieldCheck, label: 'Roles y permisos' },
+            { id: 'live' as AdminTab, icon: Activity, label: 'Rendimiento internacional' },
+            { id: 'pwa' as AdminTab, icon: QrCode, label: 'Instalaciones PWA' },
+            { id: 'users' as AdminTab, icon: Users, label: `Usuarios (${profiles.length})` },
+            { id: 'stores' as AdminTab, icon: Store, label: `Catálogos (${stores.length})` },
+            { id: 'orders' as AdminTab, icon: Truck, label: `Pedidos (${orders.length})` },
+            { id: 'plans' as AdminTab, icon: Package, label: 'Planes y límites' },
+            { id: 'advertising' as AdminTab, icon: MessageCircle, label: 'Publicidad y tarifas' },
+            { id: 'logs' as AdminTab, icon: HardDrive, label: 'Registro de actividad' },
           ].map((item) => (
             <button
               key={item.id}
@@ -737,7 +744,8 @@ export function PlatformAdminPanel({ onNavigate, onSignOut }: PlatformAdminPanel
                   : 'text-[#5C5B57] hover:text-[#171716]'
               }`}
             >
-              {item.label}
+              <item.icon className={`h-4 w-4 shrink-0 ${tab === item.id ? 'text-white' : 'text-[#1B5E3A]'}`} aria-hidden="true" />
+              <span>{item.label}</span>
             </button>
           ))}
         </div>
@@ -1223,11 +1231,28 @@ export function PlatformAdminPanel({ onNavigate, onSignOut }: PlatformAdminPanel
                     {STORE_CATEGORIES.map((category) => <option key={category.id} value={category.id}>{category.emoji} {category.label}</option>)}
                   </select>
                 </label>
+                <label className="text-xs font-medium text-[#5C5B57]">
+                  Plan de membresía
+                  <select required value={newStorePlan} onChange={(e) => setNewStorePlan(e.target.value as UserPlanId)} className="mt-1 w-full min-h-[42px] rounded-xl border border-black/15 bg-white px-3 py-2 text-sm focus:border-[#1B5E3A] focus:outline-none focus:ring-2 focus:ring-[#1B5E3A]/15">
+                    {subscriptionPlans.filter((option, index, all) => option.enabled && option.id !== 'trial-month' && all.findIndex((candidate) => candidate.enabled && candidate.id !== 'trial-month' && candidate.plan === option.plan) === index).map((option) => (
+                      <option key={option.id} value={option.plan}>{option.label} · ${option.priceUsd}/mes</option>
+                    ))}
+                  </select>
+                </label>
+                <label className="text-xs font-medium text-[#5C5B57]">
+                  Duración contratada
+                  <select required value={newStoreDuration} onChange={(e) => setNewStoreDuration(Number(e.target.value))} className="mt-1 w-full min-h-[42px] rounded-xl border border-black/15 bg-white px-3 py-2 text-sm focus:border-[#1B5E3A] focus:outline-none focus:ring-2 focus:ring-[#1B5E3A]/15">
+                    <option value={1}>1 mes</option>
+                    <option value={3}>3 meses</option>
+                    <option value={6}>6 meses</option>
+                    <option value={12}>12 meses</option>
+                  </select>
+                </label>
               </div>
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                <p className="text-[11px] text-[#5C5B57]">Se crea como tienda privada y activa, con plan Free. El propietario podrá completar su catálogo y publicarla cuando esté lista.</p>
+                <p className="text-[11px] text-[#5C5B57]">La tienda se crea privada y activa. El plan y su vencimiento quedan asignados automáticamente desde hoy; el propietario podrá completar el catálogo y publicarlo cuando esté listo.</p>
                 <button type="submit" disabled={creatingStore || profiles.length === 0} className="min-h-[40px] shrink-0 rounded-lg bg-[#1B5E3A] px-5 py-2 text-xs font-semibold text-white disabled:opacity-50">
-                  {creatingStore ? 'Creando tienda…' : 'Crear y asignar tienda'}
+                  {creatingStore ? 'Creando tienda y membresía…' : 'Crear tienda + asignar membresía'}
                 </button>
               </div>
             </form>
