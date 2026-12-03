@@ -1,6 +1,6 @@
-const CACHE_NAME = 'whatsshop-shell-v13';
+const CACHE_NAME = 'whatsshop-shell-v14';
 const CACHE_PREFIX = 'whatsshop-shell-';
-const APP_SHELL = ['/manifest.webmanifest', '/whatsapp-icon.svg', '/favicon.svg', '/whatsshop-app-icon.svg', '/whatsshop-logo.svg'];
+const APP_SHELL = ['/manifest.webmanifest', '/whatsapp-icon.svg', '/favicon.svg', '/whatsshop-app-icon.svg', '/whatsshop-logo.svg', '/whatsshop-logo-light.svg'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil((async () => {
