@@ -1931,7 +1931,7 @@ export function MerchantDashboard({
                     disabled={!orders.some((order) => order.id === quickOrderAction.orderId) || updatingOrderId === quickOrderAction.orderId}
                     onClick={async () => {
                       const target = orders.find((order) => order.id === quickOrderAction.orderId);
-                      if (!target || target.status === 'completed' || target.status === 'cancelled') return;
+                      if (!target) return;
                       try {
                         await handleOrderStatusChange(target.id, quickOrderAction.status);
                         setQuickOrderAction(null);
@@ -1980,8 +1980,7 @@ export function MerchantDashboard({
               <div className="space-y-4">
                 {orders.map((order) => {
                   const items = orderItems.filter((oi) => oi.orderId === order.id);
-                  const isTerminal =
-                    order.status === 'completed' || order.status === 'cancelled';
+                  const isTerminal = false; // Los pedidos pueden reabrirse y corregirse hasta el cierre operativo.
                   const currentShippingNote =
                     shippingNotes[order.id] ?? order.shippingNote ?? '';
                   const trackingUrl = buildOrderTrackingUrl(config, order.id, store.slug);
