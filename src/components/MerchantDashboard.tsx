@@ -993,7 +993,13 @@ export function MerchantDashboard({
             ].filter(Boolean).join('\n');
         const customerPhone = sanitizePhoneDigits(targetOrder.customerPhone);
         const destination = `https://wa.me/${customerPhone}?text=${encodeURIComponent(message)}`;
-        if (whatsappWindow) whatsappWindow.location.href = destination;
+        // iOS Safari may block or discard a pre-opened blank tab. Fall back to
+        // same-tab navigation so the customer notification draft is never lost.
+        if (whatsappWindow && !whatsappWindow.closed) {
+          whatsappWindow.location.replace(destination);
+        } else {
+          window.location.assign(destination);
+        }
       } else if (whatsappWindow) {
         whatsappWindow.close();
       }
