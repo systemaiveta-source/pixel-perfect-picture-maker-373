@@ -40,7 +40,6 @@ export function CategoryProductCard({ product, config, categoryId, layout, radiu
   const displayMode = config.productDisplayMode || 'grid';
   const isOut = product.stockStatus === 'out_of_stock';
   const discounted = typeof product.compareAtPrice === 'number' && product.compareAtPrice > product.price;
-  const fields = Object.entries(product.categoryData || {}).filter(([, v]) => String(v || '').trim()).slice(0, 3);
   const isFood = ['restaurante', 'panaderia'].includes(categoryId || '') || layout === 'restaurant-menu';
   const isProduce = categoryId === 'frutas-verduras';
   const isGrocery = ['supermercado','carniceria','frutas-verduras','bebidas','agropecuario'].includes(categoryId || '') || layout === 'grocery-market';
