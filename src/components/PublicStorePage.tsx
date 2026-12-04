@@ -32,12 +32,14 @@ interface PublicStorePageProps {
   slug: string;
   currentUid: string | null;
   onNavigate: (path: string) => void;
+  initialTrackingOrderId?: string;
 }
 
 export function PublicStorePage({
   slug,
   currentUid,
   onNavigate,
+  initialTrackingOrderId = '',
 }: PublicStorePageProps) {
   const { setBranding } = useStoreAppBranding();
   const [loading, setLoading] = useState(true);
@@ -54,7 +56,7 @@ export function PublicStorePage({
   const [selectedProduct, setSelectedProduct] = useState<CatalogProduct | null>(null);
   const [cartOpen, setCartOpen] = useState(false);
   const [trackerOpen, setTrackerOpen] = useState(false);
-  const [trackerOrderId, setTrackerOrderId] = useState('');
+  const [trackerOrderId, setTrackerOrderId] = useState(initialTrackingOrderId || '');
   const [urlAgentActionToken] = useState(() => new URLSearchParams(window.location.search).get('agente') || '');
   const [urlOwnerActionToken] = useState(() => new URLSearchParams(window.location.search).get('propietario') || '');
   const [reviewsManagerOpen, setReviewsManagerOpen] = useState(false);
@@ -98,11 +100,13 @@ export function PublicStorePage({
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
-    const pedidoParam = params.get('pedido')?.trim();
-    if (pedidoParam) {
-      setTrackerOrderId(pedidoParam);
-      setTrackerOpen(true);
-      // Open a shared tracking URL once, then consume its deep-link parameters.
+    const pedidoParam = initialTrackingOrderId.trim() || params.get('pedido')?.trim() || '';
+    if (!pedidoParam) return;
+    setTrackerOrderId(pedidoParam);
+    setTrackerOpen(true);
+    // Keep path-based /seguimiento links intact for iOS app/webview navigation.
+    // Only consume legacy query parameters after copying their value into state.
+    if (!initialTrackingOrderId) {
       params.delete('pedido');
       params.delete('producto');
       params.delete('agente');
@@ -111,7 +115,7 @@ export function PublicStorePage({
       const nextUrl = `${window.location.pathname}${query ? `?${query}` : ''}${window.location.hash}`;
       window.history.replaceState({}, '', nextUrl);
     }
-  }, [slug, currentUid]);
+  }, [slug, currentUid, initialTrackingOrderId]);
 
   useEffect(() => {
     const productId = new URLSearchParams(window.location.search).get('producto')?.trim();
