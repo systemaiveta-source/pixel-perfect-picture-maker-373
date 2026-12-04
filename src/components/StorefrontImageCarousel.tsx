@@ -4,15 +4,15 @@ interface Props { config: StorefrontImageCarouselConfig; storeName: string; }
 
 export function StorefrontImageCarousel({ config, storeName }: Props) {
   const images = (Array.isArray(config.images) ? config.images : [])
-    .map((entry: any) => {
+    .map((entry: any): { url: string; alt?: string } | null => {
       const url = typeof entry === 'string'
         ? entry
         : entry?.url || entry?.imageUrl || entry?.image_url || entry?.src || entry?.publicUrl;
       return typeof url === 'string'
-        ? { url: url.trim(), alt: typeof entry === 'object' ? entry?.alt : undefined }
+        ? { url: url.trim(), alt: typeof entry === 'object' && typeof entry?.alt === 'string' ? entry.alt : undefined }
         : null;
     })
-    .filter((entry): entry is { url: string; alt?: string } => Boolean(entry?.url))
+    .filter((entry): entry is { url: string; alt?: string } => entry !== null && Boolean(entry.url))
     .slice(0, 5);
 
   const defaultSlides = [
