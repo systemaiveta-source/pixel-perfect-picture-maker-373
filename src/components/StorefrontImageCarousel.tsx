@@ -51,6 +51,7 @@ export function StorefrontImageCarousel({ config, storeName }: Props) {
                 aria-hidden="true"
                 loading="eager"
                 decoding="async"
+                referrerPolicy="no-referrer"
                 className="pointer-events-none absolute inset-0 h-full w-full scale-110 object-cover object-center opacity-75 blur-xl"
               />
               <img
@@ -59,11 +60,11 @@ export function StorefrontImageCarousel({ config, storeName }: Props) {
                 loading="eager"
                 decoding="async"
                 fetchPriority={index === 0 ? 'high' : 'auto'}
+                referrerPolicy="no-referrer"
                 draggable={false}
                 onError={(event) => {
-                  const target = event.currentTarget;
-                  target.style.display = 'none';
-                  target.parentElement?.classList.add('bg-neutral-200');
+                  event.currentTarget.dataset.loadError = 'true';
+                  console.error('No se pudo cargar la imagen del carrusel:', image.url);
                 }}
                 className="absolute inset-0 z-[1] block h-full w-full object-contain object-center"
               />
