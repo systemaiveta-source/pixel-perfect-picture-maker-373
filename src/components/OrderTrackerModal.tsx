@@ -145,6 +145,10 @@ export function OrderTrackerModal({
 
   const handleAgentStatusUpdate = async () => {
     if ((!agentActionToken && !ownerActionToken && !isStoreOwner) || !tracking || agentUpdating) return;
+    // iOS Safari blocks opening WhatsApp after an awaited network request.
+    // Reserve the tab synchronously during the button gesture, then navigate
+    // it once the database confirms the new status.
+    const whatsappWindow = window.open('about:blank', '_blank');
     setAgentUpdating(true);
     setAgentError('');
     try {
@@ -164,11 +168,19 @@ export function OrderTrackerModal({
         : `Hola ${result.customerName}, el estado de tu pedido en ${result.storeName} cambió a: ${getOrderStatusLabel(result.status)}.${result.shippingNote ? ` Detalle: ${result.shippingNote}.` : ''} Puedes consultar el seguimiento aquí: ${customerTrackingUrl}`;
       const phone = sanitizePhoneDigits(result.customerPhone);
       if (phone) {
-        window.location.assign(`https://wa.me/${phone}?text=${encodeURIComponent(message)}`);
+        const destination = `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
+        if (whatsappWindow && !whatsappWindow.closed) {
+          whatsappWindow.location.href = destination;
+        } else {
+          // Same-tab navigation is allowed by iOS even when popups are blocked.
+          window.location.assign(destination);
+        }
       } else {
+        whatsappWindow?.close();
         setAgentError('El estado se actualizó, pero el pedido no tiene un número de WhatsApp válido.');
       }
     } catch (err) {
+      whatsappWindow?.close();
       setAgentError(err instanceof Error ? err.message : 'No se pudo actualizar el pedido.');
     } finally {
       setAgentUpdating(false);
