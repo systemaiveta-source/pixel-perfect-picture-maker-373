@@ -512,6 +512,17 @@
 }
 
 
+/* Homepage promotion carousel must never capture vertical scrolling gestures. */
+.homepage-advertising-carousel,
+.homepage-advertising-carousel * {
+  touch-action: pan-y pinch-zoom !important;
+}
+.homepage-advertising-carousel img {
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
 /* Landing page: fluid header, navigation, hero and content on every viewport. */
 @layer components {
   .landing-page {
