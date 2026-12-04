@@ -27,9 +27,10 @@ export function StorefrontImageCarousel({ config, storeName }: Props) {
   const repeatedImages = [...images, ...images];
   const repeatedDefaults = [...defaultSlides, ...defaultSlides];
   const radius = config.radius === 'none' ? '0px' : config.radius === 'small' ? '10px' : config.radius === 'large' ? '24px' : '16px';
-  const innerRadius = config.radius === 'none' ? '0px' : '8px';
-  // Each slide fills the banner viewport. Only a 2px inner right padding
-  // separates consecutive slides; duplicating the sequence keeps the -50% loop seamless.
+  // Individual slides must have square edges; the outer viewport controls the banner corners.
+  const innerRadius = '0px';
+  // Each slide fills the fixed banner viewport edge-to-edge. No slide padding or gaps;
+  // duplicating the sequence keeps the -50% loop seamless.
   const slideViewportWidth = 100;
   const trackWidth = `${slideCount * 2 * slideViewportWidth}%`;
   const slideWidth = `${100 / (slideCount * 2)}%`;
@@ -63,7 +64,7 @@ export function StorefrontImageCarousel({ config, storeName }: Props) {
             ? repeatedImages.map((image, index) => (
                 <div
                   key={`${index}-${image.url}`}
-                  className="h-full shrink-0 pr-[2px]"
+                  className="h-full shrink-0"
                   style={{ flex: `0 0 ${slideWidth}` }}
                 >
                   <div className="relative h-full w-full overflow-hidden" style={{ borderRadius: innerRadius, backgroundColor: config.backgroundColor || '#f3f4f6' }}>
@@ -75,13 +76,13 @@ export function StorefrontImageCarousel({ config, storeName }: Props) {
                     fetchPriority={index === 0 ? 'high' : 'auto'}
                     referrerPolicy="no-referrer"
                     draggable={false}
-                    className="absolute inset-0 block h-full w-full object-contain object-center"
+                    className="absolute inset-0 block h-full w-full object-fill"
                   />
                   </div>
                 </div>
               ))
             : repeatedDefaults.map((slide, index) => (
-                <div key={`${index}-${slide.title}`} className="h-full shrink-0 pr-[2px]" style={{ flex: `0 0 ${slideWidth}` }}>
+                <div key={`${index}-${slide.title}`} className="h-full shrink-0" style={{ flex: `0 0 ${slideWidth}` }}>
                 <div
                   className={`relative flex h-full w-full items-center overflow-hidden bg-gradient-to-r ${slide.accent} px-4 py-3 text-white sm:px-8 sm:py-4`}
                   style={{ borderRadius: innerRadius }}
