@@ -13,7 +13,7 @@ export function StorefrontImageCarousel({ config, storeName }: Props) {
   ];
   const slideCount = images.length || defaultSlides.length;
   const [active, setActive] = useState(0);
-  const autoplay = Boolean(config.autoplay || slideCount > 2);
+  const autoplay = true;
 
   useEffect(() => {
     if (!autoplay || slideCount < 2) return;
@@ -32,8 +32,8 @@ export function StorefrontImageCarousel({ config, storeName }: Props) {
   const move = (delta: number) => setActive(current => (current + delta + slideCount) % slideCount);
 
   return (
-    <section aria-label={`Galería de presentación de ${storeName}`} className="mx-auto w-full min-w-0 max-w-5xl px-3 py-2 sm:px-5 sm:py-3">
-      <div className="relative mx-auto h-[clamp(112px,24vw,176px)] w-full min-w-0 overflow-hidden border border-black/[0.07] shadow-[0_5px_18px_rgba(20,35,24,.10)] ring-1 ring-black/[0.025] sm:h-[clamp(148px,16vw,196px)]" style={{ backgroundColor: config.backgroundColor || '#f3f4f6', borderRadius: radius }}>
+    <section aria-label={`Galería de presentación de ${storeName}`} className="mx-auto w-full min-w-0 max-w-[760px] px-3 py-1.5 sm:px-4 sm:py-2">
+      <div className="relative mx-auto h-[clamp(104px,19vw,132px)] w-full min-w-0 overflow-hidden border border-black/[0.07] shadow-[0_4px_14px_rgba(20,35,24,.09)] ring-1 ring-black/[0.025] sm:h-[clamp(116px,13vw,140px)]" style={{ backgroundColor: config.backgroundColor || '#f3f4f6', borderRadius: radius }}>
         <div className="flex h-full w-full transition-transform duration-700 ease-in-out motion-reduce:transition-none" style={{ transform: `translate3d(-${active * 100}%, 0, 0)` }}>
           {images.length > 0 ? images.map((image, index) => (
             <div key={image.url} className="relative flex h-full min-w-full shrink-0 items-center justify-center">
@@ -45,7 +45,7 @@ export function StorefrontImageCarousel({ config, storeName }: Props) {
               <div className="absolute -bottom-16 right-1/4 h-32 w-32 rounded-full bg-lime-300/10 blur-2xl sm:-bottom-24 sm:h-40 sm:w-40" />
               <div className="relative z-10 max-w-[78%] sm:max-w-[72%]">
                 <p className="text-[8px] font-bold uppercase tracking-[0.12em] text-lime-200 sm:text-[10px] sm:tracking-[0.18em]">{slide.eyebrow}</p>
-                <h2 className="mt-1 text-sm font-extrabold leading-tight sm:mt-1.5 sm:text-2xl">{slide.title}</h2>
+                <h2 className="mt-1 text-sm font-extrabold leading-tight sm:mt-1 sm:text-xl">{slide.title}</h2>
                 <p className="mt-0.5 text-[10px] font-semibold text-white/90 sm:text-xs">{storeName}</p>
                 <p className="mt-1 line-clamp-1 max-w-lg text-[10px] leading-snug text-white/85 sm:mt-1.5 sm:line-clamp-2 sm:text-xs">{slide.description}</p>
                 <span className="mt-1.5 inline-flex rounded-full bg-lime-300 px-3 py-1 text-[9px] font-bold text-emerald-950 sm:mt-2 sm:px-4 sm:py-1.5 sm:text-[10px]">Personaliza este espacio</span>
@@ -55,8 +55,8 @@ export function StorefrontImageCarousel({ config, storeName }: Props) {
           ))}
         </div>
         {slideCount > 1 && <>
-          <button type="button" onClick={() => move(-1)} aria-label="Imagen anterior" className="absolute left-1.5 top-1/2 -translate-y-1/2 rounded-full border border-white/35 bg-black/45 p-1.5 text-white shadow backdrop-blur-sm transition hover:bg-black/65 sm:left-2 sm:p-2"><ChevronLeft className="h-3.5 w-3.5 sm:h-4 sm:w-4" /></button>
-          <button type="button" onClick={() => move(1)} aria-label="Imagen siguiente" className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded-full border border-white/35 bg-black/45 p-1.5 text-white shadow backdrop-blur-sm transition hover:bg-black/65 sm:right-2 sm:p-2"><ChevronRight className="h-4 w-4 sm:h-5 sm:w-5" /></button>
+          <button type="button" onClick={() => move(-1)} aria-label="Imagen anterior" className="absolute left-1.5 top-1/2 -translate-y-1/2 rounded-full border border-white/35 bg-black/45 p-1 text-white shadow backdrop-blur-sm transition hover:bg-black/65 sm:left-2 sm:p-1.5"><ChevronLeft className="h-3.5 w-3.5 sm:h-4 sm:w-4" /></button>
+          <button type="button" onClick={() => move(1)} aria-label="Imagen siguiente" className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded-full border border-white/35 bg-black/45 p-1 text-white shadow backdrop-blur-sm transition hover:bg-black/65 sm:right-2 sm:p-1.5"><ChevronRight className="h-4 w-4 sm:h-5 sm:w-5" /></button>
           <div className="absolute bottom-1.5 left-1/2 flex -translate-x-1/2 items-center gap-1 rounded-full bg-black/40 px-2 py-1 backdrop-blur-sm">
             {Array.from({ length: slideCount }, (_, index) => <button key={index} type="button" aria-label={`Ver imagen ${index + 1}`} aria-current={index === active} onClick={() => setActive(index)} className={`h-1.5 rounded-full transition-all ${index === active ? 'w-5 bg-white' : 'w-1.5 bg-white/65'}`} />)}
           </div>
