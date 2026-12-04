@@ -76,7 +76,29 @@ export function CategoryProductCard({ product, config, categoryId, layout, radiu
     inmobiliaria:['operation','property_type','bedrooms_bathrooms','area','location','price_conditions','parking','features','legal_status','availability','construction_year','financing'], servicios:['duration','delivery','requirements','coverage'],
     'otros':['brand','material','model']
   };
-  const detailFields = (preferredDetailKeys[categoryId || ''] || fields.map(([key]) => key))
+  // The preferred keys only determine ordering; they must never hide fields
+  // that a merchant added or edited on a starter product.
+  const preferredKeys = preferredDetailKeys[categoryId || ''] || [];
+  const dedicatedKeys = new Set<string>([
+    ...(isFood ? ['ingredients', 'sides', 'sizes'] : []),
+    ...(isProduce ? ['origin', 'unit', 'freshness'] : []),
+    ...(isStay ? ['capacity', 'beds', 'room_type', 'amenities'] : []),
+    ...(isTravel ? ['destination', 'location', 'duration', 'departure', 'travel_dates', 'includes'] : []),
+    ...(isProperty ? ['operation', 'property_type', 'bedrooms_bathrooms', 'area', 'location', 'availability'] : []),
+    ...(isVehicle ? ['brand', 'model', 'year', 'mileage', 'transmission', 'fuel', 'condition'] : []),
+    ...(isRentalCar ? ['brand', 'model', 'year', 'transmission', 'fuel', 'passengers', 'daily_rate', 'availability'] : []),
+    ...(isBook ? ['author', 'publisher', 'format'] : []),
+  ]);
+  const availableKeys = Object.keys(product.categoryData || {}).filter((key) =>
+    !['optionGroups', 'extras', 'linkedExtraProductIds'].includes(key) &&
+    !dedicatedKeys.has(key) &&
+    String(product.categoryData?.[key] || '').trim()
+  );
+  const orderedKeys = [
+    ...preferredKeys.filter((key) => availableKeys.includes(key)),
+    ...availableKeys.filter((key) => !preferredKeys.includes(key)),
+  ];
+  const detailFields = orderedKeys
     .map((key) => [key, product.categoryData?.[key]] as [string, string | undefined])
     .filter((entry): entry is [string, string] => Boolean(String(entry[1] || '').trim()))
     .slice(0, 4);
@@ -138,7 +160,7 @@ export function CategoryProductCard({ product, config, categoryId, layout, radiu
             {value(product, 'format') && <p>{value(product, 'format')}</p>}
           </div>
         )}
-        {!isFood && !isStay && !isTravel && !isProperty && !isVehicle && !isBook && detailFields.length > 0 && (
+        {detailFields.length > 0 && (
           <dl className={`category-product-card__specs category-product-card__specs--${categoryId || 'otros'}`}>
             {detailFields.map(([key, fieldValue]) => <div key={key}><dt>{labelFor(key)}</dt><dd>{fieldValue}</dd></div>)}
           </dl>
