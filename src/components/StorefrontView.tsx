@@ -484,7 +484,7 @@ export function StorefrontView({
                     </div>
                     {items.length > 1 && <span className="shrink-0 text-[10px] text-[var(--ink-muted)]">Desliza para ver más <span aria-hidden="true">← →</span></span>}
                   </div>
-                  <div className="catalog-products-carousel" data-product-display={productDisplayMode} aria-label={`Productos de ${section}`}>
+                  <div className={`catalog-products-carousel catalog-products-layout catalog-products-layout--${productDisplayMode}`} data-product-display={productDisplayMode} aria-label={`Productos de ${section}`}>
                     {items.map((product) => (
                       <CategoryProductCard key={product.id} product={product} config={config} categoryId={config.storeCategory} layout={activeLayout} radius={radius}
                         categoryAction={activeLayout === 'property-portal' ? 'Ver propiedad' : activeLayout === 'vehicle-market' ? 'Consultar vehículo' : activeLayout === 'travel-booking' ? 'Consultar paquete' : activeLayout === 'hotel-booking' ? 'Consultar habitación' : activeLayout === 'rental-car-booking' ? 'Consultar renta' : activeLayout === 'service-booking' ? 'Solicitar información' : categoryAction}
