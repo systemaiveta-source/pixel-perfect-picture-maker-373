@@ -2,7 +2,7 @@ import type { HeroImageTransition } from '../types/catalog';
 
 export interface HeroTransitionDefinition {
   incomingAnimation: 'storefront-hero-fade-in' | 'storefront-hero-slide-in' | 'storefront-hero-zoom-in';
-  outgoingAnimation: 'storefront-hero-slide-out' | null;
+  outgoingAnimation: 'storefront-hero-slide-out' | 'storefront-hero-fade-out';
   durationMs: number;
 }
 
@@ -37,20 +37,20 @@ export function getHeroTransitionDefinition(transition: HeroImageTransition): He
     case 'crossfade':
       return {
         incomingAnimation: 'storefront-hero-fade-in',
-        outgoingAnimation: null,
+        outgoingAnimation: 'storefront-hero-fade-out',
         durationMs: 1200,
       };
     case 'zoom':
       return {
         incomingAnimation: 'storefront-hero-zoom-in',
-        outgoingAnimation: null,
+        outgoingAnimation: 'storefront-hero-fade-out',
         durationMs: 1100,
       };
     case 'fade':
     default:
       return {
         incomingAnimation: 'storefront-hero-fade-in',
-        outgoingAnimation: null,
+        outgoingAnimation: 'storefront-hero-fade-out',
         durationMs: 650,
       };
   }

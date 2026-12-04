@@ -1,6 +1,5 @@
 import type { StorefrontLayoutId } from '../types/catalog';
 import { StorefrontHeroSlideshow } from './StorefrontHeroSlideshow';
-import { normalizeHeroSlides, normalizeHeroTransition } from '../utils/heroSlideshow';
 
 interface Props { categoryId?: string | null; storeName: string; layout?: StorefrontLayoutId; heroImageUrl?: string; heroDesign?: import('../types/catalog').HeroDesignConfig; onQuickSearch: (query: string) => void; }
 
@@ -123,26 +122,14 @@ export function CategoryStorefrontSections({ categoryId, storeName, layout = 'au
     <section data-storefront-layout={resolved} data-storefront-category={categoryId || "otros"} className={`category-storefront category-storefront--${resolved} category-storefront--category-${(categoryId || "otros").replace(/[^a-z0-9-]/g, "")} mx-auto w-full px-4 pb-8 sm:px-6 lg:px-8`} aria-label={`Experiencia comercial de ${storeName}`}>
       <div className="category-storefront__hero mx-auto w-full" style={{ maxWidth: width, padding: frameWidth, border: 0, borderRadius: radius, background: frameWidth > 0 ? frameBackground : 'transparent', boxSizing: 'border-box' }}>
         <div className="category-storefront__hero-panel relative isolate grid w-full min-w-0 max-w-full grid-cols-1 items-center gap-4 overflow-hidden border-0 p-3 sm:gap-5 sm:p-7 lg:grid-cols-[1.15fr_.85fr] lg:gap-8 lg:p-9" style={{ minHeight: height, border: 0, borderRadius: Math.max(0, radius - frameWidth), background: bannerBackgroundColor, color: bannerTextColor, textAlign, alignItems: heroDesign.verticalPosition === 'top' ? 'start' : heroDesign.verticalPosition === 'bottom' ? 'end' : 'center' }}>
-          {bannerImage && (() => {
-            const slides = (heroDesign.images?.length ? heroDesign.images : [bannerImage]).filter(Boolean).slice(0, 10);
-            const transition = heroDesign.transition || 'fade';
-            const interval = Math.max(3, Math.min(10, heroDesign.intervalSeconds || 5));
-            const cycle = slides.length * interval;
-            const slot = 100 / slides.length;
-            const enter = (slot * 0.08).toFixed(3);
-            const holdStart = (slot * 0.16).toFixed(3);
-            const holdEnd = (slot * 0.84).toFixed(3);
-            const leave = (slot * 0.92).toFixed(3);
-            return slides.length > 1 ? <>
-              <style>{`
-                @keyframes hero-fade { 0%, ${enter}% { opacity: 0; } ${holdStart}%, ${holdEnd}% { opacity: 1; } ${leave}%, 100% { opacity: 0; } }
-                @keyframes hero-slide { 0%, ${enter}% { opacity: 0; transform: translateX(5%); } ${holdStart}%, ${holdEnd}% { opacity: 1; transform: translateX(0); } ${leave}%, 100% { opacity: 0; transform: translateX(-3%); } }
-                @keyframes hero-crossfade { 0%, ${enter}% { opacity: 0; } ${holdStart}%, ${holdEnd}% { opacity: 1; } ${leave}%, 100% { opacity: 0; } }
-                @keyframes hero-zoom { 0%, ${enter}% { opacity: 0; transform: scale(1.06); } ${holdStart}%, ${holdEnd}% { opacity: 1; transform: scale(1); } ${leave}%, 100% { opacity: 0; transform: scale(.99); } }
-              `}</style>
-              {slides.map((src,index)=><img key={src+index} src={src} alt={index===0?`Imagen principal de ${storeName}`:`Imagen de portada ${index+1} de ${storeName}`} loading={index===0?'eager':'lazy'} className="absolute inset-0 h-full w-full object-cover" style={{objectPosition:`${imageX} ${imageY}`,filter:`brightness(${1-overlay/100})`,animationName:`hero-${transition}`,animationDuration:`${cycle}s`,animationDelay:`-${index*interval}s`,animationTimingFunction:'ease-in-out',animationIterationCount:'infinite'}} />)}
-            </> : <img src={slides[0]} alt={`Imagen principal de ${storeName}`} loading="eager" className="absolute inset-0 h-full w-full object-cover" style={{objectPosition:`${imageX} ${imageY}`,filter:`brightness(${1-overlay/100})`}}/>;
-          })()}
+          {bannerImage && <StorefrontHeroSlideshow
+            images={heroDesign.images?.length ? heroDesign.images : [bannerImage]}
+            storeName={storeName}
+            transition={heroDesign.transition || 'fade'}
+            intervalSeconds={heroDesign.intervalSeconds || 5}
+            imagePosition={`${imageX} ${imageY}`}
+            overlay={overlay}
+          />}
           {bannerImage && <div className="absolute inset-0" aria-hidden="true" style={{ background: `linear-gradient(90deg, rgba(0,0,0,${overlay / 100}) 0%, rgba(0,0,0,${overlay / 100 * .82}) 55%, rgba(0,0,0,${overlay / 100 * .22}) 100%)` }} />}
           <div className={`relative z-10 min-w-0 max-w-full space-y-3 sm:space-y-4 ${cardPosition === 'left' ? 'lg:col-start-2' : 'lg:col-start-1'}`}>
             <p className="text-[10px] font-bold uppercase tracking-[0.22em] opacity-85 sm:text-xs">{data.eyebrow}</p>

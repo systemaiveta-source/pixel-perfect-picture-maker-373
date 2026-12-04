@@ -104,6 +104,7 @@ export function StorefrontHeroSlideshow({
       aria-label={`Imágenes de portada de ${storeName}`}
     >
       <style>{`
+        @keyframes storefront-hero-fade-out { from { opacity: 1; } to { opacity: 0; } }
         @keyframes storefront-hero-fade-in {
           from { opacity: 0; }
           to { opacity: 1; }
@@ -128,14 +129,14 @@ export function StorefrontHeroSlideshow({
       {isTransitioning && (
         <div
           key={`previous-${previous}-${revision}-${transition}`}
-          className={`absolute inset-0 h-full w-full overflow-hidden ${definition.outgoingAnimation ? 'storefront-hero-animated-layer' : ''}`}
-          style={definition.outgoingAnimation ? {
+          className={`absolute inset-0 h-full w-full overflow-hidden storefront-hero-animated-layer`}
+          style={{
             animationName: definition.outgoingAnimation,
             animationDuration: `${definition.durationMs}ms`,
             animationTimingFunction: 'cubic-bezier(.4, 0, .2, 1)',
             animationFillMode: 'both',
-            willChange: 'transform',
-          } : undefined}
+            willChange: transition === 'slide' ? 'transform' : 'opacity',
+          }}
           aria-hidden="true"
         >
           <img
@@ -145,7 +146,17 @@ export function StorefrontHeroSlideshow({
             decoding="async"
             draggable={false}
             onError={fallback}
-            className="block h-full w-full object-cover"
+            className="absolute inset-0 block h-full w-full object-cover"
+            style={{ objectPosition: imagePosition, filter: 'blur(26px) saturate(1.08)', opacity: 0.42, transform: 'scale(1.12)' }}
+          />
+          <img
+            src={previous}
+            alt=""
+            loading="eager"
+            decoding="async"
+            draggable={false}
+            onError={fallback}
+            className="relative z-10 block h-full w-full object-contain"
             style={imageStyle}
           />
         </div>
@@ -171,7 +182,19 @@ export function StorefrontHeroSlideshow({
           referrerPolicy="no-referrer"
           draggable={false}
           onError={fallback}
-          className="block h-full w-full object-cover"
+          className="absolute inset-0 block h-full w-full object-cover"
+          style={{ objectPosition: imagePosition, filter: 'blur(26px) saturate(1.08)', opacity: 0.42, transform: 'scale(1.12)' }}
+        />
+        <img
+          src={current}
+          alt={`Imagen principal de ${storeName}`}
+          loading="eager"
+          decoding="async"
+          fetchPriority="high"
+          referrerPolicy="no-referrer"
+          draggable={false}
+          onError={fallback}
+          className="relative z-10 block h-full w-full object-contain"
           style={imageStyle}
         />
       </div>
