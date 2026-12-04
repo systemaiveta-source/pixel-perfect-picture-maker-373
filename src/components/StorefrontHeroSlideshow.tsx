@@ -156,7 +156,7 @@ export function StorefrontHeroSlideshow({
             decoding="async"
             draggable={false}
             onError={fallback}
-            className="relative z-10 block h-full w-full object-contain"
+            className="relative z-10 block h-full w-full object-cover"
             style={imageStyle}
           />
         </div>
@@ -194,7 +194,7 @@ export function StorefrontHeroSlideshow({
           referrerPolicy="no-referrer"
           draggable={false}
           onError={fallback}
-          className="relative z-10 block h-full w-full object-contain"
+          className="relative z-10 block h-full w-full object-cover"
           style={imageStyle}
         />
       </div>
