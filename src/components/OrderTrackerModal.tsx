@@ -18,6 +18,7 @@ import {
   getOrderStatusLabel,
   getRadiusClass,
   sanitizePhoneDigits,
+  sanitizeCustomerPhoneDigits,
 } from '../utils/catalogHelpers';
 import { ResilientImage } from './ResilientImage';
 import { OrderReviewForm } from './OrderReviewForm';
@@ -166,7 +167,7 @@ export function OrderTrackerModal({
       const message = result.status === 'completed'
         ? `¡Hola ${result.customerName}! Tu pedido en ${result.storeName} ha sido entregado. ¡Gracias por tu compra! Puedes calificar tu experiencia aquí: ${customerTrackingUrl}`
         : `Hola ${result.customerName}, el estado de tu pedido en ${result.storeName} cambió a: ${getOrderStatusLabel(result.status)}.${result.shippingNote ? ` Detalle: ${result.shippingNote}.` : ''} Puedes consultar el seguimiento aquí: ${customerTrackingUrl}`;
-      const phone = sanitizePhoneDigits(result.customerPhone);
+      const phone = sanitizeCustomerPhoneDigits(result.customerPhone);
       if (phone) {
         const destination = `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
         if (whatsappWindow && !whatsappWindow.closed) {
