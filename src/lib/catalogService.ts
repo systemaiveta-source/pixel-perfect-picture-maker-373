@@ -1225,6 +1225,24 @@ export async function updateOrderStatusByAgentToken(
   };
 }
 
+export async function updateOrderItemStatusRecord(itemId: string, status: OrderStatus): Promise<void> {
+  const allowedStatuses: OrderStatus[] = ['pending', 'confirmed', 'preparing', 'shipped', 'completed', 'cancelled'];
+  if (!allowedStatuses.includes(status)) throw new Error('El estado seleccionado no es válido.');
+
+  const { data, error } = await supabase
+    .from('order_items')
+    .update({
+      status,
+      status_updated_at: new Date().toISOString(),
+    })
+    .eq('id', sanitizeId(itemId))
+    .select('id')
+    .maybeSingle();
+
+  if (error) throw new Error(error.message);
+  if (!data) throw new Error('No se pudo actualizar el estado del artículo. Verifica que pertenezca a tu tienda y vuelve a intentarlo.');
+}
+
 export async function updateOrderStatusRecord(orderId: string, status: OrderStatus, shippingNote = ''): Promise<{ customerName: string; customerPhone: string }> {
   const cleanId = sanitizeId(orderId);
   const cleanNote = shippingNote.trim().slice(0,240);
