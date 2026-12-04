@@ -915,7 +915,7 @@ export function StudioEditor({
             
 
             {activeTab === 'carousel' && (() => {
-              const carousel = config.imageCarousel || { enabled: false, images: [], position: 'after-hero' as const, ratio: '16:7' as const, backgroundColor: '#f3f4f6', radius: 'medium' as const, autoplay: true };
+              const carousel = config.imageCarousel || { enabled: true, images: [], position: 'after-hero' as const, ratio: '16:7' as const, backgroundColor: '#f3f4f6', radius: 'medium' as const, autoplay: true };
               const updateCarousel = (patch: Partial<typeof carousel>) => onUpdateConfig({ imageCarousel: { ...carousel, ...patch, images: (patch.images || carousel.images).slice(0,4) } });
               const positions = [{value:'after-hero',label:'Debajo de la portada'},{value:'before-categories',label:'Antes de las categorías'},{value:'after-categories',label:'Debajo de las categorías'},{value:'before-products',label:'Antes de los productos'},{value:'after-products',label:'Debajo de los productos'},{value:'bottom',label:'Al final de la tienda'}] as const;
               return <div className="space-y-5">
@@ -923,7 +923,7 @@ export function StudioEditor({
                 <label className="flex items-center justify-between gap-3 rounded-xl border border-black/10 p-3 text-sm"><span className="font-medium">Mostrar carrusel en la tienda</span><input type="checkbox" checked={carousel.enabled} onChange={e=>updateCarousel({enabled:e.target.checked})} className="h-5 w-5 accent-emerald-700"/></label>
                 <section className="rounded-xl border border-black/10 p-3 space-y-3">
                   <div className="flex items-center justify-between gap-2"><h3 className="text-xs font-semibold">Imágenes ({carousel.images.length}/4)</h3><button type="button" disabled={uploadingImage || carousel.images.length >= 4} onClick={()=>carouselFileInputRef.current?.click()} className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-neutral-900 px-3 py-2 text-xs font-semibold text-white disabled:opacity-40"><Upload className="h-3.5 w-3.5"/>{uploadingImage?'Subiendo…':'Subir imágenes'}</button></div>
-                  <input ref={carouselFileInputRef} type="file" accept="image/jpeg,image/png,image/webp,image/avif" multiple className="hidden" onChange={handleUploadCarouselImages}/>
+                  <input ref={carouselFileInputRef} type="file" accept="image/*" multiple className="hidden" onChange={handleUploadCarouselImages}/>
                   <p className="text-[11px] text-neutral-500">Admite JPG, PNG, WebP y AVIF. Las imágenes se optimizan conservando su proporción original. No se recortan: se muestran completas dentro del marco.</p>
                   {carousel.images.length === 0 && <div className="rounded-lg border border-dashed border-black/20 p-6 text-center text-xs text-neutral-500">Todavía no hay imágenes. Sube hasta cuatro imágenes promocionales.</div>}
                   <div className="grid grid-cols-2 gap-3">{carousel.images.map((image,index)=><div key={image.url} className="overflow-hidden rounded-lg border border-black/10 bg-neutral-100"><div className="flex w-full items-center justify-center overflow-hidden p-2 sm:p-3" style={{ aspectRatio: carousel.ratio.replace(':', ' / '), backgroundColor: carousel.backgroundColor || '#f3f4f6' }}><img src={image.url} alt={image.alt || 'Imagen del carrusel'} className="h-full w-full object-contain" loading="lazy"/></div><div className="flex items-center justify-between gap-2 p-2"><span className="truncate text-[10px] text-neutral-600">Imagen {index+1}</span><button type="button" onClick={()=>updateCarousel({images:carousel.images.filter((_,i)=>i!==index)})} className="rounded p-1 text-red-600" aria-label={`Eliminar imagen ${index+1}`}><Trash2 className="h-4 w-4"/></button></div></div>)}</div>
@@ -938,7 +938,7 @@ export function StudioEditor({
                   <p className="text-[11px] leading-5 text-neutral-500">El marco conserva esta proporción en móviles y computadoras. Cada foto se ajusta completa dentro del espacio, sin recortar su contenido.</p>
                   <p className="text-[11px] leading-5 text-neutral-500">{carousel.images.length > 2 ? "Con tres o cuatro imágenes, el carrusel avanza automáticamente de derecha a izquierda." : "Al agregar una tercera imagen, el carrusel comenzará a avanzar automáticamente."}</p>
                 </section>
-                <p className="rounded-lg bg-emerald-50 p-3 text-xs text-emerald-900">La vista pública conserva la imagen completa con ajuste “contain”; no corta bordes, textos ni elementos del diseño. Guarda para publicar los cambios.</p>
+                <p className="rounded-lg bg-emerald-50 p-3 text-xs text-emerald-900">El carrusel ya aparece por defecto en todas las tiendas, incluso antes de subir imágenes. Al cargar fotos, se actualiza la vista previa en vivo y se publica automáticamente en esta tienda. El marco conserva su proporción y las imágenes se muestran completas.</p>
               </div>;
             })()}
 
