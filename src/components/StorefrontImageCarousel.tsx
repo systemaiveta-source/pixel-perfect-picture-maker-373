@@ -5,7 +5,15 @@ import type { StorefrontImageCarouselConfig } from '../types/catalog';
 interface Props { config: StorefrontImageCarouselConfig; storeName: string; }
 
 export function StorefrontImageCarousel({ config, storeName }: Props) {
-  const images = (config.images || []).slice(0, 4);
+  const images = (Array.isArray(config.images) ? config.images : [])
+    .map((entry: any) => {
+      const url = typeof entry === 'string'
+        ? entry
+        : entry?.url || entry?.imageUrl || entry?.image_url || entry?.src || entry?.publicUrl;
+      return typeof url === 'string' ? { url: url.trim(), alt: typeof entry === 'object' ? entry?.alt : undefined } : null;
+    })
+    .filter((entry): entry is { url: string; alt?: string } => Boolean(entry?.url))
+    .slice(0, 4);
   const defaultSlides = [
     { eyebrow: 'PROMOCIONES DE LA TIENDA', title: 'Ofertas especiales', description: 'Destaca aquí tus descuentos y promociones para tus clientes.', symbol: '🏷️', accent: 'from-emerald-950 via-emerald-800 to-green-600' },
     { eyebrow: 'NOVEDADES Y PRODUCTOS', title: 'Descubre lo nuevo', description: 'Presenta tus productos favoritos y las novedades de tu comercio.', symbol: '🛍️', accent: 'from-slate-950 via-slate-800 to-emerald-700' },
@@ -50,7 +58,14 @@ export function StorefrontImageCarousel({ config, storeName }: Props) {
                 alt={image.alt || `Imagen ${index + 1} de ${storeName}`}
                 loading="eager"
                 decoding="async"
+                fetchPriority={index === 0 ? 'high' : 'auto'}
+                crossOrigin="anonymous"
                 draggable={false}
+                onError={(event) => {
+                  const target = event.currentTarget;
+                  target.style.display = 'none';
+                  target.parentElement?.classList.add('bg-neutral-200');
+                }}
                 className="absolute inset-0 z-[1] block h-full w-full object-contain object-center"
               />
             </div>
