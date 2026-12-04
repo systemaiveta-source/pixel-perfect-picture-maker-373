@@ -450,6 +450,39 @@ export function StudioEditor({
     finally { setUploadingImage(false); e.target.value = ''; }
   };
 
+  const handleUploadHeroSlides = async (e: ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files || []).filter(file => file.type.startsWith('image/'));
+    if (!files.length) return;
+    setUploadingImage(true);
+    setFeedback(null);
+    let bytesAdded = 0;
+    try {
+      const currentImages = config.heroDesign?.images?.length ? [...config.heroDesign.images] : (config.heroImageUrl ? [config.heroImageUrl] : []);
+      const uploadedUrls: string[] = [];
+      for (const file of files.slice(0, Math.max(0, 10 - currentImages.length))) {
+        const dataUrl = await compressImageFile(file, 1600);
+        const result = await uploadValidatedImage(dataUrl, profile.storageUsedBytes + bytesAdded, planLimits.maxStorageMb);
+        uploadedUrls.push(result.url);
+        bytesAdded += result.bytes;
+      }
+      if (!uploadedUrls.length) {
+        setFeedback('La portada admite hasta diez imágenes. Elimina una para agregar otra.');
+        return;
+      }
+      onUpdateConfig({
+        heroImageUrl: currentImages[0] || uploadedUrls[0],
+        heroDesign: { ...config.heroDesign, images: [...currentImages, ...uploadedUrls].slice(0, 10) }
+      });
+      setFeedback(`Se agregaron ${uploadedUrls.length} imagen(es) a la portada. La vista previa se actualiza automáticamente.`);
+    } catch (err) {
+      setFeedback(err instanceof Error ? err.message : 'No se pudieron subir las imágenes de portada.');
+    } finally {
+      if (bytesAdded) onStorageAdded(bytesAdded);
+      setUploadingImage(false);
+      e.target.value = '';
+    }
+  };
+
   const handleUploadStoreAsset = async (
     e: ChangeEvent<HTMLInputElement>,
     target: 'hero' | 'logo'
@@ -872,6 +905,22 @@ export function StudioEditor({
                     onChange={(event) => handleUploadStoreAsset(event, 'hero')}
                     className="hidden"
                   />
+                  <label className="block text-xs font-medium text-neutral-700">Agregar imágenes a la portada (hasta 10)
+                    <input type="file" accept="image/*" multiple disabled={uploadingImage} onChange={handleUploadHeroSlides} className="mt-1 block w-full text-xs file:mr-3 file:rounded-lg file:border-0 file:bg-neutral-900 file:px-3 file:py-2 file:text-white"/>
+                  </label>
+                  <div className="grid grid-cols-2 gap-2">
+                    <label className="block text-xs font-medium text-neutral-700">Transición entre imágenes
+                      <select value={config.heroDesign?.transition || 'fade'} onChange={e=>onUpdateConfig({heroDesign:{...config.heroDesign,transition:e.target.value as 'fade'|'slide'|'crossfade'|'zoom'}})} className="mt-1 w-full rounded-lg border border-black/15 px-3 py-2 text-sm">
+                        <option value="fade">Desvanecer</option><option value="slide">Deslizar lateralmente</option><option value="crossfade">Fundido cruzado</option><option value="zoom">Zoom suave</option>
+                      </select>
+                    </label>
+                    <label className="block text-xs font-medium text-neutral-700">Tiempo por imagen
+                      <select value={config.heroDesign?.intervalSeconds || 5} onChange={e=>onUpdateConfig({heroDesign:{...config.heroDesign,intervalSeconds:Number(e.target.value)}})} className="mt-1 w-full rounded-lg border border-black/15 px-3 py-2 text-sm">
+                        <option value={3}>3 segundos</option><option value={5}>5 segundos</option><option value={7}>7 segundos</option><option value={10}>10 segundos</option>
+                      </select>
+                    </label>
+                  </div>
+                  {(config.heroDesign?.images || []).length > 0 && <div className="grid grid-cols-3 gap-2">{config.heroDesign!.images!.map((url,index)=><div key={url} className="relative overflow-hidden rounded-lg border"><img src={url} alt={`Portada ${index+1}`} className="h-16 w-full object-cover"/><button type="button" onClick={()=>{const next=config.heroDesign!.images!.filter((_,i)=>i!==index);onUpdateConfig({heroImageUrl:next[0]||'',heroDesign:{...config.heroDesign,images:next}})}} className="absolute right-1 top-1 rounded bg-black/70 px-1.5 py-0.5 text-[10px] text-white">Quitar</button></div>)}</div>}
                   {config.heroImageUrl && <div className="overflow-hidden rounded-lg border border-black/10 bg-neutral-100"><ResilientImage src={config.heroImageUrl} alt={`Vista previa del banner de ${config.storeName}`} fallbackTitle={config.storeName} className="h-36 w-full object-cover"/></div>}
                   <p className="text-[11px] leading-5 text-neutral-500">Selecciona una imagen desde tu dispositivo. WhatsShop la optimiza y la adapta al marco existente sin cambiar sus dimensiones. La vista previa se actualiza automáticamente y el cambio se guarda solo para esta tienda.</p>
                 </section>
