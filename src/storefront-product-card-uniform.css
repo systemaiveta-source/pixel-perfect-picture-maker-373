@@ -239,3 +239,43 @@
 .storefront-page .catalog-products-layout--mosaic > .category-product-card .category-product-card__body > div:last-of-type {
   margin-top: .5rem !important;
 }
+
+
+/* Mobile catalog cards: remove the artificial blank area between photo,
+   product details and the purchase action. Keep grid rows aligned. */
+@media (max-width: 767px) {
+  .storefront-page .catalog-products-layout--grid {
+    align-items: stretch !important;
+    grid-auto-rows: 1fr !important;
+    row-gap: .75rem !important;
+  }
+  .storefront-page .catalog-products-layout--grid > .category-product-card,
+  .storefront-page .catalog-products-layout--mosaic > .category-product-card {
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+  }
+  .storefront-page .catalog-products-layout--grid > .category-product-card .category-product-card__body,
+  .storefront-page .catalog-products-layout--mosaic > .category-product-card .category-product-card__body {
+    flex: 0 0 auto !important;
+    gap: .35rem !important;
+    padding: .6rem !important;
+    overflow: visible !important;
+  }
+  .storefront-page .catalog-products-layout--grid > .category-product-card .category-product-card__body > div:last-of-type,
+  .storefront-page .catalog-products-layout--mosaic > .category-product-card .category-product-card__body > div:last-of-type {
+    margin-top: .45rem !important;
+    padding-top: .5rem !important;
+    min-height: 0 !important;
+    max-height: none !important;
+  }
+  .storefront-page .catalog-products-layout--grid > .category-product-card > button:first-child,
+  .storefront-page .catalog-products-layout--mosaic > .category-product-card > button:first-child {
+    height: auto !important;
+  }
+  .storefront-page .catalog-products-layout--grid > .category-product-card .category-product-card__media,
+  .storefront-page .catalog-products-layout--mosaic > .category-product-card .category-product-card__media {
+    height: auto !important;
+    aspect-ratio: 4 / 3 !important;
+  }
+}
