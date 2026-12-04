@@ -183,9 +183,9 @@ export function StorefrontView({
       : ratioClass;
   const activeLayout = config.storefrontLayout && config.storefrontLayout !== 'auto' ? config.storefrontLayout : (config.storeCategory === 'restaurante' || config.storeCategory === 'panaderia' ? 'restaurant-menu' : ['supermercado','frutas-verduras','carniceria','bebidas','agropecuario'].includes(config.storeCategory || '') ? 'grocery-market' : config.storeCategory === 'inmobiliaria' ? 'property-portal' : config.storeCategory === 'vehiculos' ? 'vehicle-market' : config.storeCategory === 'renta-autos' ? 'rental-car-booking' : config.storeCategory === 'viajes' ? 'travel-booking' : config.storeCategory === 'hoteles' ? 'hotel-booking' : ['ropa','joyeria','belleza','fotografia'].includes(config.storeCategory || '') ? 'fashion-editorial' : ['servicios','clinicas','talleres','educacion','eventos','transporte','lavanderia','opticas','construccion'].includes(config.storeCategory || '') ? 'service-booking' : 'classic-store');
   const productDisplayMode = config.productDisplayMode || 'grid';
-  const carouselConfig = config.imageCarousel;
-  const showCarousel = Boolean(carouselConfig?.enabled && carouselConfig.images?.length);
-  const imageCarousel = showCarousel ? <StorefrontImageCarousel config={carouselConfig!} storeName={config.storeName} /> : null;
+  const carouselConfig = config.imageCarousel || { enabled: true, images: [], position: 'after-hero' as const, ratio: '16:7' as const, backgroundColor: '#f3f4f6', radius: 'medium' as const, autoplay: true };
+  const showCarousel = carouselConfig.enabled !== false;
+  const imageCarousel = showCarousel ? <StorefrontImageCarousel config={carouselConfig} storeName={config.storeName} /> : null;
   const heroSection = <CategoryStorefrontSections categoryId={config.storeCategory} storeName={config.storeName} layout={config.storefrontLayout || 'auto'} heroImageUrl={config.heroImageUrl} heroDesign={config.heroDesign} onQuickSearch={(query) => { setSelectedCategory('Todos'); setSearchQuery(query); }} />;
   // Column sizing is handled by responsive CSS (auto-fit/minmax) so every
   // catalog mode adapts to the actual available width, not only device labels.
