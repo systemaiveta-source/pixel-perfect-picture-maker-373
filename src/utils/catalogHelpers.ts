@@ -23,6 +23,13 @@ export function getShareableOrigin(): string {
   return DEFAULT_PUBLIC_APP_ORIGIN;
 }
 
+export function sanitizeCustomerPhoneDigits(phone: string | null | undefined): string {
+  const digits = (phone ?? '').replace(/\\D/g, '');
+  // Never substitute the platform/support number for a missing customer number.
+  const normalized = digits.length === 8 ? `505${digits}` : digits;
+  return normalized.length >= 10 && normalized.length <= 15 ? normalized : '';
+}
+
 export function sanitizePhoneDigits(phone: string | null | undefined): string {
   const digits = (phone ?? '').replace(/\D/g, '');
   // Nicaragua local numbers have 8 digits; wa.me requires the 505 country prefix.
