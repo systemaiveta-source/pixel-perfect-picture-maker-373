@@ -74,6 +74,7 @@ export function StorefrontView({
   const radius = getRadiusClass(config.cardRadius);
   const categoryExperience = getCategoryExperience(config.storeCategory);
   const heroDesign = config.heroDesign || {};
+  const heroPosition = heroDesign.position || 'after-header';
 
   const visibleProducts = useMemo(() => {
     return products.filter((p) =>
@@ -185,6 +186,7 @@ export function StorefrontView({
   const carouselConfig = config.imageCarousel;
   const showCarousel = Boolean(carouselConfig?.enabled && carouselConfig.images?.length);
   const imageCarousel = showCarousel ? <StorefrontImageCarousel config={carouselConfig!} storeName={config.storeName} /> : null;
+  const heroSection = <CategoryStorefrontSections categoryId={config.storeCategory} storeName={config.storeName} layout={config.storefrontLayout || 'auto'} heroImageUrl={config.heroImageUrl} heroDesign={config.heroDesign} onQuickSearch={(query) => { setSelectedCategory('Todos'); setSearchQuery(query); }} />;
   // Column sizing is handled by responsive CSS (auto-fit/minmax) so every
   // catalog mode adapts to the actual available width, not only device labels.
   const gridColsClass = 'grid-cols-1';
@@ -343,7 +345,8 @@ export function StorefrontView({
       <main id="inicio">
         {activeLayout === 'classic-store' && <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-5"><p className="text-xs font-semibold tracking-wide uppercase text-[var(--ink-muted)]">{categoryExperience.headline}</p><p className="mt-1 text-sm text-[var(--ink-muted)]">{categoryExperience.storefrontIntro}</p></div>}
         {showCarousel && carouselConfig?.position === 'after-hero' && imageCarousel}
-        <CategoryStorefrontSections categoryId={config.storeCategory} storeName={config.storeName} layout={config.storefrontLayout || 'auto'} heroImageUrl={config.heroImageUrl} heroDesign={config.heroDesign} onQuickSearch={(query) => { setSelectedCategory('Todos'); setSearchQuery(query); }} />
+        {heroPosition === 'after-header' && heroSection}
+        {heroPosition === 'before-categories' && heroSection}
         {showCarousel && carouselConfig?.position === 'before-categories' && imageCarousel}
 
         {/* Search & Category Filter Toolbar */}
@@ -423,10 +426,12 @@ export function StorefrontView({
           </div>
         </section>
 
+        {heroPosition === 'after-categories' && heroSection}
         {showCarousel && carouselConfig?.position === 'after-categories' && imageCarousel}
 
         {/* Product Collection Grid */}
         {showCarousel && carouselConfig?.position === 'before-products' && imageCarousel}
+        {heroPosition === 'before-products' && heroSection}
         <section
           id="catalogo"
           className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-16"
@@ -493,8 +498,11 @@ export function StorefrontView({
           )}
         </section>
 
+        {heroPosition === 'after-products' && heroSection}
         {showCarousel && carouselConfig?.position === 'after-products' && imageCarousel}
         {showCarousel && carouselConfig?.position === 'bottom' && imageCarousel}
+
+        {heroPosition === 'bottom' && heroSection}
 
         {/* Direct WhatsApp & Store Story Section */}
         <section
