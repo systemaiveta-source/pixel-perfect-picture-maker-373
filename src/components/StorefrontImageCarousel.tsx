@@ -36,8 +36,9 @@ export function StorefrontImageCarousel({ config, storeName }: Props) {
       <div className="relative mx-auto h-[clamp(104px,19vw,132px)] w-full min-w-0 overflow-hidden border border-black/[0.07] shadow-[0_4px_14px_rgba(20,35,24,.09)] ring-1 ring-black/[0.025] sm:h-[clamp(116px,13vw,140px)]" style={{ backgroundColor: config.backgroundColor || '#f3f4f6', borderRadius: radius }}>
         <div className="flex h-full w-full transition-transform duration-700 ease-in-out motion-reduce:transition-none" style={{ transform: `translate3d(-${active * 100}%, 0, 0)` }}>
           {images.length > 0 ? images.map((image, index) => (
-            <div key={image.url} className="relative flex h-full min-w-full shrink-0 items-center justify-center">
-              <img src={image.url} alt={image.alt || `Imagen ${index + 1} de ${storeName}`} loading={index === active ? 'eager' : 'lazy'} decoding="async" className="block h-full w-full object-contain object-center" />
+            <div key={image.url} className="relative flex h-full min-w-full shrink-0 items-center justify-center overflow-hidden bg-black/[0.03]">
+              <img src={image.url} alt="" aria-hidden="true" loading="eager" decoding="async" className="pointer-events-none absolute inset-0 h-full w-full scale-110 object-cover object-center opacity-70 blur-xl" />
+              <img src={image.url} alt={image.alt || `Imagen ${index + 1} de ${storeName}`} loading="eager" decoding="async" draggable={false} className="relative z-[1] block h-full w-full object-contain object-center" />
             </div>
           )) : defaultSlides.map((slide) => (
             <div key={slide.title} className={`relative flex h-full min-w-full shrink-0 items-center overflow-hidden bg-gradient-to-r ${slide.accent} px-4 py-3 text-white sm:px-8 sm:py-4`}>
