@@ -132,9 +132,12 @@ export function buildOrderTrackingUrl(
   // Customer-facing order links must always resolve to the public store route.
   // The configured catalog URL may be only the app root or a legacy preview URL.
   const slug = (storeSlug || '').trim().toLowerCase();
-  const base = /^[a-z0-9-]{3,60}$/.test(slug)
-    ? `https://whatsshop.app/tienda/${encodeURIComponent(slug)}`
-    : getEffectivePublicUrl(config).split('?')[0].replace(/\/+$/, '');
+  if (/^[a-z0-9-]{3,60}$/.test(slug)) {
+    // A path-based deep link survives iOS Safari/WhatsApp in-app browser
+    // query-string handling and is routed explicitly by App.tsx.
+    return `https://whatsshop.app/seguimiento/${encodeURIComponent(slug)}/${encodeURIComponent(orderId)}`;
+  }
+  const base = getEffectivePublicUrl(config).split('?')[0].replace(/\/+$/, '');
   return `${base}?pedido=${encodeURIComponent(orderId)}`;
 }
 
