@@ -27,11 +27,13 @@ export function StorefrontImageCarousel({ config, storeName }: Props) {
   const repeatedImages = [...images, ...images];
   const repeatedDefaults = [...defaultSlides, ...defaultSlides];
   const radius = config.radius === 'none' ? '0px' : config.radius === 'small' ? '10px' : config.radius === 'large' ? '24px' : '16px';
-  // Each image gets the full banner width. Moving half of the duplicated track
-  // returns the second copy to the starting point for a seamless infinite loop.
-  const trackWidth = `${slideCount * 200}%`;
+  // Each slide occupies 82% of the banner viewport. This lets the next
+  // promotion enter before the previous one has fully left, without adding
+  // gaps. Duplicating the exact sequence makes the -50% loop seamless.
+  const slideViewportWidth = 82;
+  const trackWidth = `${slideCount * 2 * slideViewportWidth}%`;
   const slideWidth = `${100 / (slideCount * 2)}%`;
-  const duration = `${slideCount * 9}s`;
+  const duration = `${slideCount * 6.5}s`;
 
   return (
     <section aria-label={`Promociones de ${storeName}`} className="mx-auto w-full min-w-0 max-w-[760px] px-3 py-1.5 sm:px-4 sm:py-2">
@@ -64,6 +66,16 @@ export function StorefrontImageCarousel({ config, storeName }: Props) {
                   className="relative h-full shrink-0 overflow-hidden"
                   style={{ flex: `0 0 ${slideWidth}`, backgroundColor: config.backgroundColor || '#f3f4f6' }}
                 >
+                  <img
+                    src={image.url}
+                    alt=""
+                    aria-hidden="true"
+                    loading="eager"
+                    decoding="async"
+                    referrerPolicy="no-referrer"
+                    draggable={false}
+                    className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center"
+                  />
                   <img
                     src={image.url}
                     alt={image.alt || `Imagen promocional ${(index % slideCount) + 1} de ${storeName}`}
