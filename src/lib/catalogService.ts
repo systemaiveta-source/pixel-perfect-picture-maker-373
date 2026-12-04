@@ -226,6 +226,18 @@ export function recordToCatalogProduct(rec: ProductRecord): CatalogProduct {
   const categoryData = rec.categoryData && typeof rec.categoryData === 'object' && !Array.isArray(rec.categoryData)
     ? rec.categoryData
     : {};
+  // Supabase stores the available state as "in_stock", while the editor and
+  // storefront model use "available". Normalize legacy and current DB values
+  // here so the select always receives a valid option after loading a product.
+  const rawStockStatus = String(rec.stockStatus || '').trim().toLowerCase();
+  const stockStatus: CatalogProduct['stockStatus'] =
+    rawStockStatus === 'in_stock' || rawStockStatus === 'available'
+      ? 'available'
+      : rawStockStatus === 'preorder' || rawStockStatus === 'pre_order'
+        ? 'preorder'
+        : rawStockStatus === 'out_of_stock'
+          ? 'out_of_stock'
+          : 'available';
   return {
     id: String(rec.id || ''),
     name: String(rec.name || 'Producto'),
@@ -237,7 +249,7 @@ export function recordToCatalogProduct(rec: ProductRecord): CatalogProduct {
     galleryUrls: Array.isArray(rec.galleryUrls) ? rec.galleryUrls.filter((url): url is string => typeof url === 'string' && Boolean(url.trim())) : [],
     variants: Array.isArray(rec.variants) ? rec.variants.filter((variant): variant is string => typeof variant === 'string' && Boolean(variant.trim())) : [],
     sku: String(rec.sku || ''),
-    stockStatus: rec.stockStatus || 'available',
+    stockStatus,
     featured: Boolean(rec.featured),
     consultationsCount: Number(rec.consultationsCount || 0),
     stockQuantity: rec.stockQuantity ?? null,
