@@ -500,7 +500,7 @@ export function StudioEditor({
       );
       onStorageAdded(result.bytes);
       if (target === 'hero') {
-        onUpdateConfig({ heroImageUrl: result.url });
+        onUpdateConfig({ heroImageUrl: result.url, heroDesign: { ...config.heroDesign, images: [result.url] } });
       } else {
         onUpdateConfig({ logoUrl: result.url });
       }
