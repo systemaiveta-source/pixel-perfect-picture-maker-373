@@ -24,8 +24,8 @@ export function StorefrontImageCarousel({ config, storeName }: Props) {
   }, [autoplay, slideCount]);
 
   useEffect(() => {
-    setActive(current => Math.min(current, Math.max(0, images.length - 1)));
-  }, [images.length]);
+    setActive(current => Math.min(current, Math.max(0, slideCount - 1)));
+  }, [slideCount]);
 
   if (!config.enabled) return null;
   const radius = config.radius === 'none' ? '0px' : config.radius === 'small' ? '10px' : config.radius === 'large' ? '24px' : '16px';
@@ -34,16 +34,24 @@ export function StorefrontImageCarousel({ config, storeName }: Props) {
   return (
     <section aria-label={`Galería de presentación de ${storeName}`} className="mx-auto w-full min-w-0 max-w-[760px] px-3 py-1.5 sm:px-4 sm:py-2">
       <div className="relative mx-auto h-[clamp(104px,19vw,132px)] w-full min-w-0 overflow-hidden border border-black/[0.07] shadow-[0_4px_14px_rgba(20,35,24,.09)] ring-1 ring-black/[0.025] sm:h-[clamp(116px,13vw,140px)]" style={{ backgroundColor: config.backgroundColor || '#f3f4f6', borderRadius: radius }}>
-        <div className="flex h-full w-full transition-transform duration-700 ease-in-out motion-reduce:transition-none" style={{ transform: `translate3d(-${active * 100}%, 0, 0)` }}>
+        <div className="flex h-full w-full transition-transform duration-[900ms] ease-in-out motion-reduce:transition-none" style={{ transform: `translate3d(-${active * 100}%, 0, 0)` }}>
           {images.length > 0 ? images.map((image, index) => (
-            <div key={image.url} className="relative h-full min-w-full shrink-0 overflow-hidden bg-neutral-900">
+            <div key={image.url} className="relative h-full min-w-full shrink-0 overflow-hidden" style={{ backgroundColor: config.backgroundColor || '#f3f4f6' }}>
+              <img
+                src={image.url}
+                alt=""
+                aria-hidden="true"
+                loading="eager"
+                decoding="async"
+                className="pointer-events-none absolute inset-0 h-full w-full scale-110 object-cover object-center opacity-75 blur-xl"
+              />
               <img
                 src={image.url}
                 alt={image.alt || `Imagen ${index + 1} de ${storeName}`}
                 loading="eager"
                 decoding="async"
                 draggable={false}
-                className="absolute inset-0 block h-full w-full object-cover object-center"
+                className="absolute inset-0 z-[1] block h-full w-full object-contain object-center"
               />
             </div>
           )) : defaultSlides.map((slide) => (
