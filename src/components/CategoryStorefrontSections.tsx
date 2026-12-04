@@ -126,12 +126,17 @@ export function CategoryStorefrontSections({ categoryId, storeName, layout = 'au
             const transition = heroDesign.transition || 'fade';
             const interval = Math.max(3, Math.min(10, heroDesign.intervalSeconds || 5));
             const cycle = slides.length * interval;
+            const slot = 100 / slides.length;
+            const enter = (slot * 0.08).toFixed(3);
+            const holdStart = (slot * 0.16).toFixed(3);
+            const holdEnd = (slot * 0.84).toFixed(3);
+            const leave = (slot * 0.92).toFixed(3);
             return slides.length > 1 ? <>
               <style>{`
-                @keyframes hero-fade { 0%, 4% { opacity: 0; } 10%, 28% { opacity: 1; } 34%, 100% { opacity: 0; } }
-                @keyframes hero-slide { 0%, 4% { opacity: 0; transform: translateX(5%); } 10%, 28% { opacity: 1; transform: translateX(0); } 34%, 100% { opacity: 0; transform: translateX(-3%); } }
-                @keyframes hero-crossfade { 0%, 2% { opacity: 0; } 8%, 30% { opacity: 1; } 36%, 100% { opacity: 0; } }
-                @keyframes hero-zoom { 0%, 4% { opacity: 0; transform: scale(1.06); } 10%, 28% { opacity: 1; transform: scale(1); } 34%, 100% { opacity: 0; transform: scale(.99); } }
+                @keyframes hero-fade { 0%, ${enter}% { opacity: 0; } ${holdStart}%, ${holdEnd}% { opacity: 1; } ${leave}%, 100% { opacity: 0; } }
+                @keyframes hero-slide { 0%, ${enter}% { opacity: 0; transform: translateX(5%); } ${holdStart}%, ${holdEnd}% { opacity: 1; transform: translateX(0); } ${leave}%, 100% { opacity: 0; transform: translateX(-3%); } }
+                @keyframes hero-crossfade { 0%, ${enter}% { opacity: 0; } ${holdStart}%, ${holdEnd}% { opacity: 1; } ${leave}%, 100% { opacity: 0; } }
+                @keyframes hero-zoom { 0%, ${enter}% { opacity: 0; transform: scale(1.06); } ${holdStart}%, ${holdEnd}% { opacity: 1; transform: scale(1); } ${leave}%, 100% { opacity: 0; transform: scale(.99); } }
               `}</style>
               {slides.map((src,index)=><img key={src+index} src={src} alt={index===0?`Imagen principal de ${storeName}`:`Imagen de portada ${index+1} de ${storeName}`} loading={index===0?'eager':'lazy'} className="absolute inset-0 h-full w-full object-cover" style={{objectPosition:imageX+' '+imageY,filter:`brightness(${1-overlay/100})`,animationName:`hero-${transition}`,animationDuration:`${cycle}s`,animationDelay:`-${index*interval}s`,animationTimingFunction:'ease-in-out',animationIterationCount:'infinite'}} />)}
             </> : <img src={slides[0]} alt={`Imagen principal de ${storeName}`} loading="eager" className="absolute inset-0 h-full w-full object-cover" style={{objectPosition:imageX+' '+imageY,filter:`brightness(${1-overlay/100})`}}/>;
