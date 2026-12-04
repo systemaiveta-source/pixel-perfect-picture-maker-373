@@ -37,7 +37,7 @@ export function StorefrontImageCarousel({ config, storeName }: Props) {
         <div className="flex h-full w-full transition-transform duration-700 ease-in-out motion-reduce:transition-none" style={{ transform: `translate3d(-${active * 100}%, 0, 0)` }}>
           {images.length > 0 ? images.map((image, index) => (
             <div key={image.url} className="relative flex h-full min-w-full shrink-0 items-center justify-center">
-              <img src={image.url} alt={image.alt || `Imagen ${index + 1} de ${storeName}`} loading={index === active ? 'eager' : 'lazy'} decoding="async" className="block h-full w-full object-cover object-center" />
+              <img src={image.url} alt={image.alt || `Imagen ${index + 1} de ${storeName}`} loading={index === active ? 'eager' : 'lazy'} decoding="async" className="block h-full w-full object-contain object-center" />
             </div>
           )) : defaultSlides.map((slide) => (
             <div key={slide.title} className={`relative flex h-full min-w-full shrink-0 items-center overflow-hidden bg-gradient-to-r ${slide.accent} px-4 py-3 text-white sm:px-8 sm:py-4`}>
