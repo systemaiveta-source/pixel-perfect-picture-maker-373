@@ -858,6 +858,7 @@ export function StudioEditor({
                 <div><p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-emerald-700">Constructor visual</p><h2 className="mt-1 text-lg font-semibold text-neutral-900">Diseña la portada de tu tienda</h2><p className="mt-1 text-xs text-neutral-600">Cada cambio se refleja en la vista previa y se guarda solo para esta tienda.</p></div>
                 <section className="rounded-xl border border-black/10 p-3 space-y-3">
                   <h3 className="text-xs font-semibold text-neutral-900">Contenido del banner</h3>
+                  <label className="block text-xs font-medium text-neutral-700">Ubicación del banner<select value={config.heroDesign?.position || 'after-header'} onChange={e=>onUpdateConfig({heroDesign:{...config.heroDesign,position:e.target.value as NonNullable<typeof config.heroDesign>['position']}})} className="mt-1 w-full rounded-lg border border-black/15 px-3 py-2 text-sm"><option value="after-header">Debajo del encabezado</option><option value="before-categories">Antes de las categorías</option><option value="after-categories">Después de las categorías</option><option value="before-products">Antes de los productos</option><option value="after-products">Después de los productos</option><option value="bottom">Al final del catálogo</option></select></label>
                   <label className="block text-xs font-medium text-neutral-700">Etiqueta superior<input value={config.heroDesign?.eyebrow ?? ''} placeholder="Ej. RESTAURANTE · PEDIDOS EN LÍNEA" onChange={e=>onUpdateConfig({heroDesign:{...config.heroDesign,eyebrow:e.target.value}})} className="mt-1 w-full rounded-lg border border-black/15 px-3 py-2 text-sm"/></label>
                   <label className="block text-xs font-medium text-neutral-700">Título principal<input value={config.heroDesign?.title ?? ''} placeholder={config.storyTitle || 'Título del banner'} onChange={e=>onUpdateConfig({heroDesign:{...config.heroDesign,title:e.target.value}})} className="mt-1 w-full rounded-lg border border-black/15 px-3 py-2 text-sm"/></label>
                   <label className="block text-xs font-medium text-neutral-700">Descripción<textarea value={config.heroDesign?.description ?? ''} placeholder={config.tagline || 'Describe tu comercio'} onChange={e=>onUpdateConfig({heroDesign:{...config.heroDesign,description:e.target.value}})} rows={3} className="mt-1 w-full rounded-lg border border-black/15 px-3 py-2 text-sm"/></label>
@@ -867,11 +868,12 @@ export function StudioEditor({
                   <input
                     ref={heroDesignFileInputRef}
                     type="file"
-                    accept="image/jpeg,image/png,image/webp"
+                    accept="image/*"
                     onChange={(event) => handleUploadStoreAsset(event, 'hero')}
                     className="hidden"
                   />
-                  <p className="text-[11px] leading-5 text-neutral-500">Selecciona la portada desde las fotos o archivos guardados en tu dispositivo. WhatsShop optimiza la imagen y actualiza la vista previa; el cambio se guarda automáticamente en esta tienda.</p>
+                  {config.heroImageUrl && <div className="overflow-hidden rounded-lg border border-black/10 bg-neutral-100"><ResilientImage src={config.heroImageUrl} alt={`Vista previa del banner de ${config.storeName}`} fallbackTitle={config.storeName} className="h-36 w-full object-cover"/></div>}
+                  <p className="text-[11px] leading-5 text-neutral-500">Selecciona una imagen desde tu dispositivo. WhatsShop la optimiza y la adapta al marco existente sin cambiar sus dimensiones. La vista previa se actualiza automáticamente y el cambio se guarda solo para esta tienda.</p>
                 </section>
                 <section className="rounded-xl border border-black/10 p-3 space-y-3">
                   <h3 className="text-xs font-semibold text-neutral-900">Tarjetas del banner (hasta 4)</h3>
