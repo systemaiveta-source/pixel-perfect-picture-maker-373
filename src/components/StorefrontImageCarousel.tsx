@@ -59,7 +59,6 @@ export function StorefrontImageCarousel({ config, storeName }: Props) {
                 loading="eager"
                 decoding="async"
                 fetchPriority={index === 0 ? 'high' : 'auto'}
-                crossOrigin="anonymous"
                 draggable={false}
                 onError={(event) => {
                   const target = event.currentTarget;
