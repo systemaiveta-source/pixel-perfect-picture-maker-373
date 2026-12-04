@@ -70,7 +70,7 @@ export function AdvertisingBannerCarousel({ placement, categoryId, onExplore }: 
   }, [slideCount, placement, categoryId]);
   const previous = () => setIndex((current) => (current - 1 + slideCount) % slideCount);
   const next = () => setIndex((current) => (current + 1) % slideCount);
-  return <section aria-label={placement === 'homepage' ? 'Promociones de WhatsShop' : `Promociones de ${categoryLabel}`} className="relative my-5 touch-pan-y overflow-hidden rounded-2xl border border-black/10 bg-white shadow-sm">
+  return <section aria-label={placement === 'homepage' ? 'Promociones de WhatsShop' : `Promociones de ${categoryLabel}`} className={`relative my-5 overflow-hidden rounded-2xl border border-black/10 bg-white shadow-sm ${placement === 'homepage' ? 'homepage-advertising-carousel' : ''}`}>
     <div className="relative min-h-[150px] sm:min-h-[190px]">
       {campaigns.map((campaign, slideIndex) => {
         const imageUrl = supabase.storage.from('advertising-banners').getPublicUrl(campaign.image_path).data.publicUrl;
