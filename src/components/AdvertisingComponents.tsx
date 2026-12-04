@@ -70,20 +70,20 @@ export function AdvertisingBannerCarousel({ placement, categoryId, onExplore }: 
   }, [slideCount, placement, categoryId]);
   const previous = () => setIndex((current) => (current - 1 + slideCount) % slideCount);
   const next = () => setIndex((current) => (current + 1) % slideCount);
-  return <section aria-label={placement === 'homepage' ? 'Promociones de WhatsShop' : `Promociones de ${categoryLabel}`} className="relative my-5 overflow-hidden rounded-2xl border border-black/10 bg-white shadow-sm">
+  return <section aria-label={placement === 'homepage' ? 'Promociones de WhatsShop' : `Promociones de ${categoryLabel}`} className="relative my-5 touch-pan-y overflow-hidden rounded-2xl border border-black/10 bg-white shadow-sm">
     <div className="relative min-h-[150px] sm:min-h-[190px]">
       {campaigns.map((campaign, slideIndex) => {
         const imageUrl = supabase.storage.from('advertising-banners').getPublicUrl(campaign.image_path).data.publicUrl;
         return <a key={campaign.id} href={campaign.target_url || '#'} target={campaign.target_url ? '_blank' : undefined} rel="noopener noreferrer"
           onClick={(event) => { if (!campaign.target_url) event.preventDefault(); }} aria-hidden={slideIndex !== index}
-          className={`absolute inset-0 flex items-center justify-center bg-[#eef2ec] p-2 transition-transform duration-700 ease-in-out ${slideIndex === index ? 'translate-x-0 opacity-100' : slideIndex < index ? '-translate-x-full opacity-0' : 'translate-x-full opacity-0'}`}>
-          <img src={imageUrl} alt="Publicidad patrocinada" className="h-full max-h-[250px] w-full object-contain" />
+          className={`absolute inset-0 flex items-center justify-center touch-pan-y bg-[#eef2ec] p-2 transition-transform duration-700 ease-in-out ${slideIndex === index ? 'pointer-events-auto translate-x-0 opacity-100' : `pointer-events-none ${slideIndex < index ? '-translate-x-full opacity-0' : 'translate-x-full opacity-0'}`}`}>
+          <img src={imageUrl} alt="Publicidad patrocinada" draggable={false} className="pointer-events-none h-full max-h-[250px] w-full select-none object-contain" />
         </a>;
       })}
       {fallbackSlides.slice(0, Math.max(0, 3 - campaigns.length)).map((slide, fallbackIndex) => {
         const slideIndex = campaigns.length + fallbackIndex;
         return <div key={slide.title} aria-hidden={slideIndex !== index}
-          className={`absolute inset-0 flex items-center justify-between gap-3 bg-gradient-to-r ${slide.tone} px-5 py-6 text-white transition-transform duration-700 ease-in-out sm:px-10 ${slideIndex === index ? 'translate-x-0 opacity-100' : slideIndex < index ? '-translate-x-full opacity-0' : 'translate-x-full opacity-0'}`}>
+          className={`absolute inset-0 flex items-center justify-between gap-3 bg-gradient-to-r ${slide.tone} px-5 py-6 text-white transition-transform duration-700 ease-in-out sm:px-10 ${slideIndex === index ? 'pointer-events-auto translate-x-0 opacity-100' : `pointer-events-none ${slideIndex < index ? '-translate-x-full opacity-0' : 'translate-x-full opacity-0'}`}`}>
           <div className="min-w-0 max-w-2xl">
             <span className="mb-2 inline-flex rounded-full bg-white/15 px-3 py-1 text-[10px] font-extrabold uppercase tracking-[0.16em]">WhatsShop · {placement === 'homepage' ? 'Marketplace' : categoryLabel}</span>
             <h2 className="text-xl font-black leading-tight sm:text-3xl">{slide.title}</h2>
