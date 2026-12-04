@@ -27,6 +27,7 @@ export function StorefrontImageCarousel({ config, storeName }: Props) {
   const repeatedImages = [...images, ...images];
   const repeatedDefaults = [...defaultSlides, ...defaultSlides];
   const radius = config.radius === 'none' ? '0px' : config.radius === 'small' ? '10px' : config.radius === 'large' ? '24px' : '16px';
+  const innerRadius = config.radius === 'none' ? '0px' : '8px';
   // Each slide occupies 82% of the banner viewport. This lets the next
   // promotion enter before the previous one has fully left, without adding
   // gaps. Duplicating the exact sequence makes the -50% loop seamless.
@@ -52,8 +53,8 @@ export function StorefrontImageCarousel({ config, storeName }: Props) {
         }
       `}</style>
       <div
-        className="relative mx-auto h-[clamp(104px,19vw,132px)] w-full min-w-0 overflow-hidden border border-black/[0.07] shadow-[0_4px_14px_rgba(20,35,24,.09)] ring-1 ring-black/[0.025] sm:h-[clamp(116px,13vw,140px)]"
-        style={{ backgroundColor: config.backgroundColor || '#f3f4f6', borderRadius: radius }}
+        className="relative mx-auto h-[clamp(104px,19vw,132px)] w-full min-w-0 overflow-hidden sm:h-[clamp(116px,13vw,140px)]"
+        style={{ borderRadius: radius }}
       >
         <div
           className="storefront-billboard-track flex h-full will-change-transform"
@@ -63,19 +64,10 @@ export function StorefrontImageCarousel({ config, storeName }: Props) {
             ? repeatedImages.map((image, index) => (
                 <div
                   key={`${index}-${image.url}`}
-                  className="relative h-full shrink-0 overflow-hidden"
-                  style={{ flex: `0 0 ${slideWidth}`, backgroundColor: config.backgroundColor || '#f3f4f6' }}
+                  className="h-full shrink-0 pr-[10px]"
+                  style={{ flex: `0 0 ${slideWidth}` }}
                 >
-                  <img
-                    src={image.url}
-                    alt=""
-                    aria-hidden="true"
-                    loading="eager"
-                    decoding="async"
-                    referrerPolicy="no-referrer"
-                    draggable={false}
-                    className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center"
-                  />
+                  <div className="relative h-full w-full overflow-hidden" style={{ borderRadius: innerRadius, backgroundColor: config.backgroundColor || '#f3f4f6' }}>
                   <img
                     src={image.url}
                     alt={image.alt || `Imagen promocional ${(index % slideCount) + 1} de ${storeName}`}
@@ -84,15 +76,16 @@ export function StorefrontImageCarousel({ config, storeName }: Props) {
                     fetchPriority={index === 0 ? 'high' : 'auto'}
                     referrerPolicy="no-referrer"
                     draggable={false}
-                    className="absolute inset-0 z-[1] block h-full w-full object-contain object-center [image-rendering:auto]"
+                    className="absolute inset-0 block h-full w-full object-cover object-center"
                   />
+                  </div>
                 </div>
               ))
             : repeatedDefaults.map((slide, index) => (
+                <div key={`${index}-${slide.title}`} className="h-full shrink-0 pr-[10px]" style={{ flex: `0 0 ${slideWidth}` }}>
                 <div
-                  key={`${index}-${slide.title}`}
-                  className={`relative flex h-full shrink-0 items-center overflow-hidden bg-gradient-to-r ${slide.accent} px-4 py-3 text-white sm:px-8 sm:py-4`}
-                  style={{ flex: `0 0 ${slideWidth}` }}
+                  className={`relative flex h-full w-full items-center overflow-hidden bg-gradient-to-r ${slide.accent} px-4 py-3 text-white sm:px-8 sm:py-4`}
+                  style={{ borderRadius: innerRadius }}
                 >
                   <div className="absolute -right-8 -top-12 h-36 w-36 rounded-full border-[16px] border-white/10 sm:-right-10 sm:-top-16 sm:h-48 sm:w-48 sm:border-[20px]" />
                   <div className="absolute -bottom-16 right-1/4 h-32 w-32 rounded-full bg-lime-300/10 blur-2xl sm:-bottom-24 sm:h-40 sm:w-40" />
@@ -104,6 +97,7 @@ export function StorefrontImageCarousel({ config, storeName }: Props) {
                     <span className="mt-1.5 inline-flex rounded-full bg-lime-300 px-3 py-1 text-[9px] font-bold text-emerald-950 sm:mt-2 sm:px-4 sm:py-1.5 sm:text-[10px]">Personaliza este espacio</span>
                   </div>
                   <div className="absolute bottom-2 right-3 text-3xl opacity-25 sm:bottom-3 sm:right-6 sm:text-5xl" aria-hidden="true">{slide.symbol}</div>
+                </div>
                 </div>
               ))}
         </div>
