@@ -76,7 +76,7 @@ export function StorefrontImageCarousel({ config, storeName }: Props) {
                     fetchPriority={index === 0 ? 'high' : 'auto'}
                     referrerPolicy="no-referrer"
                     draggable={false}
-                    className="absolute inset-0 block h-full w-full object-cover object-center"
+                    className="absolute inset-0 block h-full w-full object-contain object-center"
                   />
                   </div>
                 </div>
