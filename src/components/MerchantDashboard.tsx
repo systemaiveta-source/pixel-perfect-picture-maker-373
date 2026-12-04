@@ -48,6 +48,7 @@ import {
   requestSubscriptionUpgrade,
   uploadStoreVerificationDocument,
   updateOrderStatusRecord,
+  updateOrderItemStatusRecord,
   updateOrderPaymentStatusRecord,
   issueAgentOrderActionToken,
   issueOwnerOrderActionToken,
@@ -222,6 +223,7 @@ export function MerchantDashboard({
   const [copiedTrackingId, setCopiedTrackingId] = useState<string | null>(null);
   const [shippingNotes, setShippingNotes] = useState<Record<string, string>>({});
   const [updatingOrderId, setUpdatingOrderId] = useState<string | null>(null);
+  const [updatingOrderItemId, setUpdatingOrderItemId] = useState<string | null>(null);
   const [statusReadyToSend, setStatusReadyToSend] = useState<Record<string, boolean>>({});
   const [error, setError] = useState<string | null>(null);
   const [savingStoreCategory, setSavingStoreCategory] = useState(false);
@@ -1013,6 +1015,38 @@ export function MerchantDashboard({
       throw error;
     } finally {
       setUpdatingOrderId(null);
+    }
+  };
+
+  const handleOrderItemStatusChange = async (order: OrderRecord, item: OrderItemRecord, nextStatus: OrderStatus) => {
+    if (!store || !config || updatingOrderItemId === item.id || item.status === 'completed' || item.status === 'cancelled') return;
+    const phone = sanitizeCustomerPhoneDigits(order.customerPhone);
+    // Open the WhatsApp conversation from the select gesture so mobile browsers do not block it after the database request.
+    const whatsappWindow = phone ? window.open('about:blank', '_blank') : null;
+    setUpdatingOrderItemId(item.id);
+    try {
+      await updateOrderItemStatusRecord(item.id, nextStatus);
+      setOrderItems((previous) => previous.map((row) => row.id === item.id
+        ? { ...row, status: nextStatus, statusUpdatedAt: new Date().toISOString() }
+        : row));
+      if (phone) {
+        const trackingUrl = buildOrderTrackingUrl(config, order.id, store.slug);
+        const statusText = getOrderStatusLabel(nextStatus);
+        const message = nextStatus === 'completed'
+          ? `¡Hola ${order.customerName}! Tu artículo "${item.productName}" del pedido #${order.id.slice(-6).toUpperCase()} en ${store.storeName} fue entregado. ¡Gracias por tu compra! Seguimiento: ${trackingUrl}`
+          : `Hola ${order.customerName}, el artículo "${item.productName}" (${item.quantity} unidad(es)) de tu pedido #${order.id.slice(-6).toUpperCase()} en ${store.storeName} cambió de estado a: ${statusText}. Consulta tu pedido: ${trackingUrl}`;
+        const destination = `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
+        if (whatsappWindow && !whatsappWindow.closed) whatsappWindow.location.replace(destination);
+        else window.location.assign(destination);
+      } else {
+        whatsappWindow?.close();
+        window.alert('El estado del artículo se guardó, pero el pedido no tiene un número de WhatsApp válido para notificar al cliente.');
+      }
+    } catch (error) {
+      whatsappWindow?.close();
+      window.alert(error instanceof Error ? error.message : 'No se pudo actualizar el estado del artículo.');
+    } finally {
+      setUpdatingOrderItemId(null);
     }
   };
 
@@ -2169,10 +2203,30 @@ export function MerchantDashboard({
                                       )}
                                     </span>
                                   )}
+                                  <span className="mt-1 block text-[11px] font-semibold text-[#1B5E3A]">
+                                    Estado del artículo: {getOrderStatusLabel(item.status || 'pending')}
+                                  </span>
                                 </div>
-                                <span className="tabular-nums text-[#5C5B57] shrink-0">
-                                  {formatPrice(item.subtotal, order.currency)}
-                                </span>
+                                <div className="flex shrink-0 flex-col items-end gap-1.5">
+                                  <span className="tabular-nums text-[#5C5B57]">
+                                    {formatPrice(item.subtotal, order.currency)}
+                                  </span>
+                                  <select
+                                    value={item.status || 'pending'}
+                                    disabled={updatingOrderItemId === item.id || item.status === 'completed' || item.status === 'cancelled'}
+                                    onChange={(event) => void handleOrderItemStatusChange(order, item, event.target.value as OrderStatus)}
+                                    aria-label={`Estado de ${item.productName}`}
+                                    className="min-h-9 max-w-[155px] rounded-md border border-black/15 bg-white px-2 text-[11px] font-semibold text-[#171716] disabled:cursor-not-allowed disabled:opacity-60"
+                                  >
+                                    <option value="pending">Pendiente</option>
+                                    <option value="confirmed">Confirmado</option>
+                                    <option value="preparing">En preparación</option>
+                                    <option value="shipped">Enviado</option>
+                                    <option value="completed">Entregado</option>
+                                    <option value="cancelled">Cancelado</option>
+                                  </select>
+                                  {updatingOrderItemId === item.id && <span className="text-[10px] text-[#5C5B57]">Guardando y notificando…</span>}
+                                </div>
                               </li>
                             );
                           })}

@@ -1278,6 +1278,7 @@ export function subscribeStoreOrders(
  };
  const channel=supabase.channel('store-orders-'+storeId)
    .on('postgres_changes',{event:'*',schema:'public',table:'orders',filter:'store_id=eq.'+storeId},()=>void refresh())
+   .on('postgres_changes',{event:'*',schema:'public',table:'order_items',filter:'store_id=eq.'+storeId},()=>void refresh())
    .subscribe();
  return ()=>{active=false;void supabase.removeChannel(channel);};
 }

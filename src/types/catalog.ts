@@ -320,6 +320,9 @@ export interface OrderItemRecord {
   selectedExtras?: Array<{ name: string; unitPrice: number }>;
   extrasAmount?: number;
   unitCostSnapshot?: number;
+  status: OrderStatus;
+  statusNote?: string;
+  statusUpdatedAt?: string;
   createdAt?: unknown;
 }
 
