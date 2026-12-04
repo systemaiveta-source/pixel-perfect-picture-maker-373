@@ -24,7 +24,7 @@ export function getShareableOrigin(): string {
 }
 
 export function sanitizeCustomerPhoneDigits(phone: string | null | undefined): string {
-  const digits = (phone ?? '').replace(/\\D/g, '');
+  const digits = (phone ?? '').replace(/\D/g, '');
   // Never substitute the platform/support number for a missing customer number.
   const normalized = digits.length === 8 ? `505${digits}` : digits;
   return normalized.length >= 10 && normalized.length <= 15 ? normalized : '';
