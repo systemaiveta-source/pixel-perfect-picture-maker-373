@@ -1,5 +1,10 @@
 # Tareas actuales
 
+- [ ] Mantener la portada de tienda a cobertura total y altura estable, con contenido en una capa superpuesta independiente.
+- [ ] Conectar desvanecer, fundido cruzado, desplazamiento y zoom a transiciones reales, solapadas y con precarga.
+- [ ] Añadir pruebas enfocadas y verificar editor/tienda pública en móvil, tableta y escritorio, incluidos cambios de contenido y transición.
+- [ ] Registrar la corrección sin publicar ni desplegar.
+
 - [ ] Validar el alta real con Supabase: corregidos plan efectivo, bloqueo de doble envío y navegación; falta sesión autorizada de prueba.
 - [x] Poner el logo primero, con vista previa, progreso por etapas, confirmación, error y reintento.
 - [ ] Completar atomicidad de creación: cinco categorías/productos implementados solo para altas nuevas; requiere acceso de escritura autorizado a Supabase para una operación transaccional.

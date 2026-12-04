@@ -1,4 +1,6 @@
 import type { StorefrontLayoutId } from '../types/catalog';
+import { StorefrontHeroSlideshow } from './StorefrontHeroSlideshow';
+import { normalizeHeroSlides, normalizeHeroTransition } from '../utils/heroSlideshow';
 
 interface Props { categoryId?: string | null; storeName: string; layout?: StorefrontLayoutId; heroImageUrl?: string; heroDesign?: import('../types/catalog').HeroDesignConfig; onQuickSearch: (query: string) => void; }
 
