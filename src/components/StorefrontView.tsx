@@ -343,9 +343,9 @@ export function StorefrontView({
       </header>
 
       <main id="inicio">
+        {heroPosition === 'after-header' && heroSection}
         {activeLayout === 'classic-store' && <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-5"><p className="text-xs font-semibold tracking-wide uppercase text-[var(--ink-muted)]">{categoryExperience.headline}</p><p className="mt-1 text-sm text-[var(--ink-muted)]">{categoryExperience.storefrontIntro}</p></div>}
         {showCarousel && carouselConfig?.position === 'after-hero' && imageCarousel}
-        {heroPosition === 'after-header' && heroSection}
         {heroPosition === 'before-categories' && heroSection}
         {showCarousel && carouselConfig?.position === 'before-categories' && imageCarousel}
 
