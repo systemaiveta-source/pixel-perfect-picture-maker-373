@@ -82,6 +82,7 @@ import {
   getEffectivePublicUrl,
   getOrderStatusLabel,
   sanitizePhoneDigits,
+  sanitizeCustomerPhoneDigits,
 } from '../utils/catalogHelpers';
 import { ResilientImage } from './ResilientImage';
 import { StudioEditor, type StudioTab } from './StudioEditor';
@@ -959,7 +960,8 @@ export function MerchantDashboard({
     const targetOrder = orders.find((o) => o.id === orderId);
     const noteToSave =
       explicitNote ?? shippingNotes[orderId] ?? targetOrder?.shippingNote ?? '';
-    const shouldOpenCustomerMessage = Boolean(targetOrder?.customerPhone && config);
+    const targetCustomerPhone = sanitizeCustomerPhoneDigits(targetOrder?.customerPhone);
+    const shouldOpenCustomerMessage = Boolean(targetCustomerPhone && config);
     // Open WhatsApp synchronously from the admin gesture for every status change.
     const whatsappWindow = shouldOpenCustomerMessage
       ? window.open('about:blank', '_blank')
@@ -991,7 +993,7 @@ export function MerchantDashboard({
               'Consulta el estado actualizado de tu pedido aquí:',
               trackingUrl,
             ].filter(Boolean).join('\n');
-        const customerPhone = sanitizePhoneDigits(targetOrder.customerPhone);
+        const customerPhone = targetCustomerPhone;
         const destination = `https://wa.me/${customerPhone}?text=${encodeURIComponent(message)}`;
         // iOS Safari may block or discard a pre-opened blank tab. Fall back to
         // same-tab navigation so the customer notification draft is never lost.
@@ -1002,6 +1004,9 @@ export function MerchantDashboard({
         }
       } else if (whatsappWindow) {
         whatsappWindow.close();
+      }
+      if (targetOrder && config && !targetCustomerPhone) {
+        window.alert('El estado del pedido se actualizó, pero este pedido no tiene un número de WhatsApp válido del cliente. Corrige el teléfono del pedido para poder enviarle el mensaje.');
       }
     } catch (error) {
       whatsappWindow?.close();
@@ -1996,7 +2001,7 @@ export function MerchantDashboard({
                         currentShippingNote ? ` Detalle: ${currentShippingNote}.` : ''
                       } Puedes consultar el estado aquí: ${trackingUrl}`;
                   const customerWa = order.customerPhone
-                    ? `https://wa.me/${sanitizePhoneDigits(order.customerPhone)}?text=${encodeURIComponent(customerStatusMessage)}`
+                    ? `https://wa.me/${sanitizeCustomerPhoneDigits(order.customerPhone)}?text=${encodeURIComponent(customerStatusMessage)}`
                     : null;
                   const assignedAgent = order.agentId ? agents.find((agent) => agent.id === order.agentId) : null;
                   const agentOrderMessage = assignedAgent
