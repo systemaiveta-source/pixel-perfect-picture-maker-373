@@ -1,6 +1,6 @@
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
-import { buildSocialPreviewUrl, formatPrice, sanitizePhoneDigits } from '../utils/catalogHelpers';
+import { buildSocialPreviewUrl, formatPrice, sanitizePhoneDigits, sanitizeCustomerPhoneDigits } from '../utils/catalogHelpers';
 import { buildStoreAppManifest } from '../utils/storeApp';
 import type { CatalogConfig } from '../types/catalog';
 
@@ -8,11 +8,13 @@ test('sanitizes a formatted WhatsApp number without changing its digits', () => 
   assert.equal(sanitizePhoneDigits('+505 8888-1234'), '50588881234');
 });
 
-test('missing phone values use the same fallback as an empty phone', () => {
-  const fallback = sanitizePhoneDigits('');
-  assert.equal(sanitizePhoneDigits(null), fallback);
-  assert.equal(sanitizePhoneDigits(undefined), fallback);
-  assert.match(fallback, /^\d+$/);
+test('customer WhatsApp messages require a real customer phone number', () => {
+  assert.equal(sanitizeCustomerPhoneDigits(''), '');
+  assert.equal(sanitizeCustomerPhoneDigits(null), '');
+  assert.equal(sanitizeCustomerPhoneDigits(undefined), '');
+  assert.equal(sanitizeCustomerPhoneDigits('123'), '');
+  assert.equal(sanitizeCustomerPhoneDigits('8996-4700'), '50589964700');
+  assert.equal(sanitizeCustomerPhoneDigits('+505 8888-1234'), '50588881234');
 });
 
 test('a store install manifest keeps the store identity, URL and logo icons', () => {
