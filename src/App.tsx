@@ -280,6 +280,21 @@ function AppContent() {
     return <CategoryDirectoryPage categoryId={categoryMatch[1].toLowerCase()} onNavigate={navigate} />;
   }
 
+  // Dedicated order-tracking deep link. Path parameters are more reliable
+  // than query-only links when iOS opens WhatsShop from an installed PWA or
+  // the WhatsApp in-app browser.
+  const trackingPathMatch = path.match(/^\/seguimiento\/([a-z0-9-]{3,60})\/(ord-[a-z0-9-]{8,80})$/i);
+  if (trackingPathMatch) {
+    return (
+      <PublicStorePage
+        slug={trackingPathMatch[1].toLowerCase()}
+        currentUid={user?.uid || null}
+        onNavigate={navigate}
+        initialTrackingOrderId={trackingPathMatch[2]}
+      />
+    );
+  }
+
   // Route 1: Public isolated store page (/tienda/:slug)
   const storeMatch = path.match(/^\/tienda\/([a-z0-9\-]{3,60})$/i);
   if (storeMatch) {
