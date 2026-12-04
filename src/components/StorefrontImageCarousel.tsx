@@ -66,22 +66,13 @@ export function StorefrontImageCarousel({ config, storeName }: Props) {
                 >
                   <img
                     src={image.url}
-                    alt=""
-                    aria-hidden="true"
-                    loading="eager"
-                    decoding="async"
-                    referrerPolicy="no-referrer"
-                    className="pointer-events-none absolute inset-0 h-full w-full scale-110 object-cover object-center opacity-75 blur-xl"
-                  />
-                  <img
-                    src={image.url}
                     alt={image.alt || `Imagen promocional ${(index % slideCount) + 1} de ${storeName}`}
                     loading="eager"
                     decoding="async"
                     fetchPriority={index === 0 ? 'high' : 'auto'}
                     referrerPolicy="no-referrer"
                     draggable={false}
-                    className="absolute inset-0 z-[1] block h-full w-full object-contain object-center"
+                    className="absolute inset-0 z-[1] block h-full w-full object-contain object-center [image-rendering:auto]"
                   />
                 </div>
               ))
