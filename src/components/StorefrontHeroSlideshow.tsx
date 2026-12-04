@@ -121,9 +121,6 @@ export function StorefrontHeroSlideshow({
           from { opacity: 0; transform: scale(1.06); }
           to { opacity: 1; transform: scale(1); }
         }
-        @media (prefers-reduced-motion: reduce) {
-          .storefront-hero-animated-layer { animation: none !important; }
-        }
       `}</style>
 
       {isTransitioning && (
