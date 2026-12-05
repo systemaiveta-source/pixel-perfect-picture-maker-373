@@ -1339,7 +1339,7 @@ export async function getSubscriptionConfiguration(): Promise<{ subscriptionPlan
     paymentMethods: settings.paymentMethods || DEFAULT_PLATFORM_PLANS.paymentMethods || [],
   };
 }
-export async function requestSubscriptionUpgrade(profile: UserProfile, store: StoreRecord, option: SubscriptionPlanConfig, receiptImageUrl: string, referenceNumber: string, paymentMethod: PaymentMethodConfig, annualBilling = false): Promise<PaymentRequestRecord> {
+export async function requestSubscriptionUpgrade(profile: UserProfile, store: StoreRecord, option: SubscriptionPlanConfig, receiptImageUrl: string, referenceNumber: string, paymentMethod: PaymentMethodConfig, annualBilling = false, documents?: { documentType: 'identity' | 'business_registration'; storagePath: string }[]): Promise<PaymentRequestRecord> {
   if (store.ownerUid !== profile.uid) throw new Error('No tienes permiso para cambiar la membresía de esta tienda.');
   const planOrder: UserPlanId[] = ['free', 'pro', 'business', 'enterprise'];
   if (planOrder.indexOf(option.plan) < planOrder.indexOf(store.plan)) throw new Error('Selecciona el plan actual o uno superior.');
@@ -1348,6 +1348,24 @@ export async function requestSubscriptionUpgrade(profile: UserProfile, store: St
   const amountUsd = annualBilling ? option.priceUsd * 12 * (1 - (option.annualDiscountPercent ?? 20) / 100) : option.priceUsd;
   if (!paymentMethod.enabled || !paymentMethod.subscriptions) throw new Error('El método de pago seleccionado no acepta membresías.');
   if (!receiptImageUrl.trim()) throw new Error('Adjunta el comprobante de pago para continuar.');
+  if (annualBilling && (!documents || documents.length !== 2 || !documents.some((d) => d.documentType === 'identity' && d.storagePath) || !documents.some((d) => d.documentType === 'business_registration' && d.storagePath))) {
+    throw new Error('La membresía anual requiere cédula y RUC o registro comercial.');
+  }
+  if (annualBilling) {
+    const { data, error } = await supabase.rpc('submit_annual_membership_with_verification', {
+      p_store_id: store.id, p_plan: option.plan, p_subscription_plan_id: option.id, p_amount_usd: amountUsd,
+      p_receipt_image_url: receiptImageUrl.trim().slice(0, 1000), p_reference_number: referenceNumber.trim().slice(0, 120),
+      p_payment_method_id: paymentMethod.id, p_payment_method_name: paymentMethod.name,
+      p_payment_method_details: paymentMethod.details || '', p_payment_checkout_url: paymentMethod.checkoutUrl || '',
+      p_owner_name: profile.ownerName, p_owner_email: profile.email, p_whatsapp_number: store.whatsappNumber,
+      p_documents: documents,
+    });
+    if (error) throw new Error(error.message);
+    const row = Array.isArray(data) ? data[0] : data;
+    if (!row) throw new Error('No se recibió la confirmación de la solicitud anual.');
+    await logSensitiveAction('SUBMIT_ANNUAL_SUBSCRIPTION_WITH_DOCUMENTS', 'payment_request', String(row.id), 'Solicitud anual con documentos de verificación para tienda ' + store.slug + '; pendiente de aprobación.');
+    return fromSupabaseRow<PaymentRequestRecord>(row);
+  }
   const { data: pending, error: pendingError } = await supabase.from('payment_requests').select('id').eq('store_id', store.id).eq('request_type', 'subscription').eq('status', 'pending').limit(1);
   if (pendingError) throw new Error(pendingError.message);
   if (pending?.length) throw new Error('Ya tienes una solicitud de membresía pendiente de aprobación.');
@@ -1358,6 +1376,7 @@ export async function requestSubscriptionUpgrade(profile: UserProfile, store: St
     payment_method_name: paymentMethod.name, payment_checkout_url: paymentMethod.checkoutUrl || '',
     bank_name: paymentMethod.name, bank_account: paymentMethod.details || '',
     reference_number: referenceNumber.trim().slice(0, 120), receipt_image_url: receiptImageUrl.trim().slice(0, 1000), status: 'pending',
+    subscription_plan_id: option.id,
   }).select('*').single();
   if (error) throw new Error(error.message);
   await logSensitiveAction('SUBMIT_SUBSCRIPTION_PAYMENT', 'payment_request', String(data.id), 'Solicitud de membresía ' + option.label + ' (' + option.plan + ') por ' + String(amountUsd) + ' USD durante ' + String(durationMonths) + ' meses para tienda ' + store.slug + '; pendiente de aprobación.');
