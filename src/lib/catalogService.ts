@@ -66,6 +66,9 @@ export const PLAN_CATALOG: Record<
     features: [
       'Hasta 50 productos',
       'Hasta 2 fotos por producto',
+      'Soporte técnico incluido durante 2 meses',
+      'Publicidad en redes sociales: 1 imagen al mes',
+      'Al vencer el soporte incluido, puedes contratar soporte adicional por US$1 al mes',
       '20 MB en fotografías optimizadas',
       'Enlace único /tienda/tu-marca',
       '1 agente con WhatsApp propio',
@@ -81,6 +84,9 @@ export const PLAN_CATALOG: Record<
     features: [
       'Hasta 250 productos',
       'Hasta 3 fotos por producto',
+      'Soporte técnico incluido durante 3 meses',
+      'Publicidad en redes sociales: 2 imágenes al mes',
+      'Al vencer el soporte incluido, puedes contratar soporte adicional por US$1 al mes',
       '250 MB de almacenamiento',
       'Analítica de productos consultados',
       'Hasta 2 agentes con WhatsApp propio',
@@ -96,6 +102,9 @@ export const PLAN_CATALOG: Record<
     features: [
       'Hasta 1,000 productos',
       'Hasta 5 fotos por producto',
+      'Soporte técnico incluido durante 6 meses',
+      'Publicidad en redes sociales: 3 imágenes al mes, una cada semana',
+      'Al vencer el soporte incluido, puedes contratar soporte adicional por US$1 al mes',
       '1 GB de almacenamiento',
       'Respaldos y exportación CSV Meta',
       'Hasta 5 agentes con WhatsApp propio',
@@ -111,6 +120,9 @@ export const PLAN_CATALOG: Record<
     features: [
       'Hasta 5,000 productos',
       'Hasta 8 fotos por producto',
+      'Soporte técnico incluido durante 6 meses',
+      'Publicidad en redes sociales: 4 imágenes al mes, una cada semana',
+      'Al vencer el soporte incluido, puedes contratar soporte adicional por US$1 al mes',
       '2 GB de almacenamiento',
       'Inventario compartido entre tiendas',
       'Hasta 10 agentes con WhatsApp propio',
@@ -130,7 +142,7 @@ export const DEFAULT_PLATFORM_PLANS: PlatformSettingsRecord = {
   enterpriseMaxProducts: 5000,
   enterpriseMaxStorageMb: 2048,
   subscriptionPlans: [
-    { id: 'trial-month', label: 'Mes de prueba', durationMonths: 1, priceUsd: 1, annualDiscountPercent: 0, description: 'Primer mes de prueba por $1', features: ['Acceso durante 30 días', 'Hasta 50 productos', 'Catálogo digital y pedidos por WhatsApp'], plan: 'free', enabled: true },
+    { id: 'trial-month', label: 'Mes de prueba', durationMonths: 1, priceUsd: 1, annualDiscountPercent: 0, description: 'Primer mes de prueba por $1', features: ['Acceso durante 30 días', 'Hasta 50 productos', 'Catálogo digital y pedidos por WhatsApp', 'Soporte: únicamente asistencia de instalación; no incluye soporte técnico', 'Publicidad en redes sociales: no incluida'], plan: 'free', enabled: true },
     { id: 'initial', label: 'Inicial', durationMonths: 1, priceUsd: 5, annualDiscountPercent: 20, description: 'Para comenzar a vender con tu propio catálogo.', features: PLAN_CATALOG.free.features, plan: 'free', enabled: true },
     { id: 'gold', label: 'Pro', durationMonths: 1, priceUsd: 10, annualDiscountPercent: 20, description: 'Para comercios en crecimiento.', features: PLAN_CATALOG.pro.features, plan: 'pro', enabled: true },
     { id: 'business', label: 'Empresarial', durationMonths: 1, priceUsd: 20, annualDiscountPercent: 20, description: 'Para equipos y negocios con inventario amplio.', features: PLAN_CATALOG.business.features, plan: 'business', enabled: true },
