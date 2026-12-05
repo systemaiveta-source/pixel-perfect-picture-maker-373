@@ -19,6 +19,7 @@ import {
   Plus,
   QrCode,
   ShoppingBag,
+  ShoppingCart,
   ShieldCheck,
   Smartphone,
   Truck,
@@ -93,6 +94,7 @@ import { supabase } from '../lib/supabase';
 import { StoreMembershipStatus } from './StoreMembershipStatus';
 import { AdvertisingCampaignManager } from './AdvertisingComponents';
 import { AccountingDashboard } from './AccountingDashboard';
+import { WhatsShopPOS } from './WhatsShopPOS';
 import { StoreTeamRolesManager } from './StoreTeamRolesManager';
 import { CategoryWorkspace } from './CategoryWorkspace';
 
@@ -110,7 +112,7 @@ interface MerchantDashboardProps {
   onNavigate: (path: string) => void;
 }
 
-type DashboardSection = 'overview' | 'orders' | 'agents' | 'checkout' | 'membership' | 'advertising' | 'accounting' | 'editor' | 'team';
+type DashboardSection = 'overview' | 'orders' | 'agents' | 'checkout' | 'membership' | 'advertising' | 'accounting' | 'pos' | 'editor' | 'team';
 
 export function MerchantDashboard({
   profile,
@@ -159,7 +161,7 @@ export function MerchantDashboard({
     if (params.has('pedido') && params.has('accion')) return 'orders';
     try {
       const saved = window.sessionStorage.getItem(dashboardSectionKey);
-      const allowed: DashboardSection[] = ['overview', 'orders', 'agents', 'checkout', 'membership', 'advertising', 'accounting', 'editor', 'team'];
+      const allowed: DashboardSection[] = ['overview', 'orders', 'agents', 'checkout', 'membership', 'advertising', 'accounting', 'pos', 'editor', 'team'];
       if (saved && allowed.includes(saved as DashboardSection)) return saved as DashboardSection;
     } catch {
       // Keep the dashboard usable when session storage is unavailable.
@@ -1223,6 +1225,10 @@ export function MerchantDashboard({
     );
   }
 
+  if (section === 'pos' && store && canAccessModule('pos', 'view')) {
+    return <div className="min-h-screen bg-background px-3 py-5 text-foreground sm:px-6 lg:px-8"><div className="mx-auto max-w-[1500px]"><WhatsShopPOS store={store} onExit={() => setSection('overview')} /></div></div>;
+  }
+
   if (section === 'accounting' && store && canAccessModule('accounting', 'view')) {
     return <div className="min-h-screen bg-[#FAF9F6] px-4 py-6 text-[#171716] sm:px-6 lg:px-8"><div className="mx-auto max-w-7xl"><AccountingDashboard store={store} settings={settings} orders={orders} onExit={() => setSection('overview')} /></div></div>;
   }
@@ -1605,6 +1611,14 @@ export function MerchantDashboard({
             >
               <FileSpreadsheet className="w-4 h-4" />
               <span>Administración avanzada</span>
+            </button>}
+            {canAccessModule('pos', 'view') && <button
+              type="button"
+              onClick={() => setSection('pos')}
+              className={'min-h-[40px] px-4 py-2 inline-flex items-center gap-2 text-xs font-semibold rounded-lg border border-sky-700/20 bg-sky-50 text-sky-800 hover:bg-sky-100 dark:border-sky-300/20 dark:bg-sky-950/40 dark:text-sky-200 dark:hover:bg-sky-900/50 cursor-pointer ' + (section === 'pos' ? 'ring-2 ring-sky-600/30' : '')}
+            >
+              <ShoppingCart className="w-4 h-4" />
+              <span>POS · Ventas físicas</span>
             </button>}
             {canAccessModule('accounting', 'view') && <button
               type="button"

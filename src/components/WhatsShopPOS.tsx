@@ -1,0 +1,126 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { ArrowLeft, Barcode, CheckCircle2, Clock3, Minus, Plus, Printer, Search, ShoppingBag, Trash2, Wallet, X } from 'lucide-react';
+import { supabase } from '../lib/supabase';
+import type { StoreRecord } from '../types/catalog';
+
+type Product = { id: string; name: string; sku: string; price: number; image_url: string; stock_quantity: number | null; stock_status: string; category: string };
+type CartLine = { product: Product; quantity: number };
+type Sale = { id: string; sale_number: string; customer_name: string; payment_method: string; currency: string; subtotal: number; discount: number; tax_total: number; total: number; created_at: string; status: string };
+type Props = { store: StoreRecord; onExit: () => void };
+
+const money = (n: number, currency: string) => {
+  try { return new Intl.NumberFormat('es-NI', { style: 'currency', currency: currency || 'NIO' }).format(n); }
+  catch { return `${currency} ${n.toFixed(2)}`; }
+};
+const paymentLabels: Record<string, string> = { cash: 'Efectivo', transfer: 'Transferencia', card: 'Tarjeta', other: 'Otro' };
+
+export function WhatsShopPOS({ store, onExit }: Props) {
+  const [products, setProducts] = useState<Product[]>([]);
+  const [cart, setCart] = useState<CartLine[]>([]);
+  const [sales, setSales] = useState<Sale[]>([]);
+  const [tab, setTab] = useState<'sale' | 'history'>('sale');
+  const [search, setSearch] = useState('');
+  const [category, setCategory] = useState('Todos');
+  const [customer, setCustomer] = useState('Cliente general');
+  const [phone, setPhone] = useState('');
+  const [payment, setPayment] = useState('cash');
+  const [discount, setDiscount] = useState('0');
+  const [notes, setNotes] = useState('');
+  const [currency, setCurrency] = useState('NIO');
+  const [taxRate, setTaxRate] = useState(0);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+  const [lastSale, setLastSale] = useState<Sale | null>(null);
+
+  const load = useCallback(async () => {
+    setLoading(true); setError('');
+    const [productResult, settingResult, salesResult] = await Promise.all([
+      supabase.from('products').select('id,name,sku,price,image_url,stock_quantity,stock_status,category').eq('store_id', store.id).eq('is_public', true).order('name'),
+      supabase.from('accounting_settings').select('currency,tax_rate').eq('store_id', store.id).maybeSingle(),
+      supabase.from('pos_sales').select('id,sale_number,customer_name,payment_method,currency,subtotal,discount,tax_total,total,created_at,status').eq('store_id', store.id).order('created_at', { ascending: false }).limit(100),
+    ]);
+    if (productResult.error) setError(productResult.error.message);
+    else setProducts((productResult.data || []) as Product[]);
+    if (settingResult.data) { setCurrency(settingResult.data.currency || 'NIO'); setTaxRate(Number(settingResult.data.tax_rate || 0)); }
+    if (!salesResult.error) setSales((salesResult.data || []) as Sale[]);
+    setLoading(false);
+  }, [store.id]);
+
+  useEffect(() => { void load(); }, [load]);
+
+  const categories = useMemo(() => ['Todos', ...Array.from(new Set(products.map(p => p.category).filter(Boolean))).sort()], [products]);
+  const filtered = useMemo(() => products.filter(p => (category === 'Todos' || p.category === category) && (!search || [p.name,p.sku,p.category].join(' ').toLowerCase().includes(search.toLowerCase())) && p.stock_status !== 'out_of_stock'), [products, category, search]);
+  const subtotal = cart.reduce((sum, line) => sum + Number(line.product.price) * line.quantity, 0);
+  const discountAmount = Math.min(Math.max(Number(discount) || 0, 0), subtotal);
+  const tax = Math.round(Math.max(subtotal - discountAmount, 0) * taxRate) / 100;
+  const total = Math.max(subtotal - discountAmount, 0) + tax;
+  const todayTotal = sales.filter(s => new Date(s.created_at).toDateString() === new Date().toDateString() && s.status === 'completed').reduce((n,s) => n + Number(s.total), 0);
+
+  const add = (product: Product) => {
+    if (product.stock_quantity !== null) {
+      const already = cart.find(x => x.product.id === product.id)?.quantity || 0;
+      if (already >= product.stock_quantity) { setError('No hay más unidades disponibles en inventario.'); return; }
+    }
+    setCart(current => {
+      const found = current.find(x => x.product.id === product.id);
+      return found ? current.map(x => x.product.id === product.id ? { ...x, quantity: x.quantity + 1 } : x) : [...current, { product, quantity: 1 }];
+    });
+    setError('');
+  };
+  const changeQty = (id: string, delta: number) => setCart(current => current.map(x => x.product.id === id ? { ...x, quantity: Math.max(0, x.quantity + delta) } : x).filter(x => x.quantity > 0));
+
+  const checkout = async () => {
+    if (!cart.length || saving) return;
+    setSaving(true); setError(''); setNotice('');
+    try {
+      const { data, error: rpcError } = await supabase.rpc('create_pos_sale', {
+        p_store_id: store.id,
+        p_items: cart.map(x => ({ product_id: x.product.id, quantity: x.quantity })),
+        p_customer_name: customer,
+        p_customer_phone: phone,
+        p_payment_method: payment,
+        p_discount: discountAmount,
+        p_notes: notes,
+      });
+      if (rpcError) throw rpcError;
+      const result = data as { sale_id: string; sale_number: string; subtotal: number; discount: number; tax_total: number; total: number; currency: string };
+      const completed: Sale = { id: result.sale_id, sale_number: result.sale_number, customer_name: customer || 'Cliente general', payment_method: payment, currency: result.currency || currency, subtotal: result.subtotal, discount: result.discount, tax_total: result.tax_total, total: result.total, created_at: new Date().toISOString(), status: 'completed' };
+      setLastSale(completed); setSales(current => [completed, ...current]); setNotice('¡Venta registrada! El inventario y la contabilidad se actualizaron.');
+      setCart([]); setCustomer('Cliente general'); setPhone(''); setDiscount('0'); setNotes(''); setTab('history');
+      await load();
+    } catch (cause) { setError(cause instanceof Error ? cause.message : 'No se pudo completar la venta.'); }
+    finally { setSaving(false); }
+  };
+
+  const printReceipt = (sale: Sale) => {
+    const w = window.open('', '_blank', 'width=420,height=720');
+    if (!w) { setError('Permite las ventanas emergentes para imprimir el recibo.'); return; }
+    w.document.write(`<!doctype html><html><head><title>${sale.sale_number}</title><style>body{font:14px Arial,sans-serif;max-width:340px;margin:24px auto;color:#111}h2,p{text-align:center;margin:6px 0}.line{border-top:1px dashed #888;margin:12px 0}.row{display:flex;justify-content:space-between;margin:8px 0}.total{font-size:20px;font-weight:bold}</style></head><body><h2>WhatsShop POS</h2><p>${store.storeName}</p><p>Recibo de venta</p><div class="line"></div><div class="row"><span>Factura</span><b>${sale.sale_number}</b></div><div class="row"><span>Fecha</span><span>${new Date(sale.created_at).toLocaleString('es-NI')}</span></div><div class="row"><span>Cliente</span><span>${sale.customer_name}</span></div><div class="row"><span>Pago</span><span>${paymentLabels[sale.payment_method] || sale.payment_method}</span></div><div class="line"></div><div class="row"><span>Subtotal</span><span>${money(Number(sale.subtotal),sale.currency)}</span></div><div class="row"><span>Descuento</span><span>-${money(Number(sale.discount),sale.currency)}</span></div><div class="row"><span>Impuestos</span><span>${money(Number(sale.tax_total),sale.currency)}</span></div><div class="line"></div><div class="row total"><span>TOTAL</span><span>${money(Number(sale.total),sale.currency)}</span></div><div class="line"></div><p>¡Gracias por su compra!</p><script>window.onload=()=>window.print()<\/script></body></html>`);
+    w.document.close();
+  };
+
+  return <section className="min-h-[calc(100vh-7rem)] space-y-5 text-foreground">
+    <header className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex items-center gap-3"><button onClick={onExit} className="rounded-xl border border-border p-2 hover:bg-muted" aria-label="Volver"><ArrowLeft size={19}/></button><div><div className="flex items-center gap-2"><h1 className="text-2xl font-bold tracking-tight">WhatsShop POS</h1><span className="rounded-full bg-emerald-100 px-2.5 py-1 text-[11px] font-semibold text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">Incluido en tu membresía</span></div><p className="text-sm text-muted-foreground">Punto de venta · {store.storeName}</p></div></div>
+      <div className="flex gap-2"><button onClick={() => setTab('sale')} className={`rounded-xl px-4 py-2.5 text-sm font-semibold ${tab === 'sale' ? 'bg-primary text-primary-foreground' : 'border border-border hover:bg-muted'}`}><ShoppingBag className="mr-2 inline" size={16}/>Nueva venta</button><button onClick={() => setTab('history')} className={`rounded-xl px-4 py-2.5 text-sm font-semibold ${tab === 'history' ? 'bg-primary text-primary-foreground' : 'border border-border hover:bg-muted'}`}><Clock3 className="mr-2 inline" size={16}/>Historial</button></div>
+    </header>
+    <div className="grid gap-3 sm:grid-cols-3"><div className="rounded-2xl border border-border bg-card p-4"><p className="text-xs text-muted-foreground">Ventas de hoy</p><p className="mt-1 text-2xl font-bold">{money(todayTotal,currency)}</p></div><div className="rounded-2xl border border-border bg-card p-4"><p className="text-xs text-muted-foreground">Facturas registradas</p><p className="mt-1 text-2xl font-bold">{sales.length}</p></div><div className="rounded-2xl border border-border bg-card p-4"><p className="text-xs text-muted-foreground">Productos disponibles</p><p className="mt-1 text-2xl font-bold">{products.length}</p></div></div>
+    {error && <div role="alert" className="rounded-xl border border-red-300 bg-red-50 p-3 text-sm text-red-800 dark:bg-red-950/30 dark:text-red-200">{error}</div>}
+    {notice && <div role="status" className="flex items-center gap-2 rounded-xl border border-emerald-300 bg-emerald-50 p-3 text-sm text-emerald-800 dark:bg-emerald-950/30 dark:text-emerald-200"><CheckCircle2 size={18}/>{notice}</div>}
+    {tab === 'sale' ? <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_390px]">
+      <div className="min-w-0 space-y-4"><div className="relative"><Search className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" size={18}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Buscar por nombre, código o categoría…" className="h-12 w-full rounded-xl border border-input bg-background pl-10 pr-4 text-sm outline-none focus:ring-2 focus:ring-ring"/></div>
+        <div className="flex gap-2 overflow-x-auto pb-1">{categories.map(c=><button key={c} onClick={()=>setCategory(c)} className={`shrink-0 rounded-full px-4 py-2 text-xs font-semibold ${category===c?'bg-primary text-primary-foreground':'border border-border hover:bg-muted'}`}>{c}</button>)}</div>
+        {loading ? <div className="rounded-2xl border border-border p-10 text-center text-sm text-muted-foreground">Cargando catálogo…</div> : filtered.length ? <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">{filtered.map(p=><button key={p.id} onClick={()=>add(p)} className="group overflow-hidden rounded-2xl border border-border bg-card text-left transition hover:-translate-y-0.5 hover:border-primary/50 hover:shadow-md"><div className="aspect-square bg-muted">{p.image_url?<img src={p.image_url} alt="" loading="lazy" className="h-full w-full object-cover"/>:<div className="flex h-full items-center justify-center text-muted-foreground"><Barcode size={32}/></div>}</div><div className="p-3"><p className="line-clamp-2 min-h-10 text-sm font-semibold">{p.name}</p><p className="mt-1 text-sm font-bold text-primary">{money(Number(p.price),currency)}</p><p className="mt-1 text-[11px] text-muted-foreground">{p.stock_quantity === null ? 'Sin control de stock' : `Existencia: ${p.stock_quantity}`}</p><span className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-primary"><Plus size={14}/>Agregar</span></div></button>)}</div> : <div className="rounded-2xl border border-dashed border-border p-10 text-center text-sm text-muted-foreground">No encontramos productos. Revisa tu búsqueda o agrega productos al catálogo.</div>}
+      </div>
+      <aside className="space-y-4 rounded-2xl border border-border bg-card p-4 xl:sticky xl:top-24"><div className="flex items-center justify-between"><h2 className="text-lg font-bold">Venta actual</h2><span className="rounded-full bg-muted px-2.5 py-1 text-xs">{cart.reduce((n,x)=>n+x.quantity,0)} artículos</span></div>
+        <div className="max-h-64 space-y-3 overflow-y-auto">{cart.length ? cart.map(x=><div key={x.product.id} className="flex items-center gap-2"><div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold">{x.product.name}</p><p className="text-xs text-muted-foreground">{money(Number(x.product.price),currency)}</p></div><div className="flex items-center gap-1"><button onClick={()=>changeQty(x.product.id,-1)} className="rounded-lg border border-border p-1.5"><Minus size={13}/></button><span className="w-6 text-center text-sm font-semibold">{x.quantity}</span><button onClick={()=>add(x.product)} className="rounded-lg border border-border p-1.5"><Plus size={13}/></button></div><button onClick={()=>changeQty(x.product.id,-x.quantity)} className="p-1.5 text-muted-foreground hover:text-red-600" aria-label="Quitar"><Trash2 size={15}/></button></div>) : <p className="py-8 text-center text-sm text-muted-foreground">Selecciona productos para comenzar.</p>}</div>
+        <div className="space-y-2 border-t border-border pt-3"><label className="block text-xs font-medium">Nombre del cliente<input value={customer} onChange={e=>setCustomer(e.target.value)} className="mt-1 h-10 w-full rounded-lg border border-input bg-background px-3 text-sm"/></label><label className="block text-xs font-medium">Teléfono (opcional)<input value={phone} onChange={e=>setPhone(e.target.value)} className="mt-1 h-10 w-full rounded-lg border border-input bg-background px-3 text-sm" placeholder="Número de contacto"/></label><div className="grid grid-cols-2 gap-2"><label className="block text-xs font-medium">Descuento<input type="number" min="0" max={subtotal} value={discount} onChange={e=>setDiscount(e.target.value)} className="mt-1 h-10 w-full rounded-lg border border-input bg-background px-3 text-sm"/></label><label className="block text-xs font-medium">Forma de pago<select value={payment} onChange={e=>setPayment(e.target.value)} className="mt-1 h-10 w-full rounded-lg border border-input bg-background px-2 text-sm"><option value="cash">Efectivo</option><option value="transfer">Transferencia</option><option value="card">Tarjeta</option><option value="other">Otro</option></select></label></div><label className="block text-xs font-medium">Notas<input value={notes} onChange={e=>setNotes(e.target.value)} className="mt-1 h-10 w-full rounded-lg border border-input bg-background px-3 text-sm" placeholder="Opcional"/></label></div>
+        <div className="space-y-2 border-t border-border pt-3 text-sm"><div className="flex justify-between text-muted-foreground"><span>Subtotal</span><span>{money(subtotal,currency)}</span></div><div className="flex justify-between text-muted-foreground"><span>Descuento</span><span>-{money(discountAmount,currency)}</span></div><div className="flex justify-between text-muted-foreground"><span>Impuestos ({taxRate}%)</span><span>{money(tax,currency)}</span></div><div className="flex justify-between border-t border-border pt-2 text-lg font-bold"><span>Total</span><span>{money(total,currency)}</span></div></div>
+        <button disabled={!cart.length||saving} onClick={()=>void checkout()} className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 py-3 text-sm font-bold text-primary-foreground shadow-sm transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50">{saving?<><span className="animate-spin">◌</span>Procesando venta…</>:<><Wallet size={18}/>Cobrar {money(total,currency)}</>}</button><p className="text-center text-[11px] text-muted-foreground">La venta se guarda en la contabilidad y descuenta existencias.</p>
+      </aside>
+    </div> : <div className="overflow-hidden rounded-2xl border border-border bg-card"><div className="border-b border-border p-4"><h2 className="font-bold">Historial de ventas</h2><p className="text-xs text-muted-foreground">Últimas 100 facturas presenciales</p></div>{sales.length?<div className="divide-y divide-border">{sales.map(s=><div key={s.id} className="flex flex-wrap items-center justify-between gap-3 p-4"><div className="min-w-0"><p className="font-semibold">{s.sale_number}</p><p className="text-xs text-muted-foreground">{s.customer_name} · {new Date(s.created_at).toLocaleString('es-NI')} · {paymentLabels[s.payment_method]||s.payment_method}</p></div><div className="flex items-center gap-3"><span className="font-bold">{money(Number(s.total),s.currency)}</span><button onClick={()=>printReceipt(s)} className="rounded-lg border border-border p-2 hover:bg-muted" aria-label="Imprimir recibo"><Printer size={17}/></button></div></div>)}</div>:<div className="p-12 text-center text-sm text-muted-foreground">Todavía no hay ventas presenciales.</div>}</div>}
+    {lastSale && <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-emerald-300 bg-emerald-50 p-4 dark:bg-emerald-950/20"><div><p className="font-semibold text-emerald-900 dark:text-emerald-200">Venta completada · {lastSale.sale_number}</p><p className="text-sm text-emerald-800 dark:text-emerald-300">Total: {money(Number(lastSale.total),lastSale.currency)}</p></div><div className="flex gap-2"><button onClick={()=>printReceipt(lastSale)} className="inline-flex items-center gap-2 rounded-xl border border-emerald-700/30 px-3 py-2 text-sm font-semibold text-emerald-900 dark:text-emerald-200"><Printer size={16}/>Imprimir recibo</button><button onClick={()=>setLastSale(null)} className="rounded-xl p-2 text-emerald-900 dark:text-emerald-200" aria-label="Cerrar"><X size={17}/></button></div></div>}
+  </section>;
+}
