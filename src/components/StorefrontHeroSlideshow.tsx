@@ -128,7 +128,7 @@ export function StorefrontHeroSlideshow({
           key={`previous-${previous}-${revision}-${transition}`}
           className={`absolute inset-0 h-full w-full overflow-hidden storefront-hero-animated-layer`}
           style={{
-            animationName: definition.outgoingAnimation,
+            animationName: definition.outgoingAnimation ?? undefined,
             animationDuration: `${definition.durationMs}ms`,
             animationTimingFunction: 'cubic-bezier(.4, 0, .2, 1)',
             animationFillMode: 'both',

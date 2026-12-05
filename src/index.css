@@ -3543,6 +3543,218 @@ html.dark .category-directory button[aria-label="Activar modo oscuro"] {
  .category-storefront__copy h2 { font-size:2rem; }
 }
 
+/* Compact commercial hero shared by the public storefront and studio preview.
+   The configured height is a preference, never a viewport-filling fixed height;
+   long merchant content can always expand the panel without being clipped. */
+.category-storefront {
+  padding-top: .75rem;
+}
+.category-storefront__hero {
+  min-height: 0;
+  gap: 0;
+}
+.category-storefront__hero-panel {
+  height: auto;
+  min-height: min(var(--storefront-hero-height, 300px), 340px);
+  align-content: center;
+  gap: .75rem;
+  padding: clamp(.85rem, 3.5vw, 1.25rem);
+}
+.category-storefront__hero-overlay {
+  background: linear-gradient(
+    180deg,
+    rgb(0 0 0 / var(--storefront-hero-overlay-middle)) 0%,
+    rgb(0 0 0 / var(--storefront-hero-overlay-start)) 58%,
+    rgb(0 0 0 / var(--storefront-hero-overlay-start)) 100%
+  );
+}
+.category-storefront__hero-copy {
+  display: grid;
+  gap: .65rem;
+  align-content: center;
+}
+.category-storefront__hero-eyebrow,
+.category-storefront__hero-title,
+.category-storefront__hero-intro,
+.category-storefront__hero-card-title,
+.category-storefront__hero-card-description {
+  min-width: 0;
+  max-width: 100%;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.category-storefront__hero-eyebrow {
+  font-size: .625rem;
+  line-height: 1.35;
+  letter-spacing: .14em;
+}
+.category-storefront__hero-title {
+  font-size: clamp(1.4rem, 6.4vw, 2.1rem);
+  line-height: 1.08;
+}
+.category-storefront__hero-intro {
+  font-size: clamp(.75rem, 3.2vw, .875rem);
+  line-height: 1.45;
+}
+.category-storefront__hero-chips {
+  gap: .375rem;
+  min-width: 0;
+  max-width: 100%;
+}
+.category-storefront__hero-chip {
+  min-width: 0;
+  max-width: 100%;
+  min-height: 30px;
+  padding: .35rem .625rem;
+  font-size: .6875rem;
+  line-height: 1.15;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  touch-action: manipulation;
+}
+.category-storefront__hero-cta {
+  max-width: 100%;
+  min-height: 36px;
+  justify-content: center;
+  gap: .45rem;
+  padding: .55rem .9rem;
+  font-size: .75rem;
+  line-height: 1.25;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  touch-action: manipulation;
+}
+.category-storefront__hero-cards {
+  grid-template-columns: minmax(0, 1fr);
+  align-self: center;
+  gap: .5rem;
+  height: auto;
+}
+.category-storefront__hero-card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: .5rem;
+  align-items: start;
+  align-content: start;
+  height: auto;
+  min-height: 0;
+  padding: .65rem;
+  border-radius: .65rem;
+}
+.category-storefront__hero-card-icon {
+  grid-row: 1 / span 2;
+  font-size: 1.15rem;
+  line-height: 1.1;
+}
+.category-storefront__hero-card-title {
+  font-size: .7rem;
+  line-height: 1.3;
+}
+.category-storefront__hero-card-description {
+  margin-top: .15rem;
+  font-size: .625rem;
+  line-height: 1.35;
+}
+.category-storefront__hero-panel img {
+  max-width: 100%;
+  max-height: 100%;
+}
+
+@media (min-width: 360px) {
+  .category-storefront__hero-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 640px) {
+  .category-storefront {
+    padding-top: 1.25rem;
+  }
+  .category-storefront__hero-panel {
+    min-height: min(var(--storefront-hero-height, 300px), 420px);
+    gap: 1.25rem;
+    padding: clamp(1.25rem, 3vw, 2rem);
+  }
+  .category-storefront__hero-copy {
+    gap: .85rem;
+  }
+  .category-storefront__hero-eyebrow {
+    font-size: .6875rem;
+    letter-spacing: .18em;
+  }
+  .category-storefront__hero-title {
+    font-size: clamp(2rem, 4.5vw, 3rem);
+  }
+  .category-storefront__hero-intro {
+    font-size: .925rem;
+    line-height: 1.55;
+  }
+  .category-storefront__hero-chip {
+    min-height: 34px;
+    padding: .45rem .75rem;
+    font-size: .75rem;
+  }
+  .category-storefront__hero-cta {
+    min-height: 40px;
+    padding: .65rem 1.1rem;
+    font-size: .8125rem;
+  }
+  .category-storefront__hero-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .625rem;
+  }
+  .category-storefront__hero-card {
+    padding: .85rem;
+  }
+  .category-storefront__hero-card-icon {
+    font-size: 1.35rem;
+  }
+  .category-storefront__hero-card-title {
+    font-size: .8rem;
+  }
+  .category-storefront__hero-card-description {
+    font-size: .7rem;
+    line-height: 1.45;
+  }
+}
+
+@media (min-width: 1024px) {
+  .category-storefront__hero-overlay {
+    background: linear-gradient(
+      90deg,
+      rgb(0 0 0 / var(--storefront-hero-overlay-start)) 0%,
+      rgb(0 0 0 / var(--storefront-hero-overlay-middle)) 55%,
+      rgb(0 0 0 / var(--storefront-hero-overlay-end)) 100%
+    );
+  }
+  .category-storefront__hero-panel {
+    min-height: min(var(--storefront-hero-height, 300px), 560px);
+    gap: 2rem;
+    padding: clamp(1.5rem, 3vw, 2.5rem);
+  }
+  .category-storefront__hero-copy {
+    gap: 1rem;
+  }
+  .category-storefront__hero-title {
+    font-size: clamp(2.25rem, 3.5vw, 3.5rem);
+  }
+  .category-storefront__hero-intro {
+    font-size: 1rem;
+  }
+  .category-storefront__hero-card {
+    padding: 1rem;
+  }
+  .category-storefront__hero-card-icon {
+    font-size: 1.5rem;
+  }
+  .category-storefront__hero-card-title {
+    font-size: .875rem;
+  }
+  .category-storefront__hero-card-description {
+    font-size: .75rem;
+  }
+}
+
 .category-product-card--grocery { border-radius:.9rem; border-color:#d8e8d5; box-shadow:0 5px 18px rgba(30,90,45,.07); }
 .category-product-card--grocery .category-product-card__media { aspect-ratio:1; }
 .category-product-card--grocery .category-product-card__body { background:#fbfef9; }
@@ -4130,7 +4342,6 @@ html.dark .category-product-card__specs { background:var(--surface-muted); borde
 
 @media (max-width: 640px) {
   .category-storefront__hero-panel {
-    min-height: 220px !important;
     padding: .85rem !important;
     gap: .75rem !important;
   }
