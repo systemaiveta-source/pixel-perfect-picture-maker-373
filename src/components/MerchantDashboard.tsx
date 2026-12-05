@@ -228,6 +228,44 @@ export function MerchantDashboard({
   const [error, setError] = useState<string | null>(null);
   const [savingStoreCategory, setSavingStoreCategory] = useState(false);
   const [storeCategoryMessage, setStoreCategoryMessage] = useState<string | null>(null);
+  const [openingTime, setOpeningTime] = useState('');
+  const [closingTime, setClosingTime] = useState('');
+  const [savingHours, setSavingHours] = useState(false);
+  const [hoursMessage, setHoursMessage] = useState<string | null>(null);
+
+  useEffect(() => {
+    setOpeningTime(store?.openingTime?.slice(0, 5) || '');
+    setClosingTime(store?.closingTime?.slice(0, 5) || '');
+    setHoursMessage(null);
+  }, [store?.id, store?.openingTime, store?.closingTime]);
+
+  const handleSaveStoreHours = async () => {
+    if (!store || savingHours) return;
+    if (Boolean(openingTime) !== Boolean(closingTime)) {
+      setHoursMessage('Agrega ambas horas o deja los dos campos vacíos para desactivar el horario automático.');
+      return;
+    }
+    if (openingTime && closingTime && openingTime === closingTime) {
+      setHoursMessage('La hora de apertura y cierre no pueden ser iguales.');
+      return;
+    }
+    setSavingHours(true);
+    setHoursMessage(null);
+    try {
+      const timezone = store.storeTimezone || Intl.DateTimeFormat().resolvedOptions().timeZone || 'America/Managua';
+      const { data, error: updateError } = await supabase.from('stores').update({
+        opening_time: openingTime || null,
+        closing_time: closingTime || null,
+        store_timezone: timezone,
+      }).eq('id', store.id).select('id').maybeSingle();
+      if (updateError) throw updateError;
+      if (!data) throw new Error('No se guardó el horario. Verifica que tengas permiso para administrar esta tienda.');
+      setStore((current) => current ? { ...current, openingTime: openingTime || null, closingTime: closingTime || null, storeTimezone: timezone } : current);
+      setHoursMessage(openingTime ? 'Horario guardado. La tienda cambiará automáticamente entre Abierto y Cerrado.' : 'Horario automático desactivado.');
+    } catch (cause) {
+      setHoursMessage(cause instanceof Error ? cause.message : 'No se pudo guardar el horario.');
+    } finally { setSavingHours(false); }
+  };
 
   const handleStoreCategoryChange = async (nextCategory: string) => {
     if (!store || nextCategory === (store.storeCategory || 'tienda') || savingStoreCategory) return;
@@ -1301,6 +1339,30 @@ export function MerchantDashboard({
       </header>
 
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+        {canAccessModule('settings', 'edit') && (
+          <section className="rounded-xl border border-[#DCE7DE] bg-white p-4 shadow-sm sm:p-5">
+            <div className="flex items-start gap-3">
+              <div className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-emerald-50 text-emerald-700"><Clock className="h-5 w-5" /></div>
+              <div className="min-w-0 flex-1">
+                <h2 className="text-sm font-bold text-[#173D2B]">Horario de apertura y cierre</h2>
+                <p className="mt-1 text-xs text-[#66736A]">Define el horario diario. WhatsShop mostrará automáticamente “Abierto” o “Cerrado” en tu tienda pública según esta hora y su zona horaria.</p>
+                <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <label className="text-xs font-semibold text-[#34463A]">Hora de apertura
+                    <input type="time" value={openingTime} onChange={(event) => setOpeningTime(event.target.value)} className="mt-1.5 min-h-11 w-full rounded-lg border border-[#D7E0D8] bg-white px-3 text-sm text-[#20251F]" />
+                  </label>
+                  <label className="text-xs font-semibold text-[#34463A]">Hora de cierre
+                    <input type="time" value={closingTime} onChange={(event) => setClosingTime(event.target.value)} className="mt-1.5 min-h-11 w-full rounded-lg border border-[#D7E0D8] bg-white px-3 text-sm text-[#20251F]" />
+                  </label>
+                </div>
+                <p className="mt-2 text-[11px] text-[#68766C]">Zona horaria: {store.storeTimezone || 'America/Managua'} · También admite horarios que pasan de medianoche.</p>
+                <div className="mt-3 flex flex-wrap items-center gap-3">
+                  <button type="button" onClick={() => void handleSaveStoreHours()} disabled={savingHours} className="min-h-10 rounded-lg bg-[#17643D] px-4 py-2 text-xs font-bold text-white disabled:opacity-60">{savingHours ? 'Guardando…' : 'Guardar horario'}</button>
+                  {hoursMessage && <p role="status" className="text-xs text-[#315B3E]">{hoursMessage}</p>}
+                </div>
+              </div>
+            </div>
+          </section>
+        )}
         {profile.status === 'suspended' || store.status === 'suspended' ? (
           <div className="p-4 rounded-xl bg-red-50 border border-red-200 text-xs text-red-900">
             <strong className="block mb-1">Esta tienda fue suspendida por el administrador.</strong>
