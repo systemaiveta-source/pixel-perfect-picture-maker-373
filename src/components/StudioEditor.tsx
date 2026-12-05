@@ -489,6 +489,16 @@ export function StudioEditor({
   ) => {
     const file = e.target.files?.[0];
     if (!file) return;
+
+    // Clear the previous hero immediately on selection. The public preview and
+    // editor must never keep showing the old banner while its replacement uploads.
+    if (target === 'hero') {
+      onUpdateConfig({
+        heroImageUrl: '',
+        heroDesign: { ...config.heroDesign, images: [] },
+      });
+    }
+
     setUploadingImage(true);
     setFeedback(null);
     try {
