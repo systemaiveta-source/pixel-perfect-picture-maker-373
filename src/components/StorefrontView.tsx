@@ -191,6 +191,12 @@ export function StorefrontView({
   // catalog mode adapts to the actual available width, not only device labels.
   const gridColsClass = 'grid-cols-1';
 
+  // A single seasonal layer is shared by every storefront category and layout.
+  const now = new Date();
+  const isChristmasSeason =
+    (now.getMonth() === 11) || (now.getMonth() === 0 && now.getDate() <= 6);
+
+
   const handleCopyStoreLink = async () => {
     try {
       await navigator.clipboard.writeText(shareableStoreUrl);
@@ -231,6 +237,19 @@ export function StorefrontView({
 
   return (
     <div data-store-category={config.storeCategory || "tienda"} className={`storefront-page storefront-category-${(config.storeCategory || "tienda").replace(/[^a-z0-9-]/g, "")} w-full min-w-0 min-h-screen overflow-x-clip bg-[var(--canvas)] text-[var(--ink)] transition-colors duration-200`}>
+      {isChristmasSeason && (
+        <div className="whats-shop-christmas-theme" aria-label="Decoración de temporada navideña">
+          <div className="christmas-garland" aria-hidden="true">
+            <span>✦</span><span>❄</span><span>✦</span><span>❄</span><span>✦</span>
+          </div>
+          <div className="christmas-season-banner">
+            <span aria-hidden="true">🎄</span>
+            <span>La magia de la Navidad llegó a WhatsShop</span>
+            <span aria-hidden="true">✨</span>
+          </div>
+        </div>
+      )}
+
       {config.showAnnouncement && config.announcementText.trim() && !bannerDismissed && (
         <div className="bg-[var(--accent)] text-[var(--accent-ink)] px-4 py-2 text-xs font-medium">
           <div className="max-w-7xl mx-auto flex items-center justify-between gap-4">
