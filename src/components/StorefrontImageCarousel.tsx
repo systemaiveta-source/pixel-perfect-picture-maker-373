@@ -37,7 +37,7 @@ export function StorefrontImageCarousel({ config, storeName }: Props) {
   const duration = `${slideCount * 6.5}s`;
 
   return (
-    <section aria-label={`Promociones de ${storeName}`} className="mx-auto w-full min-w-0 max-w-[760px] px-3 py-1.5 sm:px-4 sm:py-2">
+    <section aria-label={`Promociones de ${storeName}`} className="mx-auto w-full min-w-0 max-w-full py-1.5 sm:py-2">
       <style>{`
         @keyframes storefront-billboard-marquee {
           from { transform: translate3d(0, 0, 0); }
@@ -57,17 +57,17 @@ export function StorefrontImageCarousel({ config, storeName }: Props) {
         style={{ borderRadius: radius }}
       >
         <div
-          className="storefront-billboard-track flex h-full will-change-transform"
-          style={{ width: trackWidth, animationDuration: duration }}
+          className="storefront-billboard-track flex h-full gap-0 will-change-transform"
+          style={{ width: trackWidth, gap: 0, columnGap: 0, animationDuration: duration }}
         >
           {images.length > 0
             ? repeatedImages.map((image, index) => (
                 <div
                   key={`${index}-${image.url}`}
-                  className="h-full shrink-0"
-                  style={{ flex: `0 0 ${slideWidth}` }}
+                  className="m-0 h-full shrink-0 p-0"
+                  style={{ flex: `0 0 ${slideWidth}`, width: slideWidth, minWidth: slideWidth, maxWidth: slideWidth, margin: 0, padding: 0 }}
                 >
-                  <div className="relative h-full w-full overflow-hidden" style={{ borderRadius: innerRadius, backgroundColor: config.backgroundColor || '#f3f4f6' }}>
+                  <div className="relative m-0 h-full w-full overflow-hidden p-0" style={{ borderRadius: innerRadius, backgroundColor: config.backgroundColor || '#f3f4f6', margin: 0, padding: 0 }}>
                   <img
                     src={image.url}
                     alt={image.alt || `Imagen promocional ${(index % slideCount) + 1} de ${storeName}`}
@@ -76,7 +76,7 @@ export function StorefrontImageCarousel({ config, storeName }: Props) {
                     fetchPriority={index === 0 ? 'high' : 'auto'}
                     referrerPolicy="no-referrer"
                     draggable={false}
-                    className="absolute inset-0 block h-full w-full object-cover"
+                    className="absolute inset-0 m-0 block h-full w-full max-w-none object-cover p-0"
                   />
                   </div>
                 </div>
