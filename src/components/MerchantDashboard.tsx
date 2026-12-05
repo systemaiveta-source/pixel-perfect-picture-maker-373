@@ -191,6 +191,19 @@ export function MerchantDashboard({
   const [consultations, setConsultations] = useState<ConsultationRecord[]>([]);
   const [platformPlans, setPlatformPlans] = useState<PlatformSettingsRecord | null>(null);
   const [verificationPaymentMethodId, setVerificationPaymentMethodId] = useState(() => restoreVerificationDraft ? savedVerificationDraft.paymentMethodId || '' : '');
+  // Platform payment methods arrive asynchronously. Select a valid verification
+  // method as soon as settings load so the controlled select never stays empty
+  // (which previously disabled submission for owners with no saved draft).
+  useEffect(() => {
+    const enabledMethods = (platformPlans?.paymentMethods || []).filter((method) => method.enabled && method.verification);
+    if (!enabledMethods.length) {
+      if (verificationPaymentMethodId) setVerificationPaymentMethodId('');
+      return;
+    }
+    if (!enabledMethods.some((method) => method.id === verificationPaymentMethodId)) {
+      setVerificationPaymentMethodId(enabledMethods[0].id);
+    }
+  }, [platformPlans?.paymentMethods, verificationPaymentMethodId]);
   const [paymentRequests, setPaymentRequests] = useState<PaymentRequestRecord[]>([]);
   const [selectedSubscriptionOptionId, setSelectedSubscriptionOptionId] = useState('initial');
   const [subscriptionBillingCycle, setSubscriptionBillingCycle] = useState<'monthly' | 'annual'>('monthly');
@@ -694,9 +707,8 @@ export function MerchantDashboard({
 
   const handleSubmitResubmittedPayment = async () => {
     if (!store) return;
-    const verificationMethod = (platformPlans?.paymentMethods || []).find((method) =>
-      method.id === verificationPaymentMethodId && method.enabled && method.verification
-    );
+    const enabledVerificationMethods = (platformPlans?.paymentMethods || []).filter((method) => method.enabled && method.verification);
+    const verificationMethod = enabledVerificationMethods.find((method) => method.id === verificationPaymentMethodId) || enabledVerificationMethods[0];
     if (!verificationMethod) {
       setResubmitMessage('Selecciona un método de pago habilitado para la verificación azul. Si no aparece ninguno, contacta al administrador.');
       return;
@@ -1452,7 +1464,7 @@ export function MerchantDashboard({
                   </div>
                   <div className="rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 p-3 space-y-2">
                     <label className="block text-xs font-semibold">Método de pago
-                      <select value={verificationPaymentMethodId} onChange={(e) => setVerificationPaymentMethodId(e.target.value)} className="mt-1 min-h-10 w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 text-xs">
+                      <select value={verificationPaymentMethodId || (platformPlans?.paymentMethods || []).find((method) => method.enabled && method.verification)?.id || ''} onChange={(e) => setVerificationPaymentMethodId(e.target.value)} className="mt-1 min-h-10 w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 text-xs">
                         {(platformPlans?.paymentMethods || []).filter((method) => method.enabled && method.verification).map((method) => <option key={method.id} value={method.id}>{method.name}</option>)}
                       </select>
                     </label>
