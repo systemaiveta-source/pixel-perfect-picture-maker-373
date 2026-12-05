@@ -32,6 +32,8 @@ const durationLabel = (unit: DurationUnit, count: number) => `${count} ${unit ==
 export function AdvertisingBannerCarousel({ placement, categoryId, onExplore }: { placement: Placement; categoryId?: string; onExplore?: () => void }) {
   const [campaigns, setCampaigns] = useState<Campaign[]>([]);
   const [index, setIndex] = useState(0);
+  const now = new Date();
+  const isChristmasSeason = now.getMonth() === 11 || (now.getMonth() === 0 && now.getDate() <= 6);
   const categoryLabel = placement === 'homepage' ? 'WhatsShop' : getStoreCategoryLabel(categoryId);
   const categoryEmoji = placement === 'homepage' ? '🛍️' : ({
     restaurante: '🍽️', supermercado: '🛒', farmacia: '💊', ropa: '👕', tecnologia: '📱',
@@ -41,9 +43,9 @@ export function AdvertisingBannerCarousel({ placement, categoryId, onExplore }: 
     clinicas: '🩺', opticas: '👓', lavanderia: '🧺', artesanias: '🧵',
   } as Record<string, string>)[categoryId || ''] || '🏪';
   const fallbackSlides = [
-    { title: placement === 'homepage' ? 'Todo lo que buscas, en un solo lugar' : `Descubre ${categoryLabel}`, subtitle: 'Explora comercios y encuentra lo que necesitas', action: 'Descubre en WhatsShop', tone: 'from-emerald-950 via-emerald-800 to-green-600', accent: 'bg-lime-300 text-emerald-950' },
-    { title: placement === 'homepage' ? 'Compra fácil. Compra local.' : `Ofertas y novedades de ${categoryLabel}`, subtitle: 'Conecta directamente con tus comercios favoritos', action: 'Ver comercios', tone: 'from-slate-950 via-teal-900 to-cyan-700', accent: 'bg-white text-teal-950' },
-    { title: placement === 'homepage' ? 'Tu próxima compra empieza aquí' : `Lo mejor de ${categoryLabel} está aquí`, subtitle: 'Busca, compara y haz tu pedido directamente', action: 'Explorar ahora', tone: 'from-orange-950 via-orange-700 to-amber-500', accent: 'bg-white text-orange-950' },
+    { title: isChristmasSeason ? (placement === 'homepage' ? 'La magia de la Navidad está aquí' : `Navidad y grandes hallazgos en ${categoryLabel}`) : (placement === 'homepage' ? 'Todo lo que buscas, en un solo lugar' : `Descubre ${categoryLabel}`), subtitle: isChristmasSeason ? 'Regalos, ofertas y comercios para celebrar esta temporada' : 'Explora comercios y encuentra lo que necesitas', action: isChristmasSeason ? 'Descubre la magia' : 'Descubre en WhatsShop', tone: isChristmasSeason ? 'from-emerald-950 via-green-800 to-red-800' : 'from-emerald-950 via-emerald-800 to-green-600', accent: 'bg-amber-300 text-emerald-950' },
+    { title: isChristmasSeason ? 'Encuentra el regalo perfecto' : (placement === 'homepage' ? 'Compra fácil. Compra local.' : `Ofertas y novedades de ${categoryLabel}`), subtitle: isChristmasSeason ? 'Apoya a los negocios locales y comparte alegría' : 'Conecta directamente con tus comercios favoritos', action: 'Ver comercios', tone: isChristmasSeason ? 'from-red-950 via-rose-900 to-emerald-800' : 'from-slate-950 via-teal-900 to-cyan-700', accent: 'bg-white text-teal-950' },
+    { title: isChristmasSeason ? 'Celebra, comparte y compra local' : (placement === 'homepage' ? 'Tu próxima compra empieza aquí' : `Lo mejor de ${categoryLabel} está aquí`), subtitle: isChristmasSeason ? 'Todo lo que necesitas para unas fiestas especiales' : 'Busca, compara y haz tu pedido directamente', action: 'Explorar ahora', tone: isChristmasSeason ? 'from-green-950 via-emerald-800 to-amber-700' : 'from-orange-950 via-orange-700 to-amber-500', accent: 'bg-white text-orange-950' },
   ];
   const load = useCallback(async () => {
     let query = supabase.from('advertising_campaigns').select('*')
@@ -70,8 +72,9 @@ export function AdvertisingBannerCarousel({ placement, categoryId, onExplore }: 
   }, [slideCount, placement, categoryId]);
   const previous = () => setIndex((current) => (current - 1 + slideCount) % slideCount);
   const next = () => setIndex((current) => (current + 1) % slideCount);
-  return <section aria-label={placement === 'homepage' ? 'Promociones de WhatsShop' : `Promociones de ${categoryLabel}`} className={`relative my-5 overflow-hidden rounded-2xl border border-black/10 bg-white shadow-sm ${placement === 'homepage' ? 'homepage-advertising-carousel' : ''}`}>
+  return <section aria-label={placement === 'homepage' ? 'Promociones de WhatsShop' : `Promociones de ${categoryLabel}`} className={`relative my-5 overflow-hidden rounded-2xl border border-black/10 bg-white shadow-sm ${placement === 'homepage' ? 'homepage-advertising-carousel' : ''} ${isChristmasSeason ? 'christmas-advertising-carousel' : ''}`}>
     <div className="relative min-h-[150px] sm:min-h-[190px]">
+      {isChristmasSeason && <div className="christmas-ad-sparkle" aria-hidden="true"><span>✦</span><span>❄</span><span>✧</span><span>❄</span><span>✦</span></div>}
       {campaigns.map((campaign, slideIndex) => {
         const imageUrl = supabase.storage.from('advertising-banners').getPublicUrl(campaign.image_path).data.publicUrl;
         return <a key={campaign.id} href={campaign.target_url || '#'} target={campaign.target_url ? '_blank' : undefined} rel="noopener noreferrer"
