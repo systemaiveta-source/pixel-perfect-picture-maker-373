@@ -763,6 +763,9 @@ export function PublicStorePage({
       <StorefrontView
         config={config}
         products={bundle.products}
+        openingTime={bundle.store.openingTime || null}
+        closingTime={bundle.store.closingTime || null}
+        storeTimezone={bundle.store.storeTimezone || 'America/Managua'}
         isVerified={Boolean(bundle.store.isVerified && bundle.store.verificationExpiresAt && new Date(bundle.store.verificationExpiresAt).getTime() > Date.now())}
         storeRating={publicRatings.store}
         categoryNames={bundle.categories.map((c) => c.name)}
