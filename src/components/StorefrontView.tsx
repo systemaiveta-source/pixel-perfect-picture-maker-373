@@ -11,7 +11,7 @@ import {
   Truck,
   X,
 } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { CatalogConfig, CatalogProduct } from '../types/catalog';
 import type { PublicRatingSummary } from '../lib/catalogService';
 import {
@@ -32,6 +32,9 @@ import { StorefrontImageCarousel } from './StorefrontImageCarousel';
 interface StorefrontViewProps {
   config: CatalogConfig;
   products: CatalogProduct[];
+  openingTime?: string | null;
+  closingTime?: string | null;
+  storeTimezone?: string;
   isVerified?: boolean;
   storeRating?: PublicRatingSummary;
   categoryNames?: string[];
@@ -51,6 +54,9 @@ type SortOption = 'featured' | 'price-asc' | 'price-desc' | 'name-asc';
 export function StorefrontView({
   config,
   products,
+  openingTime = null,
+  closingTime = null,
+  storeTimezone = 'America/Managua',
   isVerified = false,
   storeRating,
   categoryNames,
@@ -70,6 +76,30 @@ export function StorefrontView({
   const [fieldFilters, setFieldFilters] = useState<Record<string, string>>({});
   const [bannerDismissed, setBannerDismissed] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
+  const [storeIsOpen, setStoreIsOpen] = useState<boolean | null>(null);
+  useEffect(() => {
+    if (!openingTime || !closingTime) { setStoreIsOpen(null); return; }
+    const updateStatus = () => {
+      try {
+        const parts = new Intl.DateTimeFormat('en-GB', {
+          timeZone: storeTimezone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+        }).formatToParts(new Date());
+        const hour = Number(parts.find((part) => part.type === 'hour')?.value || 0);
+        const minute = Number(parts.find((part) => part.type === 'minute')?.value || 0);
+        const nowMinutes = hour * 60 + minute;
+        const [openHour, openMinute] = openingTime.slice(0, 5).split(':').map(Number);
+        const [closeHour, closeMinute] = closingTime.slice(0, 5).split(':').map(Number);
+        const openMinutes = openHour * 60 + openMinute;
+        const closeMinutes = closeHour * 60 + closeMinute;
+        setStoreIsOpen(openMinutes <= closeMinutes
+          ? nowMinutes >= openMinutes && nowMinutes < closeMinutes
+          : nowMinutes >= openMinutes || nowMinutes < closeMinutes);
+      } catch { setStoreIsOpen(null); }
+    };
+    updateStatus();
+    const timer = window.setInterval(updateStatus, 30000);
+    return () => window.clearInterval(timer);
+  }, [openingTime, closingTime, storeTimezone]);
 
   const radius = getRadiusClass(config.cardRadius);
   const categoryExperience = getCategoryExperience(config.storeCategory);
@@ -284,6 +314,12 @@ export function StorefrontView({
                 />
               )}
               <span>{config.storeName || 'Mi Catálogo'}</span>
+              {storeIsOpen !== null && (
+                <span className={`inline-flex items-center gap-1 rounded-full px-2 py-1 font-sans text-[10px] font-bold ${storeIsOpen ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300' : 'bg-red-500/10 text-red-700 dark:text-red-300'}`}>
+                  <span className={`h-1.5 w-1.5 rounded-full ${storeIsOpen ? 'bg-emerald-500' : 'bg-red-500'}`} />
+                  {storeIsOpen ? 'Abierto' : 'Cerrado'}
+                </span>
+              )}
               {isVerified && <BadgeCheck className="w-4 h-4 text-sky-500 fill-sky-500/10 shrink-0" aria-label="Tienda verificada" />}
               {storeRating && storeRating.count > 0 && (
                 <span className="inline-flex items-center gap-1 text-[10px] font-medium text-[var(--ink-muted)]">
