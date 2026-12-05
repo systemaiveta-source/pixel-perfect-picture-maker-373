@@ -77,6 +77,21 @@ export function CartDrawer({
   const [checkoutError, setCheckoutError] = useState<string | null>(null);
 
   useEffect(() => {
+    try {
+      const saved = localStorage.getItem('whatsshop:last-customer');
+      if (!saved) return;
+      const parsed = JSON.parse(saved) as { name?: string; phone?: string };
+      setCustomer(current => ({
+        ...current,
+        name: typeof parsed.name === 'string' ? parsed.name : current.name,
+        phone: typeof parsed.phone === 'string' ? parsed.phone : current.phone,
+      }));
+    } catch {
+      // Ignore unavailable or invalid local customer data.
+    }
+  }, []);
+
+  useEffect(() => {
     if (paymentEnabled && !paymentMethods.some(method => method.enabled && method.name === customer.paymentMethod)) {
       const first = paymentMethods.find(method => method.enabled);
       if (first) setCustomer(current => ({ ...current, paymentMethod: first.name }));
@@ -192,6 +207,19 @@ export function CartDrawer({
         setRecordedOrderId(trackingCode);
         setRecordedPaymentProofUrl(paymentProofUrl);
         setSubmittedDraftId(draftOrderId);
+      }
+
+      // Remember the customer's editable contact details on this device only
+      // after the order has been saved successfully.
+      if (customer.phone.trim()) {
+        try {
+          localStorage.setItem('whatsshop:last-customer', JSON.stringify({
+            name: customer.name.trim(),
+            phone: customer.phone.trim(),
+          }));
+        } catch {
+          // The server-side order registry remains authoritative.
+        }
       }
 
       const finalTrackingUrl = onSubmitOrder
