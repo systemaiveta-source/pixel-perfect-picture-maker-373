@@ -1617,6 +1617,10 @@ export async function submitStoreVerificationRequest(
   paymentMethod?: PaymentMethodConfig
 ): Promise<PaymentRequestRecord> {
   if (store.ownerUid !== profile.uid) throw new Error('No tienes permiso para solicitar la verificación de esta tienda.');
+  if (!paymentMethod || !paymentMethod.id || !paymentMethod.enabled || !paymentMethod.verification) {
+    throw new Error('Selecciona un método de pago activo para la verificación azul. Si no aparece ninguno, contacta al administrador.');
+  }
+  if (durationMonths !== 1 && durationMonths !== 12) throw new Error('Selecciona una duración válida para la verificación.');
   if (!receiptImageUrl.trim()) throw new Error('Debes adjuntar el comprobante de transferencia.');
   if (!documents.some((doc) => doc.documentType === 'identity') || !documents.some((doc) => doc.documentType === 'business_registration')) {
     throw new Error('Adjunta el documento de identidad y el registro comercial para continuar.');
