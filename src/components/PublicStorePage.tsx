@@ -28,6 +28,16 @@ import { StoreReviewsManager } from './StoreReviewsManager';
 import { searchMetadata } from '../utils/searchMetadata';
 import { supabase } from '../lib/supabase';
 
+function getAccessibleAccentText(hexColor: string): string {
+  const normalized = hexColor.trim().replace(/^#/, '');
+  if (!/^[0-9a-fA-F]{3}$|^[0-9a-fA-F]{6}$/.test(normalized)) return '#FFFFFF';
+  const full = normalized.length === 3 ? normalized.split('').map((part) => part + part).join('') : normalized;
+  const channels = [0, 2, 4].map((index) => parseInt(full.slice(index, index + 2), 16) / 255);
+  const linear = channels.map((channel) => channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4);
+  const luminance = 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2];
+  return luminance > 0.179 ? '#171716' : '#FFFFFF';
+}
+
 interface PublicStorePageProps {
   slug: string;
   currentUid: string | null;
@@ -487,7 +497,7 @@ export function PublicStorePage({
     root.style.setProperty('--ink-muted', palette.inkMuted);
     root.style.setProperty('--hairline', palette.hairline);
     root.style.setProperty('--accent', config.customAccent || palette.accent);
-    root.style.setProperty('--accent-ink', palette.accentInk);
+    root.style.setProperty('--accent-ink', getAccessibleAccentText(config.customAccent || palette.accent));
     root.style.setProperty('--font-display', fonts.display);
     root.style.setProperty('--font-body', fonts.body);
 
