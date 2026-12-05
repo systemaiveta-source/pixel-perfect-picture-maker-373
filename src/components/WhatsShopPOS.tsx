@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, Barcode, CheckCircle2, Clock3, CreditCard, Minus, Plus, Printer, Search, ShoppingBag, Smartphone, Trash2, Wallet, X } from 'lucide-react';
+import { ArrowLeft, Barcode, CheckCircle2, Clock3, Minus, Plus, Printer, Search, ShoppingBag, Trash2, Wallet, X } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import type { StoreRecord } from '../types/catalog';
 
