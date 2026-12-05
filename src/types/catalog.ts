@@ -155,6 +155,9 @@ export interface StoreRecord {
   isVerified?: boolean;
   verificationExpiresAt?: string | null;
   isTrial?: boolean;
+  openingTime?: string | null;
+  closingTime?: string | null;
+  storeTimezone?: string;
   storeAddress?: string;
   city?: string;
   region?: string;
