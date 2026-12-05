@@ -100,6 +100,7 @@ export function PlatformAdminPanel({ onNavigate, onSignOut }: PlatformAdminPanel
   const [previewReceiptReq, setPreviewReceiptReq] = useState<PaymentRequestRecord | null>(null);
   const [verificationDocuments, setVerificationDocuments] = useState<StoreVerificationDocumentRecord[]>([]);
   const [loadingVerificationDocuments, setLoadingVerificationDocuments] = useState(false);
+  const [processingVerificationDocumentId, setProcessingVerificationDocumentId] = useState<string | null>(null);
   const [orders, setOrders] = useState<OrderRecord[]>([]);
   const [orderItems, setOrderItems] = useState<OrderItemRecord[]>([]);
   const [shippingNotes, setShippingNotes] = useState<Record<string, string>>({});
@@ -547,14 +548,19 @@ export function PlatformAdminPanel({ onNavigate, onSignOut }: PlatformAdminPanel
   };
 
   const handleVerificationDocumentStatus = async (documentId: string, status: 'approved' | 'rejected') => {
+    setProcessingVerificationDocumentId(documentId);
+    setFeedback(null);
     try {
       await setStoreVerificationDocumentStatus(documentId, status, status === 'rejected' ? 'Documento rechazado por el administrador. Solicita un archivo legible y vigente.' : '');
       if (previewReceiptReq) {
         const documents = await getStoreVerificationDocumentsForAdmin(previewReceiptReq.storeId);
         setVerificationDocuments(documents);
       }
+      setFeedback(status === 'approved' ? 'Documento aprobado. Ya puedes revisar el siguiente archivo.' : 'Documento rechazado. El propietario deberá cargar uno nuevo.');
     } catch (err) {
-      setFeedback(err instanceof Error ? err.message : 'No se pudo actualizar el documento.');
+      setFeedback(err instanceof Error ? err.message : 'No se pudo actualizar el documento. Verifica que tu cuenta tenga rol de administrador.');
+    } finally {
+      setProcessingVerificationDocumentId(null);
     }
   };
 
@@ -1957,11 +1963,11 @@ export function PlatformAdminPanel({ onNavigate, onSignOut }: PlatformAdminPanel
                       <p className="text-xs font-semibold">{doc.documentType === 'identity' ? 'Identificación del propietario' : doc.documentType === 'business_registration' ? 'Registro comercial / RUC' : 'Documento adicional'}</p>
                       <span className="text-[10px] uppercase">{doc.status === 'approved' ? 'Aprobado' : doc.status === 'rejected' ? 'Rechazado' : 'Pendiente'}</span>
                     </div>
-                    {doc.signedUrl ? <a href={doc.signedUrl} target="_blank" rel="noreferrer" className="text-xs text-sky-700 underline inline-flex items-center gap-1"><ExternalLink className="h-3 w-3" />Abrir documento privado</a> : <p className="text-[11px] text-red-700">No se pudo generar el enlace privado.</p>}
+                    {doc.signedUrl ? <a href={doc.signedUrl} target="_blank" rel="noreferrer" className="text-xs text-sky-700 underline inline-flex items-center gap-1"><ExternalLink className="h-3 w-3" />Abrir documento privado</a> : <p className="text-[11px] text-red-700">No se pudo generar el enlace privado. Comprueba el acceso al archivo en Storage.</p>}
                     {doc.status === 'pending' && (
                       <div className="flex gap-2">
-                        <button type="button" onClick={() => handleVerificationDocumentStatus(doc.id, 'rejected')} className="rounded-lg border border-red-200 px-3 py-1.5 text-[11px] text-red-700">Rechazar documento</button>
-                        <button type="button" onClick={() => handleVerificationDocumentStatus(doc.id, 'approved')} className="rounded-lg bg-sky-600 px-3 py-1.5 text-[11px] text-white">Aprobar documento</button>
+                        <button type="button" disabled={processingVerificationDocumentId === doc.id} onClick={() => handleVerificationDocumentStatus(doc.id, 'rejected')} className="rounded-lg border border-red-200 px-3 py-1.5 text-[11px] text-red-700 disabled:opacity-50">{processingVerificationDocumentId === doc.id ? 'Guardando…' : 'Rechazar documento'}</button>
+                        <button type="button" disabled={processingVerificationDocumentId === doc.id} onClick={() => handleVerificationDocumentStatus(doc.id, 'approved')} className="rounded-lg bg-sky-600 px-3 py-1.5 text-[11px] text-white disabled:opacity-50">{processingVerificationDocumentId === doc.id ? 'Guardando…' : 'Aprobar documento'}</button>
                       </div>
                     )}
                   </div>
