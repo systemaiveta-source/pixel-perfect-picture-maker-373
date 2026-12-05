@@ -35,6 +35,10 @@ export function StorefrontHeroSlideshow({
   const [revision, setRevision] = useState(0);
   const [preloadRetry, setPreloadRetry] = useState(0);
 
+  // Never render a removed slide while effects synchronize state after a replacement.
+  const visibleCurrent = slides.includes(current) ? current : slides[0] || fallbackHeroImage;
+  const visiblePrevious = previous && slides.includes(previous) ? previous : null;
+
   useEffect(() => {
     setCurrent(slides[0] || fallbackHeroImage);
     setPrevious(null);
@@ -49,7 +53,7 @@ export function StorefrontHeroSlideshow({
     if (slides.length <= 1) return;
 
     let cancelled = false;
-    const currentIndex = slides.indexOf(current);
+    const currentIndex = slides.indexOf(visibleCurrent);
     const next = slides[getNextHeroSlideIndex(currentIndex, slides.length)];
     const preloader = new Image();
     preloader.decoding = 'async';
@@ -62,7 +66,7 @@ export function StorefrontHeroSlideshow({
     const timer = window.setTimeout(() => {
       void nextReady.then(() => {
         if (cancelled) return;
-        setPrevious(current);
+        setPrevious(visibleCurrent);
         setCurrent(next);
         setRevision((value) => value + 1);
       }).catch(() => {
@@ -78,15 +82,15 @@ export function StorefrontHeroSlideshow({
       preloader.onload = null;
       preloader.onerror = null;
     };
-  }, [current, interval, preloadRetry, signature]);
+  }, [visibleCurrent, interval, preloadRetry, signature]);
 
   useEffect(() => {
-    if (previous === null) return;
+    if (visiblePrevious === null) return;
     const timer = window.setTimeout(() => setPrevious(null), definition.durationMs + 120);
     return () => window.clearTimeout(timer);
-  }, [current, previous, revision, definition.durationMs]);
+  }, [visibleCurrent, visiblePrevious, revision, definition.durationMs]);
 
-  const isTransitioning = previous !== null && previous !== current;
+  const isTransitioning = visiblePrevious !== null && visiblePrevious !== visibleCurrent;
   const imageStyle = {
     objectPosition: imagePosition,
     filter: `brightness(${1 - overlay / 100})`,
@@ -125,7 +129,7 @@ export function StorefrontHeroSlideshow({
 
       {isTransitioning && (
         <div
-          key={`previous-${previous}-${revision}-${transition}`}
+          key={`previous-${visiblePrevious}-${revision}-${transition}`}
           className={`absolute inset-0 h-full w-full overflow-hidden storefront-hero-animated-layer`}
           style={{
             animationName: definition.outgoingAnimation ?? undefined,
@@ -137,7 +141,7 @@ export function StorefrontHeroSlideshow({
           aria-hidden="true"
         >
           <img
-            src={previous}
+            src={visiblePrevious}
             alt=""
             loading="eager"
             decoding="async"
@@ -160,7 +164,7 @@ export function StorefrontHeroSlideshow({
       )}
 
       <div
-        key={`current-${current}-${revision}-${transition}`}
+        key={`current-${visibleCurrent}-${revision}-${transition}`}
         className={`absolute inset-0 h-full w-full overflow-hidden ${isTransitioning ? 'storefront-hero-animated-layer' : ''}`}
         style={isTransitioning ? {
           animationName: definition.incomingAnimation,
@@ -171,7 +175,7 @@ export function StorefrontHeroSlideshow({
         } : undefined}
       >
         <img
-          src={current}
+          src={visibleCurrent}
           alt={`Imagen principal de ${storeName}`}
           loading="eager"
           decoding="async"
