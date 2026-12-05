@@ -693,7 +693,22 @@ export function MerchantDashboard({
   };
 
   const handleSubmitResubmittedPayment = async () => {
-    if (!store || !identityDocumentPath || !businessDocumentPath || !resubmitReceiptUrl) return;
+    if (!store) return;
+    const verificationMethod = (platformPlans?.paymentMethods || []).find((method) =>
+      method.id === verificationPaymentMethodId && method.enabled && method.verification
+    );
+    if (!verificationMethod) {
+      setResubmitMessage('Selecciona un método de pago habilitado para la verificación azul. Si no aparece ninguno, contacta al administrador.');
+      return;
+    }
+    if (!identityDocumentPath || !businessDocumentPath || !resubmitReceiptUrl) {
+      setResubmitMessage('Adjunta la identificación, el registro comercial y el comprobante de pago antes de enviar.');
+      return;
+    }
+    if (uploadingVerificationDocument || uploadingResubmit) {
+      setResubmitMessage('Espera a que terminen de cargarse todos los archivos.');
+      return;
+    }
     setSubmittingResubmit(true);
     setResubmitMessage(null);
     try {
@@ -707,7 +722,7 @@ export function MerchantDashboard({
           { documentType: 'identity', storagePath: identityDocumentPath },
           { documentType: 'business_registration', storagePath: businessDocumentPath },
         ],
-        (platformPlans?.paymentMethods || []).find((method) => method.id === verificationPaymentMethodId && method.enabled && method.verification)
+        verificationMethod
       );
       setPaymentRequests((prev) => [created, ...prev]);
       setIdentityDocumentPath('');
@@ -1463,7 +1478,7 @@ export function MerchantDashboard({
                     {uploadingResubmit ? <p className="text-[11px] text-sky-600">Subiendo comprobante…</p> : resubmitReceiptUrl ? <p className="text-[11px] text-emerald-600">Comprobante adjunto · puedes seleccionar otro para reemplazarlo</p> : null}
                   </div>
                   <input value={resubmitReference} onChange={(e) => setResubmitReference(e.target.value)} maxLength={120} placeholder="Referencia de pago (opcional)" className="w-full min-h-9 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 text-xs text-foreground placeholder:text-slate-600 dark:text-slate-300" />
-                  <button type="button" onClick={handleSubmitResubmittedPayment} disabled={!identityDocumentPath || !businessDocumentPath || !resubmitReceiptUrl || uploadingResubmit || Boolean(uploadingVerificationDocument) || submittingResubmit} className="w-full min-h-10 rounded-lg bg-sky-600 px-4 text-sm font-semibold text-white disabled:opacity-50">
+                  <button type="button" onClick={handleSubmitResubmittedPayment} disabled={!identityDocumentPath || !businessDocumentPath || !resubmitReceiptUrl || !verificationPaymentMethodId || !(platformPlans?.paymentMethods || []).some((method) => method.id === verificationPaymentMethodId && method.enabled && method.verification) || uploadingResubmit || Boolean(uploadingVerificationDocument) || submittingResubmit} className="w-full min-h-10 rounded-lg bg-sky-600 px-4 text-sm font-semibold text-white disabled:opacity-50">
                     {submittingResubmit ? 'Enviando solicitud…' : 'Enviar solicitud'}
                   </button>
                 </div>
