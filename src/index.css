@@ -5439,3 +5439,105 @@ body {
   from { opacity: .68; text-shadow: 0 0 2px rgba(244, 201, 93, .25); }
   to { opacity: 1; text-shadow: 0 0 9px rgba(244, 201, 93, .9); }
 }
+
+
+/* WhatsShop Christmas campaign: festive landing, category headers and ad banners. */
+.christmas-home-atmosphere {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  color: #fff8e8;
+  background: linear-gradient(105deg, #0b3f2b 0%, #17613e 42%, #8b202d 100%);
+  border-bottom: 1px solid rgba(232, 196, 104, .7);
+}
+.christmas-home-lights {
+  display: flex;
+  min-height: 22px;
+  align-items: center;
+  justify-content: space-around;
+  padding: 0 4%;
+  background: linear-gradient(180deg, rgba(255,255,255,.09), transparent);
+}
+.christmas-home-lights span {
+  color: #f7d778;
+  font-size: 13px;
+  line-height: 22px;
+  text-shadow: 0 0 9px rgba(255,224,132,.8);
+}
+.christmas-home-lights span:nth-child(even) { color: #e6f4ff; font-size: 11px; }
+.christmas-home-ribbon {
+  display: flex;
+  min-height: 43px;
+  align-items: center;
+  justify-content: center;
+  gap: .75rem;
+  padding: .45rem 1rem .6rem;
+  font-size: clamp(.72rem, 2vw, .92rem);
+  font-weight: 800;
+  letter-spacing: .025em;
+  text-align: center;
+  text-shadow: 0 1px 2px rgba(0,0,0,.24);
+}
+.christmas-home-ribbon span:first-child,
+.christmas-home-ribbon span:last-child { font-size: 1.15rem; }
+.christmas-category-ribbon {
+  display: flex;
+  min-height: 35px;
+  align-items: center;
+  justify-content: center;
+  gap: .6rem;
+  padding: .4rem .75rem;
+  color: #fff8e8;
+  background: linear-gradient(100deg, #164b34, #8b202d 55%, #174b35);
+  border-bottom: 1px solid rgba(207,168,83,.65);
+  font-size: .72rem;
+  font-weight: 800;
+  text-align: center;
+}
+.christmas-advertising-carousel {
+  border: 2px solid #c9a34d !important;
+  box-shadow: 0 8px 26px rgba(69, 28, 24, .16), inset 0 0 0 3px rgba(255,255,255,.35);
+}
+.christmas-advertising-carousel::before,
+.christmas-advertising-carousel::after {
+  position: absolute;
+  z-index: 15;
+  top: 0;
+  width: 100%;
+  height: 5px;
+  content: "";
+  pointer-events: none;
+}
+.christmas-advertising-carousel::before {
+  background: repeating-linear-gradient(90deg, #c52e3d 0 18px, #e9c66b 18px 36px, #1b7548 36px 54px);
+}
+.christmas-advertising-carousel::after {
+  top: auto;
+  bottom: 0;
+  height: 4px;
+  background: linear-gradient(90deg, #1b7548, #e9c66b, #c52e3d, #e9c66b, #1b7548);
+}
+.christmas-ad-sparkle {
+  position: absolute;
+  z-index: 12;
+  inset: 8px 12px auto;
+  display: flex;
+  justify-content: space-between;
+  color: #f7d778;
+  font-size: 13px;
+  pointer-events: none;
+  text-shadow: 0 0 7px rgba(255,255,255,.9);
+}
+.christmas-ad-sparkle span:nth-child(even) { color: #e9f5ff; font-size: 11px; }
+@media (max-width: 420px) {
+  .christmas-home-ribbon { min-height: 38px; gap: .45rem; padding-inline: .5rem; }
+  .christmas-home-ribbon span:first-child,
+  .christmas-home-ribbon span:last-child { font-size: 1rem; }
+  .christmas-category-ribbon { font-size: .66rem; gap: .4rem; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .christmas-home-lights span:nth-child(odd),
+  .christmas-ad-sparkle span:nth-child(odd) {
+    animation: christmas-light-glow 2.4s ease-in-out infinite alternate;
+  }
+}
