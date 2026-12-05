@@ -5371,3 +5371,71 @@ body {
 :is(html.dark, body.dark, html[data-theme="dark"]) .platform-admin-shell button.bg-\\[\\#1B5E3A\\] {
   color: #ffffff !important;
 }
+
+/* WhatsShop seasonal Christmas identity — shared by every public storefront. */
+.whats-shop-christmas-theme {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  pointer-events: none;
+}
+.christmas-garland {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  min-height: 13px;
+  padding: 0 5%;
+  color: #f4c95d;
+  background:
+    radial-gradient(ellipse at 10% 0%, transparent 0 42%, #1d6a43 43% 47%, transparent 48%) top / 150px 15px repeat-x,
+    linear-gradient(180deg, rgba(18, 67, 43, .12), transparent);
+  border-bottom: 1px solid rgba(190, 151, 63, .24);
+}
+.christmas-garland span {
+  display: block;
+  font-size: 10px;
+  line-height: 13px;
+  text-shadow: 0 0 7px rgba(244, 201, 93, .55);
+}
+.christmas-garland span:nth-child(even) {
+  color: #d8edf8;
+  font-size: 9px;
+}
+.christmas-season-banner {
+  display: flex;
+  min-height: 34px;
+  align-items: center;
+  justify-content: center;
+  gap: .6rem;
+  padding: .35rem .75rem;
+  color: #fff9e8;
+  background: linear-gradient(100deg, #174b35 0%, #216044 48%, #7b252c 100%);
+  border-bottom: 1px solid rgba(213, 177, 91, .65);
+  font-size: .72rem;
+  font-weight: 600;
+  letter-spacing: .025em;
+  text-align: center;
+}
+.christmas-season-banner span:first-child,
+.christmas-season-banner span:last-child {
+  font-size: .9rem;
+}
+@media (max-width: 420px) {
+  .christmas-season-banner {
+    min-height: 31px;
+    gap: .4rem;
+    font-size: .66rem;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .christmas-garland span:nth-child(odd) {
+    animation: christmas-light-glow 2.8s ease-in-out infinite alternate;
+  }
+  .christmas-garland span:nth-child(3) { animation-delay: .8s; }
+  .christmas-garland span:nth-child(5) { animation-delay: 1.5s; }
+}
+@keyframes christmas-light-glow {
+  from { opacity: .68; text-shadow: 0 0 2px rgba(244, 201, 93, .25); }
+  to { opacity: 1; text-shadow: 0 0 9px rgba(244, 201, 93, .9); }
+}
