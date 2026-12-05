@@ -1617,70 +1617,47 @@ export async function submitStoreVerificationRequest(
   paymentMethod?: PaymentMethodConfig
 ): Promise<PaymentRequestRecord> {
   if (store.ownerUid !== profile.uid) throw new Error('No tienes permiso para solicitar la verificación de esta tienda.');
-  if (!paymentMethod || !paymentMethod.id || !paymentMethod.enabled || !paymentMethod.verification) {
-    throw new Error('Selecciona un método de pago activo para la verificación azul. Si no aparece ninguno, contacta al administrador.');
+  if (!paymentMethod?.id || !paymentMethod.enabled || !paymentMethod.verification) {
+    throw new Error('Selecciona un método de pago activo para la verificación azul.');
   }
   if (durationMonths !== 1 && durationMonths !== 12) throw new Error('Selecciona una duración válida para la verificación.');
-  if (!receiptImageUrl.trim()) throw new Error('Debes adjuntar el comprobante de transferencia.');
-  if (!documents.some((doc) => doc.documentType === 'identity') || !documents.some((doc) => doc.documentType === 'business_registration')) {
-    throw new Error('Adjunta el documento de identidad y el registro comercial para continuar.');
+  if (!receiptImageUrl.trim()) throw new Error('Debes adjuntar el comprobante de pago.');
+  if (documents.length !== 2
+    || !documents.some((doc) => doc.documentType === 'identity')
+    || !documents.some((doc) => doc.documentType === 'business_registration')) {
+    throw new Error('Adjunta la identificación y el registro comercial para continuar.');
   }
   if (documents.some((doc) => !doc.storagePath.startsWith(`${profile.uid}/`))) {
-    throw new Error('La ruta de uno de los documentos no pertenece a esta cuenta.');
+    throw new Error('Uno de los documentos no pertenece a esta cuenta. Vuelve a cargarlo.');
   }
-  const amountUsd = durationMonths === 1 ? 8 : 84;
-  const { data: pending, error: pendingError } = await supabase
-    .from('payment_requests')
-    .select('id')
-    .eq('store_id', store.id)
-    .eq('request_type', 'verification')
-    .eq('status', 'pending')
-    .limit(1);
-  if (pendingError) throw new Error(pendingError.message);
-  if (pending?.length) throw new Error('Ya existe una solicitud de verificación pendiente para esta tienda.');
 
-  const { error: documentsError } = await supabase.from('store_verification_documents').insert(
-    documents.map((doc) => ({
-      store_id: store.id,
-      owner_uid: profile.uid,
+  // One database transaction creates both document records and the payment request.
+  // If any validation fails, the database rolls back the entire submission.
+  const { data, error } = await supabase.rpc('submit_store_verification_request', {
+    p_store_id: store.id,
+    p_duration_months: durationMonths,
+    p_receipt_image_url: receiptImageUrl.trim(),
+    p_reference_number: referenceNumber.trim().slice(0, 120),
+    p_payment_method_id: paymentMethod.id,
+    p_payment_method_name: paymentMethod.name,
+    p_payment_method_details: paymentMethod.details || '',
+    p_payment_checkout_url: paymentMethod.checkoutUrl || '',
+    p_owner_name: profile.ownerName,
+    p_owner_email: profile.email,
+    p_whatsapp_number: store.whatsappNumber,
+    p_documents: documents.map((doc) => ({
       document_type: doc.documentType,
       storage_path: doc.storagePath,
-      status: 'pending',
-    }))
-  );
-  if (documentsError) throw new Error(documentsError.message);
-
-  const { data, error } = await supabase
-    .from('payment_requests')
-    .insert({
-      uid: profile.uid,
-      owner_name: profile.ownerName,
-      owner_email: profile.email,
-      whatsapp_number: store.whatsappNumber,
-      store_id: store.id,
-      store_name: store.storeName,
-      plan: 'free',
-      amount_usd: amountUsd,
-      duration_months: durationMonths,
-      request_type: 'verification',
-      bank_name: (paymentMethod?.name || 'Método de pago').trim().slice(0, 120),
-      bank_account: (paymentMethod?.details || '').trim().slice(0, 240),
-      payment_method_id: (paymentMethod?.id || '').trim().slice(0, 100),
-      payment_method_name: (paymentMethod?.name || 'Método de pago').trim().slice(0, 120),
-      payment_checkout_url: (paymentMethod?.checkoutUrl || '').trim().slice(0, 500),
-      reference_number: referenceNumber.trim().slice(0, 120),
-      receipt_image_url: receiptImageUrl.trim().slice(0, 1000),
-      status: 'pending',
-    })
-    .select('*')
-    .single();
+    })),
+  }).single();
   if (error) throw new Error(error.message);
+  if (!data) throw new Error('No se recibió confirmación del servidor. Actualiza la lista de solicitudes antes de volver a enviar.');
   await logSensitiveAction(
     'SUBMIT_VERIFICATION_PAYMENT',
     'payment_request',
     String(data.id),
-    `Solicitud de insignia azul para /tienda/${store.slug}: ${amountUsd} USD por ${durationMonths} mes(es).`
-  );
+    `Solicitud de insignia azul para /tienda/${store.slug}: ${durationMonths === 1 ? 8 : 84} USD por ${durationMonths} mes(es).`
+  ).catch(() => {});
   return fromSupabaseRow<PaymentRequestRecord>(data);
 }
 
