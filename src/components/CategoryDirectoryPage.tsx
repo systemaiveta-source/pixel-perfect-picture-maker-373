@@ -63,7 +63,8 @@ export function CategoryDirectoryPage({ categoryId, onNavigate }: CategoryDirect
     ))
   ), [stores, categoryId, query]);
   if (!category) return <main className="min-h-screen bg-[#F7F7F5] p-6"><button onClick={() => onNavigate('/')} className="text-sm font-bold text-[#267A45]">Volver a WhatsShop</button><p className="mt-8">Esta categoría no existe.</p></main>;
-  return <main className="category-directory min-h-screen bg-[#F7F7F5] pb-12 text-[#20251F]">
+  return <main className="category-directory christmas-category-page min-h-screen bg-[#F7F7F5] pb-12 text-[#20251F]">
+    <div className="christmas-category-ribbon" aria-label="Temporada navideña"><span aria-hidden="true">🎄</span><span>Especial de Navidad · Descubre comercios y regalos</span><span aria-hidden="true">✨</span></div>
     <header className="sticky top-0 z-30 border-b border-black/5 bg-white/95 px-4 py-3 backdrop-blur">
       <div className="mx-auto flex max-w-6xl items-center gap-3">
         <button onClick={() => onNavigate('/')} aria-label="Volver" className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-[#E3E8E1]"><ArrowLeft className="h-5 w-5"/></button>
