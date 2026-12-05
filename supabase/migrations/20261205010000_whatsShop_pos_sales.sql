@@ -137,8 +137,10 @@ begin
   end loop;
 
   update public.pos_sales set accounting_document_id=v_doc_id where id=v_sale_id;
-  insert into public.accounting_payments(store_id,owner_uid,document_id,payment_date,payment_type,payment_method,amount,currency,reference,notes)
-  values(p_store_id,v_uid,v_doc_id,current_date,'collection',p_payment_method,v_total,v_currency,v_number,'Cobro registrado desde WhatsShop POS');
+  if v_total > 0 then
+    insert into public.accounting_payments(store_id,owner_uid,document_id,payment_date,payment_type,payment_method,amount,currency,reference,notes)
+    values(p_store_id,v_uid,v_doc_id,current_date,'collection',p_payment_method,v_total,v_currency,v_number,'Cobro registrado desde WhatsShop POS');
+  end if;
 
   return jsonb_build_object('sale_id',v_sale_id,'sale_number',v_number,'document_id',v_doc_id,'subtotal',v_subtotal,'discount',v_discount,'tax_total',v_tax,'total',v_total,'currency',v_currency);
 end;
