@@ -77,6 +77,11 @@ declare
   v_number text;
   v_line_total numeric(14,2);
   v_doc_number text;
+  v_journal_id uuid;
+  v_cash_account_id uuid;
+  v_sales_account_id uuid;
+  v_tax_account_id uuid;
+  v_net_sales numeric(14,2);
 begin
   if v_uid is null then raise exception 'Debes iniciar sesión para facturar.'; end if;
   select * into v_store from public.stores where id = p_store_id for update;
@@ -140,6 +145,50 @@ begin
   if v_total > 0 then
     insert into public.accounting_payments(store_id,owner_uid,document_id,payment_date,payment_type,payment_method,amount,currency,reference,notes)
     values(p_store_id,v_uid,v_doc_id,current_date,'collection',p_payment_method,v_total,v_currency,v_number,'Cobro registrado desde WhatsShop POS');
+
+    -- Asiento automático: débito a caja/bancos, crédito a ventas e impuestos por pagar.
+    select id into v_cash_account_id from public.accounting_accounts
+      where store_id=p_store_id and account_type='asset' and is_active
+      order by account_code limit 1;
+    if v_cash_account_id is null then
+      insert into public.accounting_accounts(store_id,owner_uid,account_code,name,account_type,normal_balance,is_system)
+      values(p_store_id,v_uid,'1100-POS','Caja y bancos · POS','asset','debit',true)
+      returning id into v_cash_account_id;
+    end if;
+    select id into v_sales_account_id from public.accounting_accounts
+      where store_id=p_store_id and account_type='income' and is_active
+      order by account_code limit 1;
+    if v_sales_account_id is null then
+      insert into public.accounting_accounts(store_id,owner_uid,account_code,name,account_type,normal_balance,is_system)
+      values(p_store_id,v_uid,'4100-POS','Ingresos por ventas · POS','income','credit',true)
+      returning id into v_sales_account_id;
+    end if;
+    if v_tax > 0 then
+      select id into v_tax_account_id from public.accounting_accounts
+        where store_id=p_store_id and account_type='liability' and is_active
+        order by account_code limit 1;
+      if v_tax_account_id is null then
+        insert into public.accounting_accounts(store_id,owner_uid,account_code,name,account_type,normal_balance,is_system)
+        values(p_store_id,v_uid,'2100-POS','Impuestos por pagar · POS','liability','credit',true)
+        returning id into v_tax_account_id;
+      end if;
+    end if;
+    v_net_sales := v_subtotal-v_discount;
+    insert into public.accounting_journals(store_id,owner_uid,journal_date,description,reference,source_type,source_id,status,currency,total_debit,total_credit,created_by,posted_at)
+    values(p_store_id,v_uid,current_date,'Venta presencial WhatsShop POS',v_number,'pos_sale',v_sale_id::text,'posted',v_currency,v_total,v_total,v_uid,now())
+    returning id into v_journal_id;
+    update public.accounting_documents set journal_id=v_journal_id where id=v_doc_id;
+    update public.accounting_payments set journal_id=v_journal_id where document_id=v_doc_id and store_id=p_store_id;
+    insert into public.accounting_journal_lines(journal_id,store_id,owner_uid,account_id,description,debit,credit)
+    values(v_journal_id,p_store_id,v_uid,v_cash_account_id,'Cobro de venta POS · '||v_number,v_total,0);
+    if v_net_sales > 0 then
+      insert into public.accounting_journal_lines(journal_id,store_id,owner_uid,account_id,description,debit,credit)
+      values(v_journal_id,p_store_id,v_uid,v_sales_account_id,'Ingreso por venta POS · '||v_number,0,v_net_sales);
+    end if;
+    if v_tax > 0 then
+      insert into public.accounting_journal_lines(journal_id,store_id,owner_uid,account_id,description,debit,credit)
+      values(v_journal_id,p_store_id,v_uid,v_tax_account_id,'Impuestos de venta POS · '||v_number,0,v_tax);
+    end if;
   end if;
 
   return jsonb_build_object('sale_id',v_sale_id,'sale_number',v_number,'document_id',v_doc_id,'subtotal',v_subtotal,'discount',v_discount,'tax_total',v_tax,'total',v_total,'currency',v_currency);
