@@ -1166,7 +1166,7 @@ export function PlatformAdminPanel({ onNavigate, onSignOut }: PlatformAdminPanel
                                 className="min-h-[36px] px-3.5 py-1.5 inline-flex items-center gap-1 text-xs font-medium rounded-lg bg-[#1B5E3A] text-white hover:opacity-90 disabled:opacity-50 cursor-pointer"
                               >
                                 <CheckCircle2 className="w-3.5 h-3.5" />
-                                <span>{isBusy ? 'Procesando...' : req.requestType === 'verification' ? 'Aprobar insignia' : 'Aprobar y activar'}</span>
+                                <span>{isBusy ? 'Procesando...' : req.requestType === 'verification' ? 'Confirmar pago recibido y aprobar insignia' : 'Confirmar pago y activar'}</span>
                               </button>
                             </div>
                           </>
@@ -1999,7 +1999,7 @@ export function PlatformAdminPanel({ onNavigate, onSignOut }: PlatformAdminPanel
                     onClick={() => handleApprovePayment(previewReceiptReq)}
                     className="min-h-[38px] px-4 py-1.5 text-xs font-medium rounded-lg bg-[#1B5E3A] text-white hover:opacity-90 cursor-pointer"
                   >
-                    {previewReceiptReq.requestType === 'verification' ? 'Aprobar insignia azul' : 'Aprobar y activar tienda'}
+                    {previewReceiptReq.requestType === 'verification' ? 'Confirmar pago recibido y aprobar insignia azul' : 'Confirmar pago y activar tienda'}
                   </button>
                 </>
               )}
