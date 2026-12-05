@@ -214,6 +214,24 @@ export function MerchantDashboard({
   const [uploadingSubscriptionReceipt, setUploadingSubscriptionReceipt] = useState(false);
   const [subscriptionMessage, setSubscriptionMessage] = useState<string | null>(null);
   const subscriptionReceiptInputRef = useRef<HTMLInputElement>(null);
+  const [annualIdentityPath, setAnnualIdentityPath] = useState('');
+  const [annualBusinessPath, setAnnualBusinessPath] = useState('');
+  const [uploadingAnnualDocument, setUploadingAnnualDocument] = useState<'identity' | 'business' | null>(null);
+  const handleUploadAnnualDocument = async (event: ChangeEvent<HTMLInputElement>, documentType: 'identity' | 'business') => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+    setUploadingAnnualDocument(documentType);
+    setSubscriptionMessage(null);
+    try {
+      const path = await uploadStoreVerificationDocument(file);
+      if (documentType === 'identity') setAnnualIdentityPath(path);
+      else setAnnualBusinessPath(path);
+      setSubscriptionMessage(documentType === 'identity' ? 'Identificación cargada correctamente.' : 'Registro comercial cargado correctamente.');
+    } catch (cause) {
+      setSubscriptionMessage(cause instanceof Error ? cause.message : 'No se pudo cargar el documento.');
+    } finally { setUploadingAnnualDocument(null); }
+  };
   const [submittingResubmit, setSubmittingResubmit] = useState(false);
   const [resubmitMessage, setResubmitMessage] = useState<string | null>(null);
   const [verificationMonths, setVerificationMonths] = useState<1 | 12>(() => restoreVerificationDraft ? savedVerificationDraft.months || 12 : 12);
@@ -693,13 +711,20 @@ export function MerchantDashboard({
     if (!store || !platformPlans) return;
     const option = (platformPlans.subscriptionPlans || []).find((item) => item.id === selectedSubscriptionOptionId && item.enabled);
     const method = (platformPlans.paymentMethods || []).find((item) => item.id === subscriptionPaymentMethodId && item.enabled && item.subscriptions);
+    const annual = subscriptionBillingCycle === 'annual';
     if (!option || !method || !subscriptionReceiptUrl) { setSubscriptionMessage('Selecciona un plan, un método de pago y adjunta el comprobante.'); return; }
+    if (annual && (!annualIdentityPath || !annualBusinessPath)) { setSubscriptionMessage('Para la membresía anual debes adjuntar la cédula y el RUC o registro comercial.'); return; }
+    if (uploadingAnnualDocument) { setSubscriptionMessage('Espera a que terminen de cargarse los documentos.'); return; }
     setSubscriptionBusy(true); setSubscriptionMessage(null);
     try {
-      const created = await requestSubscriptionUpgrade(profile, store, option, subscriptionReceiptUrl, subscriptionReference, method, subscriptionBillingCycle === 'annual');
+      const created = await requestSubscriptionUpgrade(profile, store, option, subscriptionReceiptUrl, subscriptionReference, method, annual, annual ? [
+        { documentType: 'identity', storagePath: annualIdentityPath },
+        { documentType: 'business_registration', storagePath: annualBusinessPath },
+      ] : undefined);
       setPaymentRequests((current) => [created, ...current]);
-      setSubscriptionMessage('Solicitud enviada. Al aprobarse tu membresía anual, también se activará automáticamente el check azul gratis durante 12 meses.');
+      setSubscriptionMessage(annual ? 'Solicitud anual enviada con identificación, registro comercial y comprobante. El check azul se activará cuando el pago y ambos documentos sean aprobados.' : 'Solicitud mensual enviada para aprobación. El plan mensual no incluye check azul.');
       setSubscriptionReceiptUrl(''); setSubscriptionReference('');
+      setAnnualIdentityPath(''); setAnnualBusinessPath('');
       await onRefreshStores();
     } catch (err) { setSubscriptionMessage(err instanceof Error ? err.message : 'No se pudo enviar la solicitud.'); }
     finally { setSubscriptionBusy(false); }
@@ -1620,9 +1645,20 @@ export function MerchantDashboard({
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
                 {(platformPlans?.subscriptionPlans || []).filter((option) => option.enabled && option.id !== 'trial-month' && ['free', 'pro', 'business', 'enterprise'].indexOf(option.plan) >= ['free', 'pro', 'business', 'enterprise'].indexOf(store.plan)).map((option) => <button key={option.id} type="button" onClick={() => setSelectedSubscriptionOptionId(option.id)} className={'rounded-lg border p-4 text-left ' + (selectedSubscriptionOptionId === option.id ? 'border-[#1B5E3A] bg-[#1B5E3A]/5' : 'border-black/10')}><strong className="block">{option.label}</strong><span className="block text-xl font-semibold">{subscriptionBillingCycle === 'annual' ? '$' + (option.priceUsd * 12 * (1 - (option.annualDiscountPercent ?? 20) / 100)).toFixed(2) + ' USD / año' : '$' + option.priceUsd.toFixed(2) + ' USD / mes'}</span><span className="block text-xs text-[#5C5B57]">{subscriptionBillingCycle === 'annual' ? '12 meses · descuento ' + (option.annualDiscountPercent ?? 20) + '%' : '1 mes'}</span><span className="mt-2 block text-xs">{(option.features?.length ? option.features : PLAN_CATALOG[option.plan]?.features || []).join(' · ')}</span></button>)}
               </div>
+              {subscriptionBillingCycle === 'annual' && <div className="grid grid-cols-1 gap-3 rounded-xl border border-sky-200 bg-sky-50 p-4 text-slate-900 sm:grid-cols-2">
+                <div className="sm:col-span-2"><p className="text-sm font-bold">Documentos obligatorios para el check azul gratis</p><p className="mt-1 text-xs">Adjunta la cédula del propietario o representante y el RUC/registro comercial. Ambos quedarán pendientes de revisión administrativa.</p></div>
+                <label className="space-y-1 text-xs font-medium">Cédula de identidad
+                  <input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" onChange={(event) => void handleUploadAnnualDocument(event, 'identity')} disabled={Boolean(uploadingAnnualDocument) || subscriptionBusy} className="block min-h-10 w-full rounded-lg border border-dashed border-sky-300 bg-white p-2 text-xs" />
+                  <span className={annualIdentityPath ? 'text-emerald-700' : 'text-slate-600'}>{uploadingAnnualDocument === 'identity' ? 'Subiendo…' : annualIdentityPath ? 'Documento adjunto' : 'JPG, PNG, WebP o PDF · máximo 8 MB'}</span>
+                </label>
+                <label className="space-y-1 text-xs font-medium">RUC o registro comercial
+                  <input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" onChange={(event) => void handleUploadAnnualDocument(event, 'business')} disabled={Boolean(uploadingAnnualDocument) || subscriptionBusy} className="block min-h-10 w-full rounded-lg border border-dashed border-sky-300 bg-white p-2 text-xs" />
+                  <span className={annualBusinessPath ? 'text-emerald-700' : 'text-slate-600'}>{uploadingAnnualDocument === 'business' ? 'Subiendo…' : annualBusinessPath ? 'Documento adjunto' : 'JPG, PNG, WebP o PDF · máximo 8 MB'}</span>
+                </label>
+              </div>}
               <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
                 <div className="space-y-2 rounded-lg border border-black/10 p-4"><label className="block text-sm font-medium">Método de pago</label><select value={subscriptionPaymentMethodId} onChange={(event) => setSubscriptionPaymentMethodId(event.target.value)} className="min-h-11 w-full rounded-lg border border-black/15 px-3">{(platformPlans?.paymentMethods || []).filter((method) => method.enabled && method.subscriptions).map((method) => <option key={method.id} value={method.id}>{method.name}</option>)}</select>{(platformPlans?.paymentMethods || []).filter((method) => method.id === subscriptionPaymentMethodId && method.enabled && method.subscriptions).map((method) => <div key={method.id} className="rounded bg-[#F7F7F4] p-3 text-xs"><p>{method.details}</p><p className="mt-1">{method.instructions}</p>{method.checkoutUrl && <a href={method.checkoutUrl} target="_blank" rel="noreferrer" className="text-[#1B5E3A] underline">Abrir enlace de pago</a>}</div>)}</div>
-                <div className="space-y-2 rounded-lg border border-black/10 p-4"><label className="block text-sm font-medium">Comprobante de pago</label><input ref={subscriptionReceiptInputRef} type="file" accept="image/jpeg,image/png,image/webp" onChange={handleUploadSubscriptionReceipt} className="block w-full text-xs" /><p className="text-xs text-[#5C5B57]">{subscriptionReceiptUrl ? 'Comprobante cargado correctamente.' : 'Adjunta una imagen JPG, PNG o WebP.'}</p><label className="block text-xs font-medium">Referencia (opcional)</label><input value={subscriptionReference} onChange={(event) => setSubscriptionReference(event.target.value)} maxLength={120} className="min-h-10 w-full rounded border px-3 text-sm" placeholder="Número de transacción" /><button type="button" disabled={subscriptionBusy || uploadingSubscriptionReceipt || !subscriptionReceiptUrl} onClick={handleSubmitSubscriptionUpgrade} className="min-h-11 w-full rounded-lg bg-[#1B5E3A] px-4 text-sm font-semibold text-white disabled:opacity-50">{subscriptionBusy ? 'Enviando…' : 'Enviar comprobante para aprobación'}</button></div>
+                <div className="space-y-2 rounded-lg border border-black/10 p-4"><label className="block text-sm font-medium">Comprobante de pago</label><input ref={subscriptionReceiptInputRef} type="file" accept="image/jpeg,image/png,image/webp" onChange={handleUploadSubscriptionReceipt} className="block w-full text-xs" /><p className="text-xs text-[#5C5B57]">{subscriptionReceiptUrl ? 'Comprobante cargado correctamente.' : 'Adjunta una imagen JPG, PNG o WebP.'}</p><label className="block text-xs font-medium">Referencia (opcional)</label><input value={subscriptionReference} onChange={(event) => setSubscriptionReference(event.target.value)} maxLength={120} className="min-h-10 w-full rounded border px-3 text-sm" placeholder="Número de transacción" /><button type="button" disabled={subscriptionBusy || uploadingSubscriptionReceipt || Boolean(uploadingAnnualDocument) || !subscriptionReceiptUrl || (subscriptionBillingCycle === 'annual' && (!annualIdentityPath || !annualBusinessPath))} onClick={handleSubmitSubscriptionUpgrade} className="min-h-11 w-full rounded-lg bg-[#1B5E3A] px-4 text-sm font-semibold text-white disabled:opacity-50">{subscriptionBusy ? 'Enviando…' : 'Enviar comprobante para aprobación'}</button></div>
               </div>
             </>}
             {subscriptionMessage && <p role="status" className="rounded-lg bg-[#F4F6F2] p-3 text-sm">{subscriptionMessage}</p>}
