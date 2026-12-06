@@ -141,7 +141,7 @@ declare
 begin
   select pg_get_functiondef('public.expire_catalog_subscriptions()'::regprocedure) into v_def;
   v_old := 'set status = ''suspended'',';
-  v_new := 'set status = ''suspended'', membership_status = ''expired'', membership_reason = ''subscription_expired'',';
+  v_new := 'set status = ''suspended'', membership_status = ''suspended'', membership_reason = ''subscription_expired'',';
   if position(v_old in v_def) = 0 then
     raise exception 'Membership remediation aborted: expiry update clause did not match installed function.';
   end if;
