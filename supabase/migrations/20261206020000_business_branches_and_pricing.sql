@@ -30,7 +30,7 @@ create table if not exists public.business_branches (
   status text not null default 'active' check (status in ('active','pending_payment','suspended','cancelled')),
   is_primary boolean not null default false,
   created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
 );
 
 create unique index if not exists business_branches_one_primary_idx on public.business_branches(group_id) where is_primary=true;
