@@ -1502,9 +1502,7 @@ export function StudioEditor({
                   {/* Multi-Photo Upload Section */}
                   <div className="space-y-3 pt-2 border-t border-black/10">
                     <div className="flex items-center justify-between">
-                      <label className="text-sm font-bold text-slate-900">
-                        Imagen principal del producto
-                      </label>
+                      <div className="min-w-0"><label className="text-sm font-bold text-slate-900">Imagen del producto (opcional)</label><p className="mt-1 text-[11px] text-slate-600">Recomendamos cargarla al registrar el artículo para reutilizarla después al incorporarlo o buscarlo en el inventario. Puedes cambiarla desde este catálogo cuando quieras.</p></div>
                       <button
                         type="button"
                         disabled={uploadingImage || savingProduct}
@@ -1551,7 +1549,7 @@ export function StudioEditor({
                     </div>
 
                     <div role="status" aria-live="polite" className="text-xs text-muted-foreground">
-                      {uploadingImage ? <progress aria-label="Carga de imagen" value={imageProgress} max={100} /> : !imageUploadError && editingProduct.imageUrl ? 'Imagen cargada' : 'Selecciona una imagen'}
+                      {uploadingImage ? <progress aria-label="Carga de imagen" value={imageProgress} max={100} /> : !imageUploadError && editingProduct.imageUrl ? 'Imagen cargada y disponible para reutilizar' : 'Imagen opcional: puedes agregarla ahora o después'}
                     </div>
                     {imageUploadError && <div role="alert" className="text-xs text-destructive">{imageUploadError}<button type="button" onClick={() => { const pending = pendingProductUpload.current; if (pending) void uploadProductFiles(pending.files, pending.mode); }} className="ml-2 underline">Reintentar carga</button></div>}
                     {/* Galería adicional según plan (2, 3 o 5 imágenes totales por producto) */}
