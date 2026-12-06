@@ -1,6 +1,7 @@
 import {
   ArrowLeft,
   BarChart3,
+  Building2,
   BookOpen,
   Check,
   Clock,
@@ -97,6 +98,7 @@ import { AccountingDashboard } from './AccountingDashboard';
 import { WhatsShopPOS } from './WhatsShopPOS';
 import { StoreTeamRolesManager } from './StoreTeamRolesManager';
 import { CategoryWorkspace } from './CategoryWorkspace';
+import { BusinessBranchesManager } from './BusinessBranchesManager';
 
 interface MerchantDashboardProps {
   profile: UserProfile;
@@ -112,7 +114,7 @@ interface MerchantDashboardProps {
   onNavigate: (path: string) => void;
 }
 
-type DashboardSection = 'overview' | 'orders' | 'agents' | 'checkout' | 'membership' | 'advertising' | 'accounting' | 'pos' | 'editor' | 'team';
+type DashboardSection = 'overview' | 'orders' | 'agents' | 'checkout' | 'membership' | 'advertising' | 'accounting' | 'pos' | 'editor' | 'team' | 'branches';
 
 export function MerchantDashboard({
   profile,
@@ -161,7 +163,7 @@ export function MerchantDashboard({
     if (params.has('pedido') && params.has('accion')) return 'orders';
     try {
       const saved = window.sessionStorage.getItem(dashboardSectionKey);
-      const allowed: DashboardSection[] = ['overview', 'orders', 'agents', 'checkout', 'membership', 'advertising', 'accounting', 'pos', 'editor', 'team'];
+      const allowed: DashboardSection[] = ['overview', 'orders', 'agents', 'checkout', 'membership', 'advertising', 'accounting', 'pos', 'editor', 'team', 'branches'];
       if (saved && allowed.includes(saved as DashboardSection)) return saved as DashboardSection;
     } catch {
       // Keep the dashboard usable when session storage is unavailable.
@@ -1579,6 +1581,7 @@ export function MerchantDashboard({
             {(isAdmin || store?.ownerUid === profile.uid) && <button type="button" onClick={() => setSection('membership')} className={'min-h-[40px] px-4 py-2 inline-flex items-center gap-2 text-xs font-medium rounded-lg cursor-pointer ' + (section === 'membership' ? 'bg-primary text-primary-foreground' : 'text-foreground hover:bg-muted hover:text-foreground')}>
               <ShieldCheck className="w-4 h-4" /><span>Planes y membresía</span>
             </button>}
+            {!isAdmin && store?.ownerUid === profile.uid && !store.isBusinessBranch && <button type="button" onClick={() => setSection('branches')} className={'min-h-[40px] px-4 py-2 inline-flex items-center gap-2 text-xs font-medium rounded-lg cursor-pointer ' + (section === 'branches' ? 'bg-primary text-primary-foreground' : 'text-foreground hover:bg-muted hover:text-foreground')}><Building2 className="w-4 h-4"/><span>Sucursales</span></button>}
             {!isAdmin && store?.ownerUid === profile.uid && <button type="button" onClick={() => setSection('team')} className={'min-h-[40px] px-4 py-2 inline-flex items-center gap-2 text-xs font-medium rounded-lg cursor-pointer ' + (section === 'team' ? 'bg-primary text-primary-foreground' : 'text-foreground hover:bg-muted hover:text-foreground')}>
               <ShieldCheck className="w-4 h-4" /><span>Equipo y permisos</span>
             </button>}
@@ -1643,6 +1646,10 @@ export function MerchantDashboard({
 
         {section === 'team' && store && !isAdmin && store.ownerUid === profile.uid && (
           <StoreTeamRolesManager key={store.id} storeId={store.id} />
+        )}
+
+        {section === 'branches' && store && !isAdmin && store.ownerUid === profile.uid && !store.isBusinessBranch && (
+          <BusinessBranchesManager store={store} profile={profile} onOpenStore={(slug) => { setSelectedSlug(slug); onSelectStoreSlug?.(slug); setSection('overview'); }} />
         )}
 
         {section === 'advertising' && store && (
