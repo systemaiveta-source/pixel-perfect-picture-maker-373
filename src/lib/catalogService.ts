@@ -657,37 +657,17 @@ export async function createAccountAndStore(payload: OnboardingPayload): Promise
       await supabase.from('stores').delete().eq('id', cleanSlug);
       throw new Error('El plan seleccionado ya no está disponible. Actualiza la página e inténtalo nuevamente.');
     }
-    // The database quote is the source of truth: it applies annual pricing and
-    // every currently valid membership promotion using the same rules as review.
-    const { data: quote, error: quoteError } = await supabase.rpc('get_membership_payment_quote', {
+    // Submit through the database's authoritative payment workflow. It recalculates
+    // the current promotion, validates the enabled payment method, and prevents
+    // duplicate pending requests in one transaction.
+    const { error: paymentError } = await supabase.rpc('submit_membership_payment_with_promotions', {
       p_store_id: cleanSlug,
       p_subscription_plan_id: payload.subscriptionPlanId,
+      p_receipt_image_url: payload.receiptImageUrl || '',
+      p_reference_number: payload.referenceNumber || '',
+      p_payment_method_id: payload.paymentMethodId || '',
       p_duration_months: payload.durationMonths,
-    });
-    const amountUsd = quote && Number(quote.total_usd);
-    if (quoteError || !Number.isFinite(amountUsd) || amountUsd <= 0) {
-      await supabase.from('stores').delete().eq('id', cleanSlug);
-      throw new Error(quoteError?.message || 'No se pudo calcular el precio final de la membresía. No se registró el pago.');
-    }
-    const { error: paymentError } = await supabase.from('payment_requests').insert({
-      uid: payload.uid,
-      owner_name: safeOwnerName,
-      owner_email: payload.email.slice(0, 200),
-      whatsapp_number: payload.whatsappNumber.trim().slice(0, 25),
-      store_id: cleanSlug,
-      store_name: safeStoreName,
-      plan: payload.plan,
-      subscription_plan_id: payload.subscriptionPlanId || null,
-      amount_usd: Math.round(amountUsd * 100) / 100,
-      duration_months: payload.durationMonths,
-      bank_name: (payload.paymentMethodName || 'Método de pago').trim().slice(0, 120),
-      bank_account: (payload.paymentMethodDetails || '').trim().slice(0, 240),
-      payment_method_id: (payload.paymentMethodId || '').trim().slice(0, 100),
-      payment_method_name: (payload.paymentMethodName || 'Método de pago').trim().slice(0, 120),
-      payment_checkout_url: (payload.paymentCheckoutUrl || '').trim().slice(0, 500),
-      reference_number: (payload.referenceNumber || '').trim().slice(0, 120),
-      receipt_image_url: (payload.receiptImageUrl || '').trim().slice(0, 1000),
-      status: 'pending',
+      p_documents: [],
     });
     if (paymentError) {
       await supabase.from('stores').delete().eq('id', cleanSlug);
