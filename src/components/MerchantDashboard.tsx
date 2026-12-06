@@ -526,6 +526,12 @@ export function MerchantDashboard({
     [store?.plan, profile.plan, platformPlans]
   );
 
+  const membershipExpiresAt = store?.subscriptionExpiresAt ? new Date(store.subscriptionExpiresAt).getTime() : null;
+  const membershipMillisecondsLeft = membershipExpiresAt === null ? null : membershipExpiresAt - Date.now();
+  const membershipDaysLeft = membershipMillisecondsLeft === null ? null : Math.ceil(membershipMillisecondsLeft / 86400000);
+  const membershipExpired = !isAdmin && membershipMillisecondsLeft !== null && membershipMillisecondsLeft <= 0;
+  const membershipWarning = !isAdmin && membershipDaysLeft !== null && membershipDaysLeft > 0 && membershipDaysLeft <= 8;
+
   const mostConsultedProducts = useMemo(() => {
     const map = new Map<
       string,
@@ -1422,6 +1428,24 @@ export function MerchantDashboard({
       </header>
 
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+        {!isAdmin && membershipWarning && (
+          <section role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-300 bg-red-50 p-4 text-red-950 shadow-sm dark:border-red-900 dark:bg-red-950/50 dark:text-red-100">
+            <div>
+              <p className="text-sm font-bold">Tu membresía vence pronto</p>
+              <p className="mt-1 text-sm">Te quedan {membershipDaysLeft} {membershipDaysLeft === 1 ? 'día' : 'días'} para vencer tu plan. Renueva a tiempo para evitar la pausa de operaciones.</p>
+            </div>
+            <button type="button" onClick={() => setSection('membership')} className="min-h-10 rounded-lg bg-red-700 px-4 text-sm font-semibold text-white hover:bg-red-800">Renovar membresía</button>
+          </section>
+        )}
+        {membershipExpired && (
+          <section role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border-2 border-red-500 bg-red-50 p-4 text-red-950 shadow-sm dark:border-red-700 dark:bg-red-950/60 dark:text-red-100">
+            <div>
+              <p className="text-sm font-bold">Membresía vencida · modo de solo lectura</p>
+              <p className="mt-1 text-sm">Puedes consultar tus productos, inventario, ventas, pedidos e historial. Las modificaciones y operaciones del POS están pausadas hasta que el Administrador General apruebe tu comprobante. Tus datos se conservan.</p>
+            </div>
+            <button type="button" onClick={() => setSection('membership')} className="min-h-10 rounded-lg bg-red-700 px-4 text-sm font-semibold text-white hover:bg-red-800">Enviar renovación</button>
+          </section>
+        )}
         {canAccessModule('settings', 'edit') && (
           <section className="rounded-xl border border-[#DCE7DE] bg-white p-4 shadow-sm sm:p-5">
             <div className="flex items-start gap-3">
