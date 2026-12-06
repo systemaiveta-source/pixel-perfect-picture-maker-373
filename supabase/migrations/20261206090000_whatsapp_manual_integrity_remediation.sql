@@ -125,7 +125,7 @@ begin
   if position(v_old in v_def) = 0 then
     raise exception 'POS remediation aborted: POS stock validation loop did not match installed function.';
   end if;
-  v_def := regexp_replace(v_def, 'set status = ''suspended'',', 'set status = ''suspended'', membership_status = ''suspended'', membership_reason = ''subscription_expired'',');
+  v_def := replace(v_def, v_old, v_new);
 
   execute v_def;
 end;
