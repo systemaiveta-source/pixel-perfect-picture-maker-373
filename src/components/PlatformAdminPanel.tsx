@@ -1390,7 +1390,7 @@ export function PlatformAdminPanel({ onNavigate, onSignOut }: PlatformAdminPanel
                     <td className="py-3 px-4 font-mono-num">{s.whatsappNumber}</td>
                     <td className="py-3 px-4 text-right tabular-nums">{s.productsCount}</td>
                     <td className="py-3 px-4">
-                      <span className="font-semibold">{subscriptionPlans.find((option) => option.enabled && option.id !== 'trial-month' && option.plan === s.plan)?.label || PLAN_CATALOG[s.plan]?.name || s.plan}</span>
+                      <span className="font-semibold">{(subscriptionPlans.find((option) => option.enabled && option.id === s.membershipPlanId) || subscriptionPlans.find((option) => option.enabled && option.id !== 'trial-month' && option.plan === s.plan))?.label || PLAN_CATALOG[s.plan]?.name || s.plan}</span>
                       <p className="mt-1 text-[10px] text-[#5C5B57]">{s.subscriptionExpiresAt ? `Vence: ${new Date(s.subscriptionExpiresAt).toLocaleDateString('es-NI')}` : 'Sin vencimiento registrado'}</p>
                     </td>
                     <td className="py-3 px-4 min-w-[220px]">
