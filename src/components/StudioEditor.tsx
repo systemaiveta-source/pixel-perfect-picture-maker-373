@@ -1415,7 +1415,14 @@ export function StudioEditor({
                       <div className="flex items-center gap-1 shrink-0">
                         <button
                           type="button"
-                          onClick={() => void onToggleProductPublication(product)}
+                          onClick={() => {
+                            setFeedback(null);
+                            void onToggleProductPublication(product).then(() => {
+                              setFeedback(product.isPublic ? 'Artículo oculto de la tienda virtual. Sigue disponible en el inventario y en el POS.' : 'Artículo publicado en la tienda virtual.');
+                            }).catch((error) => {
+                              setFeedback(error instanceof Error ? error.message : 'No se pudo cambiar la publicación del artículo.');
+                            });
+                          }}
                           className={`px-2 py-1.5 text-[10px] font-semibold rounded-md border cursor-pointer ${product.isPublic ? 'border-amber-300 text-amber-800 hover:bg-amber-50' : 'border-emerald-300 text-emerald-800 hover:bg-emerald-50'}`}
                           title={product.isPublic ? 'Ocultar de la tienda virtual; seguirá disponible en el POS' : 'Publicar en la tienda virtual'}
                         >
