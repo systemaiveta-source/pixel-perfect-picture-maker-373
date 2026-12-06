@@ -62,12 +62,12 @@ begin
   end if;
   select * into v_rule from public.branch_plan_pricing where plan_id=v_branch.plan_id and enabled;
   if not found then raise exception 'No existe una tarifa activa para este plan.'; end if;
-  select m into v_method
+  select methods.value into v_method
   from public.platform_settings ps
-  cross join lateral jsonb_array_elements(ps.payment_methods) m
-  where ps.id='plans' and m->>'id'=p_payment_method_id
-    and coalesce((m->>'enabled')::boolean,false)=true
-    and coalesce((m->>'subscriptions')::boolean,false)=true
+  cross join lateral jsonb_array_elements(ps.payment_methods) as methods(value)
+  where ps.id='plans' and methods.value->>'id'=p_payment_method_id
+    and coalesce((methods.value->>'enabled')::boolean,false)=true
+    and coalesce((methods.value->>'subscriptions')::boolean,false)=true
   limit 1;
   if v_method is null then raise exception 'El método de pago no está disponible para membresías.'; end if;
 
@@ -164,7 +164,7 @@ as $function$
     'region',b.region,'is_primary',b.is_primary
   ) order by b.is_primary desc,b.branch_name), '[]'::jsonb)
   from public.stores base
-  join public.business_branches b on b.primary_store_id=base.id and b.status='active'
+  join public.business_branches b on b.primary_store_id=coalesce(base.primary_store_id,base.id) and b.status='active'
   join public.stores s on s.id=b.branch_store_id and s.published=true and s.status='active'
   where base.slug=p_store_slug and base.published=true and base.status='active';
 $function$;
