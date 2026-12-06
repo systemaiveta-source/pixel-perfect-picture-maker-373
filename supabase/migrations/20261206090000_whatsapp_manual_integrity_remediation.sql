@@ -16,6 +16,17 @@ drop policy if exists delegated_orders_delete on public.orders;
 -- Delegated sales staff may update only non-terminal orders; platform admins retain
 -- their separate administrative policy.
 drop policy if exists delegated_orders_update on public.orders;
+drop policy if exists orders_update_owner_nonterminal on public.orders;
+create policy orders_update_owner_nonterminal on public.orders
+for update to authenticated
+using (
+  (owner_uid = (select auth.uid()) and status not in ('completed','cancelled','delivered'))
+  or private.is_platform_admin()
+)
+with check (
+  owner_uid = (select auth.uid()) or private.is_platform_admin()
+);
+
 create policy delegated_orders_update on public.orders
 for update to authenticated
 using (
@@ -89,7 +100,7 @@ begin
   ) into v_def;
 
   v_old := 'if not found or v_store.owner_uid <> v_uid then raise exception ''No tienes permiso para vender en esta tienda.''; end if;';
-  v_new := 'if not found or (v_store.owner_uid <> v_uid and not private.has_store_permission(p_store_id, ''pos'', ''create'')) then raise exception ''No tienes permiso para vender en esta tienda.''; end if;';
+  v_new := 'if not found or (v_store.owner_uid <> v_uid and not private.has_store_permission(p_store_id, ''sales'', ''create'')) then raise exception ''No tienes permiso para vender en esta tienda.''; end if;';
   if position(v_old in v_def) = 0 then
     raise exception 'POS remediation aborted: owner authorization clause did not match installed function.';
   end if;
@@ -114,7 +125,7 @@ begin
   if position(v_old in v_def) = 0 then
     raise exception 'POS remediation aborted: POS stock validation loop did not match installed function.';
   end if;
-  v_def := regexp_replace(v_def, 'set status = ''suspended'',', 'set status = ''suspended'', membership_status = ''expired'', membership_reason = ''subscription_expired'',');
+  v_def := regexp_replace(v_def, 'set status = ''suspended'',', 'set status = ''suspended'', membership_status = ''suspended'', membership_reason = ''subscription_expired'',');
 
   execute v_def;
 end;
