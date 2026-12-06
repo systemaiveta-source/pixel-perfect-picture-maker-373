@@ -1370,7 +1370,7 @@ export async function requestSubscriptionUpgrade(profile: UserProfile, store: St
     p_reference_number: referenceNumber.trim().slice(0, 120),
     p_payment_method_id: paymentMethod.id,
     p_duration_months: durationMonths,
-    p_documents: annualBilling ? documents : [],
+    p_documents: annualBilling ? documents?.map((document) => ({ document_type: document.documentType, storage_path: document.storagePath })) : [],
   });
   if (error) throw new Error(error.message);
   const row = Array.isArray(data) ? data[0] : data;
