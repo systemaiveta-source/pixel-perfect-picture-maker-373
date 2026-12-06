@@ -914,6 +914,19 @@ export function MerchantDashboard({
     }
   };
 
+  const handleToggleProductPublication = async (product: CatalogProduct) => {
+    if (!store || !config) return;
+    const willPublish = product.isPublic !== true;
+    if (willPublish && (!store.published || store.status !== 'active')) {
+      throw new Error('Primero activa y publica la tienda. El artículo seguirá guardado en tu inventario y disponible en el POS.');
+    }
+    const publicCount = productRecords.filter((item) => item.isPublic).length;
+    if (willPublish && publicCount >= planLimits.maxProducts) {
+      throw new Error(`Tu plan permite ${planLimits.maxProducts} productos publicados. Oculta otro artículo o mejora tu plan para publicar más. Tu inventario interno y POS no tienen este límite.`);
+    }
+    await handleSaveProduct({ ...product, isPublic: willPublish }, false);
+  };
+
   const handleDeleteProduct = async (productId: string) => {
     if (!store || !config) return;
     setSaveStatus('saving');
@@ -1021,13 +1034,13 @@ export function MerchantDashboard({
 
     let nextRecords = productRecords;
     if (Array.isArray(data.products)) {
-      const allowed = data.products.slice(0, planLimits.maxProducts);
+      const allowed = data.products;
       const uploaded: ProductRecord[] = [];
       for (const prod of allowed) {
-        const saved = await upsertProductRecord(store, { ...prod, id: makeId('prod') }, true);
+        const saved = await upsertProductRecord(store, { ...prod, id: makeId('prod'), isPublic: false }, true);
         uploaded.push(saved);
       }
-      nextRecords = [...uploaded, ...productRecords].slice(0, planLimits.maxProducts);
+      nextRecords = [...uploaded, ...productRecords];
       setProductRecords(nextRecords);
     }
     await saveStoreAndSettings(store, nextConfig, store.published, categories, nextRecords);
@@ -1220,6 +1233,7 @@ export function MerchantDashboard({
         initialTab={editorInitialTab}
         onUpdateConfig={handleUpdateConfig}
         onSaveProduct={handleSaveProduct}
+        onToggleProductPublication={handleToggleProductPublication}
         onDeleteProduct={handleDeleteProduct}
         onDuplicateProduct={handleDuplicateProduct}
         onImportProducts={handleImportProducts}
@@ -1773,11 +1787,11 @@ export function MerchantDashboard({
             {/* 4 KPI Cards */}
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
               <div className="p-5 rounded-xl bg-white border border-black/10 space-y-1.5">
-                <p className="text-xs text-[#5C5B57]">Productos</p>
+                <p className="text-xs text-[#5C5B57]">Productos publicados</p>
                 <p className="text-2xl font-semibold tabular-nums">
-                  {productRecords.length} / {planLimits.maxProducts}
+                  {productRecords.filter((product) => product.isPublic).length} / {planLimits.maxProducts}
                 </p>
-                <p className="text-[11px] text-[#5C5B57]">Plan {store.plan.toUpperCase()}</p>
+                <p className="text-[11px] text-[#5C5B57]">Inventario interno: {productRecords.length} · Plan {store.plan.toUpperCase()}</p>
               </div>
 
               <div className="p-5 rounded-xl bg-white border border-black/10 space-y-1.5">

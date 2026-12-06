@@ -265,6 +265,7 @@ export function recordToCatalogProduct(rec: ProductRecord): CatalogProduct {
     stockStatus,
     featured: Boolean(rec.featured),
     consultationsCount: Number(rec.consultationsCount || 0),
+    isPublic: Boolean(rec.isPublic),
     stockQuantity: rec.stockQuantity ?? null,
     categoryData,
   };
@@ -960,12 +961,24 @@ export async function saveStoreAndSettings(
   }
 
   if ((isStoreOwner || isPlatformAdmin) && published !== store.published) {
-    const [cats,prods]=await Promise.all([
-      supabase.from('categories').update({is_public:isPublic}).eq('store_id',store.id).eq('owner_uid',store.ownerUid),
-      supabase.from('products').update({is_public:isPublic}).eq('store_id',store.id).eq('owner_uid',store.ownerUid),
-    ]);
-    if(cats.error)throw new Error(cats.error.message);
-    if(prods.error)throw new Error(prods.error.message);
+    const { error: categoriesPublishError } = await supabase
+      .from('categories')
+      .update({ is_public: isPublic })
+      .eq('store_id', store.id)
+      .eq('owner_uid', store.ownerUid);
+    if (categoriesPublishError) throw new Error(categoriesPublishError.message);
+
+    // Publishing a store must not publish every internal inventory item.
+    // Product visibility is managed per product and remains independent of
+    // the store-level switch. Unpublishing the store still hides all products.
+    if (!published) {
+      const { error: productsUnpublishError } = await supabase
+        .from('products')
+        .update({ is_public: false })
+        .eq('store_id', store.id)
+        .eq('owner_uid', store.ownerUid);
+      if (productsUnpublishError) throw new Error(productsUnpublishError.message);
+    }
   }
 }
 
@@ -996,7 +1009,7 @@ export async function upsertProductRecord(store: StoreRecord, product: CatalogPr
   const canonicalCategory = (storeCategories || []).find((item) => String(item.name || '').trim().toLocaleLowerCase() === requestedCategory.toLocaleLowerCase());
   if (!canonicalCategory) throw new Error('Primero crea la categoría del artículo en Administrar categorías.');
   const id = sanitizeId(product.id || makeId('prod'));
-  const isPublic = store.published && store.status === 'active';
+  const isPublic = store.published && store.status === 'active' && product.isPublic === true;
   const payload: ProductRecord = {
     id, storeId: store.id, ownerUid: store.ownerUid, isPublic,
     name: product.name.trim().slice(0,120), category: String(canonicalCategory.name).trim().slice(0,60),
@@ -1534,12 +1547,14 @@ export async function adminToggleStoreVisibility(store:StoreRecord,makePublic:bo
   if(!data)throw new Error('No se encontró la tienda activa o no tienes permisos para cambiar su visibilidad.');
   const {error:settingsError}=await supabase.from('store_settings').update({is_public:makePublic}).eq('store_id',store.id);
   if(settingsError)throw new Error(settingsError.message);
-  const [categories,products]=await Promise.all([
-    supabase.from('categories').update({is_public:makePublic}).eq('store_id',store.id),
-    supabase.from('products').update({is_public:makePublic}).eq('store_id',store.id),
-  ]);
-  if(categories.error)throw new Error(categories.error.message);
-  if(products.error)throw new Error(products.error.message);
+  const {error:categoryError}=await supabase.from('categories').update({is_public:makePublic}).eq('store_id',store.id);
+  if(categoryError)throw new Error(categoryError.message);
+  // Enabling a store must preserve each product's own publication state.
+  // Disabling a store hides all products but never deletes inventory.
+  if(!makePublic){
+    const {error:productError}=await supabase.from('products').update({is_public:false}).eq('store_id',store.id);
+    if(productError)throw new Error(productError.message);
+  }
   await logSensitiveAction(makePublic?'PUBLISH_STORE':'UNPUBLISH_STORE','store',store.id,
     `Visibilidad pública de la tienda ${store.slug}: ${makePublic?'activada':'desactivada'} por el administrador.`);
 }

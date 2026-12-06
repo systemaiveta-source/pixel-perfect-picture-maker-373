@@ -73,6 +73,7 @@ interface StudioEditorProps {
   initialTab?: StudioTab;
   onUpdateConfig: (patch: Partial<CatalogConfig>) => void;
   onSaveProduct: (product: CatalogProduct, isNew: boolean) => Promise<void>;
+  onToggleProductPublication: (product: CatalogProduct) => Promise<void>;
   onDeleteProduct: (productId: string) => Promise<void>;
   onDuplicateProduct: (product: CatalogProduct) => Promise<void>;
   onImportProducts: (items: CatalogProduct[]) => Promise<void>;
@@ -118,6 +119,7 @@ export function StudioEditor({
   initialTab = 'products',
   onUpdateConfig,
   onSaveProduct,
+  onToggleProductPublication,
   onDeleteProduct,
   onDuplicateProduct,
   onImportProducts,
@@ -191,7 +193,7 @@ export function StudioEditor({
   const isRestaurantStore = store.storeCategory === 'restaurante';
   const editableHeroCards = config.heroDesign?.cards ?? (isRestaurantStore ? [{ icon: '🍔', title: 'Favoritos de la casa', description: 'Hamburguesas y platos preparados al momento' }, { icon: '🍕', title: 'Arma tu pedido', description: 'Elige tamaños y agrega tus extras favoritos' }, { icon: '🛵', title: 'Entrega o retiro', description: 'Selecciona cómo quieres recibir tu pedido al finalizar' }] : store.storeCategory === 'supermercado' ? [{ icon: '🥬', title: 'Frescos del día', description: 'Frutas, verduras y productos seleccionados' }, { icon: '🏷️', title: 'Ofertas y ahorro', description: 'Promociones visibles en cada producto' }, { icon: '🚚', title: 'Entrega o retiro', description: 'Elige la modalidad disponible al finalizar tu compra' }] : [{ icon: '✦', title: 'Productos destacados', description: 'Conoce las novedades y selecciones de este comercio' }, { icon: '✦', title: 'Atención personalizada', description: 'Resuelve tus dudas directamente con el negocio' }, { icon: '✓', title: 'Compra con confianza', description: 'Consulta disponibilidad y detalles de cada artículo' }]);
   const publicUrl = buildSocialPreviewUrl(config);
-  const atProductLimit = products.length >= planLimits.maxProducts;
+  const publishedProductCount = products.filter((product) => product.isPublic === true).length;
 
   // Persist every edit immediately. The saved draft is scoped to this store
   // and is removed only after a successful save or an explicit cancel.
@@ -262,12 +264,6 @@ export function StudioEditor({
 
   const startNewProduct = () => {
     if (editingProduct) { setEditorVisible(true); return; }
-    if (atProductLimit) {
-      setFeedback(
-        `Alcanzaste el límite de ${planLimits.maxProducts} productos de tu plan (${store.plan.toUpperCase()}).`
-      );
-      return;
-    }
     if (categories.length === 0) {
       setShowCategoryManager(true);
       setFeedback('Primero crea una categoría para organizar tu catálogo. Después podrás subir artículos.');
@@ -300,7 +296,7 @@ export function StudioEditor({
 
   const handleSaveProductSubmit = async () => {
     if (!editingProduct || !editingProduct.name.trim() || productSaveLock.current || uploadingImage) return;
-    if (isNewProduct && atProductLimit) { setFeedback(`Alcanzaste el límite de ${planLimits.maxProducts} productos de tu plan.`); return; }
+    
     const optionsError = isRestaurantStore ? validateRestaurantOptionDraft(editingProduct.categoryData?.optionGroups) : null;
     if (optionsError) { setFeedback(optionsError); return; }
     const selectedCategory = categories.find((category) => category.name.trim().toLocaleLowerCase() === editingProduct.category.trim().toLocaleLowerCase());
@@ -346,12 +342,6 @@ export function StudioEditor({
   };
 
   const handleDuplicate = async (product: CatalogProduct) => {
-    if (atProductLimit) {
-      setFeedback(
-        `Alcanzaste el límite de ${planLimits.maxProducts} productos de tu plan.`
-      );
-      return;
-    }
     try {
       await onDuplicateProduct(product);
     } catch (err) {
@@ -526,19 +516,12 @@ export function StudioEditor({
 
   const handleImportParsedBulk = async () => {
     if (parsedBulkPreview.length === 0) return;
-    const remainingSlots = Math.max(0, planLimits.maxProducts - products.length);
-    if (remainingSlots === 0) {
-      setFeedback(
-        `Tu catálogo ya alcanzó el máximo de ${planLimits.maxProducts} productos de tu plan.`
-      );
-      return;
-    }
-    const toImport = parsedBulkPreview.slice(0, remainingSlots);
+    const toImport = parsedBulkPreview;
     try {
       await onImportProducts(toImport);
       setBulkText('');
       setFeedback(
-        `Se agregaron ${toImport.length} productos al catálogo. Ya puedes editar sus fotos o precios.`
+        `Se agregaron ${toImport.length} productos al inventario. La publicación se administra por separado.`
       );
       setActiveTab('products');
     } catch (err) {
@@ -624,21 +607,12 @@ export function StudioEditor({
           stockStatus,
           featured: String(row.featured || '').toLowerCase() === 'true' || String(row.featured || '') === '1',
           consultationsCount: matched?.consultationsCount || 0,
+          isPublic: matched?.isPublic === true,
         };
         return { line: index + 2, product, isUpdate: Boolean(matched), error };
       });
       const valid = rows.filter((row) => !row.error);
-      const newRows = valid.filter((row) => !row.isUpdate).length;
-      if (products.length + newRows > planLimits.maxProducts) {
-        const allowedNew = Math.max(0, planLimits.maxProducts - products.length);
-        let seenNew = 0;
-        rows.forEach((row) => {
-          if (!row.error && !row.isUpdate) {
-            seenNew += 1;
-            if (seenNew > allowedNew) row.error = 'Supera el límite de productos de tu plan.';
-          }
-        });
-      }
+      // CSV imports populate internal inventory; the public quota is separate.
       setCsvPreview(rows);
       setCsvMessage(`Vista previa: ${rows.filter((row) => !row.error).length} válidos, ${rows.filter((row) => row.error).length} con errores. Los SKU existentes se actualizarán.`);
     } catch (error) {
@@ -1321,7 +1295,7 @@ export function StudioEditor({
                 <div className="flex items-center justify-between gap-3">
                   <div>
                     <h2 className="text-sm font-semibold">
-                      Productos ({products.length}/{planLimits.maxProducts})
+                      Inventario ({products.length}) · Publicados ({publishedProductCount}/{planLimits.maxProducts})
                     </h2>
                     <p className="text-[11px] text-neutral-500 tabular-nums">
                       Plan {store.plan.toUpperCase()} · Almacenamiento{' '}
@@ -1332,8 +1306,8 @@ export function StudioEditor({
                   <button
                     type="button"
                     onClick={startNewProduct}
-                    disabled={categories.length === 0 || atProductLimit}
-                    title={categories.length === 0 ? 'Crea primero una categoría' : 'Agregar artículo'}
+                    disabled={categories.length === 0}
+                    title={categories.length === 0 ? 'Crea primero una categoría' : 'Agregar artículo al inventario'}
                     className="min-h-[40px] px-3.5 py-2 inline-flex items-center gap-1.5 text-xs font-medium rounded-lg bg-[#171716] text-white hover:bg-neutral-800 transition-colors cursor-pointer shrink-0"
                   >
                     <Plus className="w-4 h-4" />
@@ -1434,8 +1408,26 @@ export function StudioEditor({
                         <p className="text-xs font-medium tabular-nums mt-0.5">
                           {formatPrice(product.price, config.currency)}
                         </p>
+                        <p className={`text-[10px] font-semibold mt-1 ${product.isPublic ? 'text-emerald-700' : 'text-neutral-500'}`}>
+                          {product.isPublic ? 'Visible en tienda virtual' : 'Solo inventario / POS'}
+                        </p>
                       </div>
                       <div className="flex items-center gap-1 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setFeedback(null);
+                            void onToggleProductPublication(product).then(() => {
+                              setFeedback(product.isPublic ? 'Artículo oculto de la tienda virtual. Sigue disponible en el inventario y en el POS.' : 'Artículo publicado en la tienda virtual.');
+                            }).catch((error) => {
+                              setFeedback(error instanceof Error ? error.message : 'No se pudo cambiar la publicación del artículo.');
+                            });
+                          }}
+                          className={`px-2 py-1.5 text-[10px] font-semibold rounded-md border cursor-pointer ${product.isPublic ? 'border-amber-300 text-amber-800 hover:bg-amber-50' : 'border-emerald-300 text-emerald-800 hover:bg-emerald-50'}`}
+                          title={product.isPublic ? 'Ocultar de la tienda virtual; seguirá disponible en el POS' : 'Publicar en la tienda virtual'}
+                        >
+                          {product.isPublic ? 'Ocultar' : 'Publicar'}
+                        </button>
                         <button
                           type="button"
                           onClick={() => startEditingProduct(product)}

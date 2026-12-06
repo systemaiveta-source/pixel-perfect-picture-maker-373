@@ -21,6 +21,8 @@ export type OrderStatus =
 
 export interface CatalogProduct {
   id: string;
+  /** Internal publication state; omitted for legacy imports. */
+  isPublic?: boolean;
   name: string;
   category: string;
   price: number;
