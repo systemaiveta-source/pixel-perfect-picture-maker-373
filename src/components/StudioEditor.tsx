@@ -192,7 +192,6 @@ export function StudioEditor({
   const editableHeroCards = config.heroDesign?.cards ?? (isRestaurantStore ? [{ icon: '🍔', title: 'Favoritos de la casa', description: 'Hamburguesas y platos preparados al momento' }, { icon: '🍕', title: 'Arma tu pedido', description: 'Elige tamaños y agrega tus extras favoritos' }, { icon: '🛵', title: 'Entrega o retiro', description: 'Selecciona cómo quieres recibir tu pedido al finalizar' }] : store.storeCategory === 'supermercado' ? [{ icon: '🥬', title: 'Frescos del día', description: 'Frutas, verduras y productos seleccionados' }, { icon: '🏷️', title: 'Ofertas y ahorro', description: 'Promociones visibles en cada producto' }, { icon: '🚚', title: 'Entrega o retiro', description: 'Elige la modalidad disponible al finalizar tu compra' }] : [{ icon: '✦', title: 'Productos destacados', description: 'Conoce las novedades y selecciones de este comercio' }, { icon: '✦', title: 'Atención personalizada', description: 'Resuelve tus dudas directamente con el negocio' }, { icon: '✓', title: 'Compra con confianza', description: 'Consulta disponibilidad y detalles de cada artículo' }]);
   const publicUrl = buildSocialPreviewUrl(config);
   const publishedProductCount = products.filter((product) => product.isPublic === true).length;
-  const atProductLimit = publishedProductCount >= planLimits.maxProducts;
 
   // Persist every edit immediately. The saved draft is scoped to this store
   // and is removed only after a successful save or an explicit cancel.
@@ -341,12 +340,6 @@ export function StudioEditor({
   };
 
   const handleDuplicate = async (product: CatalogProduct) => {
-    if (atProductLimit) {
-      setFeedback(
-        `Alcanzaste el límite de ${planLimits.maxProducts} productos de tu plan.`
-      );
-      return;
-    }
     try {
       await onDuplicateProduct(product);
     } catch (err) {
@@ -612,11 +605,11 @@ export function StudioEditor({
           stockStatus,
           featured: String(row.featured || '').toLowerCase() === 'true' || String(row.featured || '') === '1',
           consultationsCount: matched?.consultationsCount || 0,
+          isPublic: matched?.isPublic === true,
         };
         return { line: index + 2, product, isUpdate: Boolean(matched), error };
       });
       const valid = rows.filter((row) => !row.error);
-      const newRows = valid.filter((row) => !row.isUpdate).length;
       // CSV imports populate internal inventory; the public quota is separate.
       setCsvPreview(rows);
       setCsvMessage(`Vista previa: ${rows.filter((row) => !row.error).length} válidos, ${rows.filter((row) => row.error).length} con errores. Los SKU existentes se actualizarán.`);
