@@ -73,6 +73,7 @@ interface StudioEditorProps {
   initialTab?: StudioTab;
   onUpdateConfig: (patch: Partial<CatalogConfig>) => void;
   onSaveProduct: (product: CatalogProduct, isNew: boolean) => Promise<void>;
+  onToggleProductPublication: (product: CatalogProduct) => Promise<void>;
   onDeleteProduct: (productId: string) => Promise<void>;
   onDuplicateProduct: (product: CatalogProduct) => Promise<void>;
   onImportProducts: (items: CatalogProduct[]) => Promise<void>;
@@ -118,6 +119,7 @@ export function StudioEditor({
   initialTab = 'products',
   onUpdateConfig,
   onSaveProduct,
+  onToggleProductPublication,
   onDeleteProduct,
   onDuplicateProduct,
   onImportProducts,
@@ -1406,8 +1408,19 @@ export function StudioEditor({
                         <p className="text-xs font-medium tabular-nums mt-0.5">
                           {formatPrice(product.price, config.currency)}
                         </p>
+                        <p className={`text-[10px] font-semibold mt-1 ${product.isPublic ? 'text-emerald-700' : 'text-neutral-500'}`}>
+                          {product.isPublic ? 'Visible en tienda virtual' : 'Solo inventario / POS'}
+                        </p>
                       </div>
                       <div className="flex items-center gap-1 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => void onToggleProductPublication(product)}
+                          className={`px-2 py-1.5 text-[10px] font-semibold rounded-md border cursor-pointer ${product.isPublic ? 'border-amber-300 text-amber-800 hover:bg-amber-50' : 'border-emerald-300 text-emerald-800 hover:bg-emerald-50'}`}
+                          title={product.isPublic ? 'Ocultar de la tienda virtual; seguirá disponible en el POS' : 'Publicar en la tienda virtual'}
+                        >
+                          {product.isPublic ? 'Ocultar' : 'Publicar'}
+                        </button>
                         <button
                           type="button"
                           onClick={() => startEditingProduct(product)}
