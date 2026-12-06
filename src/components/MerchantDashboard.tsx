@@ -1021,13 +1021,13 @@ export function MerchantDashboard({
 
     let nextRecords = productRecords;
     if (Array.isArray(data.products)) {
-      const allowed = data.products.slice(0, planLimits.maxProducts);
+      const allowed = data.products;
       const uploaded: ProductRecord[] = [];
       for (const prod of allowed) {
-        const saved = await upsertProductRecord(store, { ...prod, id: makeId('prod') }, true);
+        const saved = await upsertProductRecord(store, { ...prod, id: makeId('prod'), isPublic: false }, true);
         uploaded.push(saved);
       }
-      nextRecords = [...uploaded, ...productRecords].slice(0, planLimits.maxProducts);
+      nextRecords = [...uploaded, ...productRecords];
       setProductRecords(nextRecords);
     }
     await saveStoreAndSettings(store, nextConfig, store.published, categories, nextRecords);
