@@ -961,12 +961,24 @@ export async function saveStoreAndSettings(
   }
 
   if ((isStoreOwner || isPlatformAdmin) && published !== store.published) {
-    const [cats,prods]=await Promise.all([
-      supabase.from('categories').update({is_public:isPublic}).eq('store_id',store.id).eq('owner_uid',store.ownerUid),
-      supabase.from('products').update({is_public:isPublic}).eq('store_id',store.id).eq('owner_uid',store.ownerUid),
-    ]);
-    if(cats.error)throw new Error(cats.error.message);
-    if(prods.error)throw new Error(prods.error.message);
+    const { error: categoriesPublishError } = await supabase
+      .from('categories')
+      .update({ is_public: isPublic })
+      .eq('store_id', store.id)
+      .eq('owner_uid', store.ownerUid);
+    if (categoriesPublishError) throw new Error(categoriesPublishError.message);
+
+    // Publishing a store must not publish every internal inventory item.
+    // Product visibility is managed per product and remains independent of
+    // the store-level switch. Unpublishing the store still hides all products.
+    if (!published) {
+      const { error: productsUnpublishError } = await supabase
+        .from('products')
+        .update({ is_public: false })
+        .eq('store_id', store.id)
+        .eq('owner_uid', store.ownerUid);
+      if (productsUnpublishError) throw new Error(productsUnpublishError.message);
+    }
   }
 }
 
