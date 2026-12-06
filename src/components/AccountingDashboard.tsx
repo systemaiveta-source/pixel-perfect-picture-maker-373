@@ -10,7 +10,7 @@ type Expense = { id: string; expense_date: string; vendor_name: string; descript
 // Includes the contact and document metadata rendered on printable accounting documents.
 type Contact = { id: string; contact_type: string; name: string; email: string; phone: string; tax_id: string; address: string; notes: string };
 type AccountingDocument = { id: string; document_type: string; document_number: string; issue_date: string; due_date: string | null; currency: string; subtotal: number; tax_total: number; total: number; amount_paid: number; status: string; contact_id: string | null; notes: string };
-type InventoryProduct = { id: string; name: string; sku: string; stock_quantity: number | null; cost_price: number; reorder_level: number; stock_status: string };
+type InventoryProduct = { id: string; name: string; sku: string; image_url: string; created_at: string; stock_quantity: number | null; cost_price: number; reorder_level: number; stock_status: string };
 type InventoryMovement = { id: string; product_id: string; movement_type: string; movement_date: string; quantity: number; unit_cost: number; total_cost: number; reference: string; notes: string };
 type BankReconciliation = { id: string; account_id: string; period_start: string; period_end: string; opening_balance: number; closing_balance: number; status: string };
 type BankStatementLine = { id: string; reconciliation_id: string; transaction_date: string; description: string; reference: string; debit: number; credit: number; matched_journal_line_id: string | null };
@@ -39,6 +39,8 @@ export function AccountingDashboard({ store, settings, orders, onExit }: Props) 
   const [documents, setDocuments] = useState<AccountingDocument[]>([]);
   const [contacts, setContacts] = useState<Contact[]>([]);
   const [inventoryProducts, setInventoryProducts] = useState<InventoryProduct[]>([]);
+  const [inventorySearch, setInventorySearch] = useState('');
+  const [inventoryDate, setInventoryDate] = useState('');
   const [inventoryMovements, setInventoryMovements] = useState<InventoryMovement[]>([]);
   const [bankReconciliations, setBankReconciliations] = useState<BankReconciliation[]>([]);
   const [bankStatementLines, setBankStatementLines] = useState<BankStatementLine[]>([]);
@@ -91,7 +93,7 @@ export function AccountingDashboard({ store, settings, orders, onExit }: Props) 
         supabase.from('accounting_expenses').select('*').eq('store_id', store.id).order('expense_date', { ascending: false }).limit(500),
         supabase.from('accounting_documents').select('*').eq('store_id', store.id).order('issue_date', { ascending: false }).limit(500),
         supabase.from('accounting_contacts').select('*').eq('store_id', store.id).order('name'),
-        supabase.from('products').select('id,name,sku,stock_quantity,cost_price,reorder_level,stock_status').eq('store_id', store.id).order('name'),
+        supabase.from('products').select('id,name,sku,image_url,created_at,stock_quantity,cost_price,reorder_level,stock_status').eq('store_id', store.id).order('name'),
         supabase.from('accounting_inventory_movements').select('*').eq('store_id', store.id).order('movement_date', { ascending: false }).limit(500),
         supabase.from('accounting_bank_reconciliations').select('*').eq('store_id', store.id).order('period_end', { ascending: false }),
         supabase.from('accounting_bank_statement_lines').select('*').eq('store_id', store.id).order('transaction_date', { ascending: false }).limit(1000),
@@ -197,6 +199,15 @@ export function AccountingDashboard({ store, settings, orders, onExit }: Props) 
     equity += unclosedEarnings;
     return { income, costs, expenses: expensesTotal, profit: income - costs - expensesTotal, assets, liabilities, equity, debit: periodRows.reduce((sum, line) => sum + Number(line.debit), 0), credit: periodRows.reduce((sum, line) => sum + Number(line.credit), 0) };
   }, [filteredJournals, journals, lines, accounts, currency, settings?.currency, period, reportRange]);
+
+  const filteredInventoryProducts = useMemo(() => {
+    const term = inventorySearch.trim().toLocaleLowerCase();
+    return inventoryProducts.filter((product) => {
+      const matchesTerm = !term || product.name.toLocaleLowerCase().includes(term) || (product.sku || '').toLocaleLowerCase().includes(term);
+      const productDate = product.created_at ? String(product.created_at).slice(0, 10) : '';
+      return matchesTerm && (!inventoryDate || productDate === inventoryDate);
+    });
+  }, [inventoryProducts, inventorySearch, inventoryDate]);
 
   const pendingOrders = orders.filter((order) => order.status !== 'cancelled' && order.status !== 'completed' && order.paymentStatus !== 'verified');
   const outstanding = pendingOrders.reduce((sum, order) => sum + Number(order.totalAmount || 0), 0);
@@ -659,9 +670,10 @@ export function AccountingDashboard({ store, settings, orders, onExit }: Props) 
       </div>}
       {tab === 'inventory' && <div className="space-y-4">
         <section className="rounded-xl border border-black/10 bg-white p-4">
-          <h2 className="font-semibold">Valoración y control de inventario</h2>
-          <p className="mt-1 text-xs text-[#5C5B57]">Define el costo de adquisición y el nivel mínimo de cada producto. Las compras y ajustes generan asientos automáticos y actualizan existencias. El costo de ventas se registra cuando el pedido queda completado y todos sus artículos tienen costo unitario configurado.</p>
-          <div className="mt-3 overflow-x-auto"><table className="w-full min-w-[680px] text-left text-xs"><thead className="bg-neutral-50"><tr>{['Producto','SKU','Existencia','Costo unitario','Mínimo','Acción'].map((h) => <th key={h} className="px-3 py-3">{h}</th>)}</tr></thead><tbody>{inventoryProducts.map((product) => <tr key={product.id} className="border-t"><td className="px-3 py-3 font-medium">{product.name}</td><td className="px-3 py-3">{product.sku || '—'}</td><td className="px-3 py-3">{product.stock_quantity ?? 'No controlado'}</td><td className="px-3 py-3"><input aria-label="Costo unitario" type="number" min="0" step="0.01" value={costDrafts[product.id]?.cost ?? '0'} onChange={(e) => setCostDrafts((current) => ({...current,[product.id]:{...current[product.id],cost:e.target.value}}))} className="w-28 rounded-md border px-2 py-2"/></td><td className="px-3 py-3"><input aria-label="Nivel mínimo" type="number" min="0" step="1" value={costDrafts[product.id]?.reorder ?? '0'} onChange={(e) => setCostDrafts((current) => ({...current,[product.id]:{...current[product.id],reorder:e.target.value}}))} className="w-20 rounded-md border px-2 py-2"/></td><td className="px-3 py-3"><button type="button" disabled={saving} onClick={() => void saveProductCost(product.id)} className="rounded-md border px-3 py-2 font-semibold">Guardar</button></td></tr>)}</tbody></table>{inventoryProducts.length===0 && <p className="p-4 text-sm text-[#5C5B57]">No hay productos en esta tienda.</p>}</div>
+          <h2 className="font-semibold">Inventario visual y búsqueda de productos</h2>
+          <p className="mt-1 text-xs text-[#5C5B57]">Busca dinámicamente por nombre o SKU y filtra por fecha de registro. Cada resultado muestra su imagen y las unidades disponibles. Las compras y ajustes generan asientos automáticos y actualizan existencias.</p>
+          <div className="mt-3 grid gap-2 sm:grid-cols-[minmax(0,1fr)_190px]"><label className="text-xs font-medium">Buscar por nombre o SKU<input value={inventorySearch} onChange={(e) => setInventorySearch(e.target.value)} placeholder="Ej. llantas o WLA" className="mt-1 min-h-10 w-full rounded-lg border px-3 text-sm" /></label><label className="text-xs font-medium">Fecha de registro<input type="date" value={inventoryDate} onChange={(e) => setInventoryDate(e.target.value)} className="mt-1 min-h-10 w-full rounded-lg border px-3 text-sm" /></label></div>
+          <div className="mt-3 overflow-x-auto"><table className="w-full min-w-[760px] text-left text-xs"><thead className="bg-neutral-50"><tr>{['Producto','SKU','Existencia','Costo unitario','Mínimo','Acción'].map((h) => <th key={h} className="px-3 py-3">{h}</th>)}</tr></thead><tbody>{filteredInventoryProducts.map((product) => <tr key={product.id} className="border-t"><td className="px-3 py-3"><div className="flex items-center gap-3"><div className="h-11 w-11 shrink-0 overflow-hidden rounded-lg border bg-neutral-100">{product.image_url ? <img src={product.image_url} alt={product.name} loading="lazy" className="h-full w-full object-cover" /> : <div className="flex h-full w-full items-center justify-center text-[10px] text-neutral-400">Sin foto</div>}</div><span className="font-medium">{product.name}</span></div></td><td className="px-3 py-3">{product.sku || '—'}</td><td className="px-3 py-3 font-semibold tabular-nums">{product.stock_quantity ?? 'No controlado'}</td><td className="px-3 py-3"><input aria-label="Costo unitario" type="number" min="0" step="0.01" value={costDrafts[product.id]?.cost ?? '0'} onChange={(e) => setCostDrafts((current) => ({...current,[product.id]:{...current[product.id],cost:e.target.value}}))} className="w-28 rounded-md border px-2 py-2"/></td><td className="px-3 py-3"><input aria-label="Nivel mínimo" type="number" min="0" step="1" value={costDrafts[product.id]?.reorder ?? '0'} onChange={(e) => setCostDrafts((current) => ({...current,[product.id]:{...current[product.id],reorder:e.target.value}}))} className="w-20 rounded-md border px-2 py-2"/></td><td className="px-3 py-3"><button type="button" disabled={saving} onClick={() => void saveProductCost(product.id)} className="rounded-md border px-3 py-2 font-semibold">Guardar</button></td></tr>)}</tbody></table>{filteredInventoryProducts.length===0 && <p className="p-4 text-sm text-[#5C5B57]">{inventoryProducts.length===0 ? 'No hay productos en esta tienda.' : 'No se encontraron productos con esos criterios.'}</p>}</div>
         </section>
         <form onSubmit={saveInventoryMovement} className="grid gap-3 rounded-xl border border-black/10 bg-white p-4 sm:grid-cols-2 xl:grid-cols-4">
           <h3 className="font-semibold sm:col-span-2 xl:col-span-4">Registrar compra o ajuste de existencias</h3>
