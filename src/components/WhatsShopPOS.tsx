@@ -39,7 +39,7 @@ export function WhatsShopPOS({ store, onExit }: Props) {
   const load = useCallback(async () => {
     setLoading(true); setError('');
     const [productResult, settingResult, salesResult] = await Promise.all([
-      supabase.from('products').select('id,name,sku,price,image_url,stock_quantity,stock_status,category').eq('store_id', store.id).eq('is_public', true).order('name'),
+      supabase.from('products').select('id,name,sku,price,image_url,stock_quantity,stock_status,category').eq('store_id', store.id).order('name'),
       supabase.from('accounting_settings').select('currency,tax_rate').eq('store_id', store.id).maybeSingle(),
       supabase.from('pos_sales').select('id,sale_number,customer_name,payment_method,currency,subtotal,discount,tax_total,total,created_at,status').eq('store_id', store.id).order('created_at', { ascending: false }).limit(100),
     ]);
