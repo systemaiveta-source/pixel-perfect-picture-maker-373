@@ -1,6 +1,6 @@
 create table if not exists public.pos_device_integrations (
   id uuid primary key default gen_random_uuid(),
-  store_id uuid not null references public.stores(id) on delete cascade,
+  store_id text not null references public.stores(id) on delete cascade,
   device_type text not null check (device_type in ('payment_terminal','receipt_printer','voucher_system')),
   provider_name text not null,
   device_name text not null,
