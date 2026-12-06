@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, Barcode, CheckCircle2, Clock3, Minus, Plus, Printer, Search, ShoppingBag, Trash2, Wallet, X } from 'lucide-react';
+import { ArrowLeft, Barcode, CheckCircle2, Clock3, CreditCard, Minus, Plus, Printer, Search, ShoppingBag, Trash2, Wallet, X } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import type { StoreRecord } from '../types/catalog';
 import { POSDeviceIntegrations } from './POSDeviceIntegrations';
@@ -21,6 +21,7 @@ export function WhatsShopPOS({ store, onExit }: Props) {
   const [sales, setSales] = useState<Sale[]>([]);
   const [tab, setTab] = useState<'sale' | 'history' | 'devices'>('sale');
   const [search, setSearch] = useState('');
+  const [scanCode, setScanCode] = useState('');
   const [category, setCategory] = useState('Todos');
   const [customer, setCustomer] = useState('Cliente general');
   const [phone, setPhone] = useState('');
@@ -72,6 +73,28 @@ export function WhatsShopPOS({ store, onExit }: Props) {
   };
   const changeQty = (id: string, delta: number) => setCart(current => current.map(x => x.product.id === id ? { ...x, quantity: Math.max(0, x.quantity + delta) } : x).filter(x => x.quantity > 0));
 
+  const handleBarcodeScan = (raw: string) => {
+    const scanned = raw.trim();
+    if (!scanned) return;
+    let code = scanned;
+    try {
+      if (scanned.startsWith('http://') || scanned.startsWith('https://')) {
+        const url = new URL(scanned);
+        code = url.searchParams.get('sku') || url.searchParams.get('code') || url.searchParams.get('barcode') || url.pathname.split('/').filter(Boolean).pop() || scanned;
+      }
+    } catch { /* Keep the scanned value. */ }
+    const normalized = code.replace(/\\s+/g, '').toLocaleLowerCase();
+    const match = products.find(p => [p.sku, p.id].some(value => String(value || '').replace(/\\s+/g, '').toLocaleLowerCase() === normalized));
+    if (!match) {
+      setError('Código no encontrado. Registra el código de barras o QR en el campo SKU del producto.');
+      setScanCode('');
+      return;
+    }
+    add(match);
+    setScanCode('');
+    setNotice(match.name + ' agregado · ' + money(Number(match.price), currency));
+  };
+
   const checkout = async () => {
     if (!cart.length || saving) return;
     if (payment === 'card') { setError('El cobro con tarjeta requiere un datáfono compatible y la integración autorizada de tu banco. Registra el equipo en Dispositivos; hasta recibir aprobación bancaria real, WhatsShop no marcará esta venta como pagada.'); return; }
@@ -112,7 +135,7 @@ export function WhatsShopPOS({ store, onExit }: Props) {
     {error && <div role="alert" className="rounded-xl border border-red-300 bg-red-50 p-3 text-sm text-red-800 dark:bg-red-950/30 dark:text-red-200">{error}</div>}
     {notice && <div role="status" className="flex items-center gap-2 rounded-xl border border-emerald-300 bg-emerald-50 p-3 text-sm text-emerald-800 dark:bg-emerald-950/30 dark:text-emerald-200"><CheckCircle2 size={18}/>{notice}</div>}
     {tab === 'devices' ? <POSDeviceIntegrations storeId={store.id}/> : tab === 'sale' ? <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_390px]">
-      <div className="min-w-0 space-y-4"><div className="relative"><Search className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" size={18}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Buscar por nombre, código o categoría…" className="h-12 w-full rounded-xl border border-input bg-background pl-10 pr-4 text-sm outline-none focus:ring-2 focus:ring-ring"/></div>
+      <div className="min-w-0 space-y-4"><div className="rounded-2xl border border-primary/30 bg-primary/5 p-3"><label className="mb-2 flex items-center gap-2 text-sm font-semibold"><Barcode size={18}/>Escanear código de barras o QR</label><input value={scanCode} onChange={e=>setScanCode(e.target.value)} onKeyDown={e=>{if(e.key==="Enter"){e.preventDefault();handleBarcodeScan(scanCode);}}} placeholder="Escanea aquí; el producto se agrega al leerlo…" autoComplete="off" className="h-12 w-full rounded-xl border border-input bg-background px-4 text-base outline-none focus:ring-2 focus:ring-ring"/><p className="mt-1 text-[11px] text-muted-foreground">Compatible con lectores USB, Bluetooth o inalámbricos que funcionan como teclado. El código debe estar registrado en el SKU del producto.</p></div><div className="relative"><Search className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" size={18}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Buscar por nombre, código o categoría…" className="h-12 w-full rounded-xl border border-input bg-background pl-10 pr-4 text-sm outline-none focus:ring-2 focus:ring-ring"/></div>
         <div className="flex gap-2 overflow-x-auto pb-1">{categories.map(c=><button key={c} onClick={()=>setCategory(c)} className={`shrink-0 rounded-full px-4 py-2 text-xs font-semibold ${category===c?'bg-primary text-primary-foreground':'border border-border hover:bg-muted'}`}>{c}</button>)}</div>
         {loading ? <div className="rounded-2xl border border-border p-10 text-center text-sm text-muted-foreground">Cargando catálogo…</div> : filtered.length ? <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">{filtered.map(p=><button key={p.id} onClick={()=>add(p)} className="group overflow-hidden rounded-2xl border border-border bg-card text-left transition hover:-translate-y-0.5 hover:border-primary/50 hover:shadow-md"><div className="aspect-square bg-muted">{p.image_url?<img src={p.image_url} alt="" loading="lazy" className="h-full w-full object-cover"/>:<div className="flex h-full items-center justify-center text-muted-foreground"><Barcode size={32}/></div>}</div><div className="p-3"><p className="line-clamp-2 min-h-10 text-sm font-semibold">{p.name}</p><p className="mt-1 text-sm font-bold text-primary">{money(Number(p.price),currency)}</p><p className="mt-1 text-[11px] text-muted-foreground">{p.stock_quantity === null ? 'Sin control de stock' : `Existencia: ${p.stock_quantity}`}</p><span className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-primary"><Plus size={14}/>Agregar</span></div></button>)}</div> : <div className="rounded-2xl border border-dashed border-border p-10 text-center text-sm text-muted-foreground">No encontramos productos. Revisa tu búsqueda o agrega productos al catálogo.</div>}
       </div>
