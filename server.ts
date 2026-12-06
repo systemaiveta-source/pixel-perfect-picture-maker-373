@@ -164,6 +164,29 @@ async function startServer() {
     next();
   });
 
+  // The public app shell is delivered by a static CDN. This CORS policy lets
+  // its service worker forward authenticated API/media requests to this server.
+  // Authentication continues to rely on Supabase bearer tokens and RLS.
+  app.use((req, res, next) => {
+    const allowedOrigins = new Set([
+      'https://whatsshop.app',
+      'https://www.whatsshop.app',
+      'https://whatsshop-app-shell.onrender.com',
+      'http://localhost:5173',
+      'http://localhost:3000',
+    ]);
+    const origin = req.headers.origin;
+    if (origin && allowedOrigins.has(origin)) {
+      res.setHeader('Access-Control-Allow-Origin', origin);
+      res.setHeader('Vary', 'Origin');
+      res.setHeader('Access-Control-Allow-Methods', 'GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS');
+      res.setHeader('Access-Control-Allow-Headers', req.headers['access-control-request-headers'] || 'Authorization, Content-Type, Range');
+      res.setHeader('Access-Control-Max-Age', '600');
+    }
+    if (req.method === 'OPTIONS') return res.status(204).end();
+    next();
+  });
+
   app.use(express.json({ limit: '4mb' }));
 
   const generalApiLimiter = createRateLimiter(60_000, 90);

@@ -27,14 +27,51 @@ self.addEventListener('activate', (event) => {
   })());
 });
 
+const BACKEND_ORIGIN = 'https://whatsshop-social-server.onrender.com';
+const BACKEND_PATHS = ['/api/', '/storage/v1/object/public/', '/uploads/'];
+
 self.addEventListener('fetch', (event) => {
   const request = event.request;
   const url = new URL(request.url);
-  if (request.method !== 'GET' || url.origin !== self.location.origin || url.pathname.startsWith('/api/')) return;
+  if (url.origin !== self.location.origin) return;
+
+  // Keep the app shell on the always-on static CDN while backend calls wake
+  // the free Render service independently.
+  if (BACKEND_PATHS.some((prefix) => url.pathname.startsWith(prefix))) {
+    event.respondWith((async () => {
+      const target = new URL(url.pathname + url.search, BACKEND_ORIGIN);
+      const headers = new Headers(request.headers);
+      headers.delete('host');
+      const init = {
+        method: request.method,
+        headers,
+        mode: 'cors',
+        credentials: 'omit',
+        redirect: 'follow',
+        cache: 'no-store',
+      };
+      if (request.method !== 'GET' && request.method !== 'HEAD') {
+        init.body = await request.clone().arrayBuffer();
+      }
+      return fetch(new Request(target.toString(), init));
+    })().catch(() => new Response(JSON.stringify({
+      error: 'WhatsShop está conectando con sus servicios. Intenta nuevamente en unos segundos.',
+      code: 'BACKEND_WAKING',
+    }), {
+      status: 503,
+      headers: {
+        'Content-Type': 'application/json; charset=utf-8',
+        'Cache-Control': 'no-store',
+      },
+    })));
+    return;
+  }
+
+  if (request.method !== 'GET') return;
 
   if (request.mode === 'navigate') {
     event.respondWith(fetch(request, { cache: 'no-store' }).catch(() =>
-      new Response('Sin conexión. Comprueba tu conexión e inténtalo de nuevo.', {
+      new Response('No hay conexión. Comprueba tu conexión e inténtalo de nuevo.', {
         status: 503,
         headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' },
       })

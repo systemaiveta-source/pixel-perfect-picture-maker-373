@@ -70,6 +70,43 @@
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,400..600&family=Fraunces:opsz,wght@9..144,500..700&family=JetBrains+Mono:wght@400;500&family=Outfit:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
   </head>
   <body>
+    <div id="whatsshop-boot" role="status" aria-live="polite">
+      <img src="/whatsshop-logo.svg?v=20261203-official-v3" alt="WhatsShop" />
+      <p>Estamos preparando tu tienda...</p>
+      <span class="whatsshop-boot-track"><span></span></span>
+      <small>Conectando con WhatsShop</small>
+    </div>
+    <style>
+      #whatsshop-boot{position:fixed;inset:0;z-index:2147483000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;background:#071b11;color:#f4fff8;font-family:system-ui,-apple-system,sans-serif;text-align:center;transition:opacity .22s ease}
+      #whatsshop-boot img{width:min(220px,62vw);height:auto;max-height:90px;object-fit:contain}
+      #whatsshop-boot p{margin:8px 0 0;font-size:16px;font-weight:600}
+      #whatsshop-boot small{color:#b8d3c2;font-size:12px}
+      .whatsshop-boot-track{width:min(220px,65vw);height:4px;overflow:hidden;border-radius:99px;background:#244633}
+      .whatsshop-boot-track span{display:block;width:40%;height:100%;border-radius:99px;background:#35bd78;animation:whatsshop-boot-progress 1.2s ease-in-out infinite alternate}
+      @keyframes whatsshop-boot-progress{from{transform:translateX(-5%)}to{transform:translateX(155%)}}
+      #whatsshop-boot.ready{opacity:0;pointer-events:none}
+      @media(prefers-reduced-motion:reduce){.whatsshop-boot-track span{animation:none;width:100%}#whatsshop-boot{transition:none}}
+    </style>
+    <script>
+      (() => {
+        const hideWhenReady = () => {
+          const root = document.getElementById('root');
+          const splash = document.getElementById('whatsshop-boot');
+          if (!root || !splash || !root.firstElementChild) return false;
+          splash.classList.add('ready');
+          window.setTimeout(() => splash.remove(), 250);
+          return true;
+        };
+        const root = document.getElementById('root');
+        if (root) {
+          const observer = new MutationObserver(() => {
+            if (hideWhenReady()) observer.disconnect();
+          });
+          observer.observe(root, { childList: true });
+          hideWhenReady();
+        }
+      })();
+    </script>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
