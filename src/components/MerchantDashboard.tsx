@@ -1,5 +1,6 @@
 import {
   ArrowLeft,
+  Building2,
   BarChart3,
   BookOpen,
   Check,
@@ -97,6 +98,7 @@ import { AccountingDashboard } from './AccountingDashboard';
 import { WhatsShopPOS } from './WhatsShopPOS';
 import { StoreTeamRolesManager } from './StoreTeamRolesManager';
 import { CategoryWorkspace } from './CategoryWorkspace';
+import { BusinessBranchesManager } from './BusinessBranchesManager';
 
 interface MerchantDashboardProps {
   profile: UserProfile;
@@ -112,7 +114,7 @@ interface MerchantDashboardProps {
   onNavigate: (path: string) => void;
 }
 
-type DashboardSection = 'overview' | 'orders' | 'agents' | 'checkout' | 'membership' | 'advertising' | 'accounting' | 'pos' | 'editor' | 'team';
+type DashboardSection = 'overview' | 'orders' | 'agents' | 'checkout' | 'membership' | 'advertising' | 'accounting' | 'pos' | 'editor' | 'team' | 'branches';
 
 export function MerchantDashboard({
   profile,
@@ -161,7 +163,7 @@ export function MerchantDashboard({
     if (params.has('pedido') && params.has('accion')) return 'orders';
     try {
       const saved = window.sessionStorage.getItem(dashboardSectionKey);
-      const allowed: DashboardSection[] = ['overview', 'orders', 'agents', 'checkout', 'membership', 'advertising', 'accounting', 'pos', 'editor', 'team'];
+      const allowed: DashboardSection[] = ['overview', 'orders', 'agents', 'checkout', 'membership', 'advertising', 'accounting', 'pos', 'editor', 'team', 'branches'];
       if (saved && allowed.includes(saved as DashboardSection)) return saved as DashboardSection;
     } catch {
       // Keep the dashboard usable when session storage is unavailable.
@@ -1586,8 +1588,9 @@ export function MerchantDashboard({
               <Megaphone className="w-4 h-4" /><span>Publicidad</span>
             </button>}
             {(isAdmin || store?.ownerUid === profile.uid) && <button type="button" onClick={() => setSection('membership')} className={'min-h-[40px] px-4 py-2 inline-flex items-center gap-2 text-xs font-medium rounded-lg cursor-pointer ' + (section === 'membership' ? 'bg-primary text-primary-foreground' : 'text-foreground hover:bg-muted hover:text-foreground')}>
-              <ShieldCheck className="w-4 h-4" /><span>Planes y membresía</span>
+              <ShieldCheck className="w-4 h-4" /><span>Planes, pagos y renovación</span>
             </button>}
+            {(isAdmin || store?.ownerUid === profile.uid) && <button type="button" onClick={() => setSection('branches')} className={'min-h-[40px] px-4 py-2 inline-flex items-center gap-2 text-xs font-semibold rounded-lg border border-violet-700/20 bg-violet-50 text-violet-800 hover:bg-violet-100 dark:border-violet-300/20 dark:bg-violet-950/40 dark:text-violet-200 dark:hover:bg-violet-900/50 cursor-pointer ' + (section === 'branches' ? 'ring-2 ring-violet-600/30' : '')}><Building2 className="w-4 h-4" /><span>Multitiendas y sucursales</span></button>}
             {!isAdmin && store?.ownerUid === profile.uid && <button type="button" onClick={() => setSection('team')} className={'min-h-[40px] px-4 py-2 inline-flex items-center gap-2 text-xs font-medium rounded-lg cursor-pointer ' + (section === 'team' ? 'bg-primary text-primary-foreground' : 'text-foreground hover:bg-muted hover:text-foreground')}>
               <ShieldCheck className="w-4 h-4" /><span>Equipo y permisos</span>
             </button>}
@@ -1654,13 +1657,17 @@ export function MerchantDashboard({
           <StoreTeamRolesManager key={store.id} storeId={store.id} />
         )}
 
+        {section === 'branches' && store && (isAdmin || store.ownerUid === profile.uid) && (
+          <BusinessBranchesManager key={store.id} store={store} profile={profile} onOpenStore={(slug) => onNavigate(`/tienda/${slug}`)} />
+        )}
+
         {section === 'advertising' && store && (
           <AdvertisingCampaignManager store={store} pricing={platformPlans?.advertisingPricing || { category: { day: 5, week: 15, month: 25 }, homepage: { day: 10, week: 20, month: 50 } }} />
         )}
 
         {section === 'membership' && store && (
           <section className="space-y-5 rounded-xl border border-black/10 bg-white p-5">
-            <div><h2 className="text-xl font-semibold">Planes y membresía</h2><p className="mt-1 text-sm text-[#5C5B57]">Tu plan actual: <strong>{platformPlans?.subscriptionPlans?.find((option) => option.enabled && option.id !== 'trial-month' && option.plan === store.plan)?.label || PLAN_CATALOG[store.plan]?.name || store.plan}</strong>. Tu tienda conserva sus productos, pedidos, agentes y enlace. El cambio se activa al aprobar el pago.</p></div>
+            <div><h2 className="text-xl font-semibold">Planes, pagos y renovación</h2><p className="mt-1 text-sm text-[#5C5B57]">Tu plan actual: <strong>{platformPlans?.subscriptionPlans?.find((option) => option.enabled && option.id !== 'trial-month' && option.plan === store.plan)?.label || PLAN_CATALOG[store.plan]?.name || store.plan}</strong>. Tu tienda conserva sus productos, pedidos, agentes y enlace. El cambio se activa al aprobar el pago.</p></div>
             <StoreMembershipStatus store={store} availablePlans={platformPlans?.subscriptionPlans || []} />
             {paymentRequests.some((request) => request.requestType === 'subscription' && request.status === 'pending') ? <p className="rounded-lg bg-amber-50 p-4 text-sm text-amber-900">Tu comprobante está pendiente de revisión del administrador general. El plan se actualizará automáticamente al aprobarse.</p> : <>
               <div className="flex flex-wrap items-center gap-2"><span className="text-xs font-semibold">Facturación:</span><button type="button" onClick={() => setSubscriptionBillingCycle('monthly')} className={'min-h-9 rounded-lg border px-3 text-xs font-semibold ' + (subscriptionBillingCycle === 'monthly' ? 'border-[#1B5E3A] bg-[#F2F8F2] text-[#1B5E3A]' : 'border-black/10')}>Mensual</button><button type="button" onClick={() => setSubscriptionBillingCycle('annual')} className={'min-h-9 rounded-lg border px-3 text-xs font-semibold ' + (subscriptionBillingCycle === 'annual' ? 'border-[#1B5E3A] bg-[#F2F8F2] text-[#1B5E3A]' : 'border-black/10')}>Anual · ahorra {platformPlans?.subscriptionPlans?.find((option) => option.id === selectedSubscriptionOptionId)?.annualDiscountPercent ?? 20}%</button></div>
