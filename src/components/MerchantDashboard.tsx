@@ -1658,7 +1658,7 @@ export function MerchantDashboard({
         )}
 
         {section === 'branches' && store && (isAdmin || store.ownerUid === profile.uid) && (
-          <BusinessBranchesManager key={store.id} store={store} profile={profile} onOpenStore={(slug) => onNavigate(`/tienda/${slug}`)} />
+          <BusinessBranchesManager key={store.id} store={store} profile={profile} onOpenStore={(slug) => onNavigate(`/panel/${slug}`)} />
         )}
 
         {section === 'advertising' && store && (
