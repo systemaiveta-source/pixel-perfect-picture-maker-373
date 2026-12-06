@@ -1773,11 +1773,11 @@ export function MerchantDashboard({
             {/* 4 KPI Cards */}
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
               <div className="p-5 rounded-xl bg-white border border-black/10 space-y-1.5">
-                <p className="text-xs text-[#5C5B57]">Productos</p>
+                <p className="text-xs text-[#5C5B57]">Productos publicados</p>
                 <p className="text-2xl font-semibold tabular-nums">
-                  {productRecords.length} / {planLimits.maxProducts}
+                  {productRecords.filter((product) => product.isPublic).length} / {planLimits.maxProducts}
                 </p>
-                <p className="text-[11px] text-[#5C5B57]">Plan {store.plan.toUpperCase()}</p>
+                <p className="text-[11px] text-[#5C5B57]">Inventario interno: {productRecords.length} · Plan {store.plan.toUpperCase()}</p>
               </div>
 
               <div className="p-5 rounded-xl bg-white border border-black/10 space-y-1.5">
