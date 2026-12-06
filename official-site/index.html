@@ -51,6 +51,28 @@ body[data-theme="light"] .annual-bonus{background:radial-gradient(circle at 8% 5
 @media(max-width:600px){.annual-bonus{grid-template-columns:auto 1fr;padding:17px;gap:13px}.annual-bonus-icon{width:48px;height:48px;font-size:25px}.annual-bonus button{grid-column:1/-1;width:100%}.annual-toggle{justify-content:flex-start;margin-top:0}}
 @media(max-width:900px){.links{display:none}.heroGrid,.partner{grid-template-columns:1fr}.visual{max-width:560px}.plans{grid-template-columns:repeat(2,1fr)}.plan:last-child{grid-column:1/-1}.grid3{grid-template-columns:1fr 1fr}}
 @media(max-width:600px){.wrap{width:min(100% - 28px,1160px)}.navin{height:64px}.actions .secondary{display:none}.actions .btn{min-height:40px;padding:0 12px;font-size:12px}.brand{font-size:22px}.hero{padding:66px 0 54px}.heroGrid{gap:35px}h1{letter-spacing:-2px}.lead{font-size:16px}.visual{padding:16px}.mock{padding:14px}.productArt{height:62px}section{padding:62px 0}.grid3,.split,.steps{grid-template-columns:1fr}.plans{grid-template-columns:1fr 1fr}.plan:last-child{grid-column:auto}.plan{padding:16px 13px}.price{font-size:29px}.plan ul{min-height:0}.partner{padding:26px 21px}.cta{padding:48px 18px}}
+
+/* Mobile-first compact membership cards */
+@media(max-width:600px){
+  #planes .plans{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:stretch}
+  #planes .plan{min-width:0;padding:13px 11px 12px;border-radius:15px;display:flex;flex-direction:column;gap:7px;overflow:hidden}
+  #planes .plan:last-child{grid-column:auto}
+  #planes .planName{font-size:13px;line-height:1.2;letter-spacing:-.2px;min-height:30px;display:flex;align-items:center}
+  #planes .price{font-size:25px;line-height:1.05;margin:0;white-space:nowrap}
+  #planes .price small{font-size:10px;white-space:normal}
+  #planes .plan>p{font-size:10.5px;line-height:1.35;margin:0;min-height:29px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  #planes .plan ul{margin:2px 0 5px;padding-left:14px;display:flex;flex-direction:column;gap:4px;min-height:0}
+  #planes .plan ul li{font-size:10px;line-height:1.3;overflow-wrap:anywhere}
+  #planes .plan ul li:nth-child(n+4){display:none}
+  #planes .plan .btn{width:100%;min-height:36px;padding:7px 5px;font-size:10.5px;line-height:1.15;white-space:normal;margin-top:auto}
+  #planes .plan.featured{transform:none;box-shadow:0 5px 18px #0002}
+  #planes .plan.featured:before{font-size:8px;padding:3px 7px}
+  #sucursales .branch-rates-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+  #sucursales .branch-rates-grid .card{padding:13px 11px;border-radius:14px}
+  #sucursales .branch-rates-grid .card h3{font-size:13px;line-height:1.2;margin:0 0 7px}
+  #sucursales .branch-rates-grid .card p{font-size:11px;line-height:1.35;margin:4px 0}
+}
+@media(max-width:360px){#planes .plans{gap:7px}#planes .plan{padding:11px 9px}#planes .price{font-size:22px}#planes .plan ul li{font-size:9.5px}}
 </style>
 <link rel="icon" href="/favicon.svg?v=20261203-official-v3" type="image/svg+xml"><link rel="apple-touch-icon" href="/whatsshop-app-icon.svg?v=20261203-official-v3"><meta name="application-name" content="WhatsShop"><meta name="author" content="WhatsShop"><script type="application/ld+json">{"@context":"https://schema.org","@type":"Organization","name":"WhatsShop","url":"https://whatsshop.app/","logo":"https://whatsshop.app/whatsshop-logo.svg"}</script></head>
 <body>
@@ -80,7 +102,7 @@ body[data-theme="light"] .annual-bonus{background:radial-gradient(circle at 8% 5
 <article class="card"><div class="icon">▧</div><h3>POS y contabilidad por local</h3><p>El punto de venta está incluido como beneficio de la membresía. Cada sucursal mantiene sus ventas, caja, inventario y registros contables separados.</p></article>
 <article class="card"><div class="icon">▥</div><h3>Reportes consolidados</h3><p>Consulta ventas online, ventas POS, pedidos pendientes y movimientos contables por sucursal o en el conjunto de la empresa, agrupados por moneda.</p></article>
 
-</div><div class="audience" style="margin-top:18px"><h3>Pagos y activación de sucursales</h3><p class="sub">Desde el panel de tu comercio puedes solicitar sucursales adicionales, consultar el total antes de pagar y enviar el comprobante. La sucursal se activa después de verificar el pago. Puedes consultar también el estado de tus solicitudes y renovaciones.</p></div><div class="audience" style="margin-top:18px"><h3>Planes y tarifas para administrar varias sucursales</h3><p class="sub">Cada plan indica cuántas sucursales incluye y cuánto cuesta cada sucursal adicional al mes.</p><div class="grid3">
+</div><div class="audience" style="margin-top:18px"><h3>Pagos y activación de sucursales</h3><p class="sub">Desde el panel de tu comercio puedes solicitar sucursales adicionales, consultar el total antes de pagar y enviar el comprobante. La sucursal se activa después de verificar el pago. Puedes consultar también el estado de tus solicitudes y renovaciones.</p></div><div class="audience" style="margin-top:18px"><h3>Planes y tarifas para administrar varias sucursales</h3><p class="sub">Cada plan indica cuántas sucursales incluye y cuánto cuesta cada sucursal adicional al mes.</p><div class="grid3 branch-rates-grid">
 <article class="card"><h3>Plan Pro</h3><p><strong>Hasta 2 sucursales</strong></p><p><strong>US$5</strong> por cada sucursal adicional / mes</p></article>
 <article class="card"><h3>Plan US$10</h3><p><strong>Hasta 3 sucursales</strong></p><p><strong>US$10</strong> por cada sucursal adicional / mes</p></article>
 <article class="card"><h3>Plan US$15</h3><p><strong>Hasta 5 sucursales</strong></p><p><strong>US$15</strong> por cada sucursal adicional / mes</p></article>
