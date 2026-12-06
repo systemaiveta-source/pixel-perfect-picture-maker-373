@@ -265,6 +265,7 @@ export function recordToCatalogProduct(rec: ProductRecord): CatalogProduct {
     stockStatus,
     featured: Boolean(rec.featured),
     consultationsCount: Number(rec.consultationsCount || 0),
+    isPublic: Boolean(rec.isPublic),
     stockQuantity: rec.stockQuantity ?? null,
     categoryData,
   };
@@ -996,7 +997,7 @@ export async function upsertProductRecord(store: StoreRecord, product: CatalogPr
   const canonicalCategory = (storeCategories || []).find((item) => String(item.name || '').trim().toLocaleLowerCase() === requestedCategory.toLocaleLowerCase());
   if (!canonicalCategory) throw new Error('Primero crea la categoría del artículo en Administrar categorías.');
   const id = sanitizeId(product.id || makeId('prod'));
-  const isPublic = store.published && store.status === 'active';
+  const isPublic = store.published && store.status === 'active' && product.isPublic === true;
   const payload: ProductRecord = {
     id, storeId: store.id, ownerUid: store.ownerUid, isPublic,
     name: product.name.trim().slice(0,120), category: String(canonicalCategory.name).trim().slice(0,60),
