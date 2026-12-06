@@ -734,7 +734,7 @@ export function MerchantDashboard({
         { documentType: 'business_registration', storagePath: annualBusinessPath },
       ] : undefined);
       setPaymentRequests((current) => [created, ...current]);
-      setSubscriptionMessage((annual ? 'Solicitud anual enviada con identificación, registro comercial y comprobante. El check azul se activará cuando el pago y ambos documentos sean aprobados. ' : 'Solicitud mensual enviada para aprobación. El plan mensual no incluye check azul. ') + 'Total calculado: US
+      setSubscriptionMessage((annual ? 'Solicitud anual enviada con identificación, registro comercial y comprobante. El check azul se activará cuando el pago y ambos documentos sean aprobados. ' : 'Solicitud mensual enviada para aprobación. El plan mensual no incluye check azul. ') + 'Total calculado: USD ' + Number(created.amountUsd ?? 0).toFixed(2) + '.');
       setSubscriptionReceiptUrl(''); setSubscriptionReference('');
       setAnnualIdentityPath(''); setAnnualBusinessPath('');
       await onRefreshStores();
