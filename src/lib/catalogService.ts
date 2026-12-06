@@ -1547,12 +1547,14 @@ export async function adminToggleStoreVisibility(store:StoreRecord,makePublic:bo
   if(!data)throw new Error('No se encontró la tienda activa o no tienes permisos para cambiar su visibilidad.');
   const {error:settingsError}=await supabase.from('store_settings').update({is_public:makePublic}).eq('store_id',store.id);
   if(settingsError)throw new Error(settingsError.message);
-  const [categories,products]=await Promise.all([
-    supabase.from('categories').update({is_public:makePublic}).eq('store_id',store.id),
-    supabase.from('products').update({is_public:makePublic}).eq('store_id',store.id),
-  ]);
-  if(categories.error)throw new Error(categories.error.message);
-  if(products.error)throw new Error(products.error.message);
+  const {error:categoryError}=await supabase.from('categories').update({is_public:makePublic}).eq('store_id',store.id);
+  if(categoryError)throw new Error(categoryError.message);
+  // Enabling a store must preserve each product's own publication state.
+  // Disabling a store hides all products but never deletes inventory.
+  if(!makePublic){
+    const {error:productError}=await supabase.from('products').update({is_public:false}).eq('store_id',store.id);
+    if(productError)throw new Error(productError.message);
+  }
   await logSensitiveAction(makePublic?'PUBLISH_STORE':'UNPUBLISH_STORE','store',store.id,
     `Visibilidad pública de la tienda ${store.slug}: ${makePublic?'activada':'desactivada'} por el administrador.`);
 }
