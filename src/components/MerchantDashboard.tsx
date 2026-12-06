@@ -917,6 +917,9 @@ export function MerchantDashboard({
   const handleToggleProductPublication = async (product: CatalogProduct) => {
     if (!store || !config) return;
     const willPublish = product.isPublic !== true;
+    if (willPublish && (!store.published || store.status !== 'active')) {
+      throw new Error('Primero activa y publica la tienda. El artículo seguirá guardado en tu inventario y disponible en el POS.');
+    }
     const publicCount = productRecords.filter((item) => item.isPublic).length;
     if (willPublish && publicCount >= planLimits.maxProducts) {
       throw new Error(`Tu plan permite ${planLimits.maxProducts} productos publicados. Oculta otro artículo o mejora tu plan para publicar más. Tu inventario interno y POS no tienen este límite.`);
