@@ -126,7 +126,7 @@ export function WhatsShopPOS({ store, onExit }: Props) {
     w.document.close();
   };
 
-  return <section className="min-h-[calc(100vh-7rem)] space-y-5 text-foreground">
+  return <section className="whats-shop-pos min-h-[calc(100vh-7rem)] space-y-5 text-foreground">
     <header className="flex flex-wrap items-center justify-between gap-3">
       <div className="flex items-center gap-3"><button onClick={onExit} className="rounded-xl border border-border p-2 hover:bg-muted" aria-label="Volver"><ArrowLeft size={19}/></button><div><div className="flex items-center gap-2"><h1 className="text-2xl font-bold tracking-tight">WhatsShop POS</h1><span className="rounded-full bg-emerald-100 px-2.5 py-1 text-[11px] font-semibold text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">Incluido en tu membresía</span></div><p className="text-sm text-muted-foreground">Punto de venta · {store.storeName}</p></div></div>
       <div className="flex flex-wrap gap-2"><button onClick={() => setTab('sale')} className={`rounded-xl px-4 py-2.5 text-sm font-semibold ${tab === 'sale' ? 'bg-primary text-primary-foreground' : 'border border-border hover:bg-muted'}`}><ShoppingBag className="mr-2 inline" size={16}/>Nueva venta</button><button onClick={() => setTab('history')} className={`rounded-xl px-4 py-2.5 text-sm font-semibold ${tab === 'history' ? 'bg-primary text-primary-foreground' : 'border border-border hover:bg-muted'}`}><Clock3 className="mr-2 inline" size={16}/>Historial</button><button onClick={() => setTab('devices')} className={`rounded-xl px-4 py-2.5 text-sm font-semibold ${tab === 'devices' ? 'bg-primary text-primary-foreground' : 'border border-border hover:bg-muted'}`}><CreditCard className="mr-2 inline" size={16}/>Dispositivos</button></div>
