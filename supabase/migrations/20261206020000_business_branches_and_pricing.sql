@@ -31,9 +31,9 @@ create table if not exists public.business_branches (
   is_primary boolean not null default false,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
-  constraint business_branches_primary_group_unique unique (group_id, is_primary) deferrable initially immediate
 );
 
+create unique index if not exists business_branches_one_primary_idx on public.business_branches(group_id) where is_primary=true;
 create index if not exists business_branches_group_idx on public.business_branches(group_id, status);
 create index if not exists business_branches_owner_idx on public.business_branches(owner_uid, primary_store_id);
 
@@ -274,7 +274,7 @@ begin
     store_address,city,region,country_code,plan_id,monthly_price_usd,status,is_primary
   ) values (
     v_branch_id,v_group_id,v_main.owner_uid,v_main.id,v_branch_store_id,trim(p_branch_name),
-    trim(p_whatsapp_number),coalesce(trim(p_store_address),''),coalesce(trim(p_city,'') ,''),
+    trim(p_whatsapp_number),coalesce(trim(p_store_address),''),coalesce(trim(p_city),''),
     coalesce(trim(p_region),''),coalesce(nullif(trim(p_country_code),''),v_main.store_country_code),
     v_plan_id,v_monthly_price,v_status,false
   );
