@@ -1957,6 +1957,11 @@ export function PlatformAdminPanel({ onNavigate, onSignOut }: PlatformAdminPanel
                 <X className="w-4 h-4" />
               </button>
             </div>
+            {feedback && (
+              <div role="status" aria-live="polite" className="mx-4 mt-3 rounded-lg border border-sky-200 bg-sky-50 px-3 py-2 text-xs text-sky-950">
+                {feedback}
+              </div>
+            )}
             {previewReceiptReq.requestType === 'verification' && (
               <section className="p-4 border-b border-black/10 space-y-3">
                 <div>
@@ -1971,9 +1976,9 @@ export function PlatformAdminPanel({ onNavigate, onSignOut }: PlatformAdminPanel
                     </div>
                     {doc.signedUrl ? <a href={doc.signedUrl} target="_blank" rel="noreferrer" className="text-xs text-sky-700 underline inline-flex items-center gap-1"><ExternalLink className="h-3 w-3" />Abrir documento privado</a> : <p className="text-[11px] text-red-700">No se pudo generar el enlace privado. Comprueba el acceso al archivo en Storage.</p>}
                     {doc.status === 'pending' && (
-                      <div className="flex gap-2">
-                        <button type="button" disabled={processingVerificationDocumentId === doc.id} onClick={() => handleVerificationDocumentStatus(doc.id, 'rejected')} className="rounded-lg border border-red-200 px-3 py-1.5 text-[11px] text-red-700 disabled:opacity-50">{processingVerificationDocumentId === doc.id ? 'Guardando…' : 'Rechazar documento'}</button>
-                        <button type="button" disabled={processingVerificationDocumentId === doc.id} onClick={() => handleVerificationDocumentStatus(doc.id, 'approved')} className="rounded-lg bg-sky-600 px-3 py-1.5 text-[11px] text-white disabled:opacity-50">{processingVerificationDocumentId === doc.id ? 'Guardando…' : 'Aprobar documento'}</button>
+                      <div className="flex flex-wrap gap-2">
+                        <button type="button" disabled={processingVerificationDocumentId !== null} onClick={() => handleVerificationDocumentStatus(doc.id, 'rejected')} className="rounded-lg border border-red-200 px-3 py-1.5 text-[11px] text-red-700 disabled:opacity-50">{processingVerificationDocumentId === doc.id ? 'Guardando…' : 'Rechazar documento'}</button>
+                        <button type="button" disabled={processingVerificationDocumentId !== null} onClick={() => handleVerificationDocumentStatus(doc.id, 'approved')} className="rounded-lg bg-sky-600 px-3 py-1.5 text-[11px] text-white disabled:opacity-50">{processingVerificationDocumentId === doc.id ? 'Guardando…' : 'Aprobar documento'}</button>
                       </div>
                     )}
                   </div>
@@ -2005,7 +2010,7 @@ export function PlatformAdminPanel({ onNavigate, onSignOut }: PlatformAdminPanel
                     onClick={() => handleApprovePayment(previewReceiptReq)}
                     className="min-h-[38px] px-4 py-1.5 text-xs font-medium rounded-lg bg-[#1B5E3A] text-white hover:opacity-90 cursor-pointer"
                   >
-                    {previewReceiptReq.requestType === 'verification' ? 'Confirmar pago recibido y aprobar insignia azul' : 'Confirmar pago y activar tienda'}
+                    {processingPaymentId === previewReceiptReq.id ? 'Procesando aprobación…' : previewReceiptReq.requestType === 'verification' ? 'Confirmar pago recibido y aprobar insignia azul' : 'Confirmar pago y activar tienda'}
                   </button>
                 </>
               )}
