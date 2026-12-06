@@ -1230,6 +1230,7 @@ export function MerchantDashboard({
         initialTab={editorInitialTab}
         onUpdateConfig={handleUpdateConfig}
         onSaveProduct={handleSaveProduct}
+        onToggleProductPublication={handleToggleProductPublication}
         onDeleteProduct={handleDeleteProduct}
         onDuplicateProduct={handleDuplicateProduct}
         onImportProducts={handleImportProducts}
