@@ -653,12 +653,21 @@ export async function createAccountAndStore(payload: OnboardingPayload): Promise
   if (!payload.isTrial) {
     const paymentConfig = await getSubscriptionConfiguration();
     const selectedSubscription = paymentConfig.subscriptionPlans.find((item) => item.id === payload.subscriptionPlanId && item.enabled);
-    const amountUsd = selectedSubscription
-      ? (payload.annualBilling ? selectedSubscription.priceUsd * 12 * (1 - (selectedSubscription.annualDiscountPercent ?? 20) / 100) : selectedSubscription.priceUsd)
-      : undefined;
-    if (!amountUsd || !Number.isFinite(amountUsd) || amountUsd <= 0) {
+    if (!selectedSubscription) {
       await supabase.from('stores').delete().eq('id', cleanSlug);
-      throw new Error('La duración seleccionada no es válida.');
+      throw new Error('El plan seleccionado ya no está disponible. Actualiza la página e inténtalo nuevamente.');
+    }
+    // The database quote is the source of truth: it applies annual pricing and
+    // every currently valid membership promotion using the same rules as review.
+    const { data: quote, error: quoteError } = await supabase.rpc('get_membership_payment_quote', {
+      p_store_id: cleanSlug,
+      p_subscription_plan_id: payload.subscriptionPlanId,
+      p_duration_months: payload.durationMonths,
+    });
+    const amountUsd = quote && Number(quote.total_usd);
+    if (quoteError || !Number.isFinite(amountUsd) || amountUsd <= 0) {
+      await supabase.from('stores').delete().eq('id', cleanSlug);
+      throw new Error(quoteError?.message || 'No se pudo calcular el precio final de la membresía. No se registró el pago.');
     }
     const { error: paymentError } = await supabase.from('payment_requests').insert({
       uid: payload.uid,
