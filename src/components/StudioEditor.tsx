@@ -191,7 +191,8 @@ export function StudioEditor({
   const isRestaurantStore = store.storeCategory === 'restaurante';
   const editableHeroCards = config.heroDesign?.cards ?? (isRestaurantStore ? [{ icon: '🍔', title: 'Favoritos de la casa', description: 'Hamburguesas y platos preparados al momento' }, { icon: '🍕', title: 'Arma tu pedido', description: 'Elige tamaños y agrega tus extras favoritos' }, { icon: '🛵', title: 'Entrega o retiro', description: 'Selecciona cómo quieres recibir tu pedido al finalizar' }] : store.storeCategory === 'supermercado' ? [{ icon: '🥬', title: 'Frescos del día', description: 'Frutas, verduras y productos seleccionados' }, { icon: '🏷️', title: 'Ofertas y ahorro', description: 'Promociones visibles en cada producto' }, { icon: '🚚', title: 'Entrega o retiro', description: 'Elige la modalidad disponible al finalizar tu compra' }] : [{ icon: '✦', title: 'Productos destacados', description: 'Conoce las novedades y selecciones de este comercio' }, { icon: '✦', title: 'Atención personalizada', description: 'Resuelve tus dudas directamente con el negocio' }, { icon: '✓', title: 'Compra con confianza', description: 'Consulta disponibilidad y detalles de cada artículo' }]);
   const publicUrl = buildSocialPreviewUrl(config);
-  const atProductLimit = products.length >= planLimits.maxProducts;
+  const publishedProductCount = products.filter((product) => product.isPublic === true).length;
+  const atProductLimit = publishedProductCount >= planLimits.maxProducts;
 
   // Persist every edit immediately. The saved draft is scoped to this store
   // and is removed only after a successful save or an explicit cancel.
@@ -262,12 +263,6 @@ export function StudioEditor({
 
   const startNewProduct = () => {
     if (editingProduct) { setEditorVisible(true); return; }
-    if (atProductLimit) {
-      setFeedback(
-        `Alcanzaste el límite de ${planLimits.maxProducts} productos de tu plan (${store.plan.toUpperCase()}).`
-      );
-      return;
-    }
     if (categories.length === 0) {
       setShowCategoryManager(true);
       setFeedback('Primero crea una categoría para organizar tu catálogo. Después podrás subir artículos.');
@@ -300,7 +295,7 @@ export function StudioEditor({
 
   const handleSaveProductSubmit = async () => {
     if (!editingProduct || !editingProduct.name.trim() || productSaveLock.current || uploadingImage) return;
-    if (isNewProduct && atProductLimit) { setFeedback(`Alcanzaste el límite de ${planLimits.maxProducts} productos de tu plan.`); return; }
+    
     const optionsError = isRestaurantStore ? validateRestaurantOptionDraft(editingProduct.categoryData?.optionGroups) : null;
     if (optionsError) { setFeedback(optionsError); return; }
     const selectedCategory = categories.find((category) => category.name.trim().toLocaleLowerCase() === editingProduct.category.trim().toLocaleLowerCase());
@@ -526,19 +521,12 @@ export function StudioEditor({
 
   const handleImportParsedBulk = async () => {
     if (parsedBulkPreview.length === 0) return;
-    const remainingSlots = Math.max(0, planLimits.maxProducts - products.length);
-    if (remainingSlots === 0) {
-      setFeedback(
-        `Tu catálogo ya alcanzó el máximo de ${planLimits.maxProducts} productos de tu plan.`
-      );
-      return;
-    }
-    const toImport = parsedBulkPreview.slice(0, remainingSlots);
+    const toImport = parsedBulkPreview;
     try {
       await onImportProducts(toImport);
       setBulkText('');
       setFeedback(
-        `Se agregaron ${toImport.length} productos al catálogo. Ya puedes editar sus fotos o precios.`
+        `Se agregaron ${toImport.length} productos al inventario. La publicación se administra por separado.`
       );
       setActiveTab('products');
     } catch (err) {
@@ -629,16 +617,7 @@ export function StudioEditor({
       });
       const valid = rows.filter((row) => !row.error);
       const newRows = valid.filter((row) => !row.isUpdate).length;
-      if (products.length + newRows > planLimits.maxProducts) {
-        const allowedNew = Math.max(0, planLimits.maxProducts - products.length);
-        let seenNew = 0;
-        rows.forEach((row) => {
-          if (!row.error && !row.isUpdate) {
-            seenNew += 1;
-            if (seenNew > allowedNew) row.error = 'Supera el límite de productos de tu plan.';
-          }
-        });
-      }
+      // CSV imports populate internal inventory; the public quota is separate.
       setCsvPreview(rows);
       setCsvMessage(`Vista previa: ${rows.filter((row) => !row.error).length} válidos, ${rows.filter((row) => row.error).length} con errores. Los SKU existentes se actualizarán.`);
     } catch (error) {
@@ -1321,7 +1300,7 @@ export function StudioEditor({
                 <div className="flex items-center justify-between gap-3">
                   <div>
                     <h2 className="text-sm font-semibold">
-                      Productos ({products.length}/{planLimits.maxProducts})
+                      Inventario ({products.length}) · Publicados ({publishedProductCount}/{planLimits.maxProducts})
                     </h2>
                     <p className="text-[11px] text-neutral-500 tabular-nums">
                       Plan {store.plan.toUpperCase()} · Almacenamiento{' '}
@@ -1332,8 +1311,8 @@ export function StudioEditor({
                   <button
                     type="button"
                     onClick={startNewProduct}
-                    disabled={categories.length === 0 || atProductLimit}
-                    title={categories.length === 0 ? 'Crea primero una categoría' : 'Agregar artículo'}
+                    disabled={categories.length === 0}
+                    title={categories.length === 0 ? 'Crea primero una categoría' : 'Agregar artículo al inventario'}
                     className="min-h-[40px] px-3.5 py-2 inline-flex items-center gap-1.5 text-xs font-medium rounded-lg bg-[#171716] text-white hover:bg-neutral-800 transition-colors cursor-pointer shrink-0"
                   >
                     <Plus className="w-4 h-4" />
