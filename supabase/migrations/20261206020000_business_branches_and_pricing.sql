@@ -134,16 +134,16 @@ update public.platform_settings ps
 set subscription_plans = (
   select jsonb_agg(item order by ord)
   from (
-    select value as item, ord
-    from jsonb_array_elements(ps.subscription_plans) with ordinality
-    where value->>'id' <> 'pro-plus'
+    select plans.value as item, plans.ord::numeric as ord
+    from jsonb_array_elements(ps.subscription_plans) with ordinality as plans(value, ord)
+    where plans.value->>'id' <> 'pro-plus'
     union all
     select jsonb_build_object(
       'id','pro-plus','plan','pro','label','Plan US$15','enabled',true,
       'priceUsd',15,'durationMonths',1,'annualDiscountPercent',20,
       'description','Plan de US$15 con hasta 5 sucursales incluidas.',
-      'features',coalesce((select value->'features' from jsonb_array_elements(ps.subscription_plans) where value->>'id'='gold' limit 1),'[]'::jsonb)
-    ), 3
+      'features',coalesce((select value->'features' from jsonb_array_elements(ps.subscription_plans) as plans(value) where plans.value->>'id'='gold' limit 1),'[]'::jsonb)
+    ), 3.5::numeric
   ) ordered
 )
 where ps.id='plans'
