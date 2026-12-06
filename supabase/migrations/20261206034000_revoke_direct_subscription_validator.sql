@@ -1,0 +1,1 @@
+revoke all on function public.validate_subscription_payment_request() from public,anon,authenticated;
