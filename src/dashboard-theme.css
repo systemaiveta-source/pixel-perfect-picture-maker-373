@@ -98,3 +98,70 @@
   border-color: var(--dash-border);
 }
 /* Sales-agent dashboard uses the same theme tokens as both admin dashboards. */
+
+/* POS: apply the dashboard theme to the complete sales, history and devices views. */
+.whats-shop-pos {
+  min-height: calc(100vh - 7rem);
+  background: var(--dash-canvas);
+  color: var(--dash-text);
+  color-scheme: light;
+}
+.dark .whats-shop-pos {
+  background: var(--dash-canvas) !important;
+  color: var(--dash-text) !important;
+  color-scheme: dark;
+}
+.dark .whats-shop-pos :is(h1,h2,h3,h4,p,label,span,small,strong,b,th,td,li) {
+  color: inherit;
+}
+.dark .whats-shop-pos :is(.text-muted-foreground,[class*="text-gray-"],[class*="text-slate-"],[class*="text-neutral-"],[class*="text-stone-"]) {
+  color: var(--dash-muted) !important;
+}
+.dark .whats-shop-pos :is(.bg-card,.bg-background,.bg-white,[class*="bg-white"],[class*="bg-neutral-50"],[class*="bg-gray-50"],[class*="bg-slate-50"]) {
+  background-color: var(--dash-surface) !important;
+  color: var(--dash-text);
+}
+.dark .whats-shop-pos :is(.bg-muted,[class*="bg-primary/5"],[class*="bg-primary/10"]) {
+  background-color: var(--dash-surface-raised) !important;
+  color: var(--dash-text);
+}
+.dark .whats-shop-pos :is(.border,.border-border,[class*="border-"]) {
+  border-color: var(--dash-border);
+}
+.dark .whats-shop-pos :is(input:not([type="checkbox"]):not([type="radio"]),select,textarea) {
+  background-color: var(--dash-input) !important;
+  color: var(--dash-input-text) !important;
+  border-color: var(--dash-border) !important;
+  color-scheme: dark;
+}
+.dark .whats-shop-pos :is(input,select,textarea)::placeholder {
+  color: var(--dash-muted) !important;
+  opacity: 1;
+}
+.dark .whats-shop-pos :is(table,thead,tbody,tr,th,td) {
+  border-color: var(--dash-border);
+}
+.dark .whats-shop-pos [role="alert"]:not([class*="dark:bg-"]),
+.dark .whats-shop-pos [role="status"]:not([class*="dark:bg-"]) {
+  background-color: var(--dash-surface-raised);
+  color: var(--dash-text);
+}
+.dark .whats-shop-pos button:not([class*="bg-primary"]):not([class*="bg-emerald-"]):not([class*="bg-red-"]) {
+  color: inherit;
+}
+.dark .whats-shop-pos button:not([class*="bg-"]):hover {
+  background-color: var(--dash-hover);
+}
+.dark .whats-shop-pos .text-foreground {
+  color: var(--dash-text) !important;
+}
+.dark .whats-shop-pos .text-muted-foreground {
+  color: var(--dash-muted) !important;
+}
+/* Keep high-contrast semantic notices legible in the device setup and POS history. */
+.dark .whats-shop-pos :is(.bg-red-50,.bg-emerald-50,.bg-amber-50) {
+  background-color: var(--dash-surface-raised) !important;
+}
+.dark .whats-shop-pos :is(.text-red-800,.text-red-900,.text-emerald-800,.text-emerald-900,.text-amber-950) {
+  color: var(--dash-text) !important;
+}
