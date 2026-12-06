@@ -83,8 +83,8 @@ export function WhatsShopPOS({ store, onExit }: Props) {
         code = url.searchParams.get('sku') || url.searchParams.get('code') || url.searchParams.get('barcode') || url.pathname.split('/').filter(Boolean).pop() || scanned;
       }
     } catch { /* Keep the scanned value. */ }
-    const normalized = code.replace(/\\s+/g, '').toLocaleLowerCase();
-    const match = products.find(p => [p.sku, p.id].some(value => String(value || '').replace(/\\s+/g, '').toLocaleLowerCase() === normalized));
+    const normalized = code.replace(/\s+/g, '').toLocaleLowerCase();
+    const match = products.find(p => [p.sku, p.id].some(value => String(value || '').replace(/\s+/g, '').toLocaleLowerCase() === normalized));
     if (!match) {
       setError('Código no encontrado. Registra el código de barras o QR en el campo SKU del producto.');
       setScanCode('');
