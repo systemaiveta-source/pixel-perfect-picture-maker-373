@@ -660,7 +660,7 @@ export async function createAccountAndStore(payload: OnboardingPayload): Promise
     // Submit through the database's authoritative payment workflow. It recalculates
     // the current promotion, validates the enabled payment method, and prevents
     // duplicate pending requests in one transaction.
-    const { error: paymentError } = await supabase.rpc('submit_membership_payment_with_promotions', {
+    const { data: paymentRows, error: paymentError } = await supabase.rpc('submit_membership_payment_with_promotions', {
       p_store_id: cleanSlug,
       p_subscription_plan_id: payload.subscriptionPlanId,
       p_receipt_image_url: payload.receiptImageUrl || '',
@@ -669,6 +669,11 @@ export async function createAccountAndStore(payload: OnboardingPayload): Promise
       p_duration_months: payload.durationMonths,
       p_documents: [],
     });
+    const amountUsd = Number(Array.isArray(paymentRows) ? paymentRows[0]?.amount_usd : paymentRows?.amount_usd);
+    if (!paymentError && (!Number.isFinite(amountUsd) || amountUsd <= 0)) {
+      await supabase.from('stores').delete().eq('id', cleanSlug);
+      throw new Error('La solicitud de pago no devolvió un importe válido. No continúes con una transferencia hasta verificarlo.');
+    }
     if (paymentError) {
       await supabase.from('stores').delete().eq('id', cleanSlug);
       throw new Error(paymentError.message);
