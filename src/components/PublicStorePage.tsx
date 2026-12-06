@@ -74,6 +74,17 @@ export function PublicStorePage({
   // Preserve the created tracking code if proof upload needs to be retried.
   const pendingOrderTrackingCodes = useRef<Record<string, string>>({});
   const [publicRatings, setPublicRatings] = useState<{ store: PublicRatingSummary; products: Record<string, PublicRatingSummary> }>({ store: { average: 0, count: 0 }, products: {} });
+  const [publicBranches, setPublicBranches] = useState<Array<{branch_id:string;store_id:string;slug:string;name:string;city:string;store_address:string;is_primary:boolean}>>([]);
+
+  useEffect(() => {
+    let active = true;
+    supabase.rpc('get_public_business_branches', { p_store_slug: slug }).then(({ data, error }) => {
+      if (!active) return;
+      if (error || !Array.isArray(data)) { setPublicBranches([]); return; }
+      setPublicBranches(data as Array<{branch_id:string;store_id:string;slug:string;name:string;city:string;store_address:string;is_primary:boolean}>);
+    });
+    return () => { active = false; };
+  }, [slug]);
 
   const cartStorageKey = `wa_cart_${slug}`;
   const ordersStorageKey = `wa_recent_orders_${slug}`;
@@ -723,6 +734,20 @@ export function PublicStorePage({
           <span className="min-w-0 truncate text-xs font-semibold text-[#69736A]">{config.storeName}</span>
         </div>
       </div>
+      {publicBranches.length > 1 && (
+        <nav aria-label="Sucursales de este comercio" className="border-b border-[#DDE5DA] bg-[#F7FAF7] px-4 py-2">
+          <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-2">
+            <span className="mr-1 text-[11px] font-bold text-[#526456]">Sucursales:</span>
+            {publicBranches.map((branch) => (
+              <button key={branch.branch_id} type="button" onClick={() => onNavigate('/tienda/' + branch.slug)} aria-current={branch.slug === bundle.store.slug ? 'page' : undefined}
+                className={'min-h-8 rounded-full border px-3 py-1 text-[11px] font-semibold ' + (branch.slug === bundle.store.slug ? 'border-[#1B5E3A] bg-[#1B5E3A] text-white' : 'border-[#D6E2D7] bg-white text-[#31543A] hover:border-[#1B5E3A]')}>
+                {branch.name}{branch.city ? ' · ' + branch.city : ''}
+              </button>
+            ))}
+          </div>
+        </nav>
+      )}
+
       {isOwner && (
         <div className="bg-[#171716] text-white px-4 py-2 text-xs">
           <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">

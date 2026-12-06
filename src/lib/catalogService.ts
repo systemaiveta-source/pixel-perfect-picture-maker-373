@@ -145,6 +145,7 @@ export const DEFAULT_PLATFORM_PLANS: PlatformSettingsRecord = {
     { id: 'trial-month', label: 'Mes de prueba', durationMonths: 1, priceUsd: 1, annualDiscountPercent: 0, description: 'Primer mes de prueba por $1', features: ['Acceso durante 30 días', 'Hasta 50 productos', 'Catálogo digital y pedidos por WhatsApp', 'Soporte: únicamente asistencia de instalación; no incluye soporte técnico', 'Publicidad en redes sociales: no incluida'], plan: 'free', enabled: true },
     { id: 'initial', label: 'Inicial', durationMonths: 1, priceUsd: 5, annualDiscountPercent: 20, description: 'Para comenzar a vender con tu propio catálogo.', features: PLAN_CATALOG.free.features, plan: 'free', enabled: true },
     { id: 'gold', label: 'Pro', durationMonths: 1, priceUsd: 10, annualDiscountPercent: 20, description: 'Para comercios en crecimiento.', features: PLAN_CATALOG.pro.features, plan: 'pro', enabled: true },
+    { id: 'pro-plus', label: 'Plan US$15', durationMonths: 1, priceUsd: 15, annualDiscountPercent: 20, description: 'Plan de US$15 con hasta 5 sucursales incluidas.', features: PLAN_CATALOG.pro.features, plan: 'pro', enabled: true },
     { id: 'business', label: 'Empresarial', durationMonths: 1, priceUsd: 20, annualDiscountPercent: 20, description: 'Para equipos y negocios con inventario amplio.', features: PLAN_CATALOG.business.features, plan: 'business', enabled: true },
     { id: 'corporate', label: 'Corporativo', durationMonths: 1, priceUsd: 30, annualDiscountPercent: 20, description: 'Para operaciones con múltiples agentes y tiendas.', features: PLAN_CATALOG.enterprise.features, plan: 'enterprise', enabled: true },
   ],
@@ -789,7 +790,7 @@ export async function createStoreAgent(
 export async function getPublicStoresDirectory(): Promise<StoreRecord[]> {
   const now = new Date().toISOString();
   const { data, error } = await supabase.from('stores').select('*')
-    .eq('published', true).eq('status', 'active')
+    .eq('published', true).eq('status', 'active').eq('is_business_branch', false)
     .or(`subscription_expires_at.is.null,subscription_expires_at.gt.${now}`)
     .order('created_at', { ascending: false }).limit(500);
   if (error) throw new Error(error.message);
@@ -1356,43 +1357,31 @@ export async function requestSubscriptionUpgrade(profile: UserProfile, store: St
   const planOrder: UserPlanId[] = ['free', 'pro', 'business', 'enterprise'];
   if (planOrder.indexOf(option.plan) < planOrder.indexOf(store.plan)) throw new Error('Selecciona el plan actual o uno superior.');
   if (!option.enabled || option.durationMonths !== 1 || option.priceUsd <= 0) throw new Error('Esta opción de membresía no está disponible.');
-  const durationMonths = annualBilling ? 12 : option.durationMonths;
-  const amountUsd = annualBilling ? option.priceUsd * 12 * (1 - (option.annualDiscountPercent ?? 20) / 100) : option.priceUsd;
   if (!paymentMethod.enabled || !paymentMethod.subscriptions) throw new Error('El método de pago seleccionado no acepta membresías.');
   if (!receiptImageUrl.trim()) throw new Error('Adjunta el comprobante de pago para continuar.');
   if (annualBilling && (!documents || documents.length !== 2 || !documents.some((d) => d.documentType === 'identity' && d.storagePath) || !documents.some((d) => d.documentType === 'business_registration' && d.storagePath))) {
     throw new Error('La membresía anual requiere cédula y RUC o registro comercial.');
   }
-  if (annualBilling) {
-    const { data, error } = await supabase.rpc('submit_annual_membership_with_verification', {
-      p_store_id: store.id, p_plan: option.plan, p_subscription_plan_id: option.id, p_amount_usd: amountUsd,
-      p_receipt_image_url: receiptImageUrl.trim().slice(0, 1000), p_reference_number: referenceNumber.trim().slice(0, 120),
-      p_payment_method_id: paymentMethod.id, p_payment_method_name: paymentMethod.name,
-      p_payment_method_details: paymentMethod.details || '', p_payment_checkout_url: paymentMethod.checkoutUrl || '',
-      p_owner_name: profile.ownerName, p_owner_email: profile.email, p_whatsapp_number: store.whatsappNumber,
-      p_documents: documents,
-    });
-    if (error) throw new Error(error.message);
-    const row = Array.isArray(data) ? data[0] : data;
-    if (!row) throw new Error('No se recibió la confirmación de la solicitud anual.');
-    await logSensitiveAction('SUBMIT_ANNUAL_SUBSCRIPTION_WITH_DOCUMENTS', 'payment_request', String(row.id), 'Solicitud anual con documentos de verificación para tienda ' + store.slug + '; pendiente de aprobación.');
-    return fromSupabaseRow<PaymentRequestRecord>(row);
-  }
-  const { data: pending, error: pendingError } = await supabase.from('payment_requests').select('id').eq('store_id', store.id).eq('request_type', 'subscription').eq('status', 'pending').limit(1);
-  if (pendingError) throw new Error(pendingError.message);
-  if (pending?.length) throw new Error('Ya tienes una solicitud de membresía pendiente de aprobación.');
-  const { data, error } = await supabase.from('payment_requests').insert({
-    uid: profile.uid, owner_name: profile.ownerName, owner_email: profile.email, whatsapp_number: store.whatsappNumber,
-    store_id: store.id, store_name: store.storeName, plan: option.plan, amount_usd: amountUsd,
-    duration_months: durationMonths, request_type: 'subscription', payment_method_id: paymentMethod.id,
-    payment_method_name: paymentMethod.name, payment_checkout_url: paymentMethod.checkoutUrl || '',
-    bank_name: paymentMethod.name, bank_account: paymentMethod.details || '',
-    reference_number: referenceNumber.trim().slice(0, 120), receipt_image_url: receiptImageUrl.trim().slice(0, 1000), status: 'pending',
-    subscription_plan_id: option.id,
-  }).select('*').single();
+  const durationMonths = annualBilling ? 12 : 1;
+  const { data, error } = await supabase.rpc('submit_membership_payment_with_promotions', {
+    p_store_id: store.id,
+    p_subscription_plan_id: option.id,
+    p_receipt_image_url: receiptImageUrl.trim().slice(0, 1000),
+    p_reference_number: referenceNumber.trim().slice(0, 120),
+    p_payment_method_id: paymentMethod.id,
+    p_duration_months: durationMonths,
+    p_documents: annualBilling ? documents?.map((document) => ({ document_type: document.documentType, storage_path: document.storagePath })) : [],
+  });
   if (error) throw new Error(error.message);
-  await logSensitiveAction('SUBMIT_SUBSCRIPTION_PAYMENT', 'payment_request', String(data.id), 'Solicitud de membresía ' + option.label + ' (' + option.plan + ') por ' + String(amountUsd) + ' USD durante ' + String(durationMonths) + ' meses para tienda ' + store.slug + '; pendiente de aprobación.');
-  return fromSupabaseRow<PaymentRequestRecord>(data);
+  const row = Array.isArray(data) ? data[0] : data;
+  if (!row) throw new Error('No se recibió la confirmación de la solicitud de membresía.');
+  await logSensitiveAction(
+    annualBilling ? 'SUBMIT_ANNUAL_SUBSCRIPTION_WITH_DOCUMENTS' : 'SUBMIT_SUBSCRIPTION_PAYMENT',
+    'payment_request',
+    String(row.id),
+    'Solicitud de membresía ' + option.label + ' (' + option.plan + ') por ' + String(row.amount_usd) + ' USD durante ' + String(durationMonths) + ' meses para tienda ' + store.slug + '; promociones aplicadas por el servidor y pendiente de aprobación.'
+  );
+  return fromSupabaseRow<PaymentRequestRecord>(row);
 }
 
 export type StoreMembershipChangeSource = 'store' | 'payment_request';

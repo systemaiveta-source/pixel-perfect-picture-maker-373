@@ -165,6 +165,10 @@ export interface StoreRecord {
   longitude?: number | null;
   parentStoreId?: string | null;
   agentId?: string | null;
+  businessGroupId?: string | null;
+  isBusinessBranch?: boolean;
+  primaryStoreId?: string | null;
+  membershipPlanId?: string | null;
   productsCount: number;
   ordersCount: number;
   createdAt?: unknown;
