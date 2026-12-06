@@ -145,7 +145,7 @@ begin
   if position(v_old in v_def) = 0 then
     raise exception 'Membership remediation aborted: expiry update clause did not match installed function.';
   end if;
-  v_def := replace(v_def, v_old, v_new, 1);
+  v_def := replace(v_def, v_old, v_new);
   execute v_def;
 end;
 $$;
