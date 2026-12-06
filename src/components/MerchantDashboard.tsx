@@ -2538,7 +2538,7 @@ export function MerchantDashboard({
     </div>
   );
 }
- + Number(created.amountUsd ?? created.amount_usd ?? 0).toFixed(2) + '.');
+ + Number(created.amountUsd ?? 0).toFixed(2) + '.');
       setSubscriptionReceiptUrl(''); setSubscriptionReference('');
       setAnnualIdentityPath(''); setAnnualBusinessPath('');
       await onRefreshStores();
