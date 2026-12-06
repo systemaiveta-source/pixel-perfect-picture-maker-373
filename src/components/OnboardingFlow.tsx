@@ -21,6 +21,16 @@ const COUNTRY_CODES = [
 ];
 
 
+type PublicMembershipPrice = {
+  plan_id: string;
+  monthly_total_usd: number;
+  annual_total_usd: number;
+  monthly_promotion_discount_usd: number;
+  annual_promotion_discount_usd: number;
+  annual_discount_percent: number;
+  promotion_names: string[];
+};
+
 interface OnboardingFlowProps {
   user: AppUser;
   existingProfile: UserProfile | null;
@@ -95,6 +105,7 @@ export function OnboardingFlow({ user, existingProfile, onComplete, onCancel }: 
   const [referenceNumber, setReferenceNumber] = useState(savedOnboardingDraft.referenceNumber || '');
   const [paymentMethods, setPaymentMethods] = useState<PaymentMethodConfig[]>([]);
   const [subscriptionPlans, setSubscriptionPlans] = useState<SubscriptionPlanConfig[]>([]);
+  const [publicMembershipPricing, setPublicMembershipPricing] = useState<PublicMembershipPrice[]>([]);
   const [selectedPaymentMethodId, setSelectedPaymentMethodId] = useState(savedOnboardingDraft.selectedPaymentMethodId || '');
   const [paymentDetailsCopied, setPaymentDetailsCopied] = useState(false);
   const [addVerification, setAddVerification] = useState(Boolean(savedOnboardingDraft.addVerification));
@@ -117,7 +128,10 @@ export function OnboardingFlow({ user, existingProfile, onComplete, onCancel }: 
   };
   const configuredPlan = subscriptionPlans.find((plan) => plan.id === selectedOption.configId && plan.enabled);
   const effectiveDurationMonths = billingCycle === 'annual' && !selectedOption.introductory ? 12 : 1;
-  const effectivePriceUsd = configuredPlan ? (billingCycle === 'annual' && !selectedOption.introductory ? configuredPlan.priceUsd * 12 * (1 - (configuredPlan.annualDiscountPercent ?? 20) / 100) : configuredPlan.priceUsd) : Number(selectedOption.price.replace(/[^0-9.]/g, ''));
+  const liveSelectedPrice = publicMembershipPricing.find((price) => price.plan_id === configuredPlan?.id);
+  const effectivePriceUsd = liveSelectedPrice
+    ? (billingCycle === 'annual' && !selectedOption.introductory ? liveSelectedPrice.annual_total_usd : liveSelectedPrice.monthly_total_usd)
+    : configuredPlan ? (billingCycle === 'annual' && !selectedOption.introductory ? configuredPlan.priceUsd * 12 * (1 - (configuredPlan.annualDiscountPercent ?? 20) / 100) : configuredPlan.priceUsd) : Number(selectedOption.price.replace(/[^0-9.]/g, ''));
   const [submitting, setSubmitting] = useState(false);
   const submitLock = useRef(false);
   const completedStore = useRef<StoreRecord | null>(null);
@@ -167,6 +181,10 @@ export function OnboardingFlow({ user, existingProfile, onComplete, onCancel }: 
         const available = config.paymentMethods.filter((method) => method.enabled && method.subscriptions);
         setPaymentMethods(config.paymentMethods);
         setSubscriptionPlans(config.subscriptionPlans);
+        void supabase.rpc('get_public_membership_pricing').then(({ data, error: pricingError }) => {
+          if (!active || pricingError || !Array.isArray(data)) return;
+          setPublicMembershipPricing(data as PublicMembershipPrice[]);
+        });
         setSelectedPlan((current) => {
           if (config.subscriptionPlans.some((plan) => plan.id === SUBSCRIPTION_OPTIONS[current].configId && plan.enabled)) return current;
           const firstAvailable = (Object.entries(SUBSCRIPTION_OPTIONS) as [SubscriptionChoice, typeof SUBSCRIPTION_OPTIONS[SubscriptionChoice]][]).find(([, option]) => config.subscriptionPlans.some((plan) => plan.id === option.configId && plan.enabled));
@@ -380,8 +398,141 @@ export function OnboardingFlow({ user, existingProfile, onComplete, onCancel }: 
                   <label key={key} className={`p-3 rounded-lg border bg-white flex items-start gap-3 cursor-pointer ${selectedPlan === key ? 'border-[#1B5E3A] ring-1 ring-[#1B5E3A]' : 'border-black/15'}`}>
                     <input type="radio" name="subscriptionPlan" value={key} checked={selectedPlan === key} onChange={() => { setSelectedPlan(key); void trackPlatformEvent('membership_plan_selected', '/crear', countryCode); void trackPlatformEvent('membership_checkout_started', '/crear', countryCode); if (option.introductory) setBillingCycle('monthly'); }} className="mt-1 accent-[#1B5E3A]" />
                     <span className="min-w-0">
-                      <span className="block text-sm font-semibold">{(subscriptionPlans.find((plan) => plan.id === option.configId && plan.enabled)?.label || option.label)} · {billingCycle === 'annual' && !option.introductory ? '$' + ((subscriptionPlans.find((plan) => plan.id === option.configId)?.priceUsd ?? Number(option.price.replace(/[^0-9.]/g, ''))) * 12 * (1 - ((subscriptionPlans.find((plan) => plan.id === option.configId)?.annualDiscountPercent ?? 20) / 100))).toFixed(2) + ' USD / año' : '$' + (subscriptionPlans.find((plan) => plan.id === option.configId)?.priceUsd ?? Number(option.price.replace(/[^0-9.]/g, ''))).toFixed(2) + ' USD / mes'}</span>
+                      <span className="block text-sm font-semibold">{(subscriptionPlans.find((plan) => plan.id === option.configId && plan.enabled)?.label || option.label)} · {(() => { const live = publicMembershipPricing.find((price) => price.plan_id === option.configId); const fallback = subscriptionPlans.find((plan) => plan.id === option.configId); const amount = live ? (billingCycle === 'annual' && !option.introductory ? live.annual_total_usd : live.monthly_total_usd) : (billingCycle === 'annual' && !option.introductory ? (fallback?.priceUsd ?? Number(option.price.replace(/[^0-9.]/g, ''))) * 12 * (1 - ((fallback?.annualDiscountPercent ?? 20) / 100)) : (fallback?.priceUsd ?? Number(option.price.replace(/[^0-9.]/g, '')))); return '
+                      <ul className="mt-2 space-y-1 text-[11px] text-[#4F4E49]">
+                        {(subscriptionPlans.find((plan) => plan.id === option.configId)?.features?.length ? subscriptionPlans.find((plan) => plan.id === option.configId)!.features! : PLAN_CATALOG[option.plan].features).map((feature) => (
+                          <li key={feature} className="flex gap-1.5">
+                            <span className="text-[#1B5E3A]">✓</span>
+                            <span>{feature}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </span>
+                  </label>
+                ))}
+              </div>
+              {selectedPlan !== 'trial' && <div className="rounded-xl border border-[#1B5E3A]/20 bg-[#F2F8F2] p-4 space-y-2"><p className="text-xs font-semibold text-[#1B5E3A]">Forma de pago</p><div className="grid grid-cols-2 gap-2"><button type="button" onClick={() => setBillingCycle('monthly')} className={`min-h-10 rounded-lg border px-3 text-xs font-semibold ${billingCycle === 'monthly' ? 'border-[#1B5E3A] bg-white text-[#1B5E3A]' : 'border-black/10 bg-transparent text-[#5C5B57]'}`}>Mensual · ${configuredPlan?.priceUsd.toFixed(2) || '—'}</button><button type="button" onClick={() => setBillingCycle('annual')} className={`min-h-10 rounded-lg border px-3 text-xs font-semibold ${billingCycle === 'annual' ? 'border-[#1B5E3A] bg-white text-[#1B5E3A]' : 'border-black/10 bg-transparent text-[#5C5B57]'}`}>Anual · {configuredPlan?.annualDiscountPercent ?? 20}% menos</button></div><p className="text-[11px] text-[#5C5B57]">{billingCycle === 'annual' ? `Total anual: ${effectivePriceUsd.toFixed(2)} USD. Descuento aplicado: ${configuredPlan?.annualDiscountPercent ?? 20}%.` : `Puedes cambiar a facturación anual y ahorrar un ${configuredPlan?.annualDiscountPercent ?? 20}%.`}</p></div>}
+              {annualCheckBonus ? (
+                <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-emerald-950 space-y-1" role="status">
+                  <div className="flex items-center gap-2 text-sm font-bold"><ShieldCheck className="h-5 w-5 text-sky-600" />¡Check azul gratis por 1 año!</div>
+                  <p className="text-xs">Este plan anual incluye la insignia azul de tienda verificada durante 12 meses, sin costo adicional. Se activará automáticamente cuando el administrador confirme tu pago. No necesitas contratar el complemento ni enviar documentos para esta promoción.</p>
+                </div>
+              ) : (
+                <div className="rounded-xl border border-sky-200 bg-sky-50/60 p-4 space-y-3">
+                <label className="flex items-start gap-3 cursor-pointer">
+                  <input type="checkbox" checked={addVerification} onChange={(e) => setAddVerification(e.target.checked)} className="mt-1 accent-sky-600" />
+                  <span>
+                    <span className="flex items-center gap-2 text-sm font-semibold text-sky-900"><ShieldCheck className="w-4 h-4" />Agregar insignia azul de tienda verificada</span>
+                    <span className="block mt-1 text-xs text-sky-800">Complemento opcional para tu membresía. También podrás solicitarlo después.</span>
+                  </span>
+                </label>
+                {addVerification && (
+                  <div className="space-y-3 border-t border-sky-200 pt-3">
+                    <div className="grid grid-cols-2 gap-2">
+                      <label className="rounded-lg border bg-white p-3 text-xs cursor-pointer">
+                        <input type="radio" name="onboarding-verification-term" checked={verificationMonths === 1} onChange={() => setVerificationMonths(1)} className="mr-2 accent-sky-600" />
+                        <strong>$8 · mensual</strong>
+                      </label>
+                      <label className="rounded-lg border bg-white p-3 text-xs cursor-pointer">
+                        <input type="radio" name="onboarding-verification-term" checked={verificationMonths === 12} onChange={() => setVerificationMonths(12)} className="mr-2 accent-sky-600" />
+                        <strong>$84 · anual</strong>
+                      </label>
+                    </div>
+                    <p className="text-xs font-semibold text-sky-900">Documentación obligatoria</p>
+                    <div className="space-y-2">
+                      <label className="block text-xs text-sky-900">
+                        Documento de identidad del propietario o representante
+                        <span className="mt-1 flex min-h-11 items-center gap-2 rounded-lg border border-dashed border-sky-300 bg-white p-3 cursor-pointer">
+                          <ImagePlus className="h-4 w-4 shrink-0" />
+                          <span>{uploading === 'identity' ? 'Subiendo identificación…' : identityDocumentPath ? 'Cambiar imagen de identificación' : 'Adjuntar identificación (JPG, PNG, WebP o PDF)'}</span>
+                          <input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" onClick={() => persistOnboardingDraft()} onChange={(e) => handleVerificationDocument(e, 'identity')} disabled={Boolean(uploading)} className="sr-only" />
+                        </span>
+                      </label>
+                      {identityDocumentPath && (
+                        <div role="status" aria-live="polite" className="flex items-center gap-2 rounded-lg border border-green-200 bg-green-50 px-3 py-2 text-sm font-medium text-green-800">
+                          <CheckCircle2 className="h-5 w-5 shrink-0" /> Identificación cargada correctamente. Si deseas, puedes cambiar la imagen.
+                        </div>
+                      )}
+                    </div>
+                    <div className="space-y-2">
+                      <label className="block text-xs text-sky-900">
+                        Registro comercial, RUC o documento que acredite el negocio
+                        <span className="mt-1 flex min-h-11 items-center gap-2 rounded-lg border border-dashed border-sky-300 bg-white p-3 cursor-pointer">
+                          <ImagePlus className="h-4 w-4 shrink-0" />
+                          <span>{uploading === 'business' ? 'Subiendo RUC…' : businessDocumentPath ? 'Cambiar imagen del RUC' : 'Adjuntar registro comercial (JPG, PNG, WebP o PDF)'}</span>
+                          <input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" onClick={() => persistOnboardingDraft()} onChange={(e) => handleVerificationDocument(e, 'business')} disabled={Boolean(uploading)} className="sr-only" />
+                        </span>
+                      </label>
+                      {businessDocumentPath && (
+                        <div role="status" aria-live="polite" className="flex items-center gap-2 rounded-lg border border-green-200 bg-green-50 px-3 py-2 text-sm font-medium text-green-800">
+                          <CheckCircle2 className="h-5 w-5 shrink-0" /> RUC cargado correctamente. Si deseas, puedes cambiar la imagen.
+                        </div>
+                      )}
+                    </div>
+                    <p className="text-[11px] text-sky-800">Los documentos se guardan de forma privada y solo los revisa el equipo administrador.</p>
+                  </div>
+                )}
+              </div>
+              )}
+              {(!selectedOption.isTrial || addVerification) && (
+                <div className="space-y-3 rounded-lg bg-white border border-black/10 p-3">
+                  <div className="space-y-2">
+                    <p className="text-xs font-semibold">Método de pago</p>
+                    <select value={selectedPaymentMethodId} onChange={(e) => { setSelectedPaymentMethodId(e.target.value); setPaymentDetailsCopied(false); }} className="w-full min-h-[42px] rounded-lg border border-black/15 bg-white px-3 text-sm">
+                      {paymentMethods.filter((method) => method.enabled && (method.subscriptions || (selectedOption.isTrial && addVerification && method.verification))).map((method) => <option key={method.id} value={method.id}>{method.name}</option>)}
+                    </select>
+                    {selectedPaymentMethod ? <>
+                      {selectedPaymentMethod.type === 'cryptocurrency' ? <>
+                        <div className="space-y-2 rounded-lg border border-black/10 bg-[#FAF9F6] p-3">
+                          <p className="text-xs font-semibold text-[#171716]">Datos para pagar con criptomoneda</p>
+                          {selectedPaymentMethod.cryptoCurrency && <p className="text-xs text-[#5C5B57]">Moneda: <strong className="text-[#171716]">{selectedPaymentMethod.cryptoCurrency}</strong></p>}
+                          {selectedPaymentMethod.cryptoNetwork && <p className="text-xs text-[#5C5B57]">Red: <strong className="text-[#171716]">{selectedPaymentMethod.cryptoNetwork}</strong></p>}
+                          {selectedPaymentMethod.walletAddress && <div className="space-y-2"><p className="break-all text-xs font-semibold text-[#171716]">{selectedPaymentMethod.walletAddress}</p><button type="button" onClick={copyPaymentDetails} className="inline-flex min-h-[38px] items-center justify-center gap-2 rounded-lg border border-[#1B5E3A]/25 bg-white px-3 py-2 text-xs font-semibold text-[#1B5E3A]"><Copy className="h-4 w-4" />{paymentDetailsCopied ? 'Copiado' : 'Copiar dirección wallet'}</button></div>}
+                        </div>
+                      </> : selectedPaymentMethod.details && <div className="flex flex-col sm:flex-row sm:items-center gap-2 rounded-lg border border-black/10 bg-[#FAF9F6] p-3"><p className="min-w-0 flex-1 break-words text-sm font-semibold text-[#171716]">{selectedPaymentMethod.details}</p><button type="button" onClick={copyPaymentDetails} className="inline-flex min-h-[38px] shrink-0 items-center justify-center gap-2 rounded-lg border border-[#1B5E3A]/25 bg-white px-3 py-2 text-xs font-semibold text-[#1B5E3A]"><Copy className="h-4 w-4" />{paymentDetailsCopied ? 'Copiado' : 'Copiar número de cuenta'}</button></div>}
+                      {selectedPaymentMethod.instructions && <p className="text-xs text-[#5C5B57]">{selectedPaymentMethod.instructions}</p>}
+                      {selectedPaymentMethod.checkoutUrl && <a href={selectedPaymentMethod.checkoutUrl} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-[36px] items-center rounded-lg bg-[#171716] px-3 py-2 text-xs font-medium text-white">Abrir pasarela de pago</a>}
+                    </> : <p className="text-xs text-red-700">El administrador aún no ha configurado métodos de pago.</p>}
+                    <p className="text-xs text-[#5C5B57]">Monto a transferir: <strong>${(effectivePriceUsd + (addVerification ? (verificationMonths === 1 ? 8 : 84) : 0)).toFixed(2)} USD</strong></p>
+                  </div>
+                  <label className="block text-xs font-medium text-[#5C5B57]">
+                    Comprobante de transferencia (obligatorio)
+                    <span className="mt-1 min-h-[42px] p-3 rounded-lg border border-dashed border-black/20 flex items-center gap-2 bg-[#FAF9F6] cursor-pointer">
+                      <ImagePlus className="w-4 h-4 text-[#1B5E3A]" />
+                      {uploading === 'receipt' ? 'Subiendo comprobante…' : receiptImageUrl ? 'Comprobante cargado · cambiar imagen' : 'Seleccionar imagen del comprobante'}
+                      <input type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => handleImage(e, 'receipt')} disabled={Boolean(uploading)} className="sr-only" />
+                    </span>
+                  </label>
+                  <input value={referenceNumber} onChange={(e) => setReferenceNumber(e.target.value)} maxLength={120} placeholder="Número de referencia (opcional)" className="w-full min-h-[42px] px-3 rounded-lg border border-black/15 text-sm" />
+                  <p className="text-[11px] text-[#5C5B57]">Tu tienda permanecerá privada hasta que el administrador confirme el depósito.</p>
+                </div>
+              )}
+
+            </section>
+            <section className="space-y-3">
+              <h2 className="text-sm font-semibold">Datos del negocio</h2>
+              <input required minLength={2} value={ownerName} onChange={(e) => setOwnerName(e.target.value)} placeholder="Nombre del propietario" className="w-full min-h-[44px] px-3.5 rounded-lg border border-black/15 text-sm" />
+              <input required minLength={2} value={storeName} onChange={(e) => setStoreName(e.target.value)} placeholder="Nombre de tu tienda o negocio" className="w-full min-h-[44px] px-3.5 rounded-lg border border-black/15 text-sm" />
+              <div className="space-y-2 rounded-xl border border-[#1B5E3A]/15 bg-[#F7FAF6] p-3"><h3 className="text-xs font-semibold text-[#1B5E3A]">Ubicación exacta del comercio</h3><input required minLength={6} value={storeAddress} onChange={(e) => setStoreAddress(e.target.value)} placeholder="Dirección exacta: calle, avenida, número, referencia" className="w-full min-h-[44px] px-3.5 rounded-lg border border-black/15 bg-white text-sm"/><div className="grid grid-cols-1 sm:grid-cols-2 gap-2"><input required minLength={2} value={city} onChange={(e) => setCity(e.target.value)} placeholder="Ciudad o municipio" className="w-full min-h-[44px] px-3.5 rounded-lg border border-black/15 bg-white text-sm"/><input value={region} onChange={(e) => setRegion(e.target.value)} placeholder="Departamento / estado (opcional)" className="w-full min-h-[44px] px-3.5 rounded-lg border border-black/15 bg-white text-sm"/></div><button type="button" onClick={() => { if (!navigator.geolocation) { setLocationMessage('Este dispositivo no permite obtener coordenadas. Puedes registrar la dirección manualmente.'); return; } setLocationMessage('Obteniendo ubicación del comercio…'); navigator.geolocation.getCurrentPosition((position) => { setLatitude(position.coords.latitude); setLongitude(position.coords.longitude); setLocationMessage('Ubicación capturada. Confirma que estás en el local del comercio.'); }, () => setLocationMessage('No se concedió acceso a la ubicación. Puedes continuar ingresando la dirección manualmente.'), { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }); }} className="min-h-10 rounded-lg border border-[#1B5E3A]/25 bg-white px-3 text-xs font-semibold text-[#1B5E3A]">Capturar coordenadas del local</button><p className="text-[11px] text-[#5C5B57]">{locationMessage || (latitude != null && longitude != null ? `Coordenadas guardadas: ${latitude.toFixed(5)}, ${longitude.toFixed(5)}` : 'Para aparecer en resultados cercanos, captura las coordenadas estando en el local. La dirección se puede escribir manualmente.')}</p></div>
+              <div className="space-y-1"><label className="text-xs font-medium text-[#5C5B57]">Categoría principal del comercio</label><select required value={storeCategory} onChange={(e) => setStoreCategory(e.target.value)} className="w-full min-h-[44px] px-3.5 rounded-lg border border-black/15 bg-white text-sm"><option value="" disabled>Selecciona el tipo de negocio</option>{STORE_CATEGORIES.map((category) => <option key={category.id} value={category.id}>{category.emoji} {category.label}</option>)}</select><p className="text-[11px] text-[#777F78]">Esta categoría determinará en qué sección de WhatsShop aparecerá tu comercio.</p></div>
+              <div className="space-y-1">
+                <label className="text-xs font-medium text-[#5C5B57]">Nombre de tu tienda</label>
+                <div className="flex items-center gap-2"><span className="text-xs text-[#5C5B57]">/tienda/</span><input required value={slug} onChange={(e) => { setSlug(e.target.value); setSlugTouched(true); }} placeholder="Ej. Mi Tienda de Ropa" className="flex-1 min-w-0 min-h-[42px] px-3 rounded-lg border border-black/15 text-sm" /></div>
+                <p className={`text-[11px] ${slugStatus === 'available' ? 'text-green-700' : slugStatus === 'taken' ? 'text-red-700' : 'text-[#5C5B57]'}`}>{slugStatus === 'available' ? 'Enlace disponible' : slugStatus === 'taken' ? 'Este enlace ya está ocupado' : slugStatus === 'checking' ? 'Verificando disponibilidad…' : 'Escribe el nombre de tu negocio. WhatsShop creará automáticamente la dirección de tu tienda.'}</p>
+              </div>
+              <textarea value={tagline} onChange={(e) => setTagline(e.target.value)} maxLength={240} rows={2} placeholder="Describe brevemente tu negocio (opcional)" className="w-full px-3.5 py-3 rounded-lg border border-black/15 text-sm resize-y" />
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3"><label className="text-xs text-[#5C5B57]">Moneda de tu tienda<input type="search" value={currencySearch} onChange={(e) => setCurrencySearch(e.target.value)} placeholder="Buscar moneda o código (ej. euro, EUR)" className="mt-1 mb-2 w-full min-h-[42px] px-3 rounded-lg border border-black/15 bg-white text-sm" /><select value={currency} onChange={(e) => setCurrency(e.target.value)} className="w-full min-h-[42px] px-3 rounded-lg border border-black/15 bg-white text-sm">{CURRENCY_OPTIONS.filter((item) => !currencySearch.trim() || item.code.toLowerCase().includes(currencySearch.trim().toLowerCase()) || item.name.toLowerCase().includes(currencySearch.trim().toLowerCase())).map((item) => <option key={item.code} value={item.code}>{item.code} — {item.name}</option>)}</select><span className="block mt-1 text-[11px]">Los precios y pedidos de tu tienda usarán esta moneda.</span></label></div>
+            </section>
+            <button type="submit" disabled={submitting || Boolean(uploading)} className="w-full min-h-[48px] px-6 py-3 inline-flex items-center justify-center gap-2 text-sm font-semibold rounded-lg bg-[#1B5E3A] text-white hover:opacity-90 disabled:opacity-50">{submitting ? <><Loader2 className="w-4 h-4 animate-spin" />Procesando…</> : <>{selectedOption.isTrial ? 'Activar prueba gratuita' : 'Enviar comprobante y crear tienda'} <ArrowRight className="w-4 h-4" /></>}</button>
+          </form>
+        </div>
+      </div>
+    </div>
+  );
+}
+ + Number(amount).toFixed(2) + ' USD / ' + (billingCycle === 'annual' && !option.introductory ? 'año' : 'mes'); })()}</span>
                       <span className="block text-[11px] text-[#5C5B57]">{subscriptionPlans.find((plan) => plan.id === option.configId)?.description || option.description}</span>
+                      {(() => { const live = publicMembershipPricing.find((price) => price.plan_id === option.configId); const discount = billingCycle === 'annual' && !option.introductory ? live?.annual_promotion_discount_usd : live?.monthly_promotion_discount_usd; return discount && discount > 0 ? <span className="mt-1 block text-[11px] font-semibold text-emerald-700">Promoción activa: ahorras ${discount.toFixed(2)} USD {billingCycle === 'annual' ? 'en el pago anual' : 'este mes'}.</span> : null; })()}
                       <ul className="mt-2 space-y-1 text-[11px] text-[#4F4E49]">
                         {(subscriptionPlans.find((plan) => plan.id === option.configId)?.features?.length ? subscriptionPlans.find((plan) => plan.id === option.configId)!.features! : PLAN_CATALOG[option.plan].features).map((feature) => (
                           <li key={feature} className="flex gap-1.5">
