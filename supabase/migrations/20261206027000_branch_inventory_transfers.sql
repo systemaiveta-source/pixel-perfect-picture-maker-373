@@ -119,6 +119,7 @@ declare
   v_destination_stock integer;
   v_destination_cost numeric(12,2);
   v_currency text;
+  v_destination_currency text;
   v_reference text;
 begin
   if v_uid is null then raise exception 'Debes iniciar sesión.' using errcode='42501'; end if;
@@ -178,21 +179,27 @@ begin
     then round(((v_destination_product.stock_quantity*coalesce(v_destination_product.cost_price,0))+(v_transfer.quantity*v_unit_cost))/v_destination_stock,2)
     else v_unit_cost end;
   v_currency:=coalesce((select currency from public.accounting_settings where store_id=v_source_branch.branch_store_id),'USD');
+  v_destination_currency:=coalesce((select currency from public.accounting_settings where store_id=v_destination_branch.branch_store_id),'USD');
+  if v_currency<>v_destination_currency then raise exception 'Las sucursales deben usar la misma moneda contable para transferir inventario.'; end if;
   v_reference:='TRF-'||left(p_transfer_id::text,8);
 
   insert into public.accounting_journals(store_id,owner_uid,journal_date,description,reference,source_type,source_id,status,currency,total_debit,total_credit,created_by,posted_at)
   values(v_source_branch.branch_store_id,v_transfer.owner_uid,current_date,'Transferencia de inventario hacia '||v_destination_branch.branch_name,v_reference,'transfer',p_transfer_id::text,'posted',v_currency,v_total,v_total,v_uid,now())
   returning id into v_source_journal;
-  insert into public.accounting_journal_lines(journal_id,store_id,owner_uid,account_id,description,debit,credit)
-  values(v_source_journal,v_source_branch.branch_store_id,v_transfer.owner_uid,v_source_clearing_account,'Cuenta por cobrar a sucursal destino',v_total,0),
-        (v_source_journal,v_source_branch.branch_store_id,v_transfer.owner_uid,v_source_inventory_account,'Salida de inventario por transferencia',0,v_total);
+  if v_total>0 then
+    insert into public.accounting_journal_lines(journal_id,store_id,owner_uid,account_id,description,debit,credit)
+    values(v_source_journal,v_source_branch.branch_store_id,v_transfer.owner_uid,v_source_clearing_account,'Cuenta por cobrar a sucursal destino',v_total,0),
+          (v_source_journal,v_source_branch.branch_store_id,v_transfer.owner_uid,v_source_inventory_account,'Salida de inventario por transferencia',0,v_total);
+  end if;
 
   insert into public.accounting_journals(store_id,owner_uid,journal_date,description,reference,source_type,source_id,status,currency,total_debit,total_credit,created_by,posted_at)
-  values(v_destination_branch.branch_store_id,v_transfer.owner_uid,current_date,'Recepción de inventario desde '||v_source_branch.branch_name,v_reference,'transfer',p_transfer_id::text,'posted',coalesce((select currency from public.accounting_settings where store_id=v_destination_branch.branch_store_id),v_currency),v_total,v_total,v_uid,now())
+  values(v_destination_branch.branch_store_id,v_transfer.owner_uid,current_date,'Recepción de inventario desde '||v_source_branch.branch_name,v_reference,'transfer',p_transfer_id::text,'posted',v_destination_currency,v_total,v_total,v_uid,now())
   returning id into v_destination_journal;
-  insert into public.accounting_journal_lines(journal_id,store_id,owner_uid,account_id,description,debit,credit)
-  values(v_destination_journal,v_destination_branch.branch_store_id,v_transfer.owner_uid,v_destination_inventory_account,'Entrada de inventario por transferencia',v_total,0),
-        (v_destination_journal,v_destination_branch.branch_store_id,v_transfer.owner_uid,v_destination_clearing_account,'Cuenta por pagar a sucursal origen',0,v_total);
+  if v_total>0 then
+    insert into public.accounting_journal_lines(journal_id,store_id,owner_uid,account_id,description,debit,credit)
+    values(v_destination_journal,v_destination_branch.branch_store_id,v_transfer.owner_uid,v_destination_inventory_account,'Entrada de inventario por transferencia',v_total,0),
+          (v_destination_journal,v_destination_branch.branch_store_id,v_transfer.owner_uid,v_destination_clearing_account,'Cuenta por pagar a sucursal origen',0,v_total);
+  end if;
 
   update public.products set stock_quantity=v_source_stock,stock_status=case when v_source_stock>0 then 'available' else 'out_of_stock' end,updated_at=now()
     where id=v_source_product.id;
