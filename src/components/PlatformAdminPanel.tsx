@@ -76,13 +76,14 @@ import { LivePlatformMonitor } from './LivePlatformMonitor';
 import { PwaInstallAnalytics } from './PwaInstallAnalytics';
 import { StoreRolesManager } from './StoreRolesManager';
 import { PlatformCustomersManager } from './PlatformCustomersManager';
+import { BranchPricingAdmin } from './BranchPricingAdmin';
 
 interface PlatformAdminPanelProps {
   onNavigate: (path: string) => void;
   onSignOut: () => Promise<void>;
 }
 
-type AdminTab = 'payments' | 'share' | 'users' | 'stores' | 'orders' | 'plans' | 'methods' | 'logs' | 'agents' | 'advertising' | 'live' | 'roles' | 'pwa' | 'customers';
+type AdminTab = 'payments' | 'share' | 'users' | 'stores' | 'orders' | 'plans' | 'methods' | 'logs' | 'agents' | 'advertising' | 'live' | 'roles' | 'pwa' | 'customers' | 'branches';
 
 const ADMIN_SHARE_BASE_KEY = 'catalogo_admin_share_base_url';
 
@@ -739,6 +740,7 @@ export function PlatformAdminPanel({ onNavigate, onSignOut }: PlatformAdminPanel
             { id: 'orders' as AdminTab, icon: Truck, label: `Pedidos (${orders.length})` },
             { id: 'customers' as AdminTab, icon: Users, label: 'Base de clientes' },
             { id: 'plans' as AdminTab, icon: Package, label: 'Planes y límites' },
+            { id: 'branches' as AdminTab, icon: Store, label: 'Sucursales y promociones' },
             { id: 'advertising' as AdminTab, icon: MessageCircle, label: 'Publicidad y tarifas' },
             { id: 'logs' as AdminTab, icon: HardDrive, label: 'Registro de actividad' },
           ].map((item) => (
@@ -763,6 +765,7 @@ export function PlatformAdminPanel({ onNavigate, onSignOut }: PlatformAdminPanel
         {tab === 'live' && <LivePlatformMonitor stores={stores} orders={orders} paymentRequests={paymentRequests} />}
         {tab === 'pwa' && <PwaInstallAnalytics />}
         {tab === 'customers' && <PlatformCustomersManager />}
+        {tab === 'branches' && <BranchPricingAdmin />}
 
         {/* SHARE PLATFORM TAB */}
         {tab === 'share' && (
