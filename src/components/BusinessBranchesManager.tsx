@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useState, type ChangeEvent } from 'react';
 import { Building2, CheckCircle2, Clock3, CreditCard, ExternalLink, Plus, RefreshCw } from 'lucide-react';
 import type { StoreRecord, UserProfile, PlatformSettingsRecord } from '../types/catalog';
-import { getPlatformSettings, uploadValidatedImage } from '../lib/catalogService';
-import { compressImageFile, slugifyStoreName } from '../utils/catalogHelpers';
+import { getPlatformSettings, uploadValidatedImage, slugifyStoreName } from '../lib/catalogService';
+import { compressImageFile } from '../utils/catalogHelpers';
 import { supabase } from '../lib/supabase';
 
 interface BranchRow { id:string; branchName:string; branchStoreId:string; primaryStoreId:string; whatsappNumber:string; storeAddress:string; city:string; region:string; planId:string; monthlyPriceUsd:number; status:'active'|'pending_payment'|'suspended'|'cancelled'; isPrimary:boolean; }
