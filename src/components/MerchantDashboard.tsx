@@ -914,6 +914,16 @@ export function MerchantDashboard({
     }
   };
 
+  const handleToggleProductPublication = async (product: CatalogProduct) => {
+    if (!store || !config) return;
+    const willPublish = product.isPublic !== true;
+    const publicCount = productRecords.filter((item) => item.isPublic).length;
+    if (willPublish && publicCount >= planLimits.maxProducts) {
+      throw new Error(`Tu plan permite ${planLimits.maxProducts} productos publicados. Oculta otro artículo o mejora tu plan para publicar más. Tu inventario interno y POS no tienen este límite.`);
+    }
+    await handleSaveProduct({ ...product, isPublic: willPublish }, false);
+  };
+
   const handleDeleteProduct = async (productId: string) => {
     if (!store || !config) return;
     setSaveStatus('saving');
