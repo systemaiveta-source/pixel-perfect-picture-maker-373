@@ -208,18 +208,23 @@ function AppContent() {
   }, [path, user, authLoading, accountLoading, stores.length, navigate]);
 
   useEffect(() => {
-    // After login or a restored session, send existing store owners straight to their own dashboard.
-    // A sign-out clears the user, so this never redirects logged-out visitors.
-    if (
-      path === '/login' &&
-      user &&
-      !authLoading &&
-      !accountLoading &&
-      stores.length > 0
-    ) {
+    // Resolve the destination only after both authentication and role/store loading finish.
+    // First-time store registrations are sent to onboarding by the registration callback;
+    // returning store owners and platform admins go directly to their respective dashboards.
+    if (path !== '/login' || !user || authLoading || accountLoading) return;
+    if (isAdmin) navigate('/admin');
+    else if (isSalesAgent) navigate('/agente');
+    else if (stores.length > 0) navigate('/panel');
+    else if (user.accountType === 'store') navigate('/crear/nueva');
+    else navigate('/');
+  }, [path, user, authLoading, accountLoading, stores.length, isAdmin, isSalesAgent, navigate]);
+
+  useEffect(() => {
+    // An existing store owner should never land on the personal customer profile.
+    if (path === '/perfil' && user && !authLoading && !accountLoading && stores.length > 0 && !isAdmin) {
       navigate('/panel');
     }
-  }, [path, user, authLoading, accountLoading, stores.length, navigate]);
+  }, [path, user, authLoading, accountLoading, stores.length, isAdmin, navigate]);
 
   useEffect(() => {
     if (user && isSalesAgent && !isAdmin && !authLoading && !accountLoading && path !== '/agente') {
@@ -334,7 +339,10 @@ function AppContent() {
     }
     const returnTo = new URLSearchParams(window.location.search).get('returnTo') || '/';
     const safeReturnTo = (returnTo === '/agente' || (returnTo.startsWith('/tienda/') && !returnTo.startsWith('//'))) ? returnTo : '/';
-    return <PhoneAuth onSuccess={(accountType) => window.location.assign(accountType === 'store' ? '/crear/nueva' : accountType === 'customer' ? '/' : safeReturnTo)} onCancel={() => navigate('/')} />;
+    return <PhoneAuth onSuccess={(accountType, isRegistration) => {
+      if (isRegistration) window.location.assign(accountType === 'store' ? '/crear/nueva' : '/');
+      else window.location.assign('/login');
+    }} onCancel={() => navigate('/')} />;
   }
 
   // Wait cleanly while initial auth resolves on protected routes
