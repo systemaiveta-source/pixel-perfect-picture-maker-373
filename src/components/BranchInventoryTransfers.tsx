@@ -1,16 +1,16 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ArrowLeftRight, CheckCircle2, Clock3, RefreshCw, XCircle, CheckSquare, Square } from 'lucide-react';
+import { ArrowLeftRight, CheckCircle2, RefreshCw, XCircle, CheckSquare, Square, Search } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 
 interface BranchOption { id:string; groupId:string; primaryStoreId:string; branchName:string; branchStoreId:string; status:string; isPrimary:boolean; }
-interface ProductOption { id:string; primaryProductId:string; name:string; stockQuantity:number; }
+interface ProductOption { id:string; primaryProductId:string; name:string; category:string; stockQuantity:number; }
 interface TransferRow { id:string; sourceBranchId:string; destinationBranchId:string; primaryProductId:string; productName:string; quantity:number; status:string; notes:string; createdAt:string; }
 interface Props { branches:BranchOption[]; groupId:string; }
 
 export function BranchInventoryTransfers({branches,groupId}:Props){
  const active=useMemo(()=>branches.filter(b=>b.status==='active'),[branches]);
  const [sourceId,setSourceId]=useState(''); const [destinationId,setDestinationId]=useState('');
- const [products,setProducts]=useState<ProductOption[]>([]);
+ const [products,setProducts]=useState<ProductOption[]>([]); const [categories,setCategories]=useState<string[]>([]); const [categoryFilter,setCategoryFilter]=useState(''); const [search,setSearch]=useState('');
  const [selectedIds,setSelectedIds]=useState<string[]>([]);
  const [quantities,setQuantities]=useState<Record<string,string>>({});
  const [notes,setNotes]=useState(''); const [transfers,setTransfers]=useState<TransferRow[]>([]);
@@ -26,17 +26,24 @@ export function BranchInventoryTransfers({branches,groupId}:Props){
  useEffect(()=>{if(!sourceId&&active[0])setSourceId(active[0].id);if(!destinationId&&active[1])setDestinationId(active[1].id);},[sourceId,destinationId,active]);
  const loadProducts=useCallback(async()=>{
   const source=active.find(b=>b.id===sourceId); if(!source){setProducts([]);return;}
-  const {data,error:e}=await supabase.from('products').select('id,primary_product_id,name,stock_quantity').eq('store_id',source.branchStoreId).not('stock_quantity','is',null).gt('stock_quantity',0).order('name');
-  if(e)throw e;
-  const rows=(data||[]).map((x:any)=>({id:x.id,primaryProductId:x.primary_product_id||x.id,name:x.name,stockQuantity:Number(x.stock_quantity||0)}));
+  const [productResult,categoryResult]=await Promise.all([
+   supabase.from('products').select('id,primary_product_id,name,category,category_data,stock_quantity').eq('store_id',source.branchStoreId).not('stock_quantity','is',null).gt('stock_quantity',0).order('name'),
+   supabase.from('categories').select('id,name,sort_order').eq('store_id',source.branchStoreId).order('sort_order').order('name')
+  ]);
+  if(productResult.error)throw productResult.error;
+  if(categoryResult.error)throw categoryResult.error;
+  const rows=(productResult.data||[]).map((x:any)=>({id:x.id,primaryProductId:x.primary_product_id||x.id,name:x.name,category:String(x.category||x.category_data?.menuSection||'Sin categoría'),stockQuantity:Number(x.stock_quantity||0)}));
+  const names=[...(categoryResult.data||[]).map((x:any)=>String(x.name||'').trim()),...rows.map(p=>p.category)].filter(Boolean);
+  setCategories(Array.from(new Set(names)).sort((a,b)=>a.localeCompare(b,'es')));
   setProducts(rows);setSelectedIds([]);setQuantities(Object.fromEntries(rows.map(p=>[p.primaryProductId,'1'])));
  },[sourceId,active]);
  useEffect(()=>{void loadTransfers().catch(e=>setError(e instanceof Error?e.message:'No se pudieron cargar las transferencias.'));},[loadTransfers]);
  useEffect(()=>{void loadProducts().catch(e=>setError(e instanceof Error?e.message:'No se pudo cargar el inventario de origen.'));},[loadProducts]);
  const names=(id:string)=>branches.find(b=>b.id===id)?.branchName||'Sucursal';
  const toggleProduct=(id:string)=>setSelectedIds(current=>current.includes(id)?current.filter(x=>x!==id):[...current,id]);
- const selectAll=()=>setSelectedIds(selectedIds.length===products.length?[]:products.map(p=>p.primaryProductId));
- const selectAllStock=()=>{setSelectedIds(products.map(p=>p.primaryProductId));setQuantities(Object.fromEntries(products.map(p=>[p.primaryProductId,String(p.stockQuantity)])));};
+ const selectAll=()=>{const visibleIds=filteredProducts.map(p=>p.primaryProductId);const allVisible=visibleIds.length>0&&visibleIds.every(id=>selectedIds.includes(id));setSelectedIds(current=>allVisible?current.filter(id=>!visibleIds.includes(id)):Array.from(new Set([...current,...visibleIds])));};
+ const selectAllStock=()=>{const visibleIds=filteredProducts.map(p=>p.primaryProductId);setSelectedIds(current=>Array.from(new Set([...current,...visibleIds])));setQuantities(current=>({...current,...Object.fromEntries(filteredProducts.map(p=>[p.primaryProductId,String(p.stockQuantity)]))}));};
+ const filteredProducts=products.filter(p=>(!categoryFilter||p.category===categoryFilter)&&(!search.trim()||p.name.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase())||p.primaryProductId.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase())));
  const selectedProducts=products.filter(p=>selectedIds.includes(p.primaryProductId));
  const selectedQuantity=selectedProducts.reduce((sum,p)=>sum+Math.max(0,Number(quantities[p.primaryProductId]||0)),0);
  const request=async()=>{
@@ -70,15 +77,21 @@ export function BranchInventoryTransfers({branches,groupId}:Props){
    </div>
    <div className="space-y-3 rounded-lg border border-border p-3">
     <div className="flex flex-wrap items-center justify-between gap-2"><div><h4 className="text-sm font-semibold">Artículos disponibles</h4><p className="text-[11px] text-muted-foreground">{selectedIds.length} seleccionados · {selectedQuantity} unidades a transferir</p></div>
-     <div className="flex flex-wrap gap-2"><button type="button" disabled={!products.length} onClick={selectAll} className="rounded-lg border px-3 py-2 text-[11px] font-semibold">{selectedIds.length===products.length?'Quitar selección':'Seleccionar todos'}</button><button type="button" disabled={!products.length} onClick={selectAllStock} className="rounded-lg border px-3 py-2 text-[11px] font-semibold">Todas las existencias</button></div>
+     <div className="flex flex-wrap gap-2"><button type="button" disabled={!filteredProducts.length} onClick={selectAll} className="rounded-lg border px-3 py-2 text-[11px] font-semibold">Seleccionar categoría/resultados</button><button type="button" disabled={!filteredProducts.length} onClick={selectAllStock} className="rounded-lg border px-3 py-2 text-[11px] font-semibold">Todas las existencias visibles</button></div>
     </div>
+    <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+     <label className="text-xs font-medium">Filtrar por categoría<select value={categoryFilter} onChange={e=>setCategoryFilter(e.target.value)} className="mt-1 min-h-10 w-full rounded-lg border border-input bg-background px-3 text-sm"><option value="">Todas las categorías</option>{categories.map(category=><option key={category} value={category}>{category}</option>)}</select></label>
+     <label className="text-xs font-medium">Buscar producto<div className="relative mt-1"><Search size={15} className="absolute left-3 top-3 text-muted-foreground"/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Nombre o código del producto" className="min-h-10 w-full rounded-lg border border-input bg-background pl-9 pr-3 text-sm"/></div></label>
+    </div>
+    <p className="text-[11px] text-muted-foreground">Mostrando {filteredProducts.length} de {products.length} artículos con existencias. La categoría de origen se conservará en el inventario de destino.</p>
     {!products.length?<p className="rounded-lg bg-muted p-3 text-xs text-muted-foreground">No hay artículos con existencias disponibles en la sucursal de origen.</p>:<div className="max-h-80 space-y-2 overflow-y-auto pr-1">
-     {products.map(p=>{const checked=selectedIds.includes(p.primaryProductId);return <div key={p.primaryProductId} className={`grid grid-cols-[auto_minmax(0,1fr)_100px] items-center gap-3 rounded-lg border p-2.5 ${checked?'border-primary/50 bg-primary/5':'border-border'}`}>
+     {filteredProducts.map(p=>{const checked=selectedIds.includes(p.primaryProductId);return <div key={p.primaryProductId} className={`grid grid-cols-[auto_minmax(0,1fr)_100px] items-center gap-3 rounded-lg border p-2.5 ${checked?'border-primary/50 bg-primary/5':'border-border'}`}>
       <button type="button" onClick={()=>toggleProduct(p.primaryProductId)} aria-label={checked?'Quitar artículo':'Seleccionar artículo'} aria-pressed={checked} className="grid h-9 w-9 place-items-center rounded-md text-primary">{checked?<CheckSquare size={19}/>:<Square size={19}/>}</button>
-      <button type="button" onClick={()=>toggleProduct(p.primaryProductId)} className="min-w-0 text-left"><span className="block truncate text-xs font-semibold">{p.name}</span><span className="text-[11px] text-muted-foreground">{p.stockQuantity} disponibles</span></button>
+      <button type="button" onClick={()=>toggleProduct(p.primaryProductId)} className="min-w-0 text-left"><span className="block truncate text-xs font-semibold">{p.name}</span><span className="text-[11px] text-muted-foreground">{p.category} · {p.stockQuantity} disponibles</span></button>
       <label className="text-[10px] font-medium text-muted-foreground">Cantidad<input type="number" min="1" max={p.stockQuantity} step="1" value={quantities[p.primaryProductId]||'1'} disabled={!checked||busy} onChange={e=>setQuantities(current=>({...current,[p.primaryProductId]:e.target.value}))} className="mt-1 min-h-9 w-full rounded-md border border-input bg-background px-2 text-xs text-foreground disabled:opacity-50"/></label>
      </div>;})}
     </div>}
+    {products.length>0&&!filteredProducts.length&&<p className="rounded-lg bg-muted p-3 text-xs text-muted-foreground">No hay artículos que coincidan con la categoría o búsqueda seleccionada.</p>}
    </div>
    <label className="block text-xs font-medium">Nota (opcional)<input value={notes} onChange={e=>setNotes(e.target.value)} className="mt-1 min-h-10 w-full rounded-lg border border-input bg-background px-3 text-sm" placeholder="Motivo del traslado"/></label>
    <button type="button" disabled={busy||!selectedProducts.length||sourceId===destinationId} onClick={()=>void request()} className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-xs font-bold text-primary-foreground disabled:opacity-50">{busy?'Procesando…':`Transferir artículos (${selectedIds.length})`}</button>
