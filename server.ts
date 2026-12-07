@@ -750,8 +750,7 @@ async function startServer() {
             const parsedImageUrl = new URL(imageUrl);
             const legacyLovableHosts = new Set([
               'whatsshop.lovable.app',
-              'whatsahop.lovable.app',
-              'whatsappshop.lovable.app',
+                      'whatsappshop.lovable.app',
             ]);
             if (
               legacyLovableHosts.has(parsedImageUrl.hostname.toLowerCase()) &&

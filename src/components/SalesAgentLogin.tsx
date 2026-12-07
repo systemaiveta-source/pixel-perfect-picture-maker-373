@@ -7,6 +7,30 @@ export function SalesAgentLogin({ onSuccess, onCancel }: { onSuccess: () => void
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [resetNotice, setResetNotice] = useState('');
+  const [resetBusy, setResetBusy] = useState(false);
+
+  const requestPasswordReset = async () => {
+    setError('');
+    setResetNotice('');
+    const normalizedEmail = email.trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+      setError('Escribe primero el correo electrónico de tu cuenta.');
+      return;
+    }
+    setResetBusy(true);
+    try {
+      const { error } = await supabase.auth.resetPasswordForEmail(normalizedEmail, {
+        redirectTo: 'https://whatsshop.app/restablecer',
+      });
+      if (error) throw error;
+      setResetNotice('Si el correo corresponde a una cuenta, recibirás un enlace para crear una contraseña nueva. Revisa también la carpeta de spam.');
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'No se pudo enviar el enlace de recuperación.');
+    } finally {
+      setResetBusy(false);
+    }
+  };
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
@@ -67,6 +91,7 @@ export function SalesAgentLogin({ onSuccess, onCancel }: { onSuccess: () => void
           <p className="text-sm leading-relaxed text-[#5C5B57]">Ingresa con el correo y la contraseña que te proporcionó el administrador general.</p>
         </div>
         {error && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-800">{error}</p>}
+        {resetNotice && <p role="status" className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-800">{resetNotice}</p>}
         <form onSubmit={submit} className="space-y-3">
           <label className="block space-y-1 text-xs font-medium text-[#5C5B57]">
             Correo electrónico
@@ -84,7 +109,10 @@ export function SalesAgentLogin({ onSuccess, onCancel }: { onSuccess: () => void
             {busy ? 'Verificando acceso…' : 'Ingresar al panel'}
           </button>
         </form>
-        <p className="border-t border-black/10 pt-4 text-[11px] leading-relaxed text-[#5C5B57]">Si no puedes ingresar, solicita al administrador que confirme que tu cuenta esté activa y que restablezca tu contraseña.</p>
+        <div className="border-t border-black/10 pt-4 space-y-2">
+          <button type="button" onClick={requestPasswordReset} disabled={resetBusy || busy} className="w-full min-h-10 text-xs font-medium text-[#1B5E3A] underline disabled:opacity-50">{resetBusy ? 'Enviando enlace…' : 'Olvidé mi contraseña'}</button>
+          <p className="text-[11px] leading-relaxed text-[#5C5B57]">Recibirás un enlace seguro para crear una contraseña nueva sin perder tu cuenta ni tus datos.</p>
+        </div>
       </section>
     </main>
   );
