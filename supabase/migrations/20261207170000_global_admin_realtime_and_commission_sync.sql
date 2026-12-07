@@ -10,7 +10,7 @@ begin
     join pg_namespace n on n.oid = c.relnamespace
     where n.nspname = 'public'
       and c.relkind = 'r'
-      and c.relhaspkey
+      and exists (select 1 from pg_index i where i.indrelid=c.oid and i.indisprimary)
       and not exists (
         select 1
         from pg_publication_tables p
