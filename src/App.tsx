@@ -354,6 +354,9 @@ function AppContent() {
     if (!user) {
       return <PhoneAuth onSuccess={() => navigate('/perfil')} onCancel={() => navigate('/')} />;
     }
+    // Platform administrators work from the WhatsShop administration dashboard,
+    // never from the personal customer profile.
+    if (isAdmin) return <PlatformAdminPanel onNavigate={navigate} onSignOut={handleSignOut} />;
     return <CustomerProfilePage
       user={user}
       profile={profile}
