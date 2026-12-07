@@ -86,8 +86,7 @@ begin
   end loop;
   return v_ids;
 end;
-$function$
-
+$function$;
 
 revoke all on function public.request_business_branch_inventory_transfers(uuid,uuid,jsonb,text) from public,anon;
 grant execute on function public.request_business_branch_inventory_transfers(uuid,uuid,jsonb,text) to authenticated;
