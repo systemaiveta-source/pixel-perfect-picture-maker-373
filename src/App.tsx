@@ -300,7 +300,7 @@ function AppContent() {
   if (path === '/closer') {
     if (authLoading || (user && accountLoading)) return <div className="min-h-screen flex items-center justify-center p-6"><p className="text-sm">Verificando sesión…</p></div>;
     if (!user) return <PhoneAuth onSuccess={() => window.location.assign('/closer')} onCancel={() => navigate('/')} />;
-    if (!isCloser && !isAdmin) return <div className="min-h-screen flex items-center justify-center p-6"><section className="max-w-md rounded-xl border bg-white p-6 space-y-3"><h1 className="font-semibold">Portal de closers</h1><p className="text-sm text-[#5C5B57]">Tu cuenta no tiene acceso activo al centro de ventas. Solicita al administrador que te asigne como closer.</p><button onClick={() => navigate('/')} className="border rounded-lg px-4 py-2 text-sm">Volver</button></section></div>;
+    if (!isSalesAgent || !isCloser) return <div className="min-h-screen flex items-center justify-center p-6"><section className="max-w-md rounded-xl border bg-white p-6 space-y-3"><h1 className="font-semibold">Portal de closers</h1><p className="text-sm text-[#5C5B57]">Este panel solo está disponible para promotores comerciales activados como closer por el administrador general.</p><button onClick={() => navigate('/')} className="border rounded-lg px-4 py-2 text-sm">Volver</button></section></div>;
     return <ClosersCRM mode="closer" />;
   }
 
