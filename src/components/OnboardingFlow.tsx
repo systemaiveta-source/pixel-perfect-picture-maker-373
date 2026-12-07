@@ -25,6 +25,7 @@ type PublicMembershipPrice = {
   plan_id: string;
   monthly_total_usd: number;
   annual_total_usd: number;
+  annual_base_usd: number;
   monthly_promotion_discount_usd: number;
   annual_promotion_discount_usd: number;
   annual_discount_percent: number;
@@ -150,6 +151,16 @@ export function OnboardingFlow({ user, existingProfile, onComplete, onCancel }: 
     return billingCycle === 'annual' && !option.introductory
       ? Number(live?.annual_promotion_discount_usd || 0)
       : Number(live?.monthly_promotion_discount_usd || 0);
+  };
+  const getConditionalAnnualPromotionPrice = (option: typeof SUBSCRIPTION_OPTIONS[SubscriptionChoice]) => {
+    const live = publicMembershipPricing.find((price) => price.plan_id === option.configId);
+    if (!live?.promotion_details?.length) return null;
+    let amount = Number(live.annual_base_usd || live.annual_total_usd || 0);
+    for (const promo of live.promotion_details) {
+      if (promo.discount_type === 'percent') amount -= amount * Number(promo.discount_value) / 100;
+      else amount -= Math.min(amount, Number(promo.discount_value));
+    }
+    return Math.max(0, Number(amount.toFixed(2)));
   };
   const [submitting, setSubmitting] = useState(false);
   const submitLock = useRef(false);
@@ -420,6 +431,7 @@ export function OnboardingFlow({ user, existingProfile, onComplete, onCancel }: 
                       <span className="block text-sm font-semibold">{(subscriptionPlans.find((plan) => plan.id === option.configId && plan.enabled)?.label || option.label)} · {getDisplayedPlanPrice(option)}</span>
                       <span className="block text-[11px] text-[#5C5B57]">{subscriptionPlans.find((plan) => plan.id === option.configId)?.description || option.description}</span>
                       {getPromotionSavings(option) > 0 && <span className="mt-1 block text-[11px] font-semibold text-emerald-700">Promoción activa: ahorras ${getPromotionSavings(option).toFixed(2)} USD {billingCycle === 'annual' ? 'en el pago anual' : 'este mes'}.</span>}
+                      {billingCycle === 'annual' && !option.introductory && getConditionalAnnualPromotionPrice(option) !== null && <span className="mt-1 block text-[10px] font-bold text-emerald-800">Precio promocional anual si cumples los requisitos: ${getConditionalAnnualPromotionPrice(option)!.toFixed(2)} USD</span>}
                       {(publicMembershipPricing.find((price) => price.plan_id === option.configId)?.promotion_details || []).map((promo) => <span key={promo.name} className="mt-1 block text-[10px] font-semibold text-emerald-800">{promo.name} · {promo.discount_type === 'percent' ? promo.discount_value + '%' : '$' + Number(promo.discount_value).toFixed(2) + ' USD'} · {promo.annual_only ? 'solo anual' : 'mensual y anual'}{promo.minimum_branches > 1 ? ' · mínimo ' + promo.minimum_branches + ' sucursales' : ''}{promo.minimum_memberships > 1 ? ' · mínimo ' + promo.minimum_memberships + ' membresías' : ''} · vence {promo.ends_at ? new Date(promo.ends_at).toLocaleDateString('es-NI', { dateStyle: 'long', timeZone: 'America/Managua' }) : 'sin fecha'}</span>)}
                       <ul className="mt-2 space-y-1 text-[11px] text-[#4F4E49]">
                         {(subscriptionPlans.find((plan) => plan.id === option.configId)?.features?.length ? subscriptionPlans.find((plan) => plan.id === option.configId)!.features! : PLAN_CATALOG[option.plan].features).map((feature) => (
