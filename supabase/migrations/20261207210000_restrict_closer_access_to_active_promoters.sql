@@ -18,7 +18,10 @@ as $$
         where r.user_id = auth.uid() and r.role = 'sales_agent'
       )
   );
-$$;
+$;
+
+revoke all on function public.is_whatsapp_closer() from public, anon;
+grant execute on function public.is_whatsapp_closer() to authenticated;
 
 -- Removing the commercial promoter role also disables their Closer Digital entitlement.
 create or replace function public.admin_set_sales_agent_role(p_user_id uuid, p_enabled boolean)
@@ -94,3 +97,5 @@ $function$;
 
 revoke all on function public.admin_set_sales_agent_role(uuid, boolean) from public, anon;
 grant execute on function public.admin_set_sales_agent_role(uuid, boolean) to authenticated;
+revoke all on function public.admin_set_whatsapp_closer_for_promoter(uuid, boolean, text[], text[]) from public, anon;
+grant execute on function public.admin_set_whatsapp_closer_for_promoter(uuid, boolean, text[], text[]) to authenticated;
