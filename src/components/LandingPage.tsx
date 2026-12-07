@@ -209,7 +209,7 @@ export function LandingPage({
     setFavorites((current) => current.includes(id) ? current.filter((item) => item !== id) : [...current, id]);
   };
 
-  const openAccount = () => onNavigate(user ? '/panel' : '/login');
+  const openAccount = () => onNavigate(user ? (user.accountType === 'customer' ? '/' : '/panel') : '/login');
   const scrollTo = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   const startCategoryDrag = (event: PointerEvent<HTMLDivElement>) => {
     if (event.pointerType !== 'mouse' || event.button !== 0) return;
@@ -294,7 +294,7 @@ export function LandingPage({
           <div className="landing-header-actions flex min-w-0 items-center justify-end gap-2">
             {!user
               ? <button type="button" disabled={authLoading} onClick={() => onNavigate('/login')} className="landing-enter-button inline-flex items-center justify-center gap-1.5 rounded-full bg-white px-4 text-xs font-extrabold text-[#004B3C] shadow-sm transition hover:bg-emerald-50 disabled:opacity-50"><LogIn className="h-4 w-4" /><span>Entrar</span></button>
-              : <button type="button" onClick={openAccount} className="landing-enter-button inline-flex items-center justify-center gap-1.5 rounded-full bg-white px-4 text-xs font-extrabold text-[#004B3C] shadow-sm transition hover:bg-emerald-50"><LayoutDashboard className="h-4 w-4" /><span>Mi cuenta</span></button>}
+              : <button type="button" onClick={openAccount} className="landing-enter-button inline-flex items-center justify-center gap-1.5 rounded-full bg-white px-4 text-xs font-extrabold text-[#004B3C] shadow-sm transition hover:bg-emerald-50"><LayoutDashboard className="h-4 w-4" /><span>{user.accountType === 'customer' ? 'Explorar' : 'Mi cuenta'}</span></button>}
             <button type="button" onClick={shareWhatsShop} aria-label="Compartir WhatsShop" className="landing-share-button inline-flex items-center justify-center gap-1.5 rounded-full border border-white/40 px-3 text-xs font-bold text-white transition hover:bg-white/10"><Share2 className="h-4 w-4" /><span>Compartir</span></button>
             {user && <button type="button" onClick={onSignOut} aria-label="Cerrar sesión" className="grid h-9 w-9 place-items-center rounded-full border border-white/35 text-white transition hover:bg-white/10"><LogOut className="h-4 w-4" /></button>}
             {isAdmin && <button type="button" onClick={() => onNavigate('/admin')} className="hidden rounded-full border border-white/35 px-3 py-2 text-xs font-bold text-white hover:bg-white/10 xl:inline-flex">Administración</button>}
