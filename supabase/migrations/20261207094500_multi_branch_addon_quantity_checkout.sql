@@ -185,6 +185,10 @@ declare
   v_group public.business_branch_groups%rowtype;
   v_expiry timestamptz;
   v_plan_id text;
+  v_rule public.branch_plan_pricing%rowtype;
+  v_count integer:=0;
+  v_reserved integer:=0;
+  v_bonus integer:=0;
 begin
   if not coalesce(private.is_platform_admin(),false) then raise exception 'No autorizado' using errcode='42501'; end if;
   if p_decision not in ('approved','rejected') then raise exception 'Decisión no válida.'; end if;
@@ -206,6 +210,15 @@ begin
       insert into public.business_branches(group_id,owner_uid,primary_store_id,branch_store_id,branch_name,whatsapp_number,store_address,city,region,country_code,plan_id,monthly_price_usd,status,is_primary)
       values(v_group.id,v_main.owner_uid,v_main.id,v_main.id,v_main.store_name,v_main.whatsapp_number,coalesce(v_main.store_address,''),coalesce(v_main.city,''),coalesce(v_main.region,''),coalesce(v_main.store_country_code,v_main.country_code,'+505'),v_plan_id,0,'active',true)
       on conflict do nothing;
+      select * into v_rule from public.branch_plan_pricing where plan_id=v_plan_id and enabled for update;
+      if not found then raise exception 'No hay una tarifa activa para el plan de esta tienda.'; end if;
+      select count(*) into v_count from public.business_branches where primary_store_id=v_req.primary_store_id and status in ('active','pending_payment','suspended');
+      v_count:=greatest(v_count,1);
+      v_reserved:=case when v_group.purchased_branch_slots_expires_at>now() then coalesce(v_group.purchased_branch_slots_remaining,0) else 0 end;
+      v_bonus:=case when v_group.promotional_benefits_expires_at>now() then coalesce(v_group.promotional_included_branches,0) else 0 end;
+      if v_count+v_reserved+coalesce(v_group.promotional_branch_slots_remaining,0)+v_req.quantity>v_rule.included_branches+v_bonus then
+        raise exception 'La cantidad solicitada supera los cupos disponibles del plan. Actualiza la compra antes de aprobarla.';
+      end if;
       v_expiry:=coalesce(v_main.subscription_expires_at,now()+make_interval(months=>v_req.duration_months));
       if v_expiry<=now() then raise exception 'La membresía principal está vencida.'; end if;
       update public.business_branch_groups set
