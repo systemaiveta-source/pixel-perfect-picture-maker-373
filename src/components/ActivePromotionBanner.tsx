@@ -22,7 +22,7 @@ const dateLabel = (value: string | null) => value
   ? new Intl.DateTimeFormat('es-NI', { dateStyle: 'long', timeZone: 'America/Managua' }).format(new Date(value))
   : 'Sin fecha de vencimiento';
 
-export function ActivePromotionBanner() {
+export function ActivePromotionBanner({ onAcquire }: { onAcquire?: () => void } = {}) {
   const [promotions, setPromotions] = useState<PromotionBanner[]>([]);
   useEffect(() => {
     let active = true;
@@ -59,7 +59,7 @@ export function ActivePromotionBanner() {
             <p className="mt-2 text-xs text-white/85">{conditions.join(' · ')}</p>
             <p className="mt-2 inline-flex items-center gap-1.5 text-[11px] font-semibold text-amber-100"><CalendarClock size={13}/> Válida hasta: {dateLabel(promo.ends_at)}</p>
           </div>
-          <div className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl border border-white/25 bg-white/10"><Gift size={25}/></div>
+          <div className="flex shrink-0 flex-col items-center gap-2"><div className="grid h-12 w-12 place-items-center rounded-2xl border border-white/25 bg-white/10"><Gift size={25}/></div>{onAcquire ? <button type="button" onClick={onAcquire} className="rounded-full bg-white px-4 py-2 text-xs font-extrabold text-[#17472D] shadow-md transition hover:bg-amber-100">Adquirir plan <span aria-hidden="true">→</span></button> : <a href="/crear" className="rounded-full bg-white px-4 py-2 text-xs font-extrabold text-[#17472D] shadow-md transition hover:bg-amber-100">Adquirir plan <span aria-hidden="true">→</span></a>}</div>
         </div>
       </article>;
     })}
