@@ -394,6 +394,15 @@ function AppContent() {
     return <PhoneAuth mode="reset" onSuccess={() => navigate('/login')} onCancel={() => navigate('/login')} />;
   }
 
+  // Dedicated public registration entry point. This keeps sign-up reachable
+  // without first switching tabs inside the login form.
+  if (path === '/registro') {
+    return <PhoneAuth initialView="register" onSuccess={(accountType, isRegistration) => {
+      if (isRegistration) window.location.assign(accountType === 'store' ? '/crear/nueva' : '/');
+      else window.location.assign('/login');
+    }} onCancel={() => navigate('/')} />;
+  }
+
   if (path === '/login') {
     if (user?.email) {
       return <LandingPage user={user} profile={profile} stores={stores} isAdmin={isAdmin}
