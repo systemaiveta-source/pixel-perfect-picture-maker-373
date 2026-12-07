@@ -489,6 +489,7 @@ export interface OnboardingPayload {
   subscriptionPlanId?: string;
   annualBilling?: boolean;
   applyPromotion?: boolean;
+  branchQuantity?: number;
   storeAddress?: string;
   city?: string;
   region?: string;
@@ -689,6 +690,7 @@ export async function createAccountAndStore(payload: OnboardingPayload): Promise
       p_duration_months: payload.durationMonths,
       p_documents: (payload.verificationDocuments || []).map((document) => ({ document_type: document.documentType, storage_path: document.storagePath })),
       p_apply_promotion: Boolean(payload.applyPromotion),
+      p_branch_quantity: payload.applyPromotion ? Math.max(0,Math.floor(payload.branchQuantity||0)) : 0,
     });
     const amountUsd = Number(Array.isArray(paymentRows) ? paymentRows[0]?.amount_usd : paymentRows?.amount_usd);
     if (!paymentError && (!Number.isFinite(amountUsd) || amountUsd <= 0)) {

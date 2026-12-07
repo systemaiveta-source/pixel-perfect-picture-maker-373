@@ -21,6 +21,7 @@ const COUNTRY_CODES = [
 ];
 
 
+type PromotionOption = { id:string; name:string; description?:string; banner_image_url?:string; bonus_branches?:number; discount_type:'percent'|'fixed'; discount_value:number; annual_only:boolean; starts_at?:string|null; ends_at:string|null; minimum_branches:number; minimum_memberships:number; eligible_for_single_store?:boolean };
 type PublicMembershipPrice = {
   plan_id: string;
   monthly_total_usd: number;
@@ -32,7 +33,8 @@ type PublicMembershipPrice = {
   annual_promotion_discount_usd: number;
   annual_discount_percent: number;
   promotion_names: string[];
-  promotion_details?: Array<{id:string;name:string;description?:string;banner_image_url?:string;bonus_branches?:number;discount_type:'percent'|'fixed';discount_value:number;annual_only:boolean;ends_at:string|null;minimum_branches:number;minimum_memberships:number;eligible_for_single_store:boolean}>;
+  promotion_details?: PromotionOption[];
+  max_branches?: number; additional_branch_price_usd?: number; branch_annual_discount_percent?: number; branch_promotion_details?: PromotionOption[];
 };
 
 interface OnboardingFlowProps {
@@ -53,7 +55,7 @@ export function OnboardingFlow({ user, existingProfile, onComplete, onCancel }: 
     countryCode?: string; storeCountryCode?: string; phoneDigits?: string; ownerName?: string; storeName?: string;
     slug?: string; slugTouched?: boolean; tagline?: string; storeCategory?: string; currency?: CurrencyCode;
     logoUrl?: string; heroImageUrl?: string; seedStarterProducts?: boolean;
-    selectedPlan?: SubscriptionChoice; billingCycle?: 'monthly' | 'annual'; applyPromotion?: boolean; storeAddress?: string; city?: string; region?: string; latitude?: number | null; longitude?: number | null; receiptImageUrl?: string; referenceNumber?: string;
+    selectedPlan?: SubscriptionChoice; billingCycle?: 'monthly' | 'annual'; applyPromotion?: boolean; branchQuantity?: number; storeAddress?: string; city?: string; region?: string; latitude?: number | null; longitude?: number | null; receiptImageUrl?: string; referenceNumber?: string;
     selectedPaymentMethodId?: string; addVerification?: boolean; verificationMonths?: 1 | 12;
     identityDocumentPath?: string; businessDocumentPath?: string;
   };
@@ -67,7 +69,7 @@ export function OnboardingFlow({ user, existingProfile, onComplete, onCancel }: 
     try {
       window.localStorage.setItem(onboardingDraftKey, JSON.stringify({
         countryCode, storeCountryCode, phoneDigits, ownerName, storeName, slug, slugTouched, tagline, storeCategory, currency,
-        logoUrl, heroImageUrl, seedStarterProducts, selectedPlan, billingCycle, applyPromotion, storeAddress, city, region, latitude, longitude, receiptImageUrl, referenceNumber,
+        logoUrl, heroImageUrl, seedStarterProducts, selectedPlan, billingCycle, applyPromotion, branchQuantity, storeAddress, city, region, latitude, longitude, receiptImageUrl, referenceNumber,
         ...overrides,
         selectedPaymentMethodId, addVerification, verificationMonths,
         identityDocumentPath: overrides.identityDocumentPath ?? identityDocumentPath,
@@ -100,6 +102,7 @@ export function OnboardingFlow({ user, existingProfile, onComplete, onCancel }: 
   const [selectedPlan, setSelectedPlan] = useState<SubscriptionChoice>(savedOnboardingDraft.selectedPlan || 'trial');
   const [billingCycle, setBillingCycle] = useState<'monthly' | 'annual'>(savedOnboardingDraft.billingCycle || 'monthly');
   const [applyPromotion, setApplyPromotion] = useState(Boolean(savedOnboardingDraft.applyPromotion));
+  const [branchQuantity, setBranchQuantity] = useState(Math.max(0, Number(savedOnboardingDraft.branchQuantity || 0)));
   const [storeAddress, setStoreAddress] = useState(savedOnboardingDraft.storeAddress || '');
   const [city, setCity] = useState(savedOnboardingDraft.city || '');
   const [region, setRegion] = useState(savedOnboardingDraft.region || '');
@@ -134,12 +137,25 @@ export function OnboardingFlow({ user, existingProfile, onComplete, onCancel }: 
   const configuredPlan = subscriptionPlans.find((plan) => plan.id === selectedOption.configId && plan.enabled);
   const effectiveDurationMonths = billingCycle === 'annual' && !selectedOption.introductory ? 12 : 1;
   const liveSelectedPrice = publicMembershipPricing.find((price) => price.plan_id === configuredPlan?.id);
-  const annualPriceForToggle = (applyPromotion ? liveSelectedPrice?.annual_promotion_total_usd : liveSelectedPrice?.annual_total_usd) ?? (configuredPlan ? configuredPlan.priceUsd * 12 * (1 - (configuredPlan.annualDiscountPercent ?? 0) / 100) : null);
-  const effectivePriceUsd = liveSelectedPrice
-    ? (billingCycle === 'annual' && !selectedOption.introductory
-      ? (applyPromotion ? liveSelectedPrice.annual_promotion_total_usd : liveSelectedPrice.annual_total_usd)
-      : (applyPromotion ? liveSelectedPrice.monthly_promotion_total_usd : liveSelectedPrice.monthly_total_usd))
-    : configuredPlan ? (billingCycle === 'annual' && !selectedOption.introductory ? configuredPlan.priceUsd * 12 * (1 - (configuredPlan.annualDiscountPercent ?? 0) / 100) : configuredPlan.priceUsd) : Number(selectedOption.price.replace(/[^0-9.]/g, ''));
+  const branchMaxTotal = Math.max(1, Number(liveSelectedPrice?.max_branches || 1));
+  const branchMaxAdditional = Math.max(0, branchMaxTotal - 1);
+  const selectedBranchQuantity = applyPromotion ? Math.min(branchMaxAdditional, Math.max(0, Math.floor(branchQuantity || 0))) : 0;
+  const eligiblePromo = (items:PromotionOption[]|undefined, quantity:number, cycle:'monthly'|'annual') => [...(items||[])]
+    .filter(p => (!p.annual_only || cycle==='annual') && 1+quantity+Number(p.bonus_branches||0)>=Number(p.minimum_branches||1) && Number(p.minimum_memberships||1)<=1)
+    .sort((a,b)=>Number(b.minimum_branches||1)-Number(a.minimum_branches||1)||Number(b.minimum_memberships||1)-Number(a.minimum_memberships||1))[0];
+  const calculateCheckoutPrice = (cycle:'monthly'|'annual') => {
+    const membershipBase = Number(cycle==='annual' ? liveSelectedPrice?.annual_base_usd : liveSelectedPrice?.monthly_base_usd) || (configuredPlan ? configuredPlan.priceUsd*(cycle==='annual' ? 12*(1-(configuredPlan.annualDiscountPercent||0)/100) : 1) : Number(selectedOption.price.replace(/[^0-9.]/g,'')));
+    const branchUnit = Number(liveSelectedPrice?.additional_branch_price_usd||0)*(cycle==='annual' ? 12*(1-Number(liveSelectedPrice?.branch_annual_discount_percent||0)/100) : 1);
+    const branchBase = branchUnit*selectedBranchQuantity;
+    const memberPromo = applyPromotion ? eligiblePromo(liveSelectedPrice?.promotion_details,selectedBranchQuantity,cycle) : undefined;
+    const branchPromo = applyPromotion ? eligiblePromo(liveSelectedPrice?.branch_promotion_details,selectedBranchQuantity,cycle) : undefined;
+    const memberDiscount = memberPromo ? (memberPromo.discount_type==='percent' ? membershipBase*Number(memberPromo.discount_value)/100 : Math.min(membershipBase,Number(memberPromo.discount_value))) : 0;
+    const branchDiscount = branchPromo && selectedBranchQuantity>0 ? (branchPromo.discount_type==='percent' ? branchBase*Number(branchPromo.discount_value)/100 : Math.min(branchBase,Number(branchPromo.discount_value)*selectedBranchQuantity)) : 0;
+    return {membershipBase,branchBase,memberDiscount,branchDiscount,total:Math.max(0,membershipBase-memberDiscount+branchBase-branchDiscount)};
+  };
+  const checkoutBreakdown = calculateCheckoutPrice(billingCycle);
+  const annualPriceForToggle = calculateCheckoutPrice('annual').total;
+  const effectivePriceUsd = selectedOption.introductory ? Number(selectedOption.price.replace(/[^0-9.]/g,'')) : checkoutBreakdown.total;
   const getDisplayedPlanPrice = (option: typeof SUBSCRIPTION_OPTIONS[SubscriptionChoice]) => {
     const live = publicMembershipPricing.find((price) => price.plan_id === option.configId);
     const fallback = subscriptionPlans.find((plan) => plan.id === option.configId);
@@ -156,9 +172,7 @@ export function OnboardingFlow({ user, existingProfile, onComplete, onCancel }: 
   const getPromotionSavings = (option: typeof SUBSCRIPTION_OPTIONS[SubscriptionChoice]) => {
     if (!applyPromotion) return 0;
     const live = publicMembershipPricing.find((price) => price.plan_id === option.configId);
-    return billingCycle === 'annual' && !option.introductory
-      ? Number(live?.annual_promotion_discount_usd || 0)
-      : Number(live?.monthly_promotion_discount_usd || 0);
+    return option.configId===configuredPlan?.id ? checkoutBreakdown.memberDiscount+checkoutBreakdown.branchDiscount : 0;
   };
   const getConditionalAnnualPromotionPrice = (option: typeof SUBSCRIPTION_OPTIONS[SubscriptionChoice]) => {
     const live = publicMembershipPricing.find((price) => price.plan_id === option.configId);
@@ -211,7 +225,7 @@ export function OnboardingFlow({ user, existingProfile, onComplete, onCancel }: 
 
   useEffect(() => {
     persistOnboardingDraft();
-  }, [onboardingDraftKey, countryCode, storeCountryCode, phoneDigits, ownerName, storeName, slug, slugTouched, tagline, storeCategory, currency, logoUrl, heroImageUrl, seedStarterProducts, selectedPlan, billingCycle, applyPromotion, storeAddress, city, region, latitude, longitude, receiptImageUrl, referenceNumber, selectedPaymentMethodId, addVerification, verificationMonths, identityDocumentPath, businessDocumentPath]);
+  }, [onboardingDraftKey, countryCode, storeCountryCode, phoneDigits, ownerName, storeName, slug, slugTouched, tagline, storeCategory, currency, logoUrl, heroImageUrl, seedStarterProducts, selectedPlan, billingCycle, applyPromotion, branchQuantity, storeAddress, city, region, latitude, longitude, receiptImageUrl, referenceNumber, selectedPaymentMethodId, addVerification, verificationMonths, identityDocumentPath, businessDocumentPath]);
 
   useEffect(() => {
     let active = true;
@@ -363,6 +377,7 @@ export function OnboardingFlow({ user, existingProfile, onComplete, onCancel }: 
         subscriptionPlanId: selectedOption.configId,
         annualBilling: annualCheckBonus,
         applyPromotion,
+        branchQuantity: applyPromotion ? selectedBranchQuantity : 0,
         storeAddress: storeAddress.trim(), city: city.trim(), region: region.trim(), latitude, longitude,
         receiptImageUrl,
         referenceNumber,
@@ -457,21 +472,20 @@ export function OnboardingFlow({ user, existingProfile, onComplete, onCancel }: 
                 ))}
               </div>
               {selectedPlan !== 'trial' && (() => {
-                const promo = publicMembershipPricing.find((price) => price.plan_id === configuredPlan?.id)?.promotion_details?.[0];
-                if (!promo) return null;
+                const membershipPromos = liveSelectedPrice?.promotion_details || [];
+                const branchPromos = liveSelectedPrice?.branch_promotion_details || [];
+                const promos = [...membershipPromos,...branchPromos];
+                if (!promos.length) return null;
+                const annualOnly = promos.every(p=>p.annual_only);
                 return <div className="rounded-xl border border-emerald-300 bg-emerald-50 p-4 space-y-3">
-                  {promo.banner_image_url && <img src={promo.banner_image_url} alt={promo.name} className="w-full max-h-48 rounded-lg object-cover" />}
-                  <label className="flex items-start gap-3 cursor-pointer">
-                    <input type="checkbox" checked={applyPromotion && (!promo.annual_only || billingCycle === 'annual')} disabled={promo.annual_only && billingCycle !== 'annual'} onChange={(e) => setApplyPromotion(e.target.checked)} className="mt-1 h-4 w-4 accent-[#1B5E3A] disabled:opacity-50" />
-                    <span className="min-w-0">
-                      <span className="block text-sm font-bold text-emerald-950">¿Deseas aceptar la promoción {promo.name}?</span>
-                      <span className="mt-1 block text-xs text-emerald-900">{promo.description || 'Activa esta opción para aplicar el descuento y recibir los beneficios promocionales después de verificar tu pago.'}</span>
-                      {Number(promo.bonus_branches || 0) > 0 && <span className="mt-1 block text-xs font-semibold text-emerald-900">Incluye {promo.bonus_branches} sucursal(es) adicional(es) sin costo durante el período de esta membresía.</span>}
-                      <span className="mt-1 block text-[11px] text-emerald-800">{promo.annual_only ? 'Disponible únicamente con pago anual.' : 'Disponible para pago mensual y anual.'} {Number(promo.minimum_branches || 1)>1 ? 'Mínimo '+promo.minimum_branches+' sucursales. ' : ''}{Number(promo.minimum_memberships || 1)>1 ? 'Mínimo '+promo.minimum_memberships+' membresías.' : ''}</span>
-                    </span>
-                  </label>
-                  {applyPromotion && <p className="text-xs font-bold text-emerald-950">Precio con promoción: ${effectivePriceUsd.toFixed(2)} USD · {billingCycle === 'annual' ? '12 meses' : '1 mes'}</p>}
-                  {!applyPromotion && <p className="text-xs text-emerald-900">Sin activar el check, pagarás el precio normal de la membresía.</p>}
+                  <div className="flex items-start gap-3">
+                    <input type="checkbox" checked={applyPromotion} disabled={annualOnly && billingCycle!=='annual'} onChange={(e) => {setApplyPromotion(e.target.checked);if(!e.target.checked)setBranchQuantity(0);}} className="mt-1 h-4 w-4 accent-[#1B5E3A] disabled:opacity-50" />
+                    <div className="min-w-0 flex-1"><span className="block text-sm font-bold text-emerald-950">¿Deseas aceptar las promociones disponibles?</span><span className="mt-1 block text-xs text-emerald-900">Al aceptarlas, se aplicarán los descuentos correspondientes a la membresía y a cada sucursal que adquieras.</span></div>
+                  </div>
+                  <div className="grid gap-2 sm:grid-cols-2">{promos.map((p,index)=><div key={p.id||p.name+index} className="rounded-lg border border-emerald-200 bg-white/70 p-3">{p.banner_image_url&&<img src={p.banner_image_url} alt={p.name} className="mb-2 max-h-28 w-full rounded-md object-cover"/>}<p className="text-xs font-bold text-emerald-950">{p.name} · {p.discount_type==='percent'?p.discount_value+'%':'$'+Number(p.discount_value).toFixed(2)+' USD'}</p>{p.description&&<p className="mt-1 text-[11px] text-emerald-900">{p.description}</p>}<p className="mt-1 text-[10px] text-emerald-800">{branchPromos.includes(p)?'Descuento por sucursal':'Descuento de membresía'} · {p.annual_only?'Solo anual':'Mensual y anual'} · mínimo {p.minimum_branches} sucursal(es){Number(p.bonus_branches||0)>0?' · +'+p.bonus_branches+' gratis':''}</p></div>)}</div>
+                  {applyPromotion && branchMaxAdditional>0 && <div className="rounded-lg border border-emerald-200 bg-white p-3 space-y-2"><label className="block text-xs font-semibold text-emerald-950">¿Cuántas sucursales adicionales deseas adquirir?<input type="number" min="0" max={branchMaxAdditional} step="1" value={selectedBranchQuantity} onChange={e=>setBranchQuantity(Math.min(branchMaxAdditional,Math.max(0,Math.floor(Number(e.target.value)||0))))} className="mt-1 min-h-10 w-full rounded-lg border border-emerald-300 bg-white px-3 text-sm text-slate-900"/></label><p className="text-[11px] text-emerald-800">Este plan permite hasta {branchMaxTotal} tiendas en total, incluida la principal. Puedes adquirir hasta {branchMaxAdditional} sucursales adicionales.</p></div>}
+                  {applyPromotion && <div className="space-y-1 border-t border-emerald-200 pt-2 text-xs text-emerald-950"><div className="flex justify-between gap-2"><span>Membresía ({billingCycle==='annual'?'anual':'mensual'})</span><strong>${checkoutBreakdown.membershipBase.toFixed(2)}</strong></div>{checkoutBreakdown.memberDiscount>0&&<div className="flex justify-between gap-2"><span>Descuento de membresía</span><strong>−${checkoutBreakdown.memberDiscount.toFixed(2)}</strong></div>}{selectedBranchQuantity>0&&<div className="flex justify-between gap-2"><span>{selectedBranchQuantity} sucursales adicionales</span><strong>${checkoutBreakdown.branchBase.toFixed(2)}</strong></div>}{checkoutBreakdown.branchDiscount>0&&<div className="flex justify-between gap-2"><span>Descuento por sucursales</span><strong>−${checkoutBreakdown.branchDiscount.toFixed(2)}</strong></div>}<div className="flex justify-between border-t border-emerald-200 pt-2 text-sm font-bold"><span>Total de la factura</span><span>${effectivePriceUsd.toFixed(2)} USD</span></div><p className="text-[10px] text-emerald-800">Las sucursales pagadas quedarán habilitadas después de aprobar el comprobante y podrás asignarles nombre, logo y enlace desde tu panel.</p></div>}
+                  {!applyPromotion && <p className="text-xs text-emerald-900">Sin activar el check, pagarás la membresía normal y no se incluirá una compra de sucursales en esta factura.</p>}
                 </div>;
               })()}
               {selectedPlan !== 'trial' && <div className="rounded-xl border border-[#1B5E3A]/20 bg-[#F2F8F2] p-4 space-y-2"><p className="text-xs font-semibold text-[#1B5E3A]">Forma de pago</p><div className="grid grid-cols-2 gap-2"><button type="button" onClick={() => setBillingCycle('monthly')} className={`min-h-10 rounded-lg border px-3 text-xs font-semibold ${billingCycle === 'monthly' ? 'border-[#1B5E3A] bg-white text-[#1B5E3A]' : 'border-black/10 bg-transparent text-[#5C5B57]'}`}>Mensual · {(applyPromotion ? liveSelectedPrice?.monthly_promotion_total_usd : liveSelectedPrice?.monthly_total_usd)?.toFixed(2) ?? configuredPlan?.priceUsd.toFixed(2) ?? '—'} USD</button><button type="button" onClick={() => setBillingCycle('annual')} className={`min-h-10 rounded-lg border px-3 text-xs font-semibold ${billingCycle === 'annual' ? 'border-[#1B5E3A] bg-white text-[#1B5E3A]' : 'border-black/10 bg-transparent text-[#5C5B57]'}`}>Anual · {annualPriceForToggle?.toFixed(2) ?? '—'} USD</button></div><p className="text-[11px] text-[#5C5B57]">{billingCycle === 'annual' ? `Total anual: ${effectivePriceUsd.toFixed(2)} USD. Descuento anual configurado: ${configuredPlan?.annualDiscountPercent ?? 0}%. ${liveSelectedPrice?.annual_promotion_discount_usd ? `Incluye ${liveSelectedPrice.annual_promotion_discount_usd.toFixed(2)} USD de promoción.` : ''}` : `Total mensual: ${effectivePriceUsd.toFixed(2)} USD. ${liveSelectedPrice?.monthly_promotion_discount_usd ? `Incluye ${liveSelectedPrice.monthly_promotion_discount_usd.toFixed(2)} USD de promoción.` : `Puedes cambiar a facturación anual y ahorrar un ${configuredPlan?.annualDiscountPercent ?? 0}%.`}`}</p></div>}
