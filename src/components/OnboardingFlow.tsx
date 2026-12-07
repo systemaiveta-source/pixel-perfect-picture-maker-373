@@ -140,8 +140,15 @@ export function OnboardingFlow({ user, existingProfile, onComplete, onCancel }: 
       : (billingCycle === 'annual' && !option.introductory
         ? (fallback?.priceUsd ?? Number(option.price.replace(/[^0-9.]/g, ''))) * 12 * (1 - ((fallback?.annualDiscountPercent ?? 20) / 100))
         : (fallback?.priceUsd ?? Number(option.price.replace(/[^0-9.]/g, ''))));
-    return '
-  const submitLock = useRef(false);
+    return String.fromCharCode(36) + Number(amount).toFixed(2) + ' USD / ' + (billingCycle === 'annual' && !option.introductory ? 'año' : 'mes');
+  };
+  const getPromotionSavings = (option: typeof SUBSCRIPTION_OPTIONS[SubscriptionChoice]) => {
+    const live = publicMembershipPricing.find((price) => price.plan_id === option.configId);
+    return billingCycle === 'annual' && !option.introductory
+      ? Number(live?.annual_promotion_discount_usd || 0)
+      : Number(live?.monthly_promotion_discount_usd || 0);
+  };
+  const [submitting, setSubmitting] = useState(false);
   const completedStore = useRef<StoreRecord | null>(null);
   const pendingImage = useRef<{ file: File; kind: 'logo' | 'hero' | 'receipt' } | null>(null);
   const [logoPreview, setLogoPreview] = useState('');
