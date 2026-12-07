@@ -23,7 +23,7 @@ begin
 
   -- Preserve the immutable accounting ledger. Hide and deactivate its store record.
   update public.stores
-  set status='inactive',
+  set status='suspended',
       published=false,
       membership_status='suspended',
       suspension_message='Sucursal retirada por administración; registro contable conservado.',
@@ -45,7 +45,7 @@ begin
 
   if exists(select 1 from public.business_branches where id='439ba9a0-09a3-42a0-b2eb-6890e93c9aa0')
      or exists(select 1 from public.business_branch_inventory_transfers where source_branch_id='439ba9a0-09a3-42a0-b2eb-6890e93c9aa0' or destination_branch_id='439ba9a0-09a3-42a0-b2eb-6890e93c9aa0')
-     or exists(select 1 from public.stores where id::text='whatsapp' and (status <> 'inactive' or published is distinct from false or membership_status <> 'suspended'))
+     or exists(select 1 from public.stores where id::text='whatsapp' and (status <> 'suspended' or published is distinct from false or membership_status <> 'suspended'))
      or not exists(select 1 from public.stores where id::text='whatshop') then
     raise exception 'Falló la validación final de la retirada de CIUDAD SANDINO.';
   end if;
