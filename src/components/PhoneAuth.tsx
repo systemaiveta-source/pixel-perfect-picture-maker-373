@@ -8,14 +8,18 @@ interface PhoneAuthProps {
   onCancel: () => void;
   onDeviceLink?: () => void;
   mode?: 'auth' | 'reset';
+  initialView?: 'login' | 'register';
 }
 
-export function PhoneAuth({ onSuccess, onCancel, mode = 'auth' }: PhoneAuthProps) {
-  const [view, setView] = useState<'login' | 'register' | 'reset'>(mode === 'reset' ? 'reset' : 'login');
+export function PhoneAuth({ onSuccess, onCancel, mode = 'auth', initialView = 'login' }: PhoneAuthProps) {
+  const [view, setView] = useState<'login' | 'register' | 'reset'>(mode === 'reset' ? 'reset' : initialView);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
-  const [accountType, setAccountType] = useState<'store' | 'customer' | null>(null);
+  // Keep registration immediately actionable. Store is the default; users can
+  // switch to customer before submitting, so the primary CTA is never disabled
+  // merely because the account type has not been selected yet.
+  const [accountType, setAccountType] = useState<'store' | 'customer' | null>('store');
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -117,7 +121,8 @@ export function PhoneAuth({ onSuccess, onCancel, mode = 'auth' }: PhoneAuthProps
           }
 
           if (!data.session) {
-            throw new Error('Supabase todavía exige confirmar el correo. Desactiva “Confirm email” en Auth para permitir el acceso directo.');
+            setNotice('Tu cuenta fue creada. Para activarla, abre el correo de confirmación que te enviamos y luego inicia sesión. Revisa también la carpeta de spam.');
+            return;
           }
         }
         onSuccess(accountType || undefined, true);
