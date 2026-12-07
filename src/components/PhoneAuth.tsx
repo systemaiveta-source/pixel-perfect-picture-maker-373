@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ArrowLeft, KeyRound, Loader2, Mail, ShieldCheck, UserPlus } from 'lucide-react';
 import { supabase } from '../lib/supabase';
+import { PASSWORD_RESET_REDIRECT, authErrorMessage, isValidEmail, normalizeEmail } from '../utils/authAccess';
 
 interface PhoneAuthProps {
   onSuccess: (accountType?: 'store' | 'customer', isRegistration?: boolean) => void;
@@ -19,13 +20,46 @@ export function PhoneAuth({ onSuccess, onCancel, mode = 'auth' }: PhoneAuthProps
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const normalizedEmail = email.trim().toLowerCase();
+  // Recovery link state for /restablecer: wait for Supabase to turn the link
+  // into a session before showing the form, and never redirect or sign out.
+  const [recovery, setRecovery] = useState<'checking' | 'ready' | 'invalid' | 'done'>(mode === 'reset' ? 'checking' : 'ready');
+
+  useEffect(() => {
+    if (mode !== 'reset') return;
+    let active = true;
+    const { data: listener } = supabase.auth.onAuthStateChange((event, session) => {
+      if (!active || !session) return;
+      if (event === 'PASSWORD_RECOVERY' || event === 'SIGNED_IN' || event === 'INITIAL_SESSION') {
+        setRecovery(current => (current === 'done' ? current : 'ready'));
+      }
+    });
+    void (async () => {
+      try {
+        // Links from a customised email template carry token_hash instead of a hash session.
+        const params = new URLSearchParams(window.location.search);
+        const tokenHash = params.get('token_hash');
+        if (tokenHash && (params.get('type') || 'recovery') === 'recovery') {
+          const { error: verifyError } = await supabase.auth.verifyOtp({ token_hash: tokenHash, type: 'recovery' });
+          window.history.replaceState({}, '', window.location.pathname);
+          if (verifyError) { if (active) setRecovery('invalid'); return; }
+        }
+        // getSession resolves only after the client finished reading the link in the URL.
+        const { data } = await supabase.auth.getSession();
+        if (active) setRecovery(current => (current === 'done' ? current : data.session ? 'ready' : 'invalid'));
+      } catch {
+        if (active) setRecovery('invalid');
+      }
+    })();
+    return () => { active = false; listener.subscription.unsubscribe(); };
+  }, [mode]);
+
+  const normalizedEmail = normalizeEmail(email);
 
   const submit = async () => {
     setError(null);
     setNotice(null);
 
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+    if (!isValidEmail(normalizedEmail)) {
       setError('Escribe un correo electrónico válido.');
       return;
     }
@@ -77,6 +111,10 @@ export function PhoneAuth({ onSuccess, onCancel, mode = 'auth' }: PhoneAuthProps
             options: { data: { full_name: normalizedEmail.split('@')[0], account_type: accountType } },
           });
           if (signupError) throw signupError;
+          // Supabase answers an already registered email with a user that has no identities.
+          if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+            throw new Error('User already registered');
+          }
 
           if (!data.session) {
             throw new Error('Supabase todavía exige confirmar el correo. Desactiva “Confirm email” en Auth para permitir el acceso directo.');
@@ -89,22 +127,15 @@ export function PhoneAuth({ onSuccess, onCancel, mode = 'auth' }: PhoneAuthProps
       if (view === 'reset') {
         const { error: resetError } = await supabase.auth.resetPasswordForEmail(
           normalizedEmail,
-          { redirectTo: new URL('/restablecer', window.location.origin).toString() }
+          { redirectTo: PASSWORD_RESET_REDIRECT }
         );
         if (resetError) throw resetError;
-        setNotice(`Si existe una cuenta para ${normalizedEmail}, recibirás un enlace para crear una contraseña nueva.`);
+        setNotice('Si ese correo tiene una cuenta, recibirás un enlace para crear una contraseña nueva. Revisa también la carpeta de spam.');
       }
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'No se pudo completar la solicitud.';
-      if (message.toLowerCase().includes('invalid login credentials')) {
-        setError('Correo o contraseña incorrectos. Si no recuerdas tu contraseña, selecciona “Olvidé mi contraseña” para crear una nueva.');
-      } else if (message.toLowerCase().includes('email not confirmed')) {
-        setError('El acceso directo aún está bloqueado por la configuración de Supabase. El administrador debe desactivar “Confirm email”.');
-      } else if (message.toLowerCase().includes('email rate limit')) {
-        setError('Supabase alcanzó el límite temporal de correos. No vuelvas a solicitarlo repetidamente; espera a que se restablezca el límite e inténtalo una vez.');
-      } else {
-        setError(message);
-      }
+      const message = err instanceof Error ? err.message : '';
+      if (message.toLowerCase().includes('exige confirmar el correo')) setError(message);
+      else setError(authErrorMessage(err, 'No se pudo completar la solicitud. Inténtalo nuevamente.'));
     } finally {
       setBusy(false);
     }
@@ -125,9 +156,11 @@ export function PhoneAuth({ onSuccess, onCancel, mode = 'auth' }: PhoneAuthProps
     try {
       const { error: updateError } = await supabase.auth.updateUser({ password });
       if (updateError) throw updateError;
-      onSuccess();
+      setPassword('');
+      setConfirmPassword('');
+      setRecovery('done');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'No se pudo actualizar la contraseña.');
+      setError(authErrorMessage(err, 'No se pudo actualizar la contraseña. Inténtalo nuevamente.'));
     } finally {
       setBusy(false);
     }
@@ -195,7 +228,19 @@ export function PhoneAuth({ onSuccess, onCancel, mode = 'auth' }: PhoneAuthProps
           </div>
         )}
 
-        {isResetPassword ? (
+        {isResetPassword && recovery === 'checking' ? (
+          <div role="status" className="flex items-center gap-2 text-sm text-[#5C5B57]"><Loader2 className="w-4 h-4 animate-spin" /> Verificando tu enlace de recuperación…</div>
+        ) : isResetPassword && recovery === 'invalid' ? (
+          <div className="space-y-3">
+            <div role="alert" className="p-3 rounded-lg bg-amber-50 border border-amber-200 text-xs text-amber-900">Este enlace de recuperación no es válido o ya venció. Solicita uno nuevo desde «Olvidé mi contraseña»; tu cuenta no cambia.</div>
+            <button type="button" onClick={onCancel} className="w-full min-h-12 rounded-lg bg-[#1B5E3A] text-white text-sm font-semibold">Volver a iniciar sesión</button>
+          </div>
+        ) : isResetPassword && recovery === 'done' ? (
+          <div className="space-y-3">
+            <div role="status" className="p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-xs text-emerald-800">Tu contraseña se actualizó. Ya puedes entrar con ella desde cualquier dispositivo.</div>
+            <button type="button" onClick={() => onSuccess()} className="w-full min-h-12 rounded-lg bg-[#1B5E3A] text-white text-sm font-semibold">Continuar a mi panel</button>
+          </div>
+        ) : isResetPassword ? (
           <div className="space-y-3">
             <label htmlFor="new-password" className="block text-xs font-medium text-[#5C5B57]">Nueva contraseña</label>
             <input id="new-password" type="password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} disabled={busy} placeholder="Mínimo 8 caracteres" className="w-full min-h-12 px-3 rounded-lg border border-black/15 text-sm" />

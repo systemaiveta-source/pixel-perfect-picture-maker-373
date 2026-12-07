@@ -43,3 +43,9 @@ use the editor.
 - Omit sitemap `lastmod` unless an authoritative page-specific significant-content timestamp exists; generation time is not a page modification date.
 - Include public category directories from the shared category list in the existing sitemap generator so directory routes remain discoverable.
 - Apply route search metadata through `useSearchMetadata` in the active app; storefronts retain their own metadata effect so product previews and PWA identities are not overwritten.
+
+## Auth redirects
+
+- Build every auth redirect (password recovery, device link) from `APP_ORIGIN` in `src/utils/authAccess.ts`, never from `window.location.origin`; only the official domain is in the Auth redirect allowlist.
+- End a session only on a confirmed permission refusal (`classifyAccessError` → `denied`); a failed role RPC keeps the session and shows a retry, so temporary errors never lock promoters out.
+- Run auth access regressions with `bun test src/test/auth-access.test.ts`.

@@ -30,3 +30,11 @@
 - [x] Ejecutar pruebas de dos tiendas/productos, Chrome con emulación Android, tipos y compilación.
 - [x] Registrar las mejoras de descubrimiento en GitHub.
 - [ ] Publicar y confirmar las URLs públicas (bloqueado por la prueba preexistente de enlaces compartidos: destino esperado Supabase, destino actual media.whatsshop.app).
+
+## Acceso de promotores / Closer Digital
+- [x] «Olvidé mi contraseña» en el acceso de promotores, con enlace fijo al dominio oficial, y uso de ese acceso en /agente y /closer.
+- [x] /restablecer espera la sesión del enlace, no redirige antes de guardar y avisa si el enlace venció.
+- [x] Reintento sin cerrar sesión cuando falla la verificación de rol; dominios obsoletos eliminados.
+- [ ] Confirmar en Supabase Auth → URL Configuration que `https://whatsshop.app/**` está en Redirect URLs y Site URL es `https://whatsshop.app` (sin acceso desde aquí).
+- [ ] Desplegar las funciones `create-device-link` y `store-pwa-manifest` actualizadas en Supabase (sin credenciales de despliegue aquí).
+- [ ] Probar el restablecimiento real con la cuenta de Vivaz Gregorio una vez confirmado lo anterior.

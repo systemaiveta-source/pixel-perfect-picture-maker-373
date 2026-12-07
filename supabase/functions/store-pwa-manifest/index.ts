@@ -7,7 +7,6 @@ const FUNCTION_URL = `${SUPABASE_URL}/functions/v1/store-pwa-manifest`;
 const ALLOWED_ORIGINS = new Set([
   "https://whatsshop.app",
   "https://media.whatsshop.app",
-  "https://whatsahop.lovable.app",
   "https://whatsshop.lovable.app",
   "https://id-preview--afeb2a03-03b7-4a03-8481-6795ccd206e3.lovable.app",
   "http://localhost:5173",

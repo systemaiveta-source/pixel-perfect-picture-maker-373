@@ -29,6 +29,7 @@ type PublicMembershipPrice = {
   annual_promotion_total_usd: number;
   annual_total_usd: number;
   annual_base_usd: number;
+  monthly_base_usd?: number;
   monthly_promotion_discount_usd: number;
   annual_promotion_discount_usd: number;
   annual_discount_percent: number;

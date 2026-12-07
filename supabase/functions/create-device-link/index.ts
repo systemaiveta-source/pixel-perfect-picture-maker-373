@@ -1,22 +1,32 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 
-const APP_ORIGIN = "https://whatsahop.lovable.app";
-const cors = {
-  "Access-Control-Allow-Origin": APP_ORIGIN,
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
-  "Vary": "Origin",
-};
+// Official app origin: one-time device links always return here.
+const APP_ORIGIN = "https://whatsshop.app";
+const ALLOWED_ORIGINS = new Set([
+  APP_ORIGIN,
+  "https://www.whatsshop.app",
+  "https://id-preview--afeb2a03-03b7-4a03-8481-6795ccd206e3.lovable.app",
+]);
+
+function corsFor(origin: string | null) {
+  return {
+    "Access-Control-Allow-Origin": origin && ALLOWED_ORIGINS.has(origin) ? origin : APP_ORIGIN,
+    "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+    "Access-Control-Allow-Methods": "POST, OPTIONS",
+    "Vary": "Origin",
+  };
+}
 
 Deno.serve(async (req: Request) => {
+  const origin = req.headers.get("origin");
+  const cors = corsFor(origin);
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") {
     return new Response(JSON.stringify({ error: "Método no permitido." }), { status: 405, headers: { ...cors, "Content-Type": "application/json" } });
   }
 
-  const origin = req.headers.get("origin");
-  if (origin !== APP_ORIGIN) {
+  if (!origin || !ALLOWED_ORIGINS.has(origin)) {
     return new Response(JSON.stringify({ error: "Origen no autorizado." }), { status: 403, headers: { ...cors, "Content-Type": "application/json" } });
   }
 

@@ -1,5 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 const PhoneAuth = lazy(() => import('./components/PhoneAuth').then(m => ({ default: m.PhoneAuth })));
+const SalesAgentLogin = lazy(() => import('./components/SalesAgentLogin').then(m => ({ default: m.SalesAgentLogin })));
 const AdminEmailAccess = lazy(() => import('./components/AdminEmailAccess').then(m => ({ default: m.AdminEmailAccess })));
 const DeviceLink = lazy(() => import('./components/DeviceLink').then(m => ({ default: m.DeviceLink })));
 const CategoryDirectoryPage = lazy(() => import('./components/CategoryDirectoryPage').then(m => ({ default: m.CategoryDirectoryPage })));
@@ -41,6 +42,9 @@ function AppContent() {
   const [isAdmin, setIsAdmin] = useState(false);
   const [isSalesAgent, setIsSalesAgent] = useState(false);
   const [isCloser, setIsCloser] = useState(false);
+  // True when a promoter/closer role check failed for a temporary reason (network/RPC),
+  // so the portal offers a retry instead of reporting missing permissions.
+  const [roleCheckFailed, setRoleCheckFailed] = useState(false);
   // Auth token refreshes must never put protected routes back into their
   // blocking initial-load state. That would unmount the admin editor/preview.
   const accountInitializedRef = useRef(false);
@@ -128,6 +132,7 @@ function AppContent() {
       setIsAdmin(false);
       setIsSalesAgent(false);
       setIsCloser(false);
+      setRoleCheckFailed(false);
       if (blockUi) setAccountLoading(false);
       return;
     }
@@ -149,8 +154,13 @@ function AppContent() {
       } catch { resolvedAdmin = false; }
     }
     setIsAdmin(resolvedAdmin);
-    setIsSalesAgent(agentCheck.status === 'fulfilled' && !agentCheck.value.error && agentCheck.value.data === true);
-    setIsCloser(closerCheck.status === 'fulfilled' && !closerCheck.value.error && closerCheck.value.data === true);
+    // A failed check is not a refusal: keep the role already granted in this
+    // session and flag the failure, so a temporary error never locks a promoter out.
+    const agentFailed = agentCheck.status !== 'fulfilled' || Boolean(agentCheck.value.error);
+    const closerFailed = closerCheck.status !== 'fulfilled' || Boolean(closerCheck.value.error);
+    if (!agentFailed) setIsSalesAgent(agentCheck.value.data === true);
+    if (!closerFailed) setIsCloser(closerCheck.value.data === true);
+    setRoleCheckFailed(agentFailed || closerFailed);
     try {
       if (accountData.status === 'rejected') throw accountData.reason;
       const [loadedProfile, userStores] = accountData.value;
@@ -252,6 +262,8 @@ function AppContent() {
   }, [path, user, authLoading, accountLoading, stores.length, isAdmin, navigate]);
 
   useEffect(() => {
+    // The recovery link signs the user in; they must stay on /restablecer until the new password is saved.
+    if (path === '/restablecer') return;
     if (user && isCloser && !isAdmin && !authLoading && !accountLoading && path !== '/closer') {
       navigate('/closer');
       return;
@@ -292,6 +304,16 @@ function AppContent() {
     [navigate, refreshAccount, user]
   );
 
+  const roleRetryScreen = (
+    <div className="min-h-screen bg-[#FAF9F6] flex items-center justify-center p-6">
+      <section className="max-w-md w-full rounded-xl bg-white border border-black/10 p-6 space-y-3">
+        <h1 className="text-lg font-semibold">No pudimos verificar tu acceso</h1>
+        <p className="text-sm text-[#5C5B57]">Hubo un problema temporal de conexión al comprobar tu cuenta. Tu sesión sigue abierta; inténtalo de nuevo.</p>
+        <button type="button" onClick={() => { if (user) void refreshAccount(user); }} className="rounded-lg bg-[#1B5E3A] px-4 py-2 text-sm font-semibold text-white">Reintentar</button>
+      </section>
+    </div>
+  );
+
   if (path === '/acceso-dispositivo') return <DeviceLink user={user} onBack={() => navigate(user ? '/panel' : '/login')} />;
 
   // Promoter portal uses the same normal email/password account as every WhatsShop user.
@@ -299,7 +321,8 @@ function AppContent() {
     if (authLoading || (user && accountLoading)) {
       return <div className="min-h-screen bg-[#FAF9F6] flex items-center justify-center p-6"><p className="text-sm text-[#5C5B57]">Verificando sesión…</p></div>;
     }
-    if (!user) return <PhoneAuth onSuccess={() => window.location.assign('/agente')} onCancel={() => navigate('/')} />;
+    if (!user) return <SalesAgentLogin onSuccess={() => window.location.assign('/agente')} onCancel={() => navigate('/')} />;
+    if (!isSalesAgent && roleCheckFailed) return roleRetryScreen;
     if (!isSalesAgent) return <div className="min-h-screen bg-[#FAF9F6] flex items-center justify-center p-6"><section className="max-w-md w-full rounded-xl bg-white border border-black/10 p-6 space-y-3"><h1 className="text-lg font-semibold">Acceso de promotor</h1><p className="text-sm text-[#5C5B57]">Esta cuenta todavía no tiene el rol de promotor comercial. El administrador general debe asignarlo desde el panel de usuarios.</p><button type="button" onClick={() => navigate('/')} className="rounded-lg border px-4 py-2 text-sm">Volver al inicio</button></section></div>;
     return <SalesAgentDashboard onSignOut={handleSignOut} isCloser={isCloser} />;
   }
@@ -307,7 +330,8 @@ function AppContent() {
   // Digital closer portal: private access enforced by the database role and RLS.
   if (path === '/closer') {
     if (authLoading || (user && accountLoading)) return <div className="min-h-screen flex items-center justify-center p-6"><p className="text-sm">Verificando sesión…</p></div>;
-    if (!user) return <PhoneAuth onSuccess={() => window.location.assign('/closer')} onCancel={() => navigate('/')} />;
+    if (!user) return <SalesAgentLogin onSuccess={() => window.location.assign('/closer')} onCancel={() => navigate('/')} />;
+    if (!isCloser && roleCheckFailed) return roleRetryScreen;
     if (!isCloser) return <div className="min-h-screen flex items-center justify-center p-6"><section className="max-w-md rounded-xl border bg-white p-6 space-y-3"><h1 className="font-semibold">Portal de closers</h1><p className="text-sm text-[#5C5B57]">Este panel solo está disponible para promotores comerciales activos que el administrador general haya agregado como closer. Si acabas de ser habilitado, cierra sesión y vuelve a entrar.</p><button onClick={() => navigate('/')} className="border rounded-lg px-4 py-2 text-sm">Volver</button></section></div>;
     return <ClosersCRM mode="closer" />;
   }
