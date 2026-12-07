@@ -1,0 +1,2 @@
+REVOKE ALL ON FUNCTION public.get_membership_payment_quote(text,text,integer,boolean,integer) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.get_membership_payment_quote(text,text,integer,boolean,integer) TO authenticated;
