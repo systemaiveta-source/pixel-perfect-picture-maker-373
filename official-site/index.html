@@ -138,34 +138,39 @@ document.getElementById('year').textContent=new Date().getFullYear();
  const target=document.getElementById('live-membership-promotions');
  const api='https://uozukxwezkqpfhjlzwjz.supabase.co/rest/v1/rpc/get_public_membership_pricing';
  const key='sb_publishable_HMSqQOlYtofYn2LRufUrbw_iYlnrVMO';
+ const currency=(value)=>'US'+String.fromCharCode(36)+Number(value||0).toFixed(2);
  fetch(api,{method:'POST',headers:{apikey:key,Authorization:'Bearer '+key,'Content-Type':'application/json'},body:'{}'})
-  .then(r=>{if(!r.ok)throw new Error('pricing unavailable');return r.json();})
+  .then(response=>{if(!response.ok)throw new Error('pricing unavailable');return response.json();})
   .then(rows=>{
    const annual=document.getElementById('annual-price-toggle')?.getAttribute('aria-pressed')==='true';
    const notes=[];
    (Array.isArray(rows)?rows:[]).forEach(plan=>{
-    const el=document.querySelector('.price-value[data-plan-id="'+String(plan.plan_id).replace(/[^a-z0-9_-]/gi,'')+'"]');
-    if(el){el.dataset.monthly='+Number(plan.monthly_total_usd).toFixed(2);el.dataset.annual='+Number(plan.annual_total_usd).toFixed(2);el.textContent=annual?el.dataset.annual:el.dataset.monthly;}
+    const safeId=String(plan.plan_id||'').replace(/[^a-z0-9_-]/gi,'');
+    const el=document.querySelector('.price-value[data-plan-id="'+safeId+'"]');
+    if(el){el.dataset.monthly=currency(plan.monthly_total_usd);el.dataset.annual=currency(plan.annual_total_usd);el.textContent=annual?el.dataset.annual:el.dataset.monthly;}
     const monthlySave=Number(plan.monthly_promotion_discount_usd||0),annualSave=Number(plan.annual_promotion_discount_usd||0);
-    if(annual?annualSave>0:monthlySave>0){const names=Array.isArray(plan.promotion_names)?plan.promotion_names.filter(Boolean).join(', '):'';notes.push((plan.label||plan.plan_id)+': '+(names?' '+names+' ·':'')+' ahorro de '+(annual?'+annualSave.toFixed(2)+' USD en el año':'+monthlySave.toFixed(2)+' USD al mes'));}
+    if(annual?annualSave>0:monthlySave>0){const names=Array.isArray(plan.promotion_names)?plan.promotion_names.filter(Boolean).join(', '):'';notes.push((plan.label||plan.plan_id)+': '+(names?names+' · ':'')+'ahorras '+currency(annual?annualSave:monthlySave)+(annual?' en el año':' al mes'));}
    });
    if(target)target.textContent=notes.length?'Promociones vigentes: '+notes.join(' · '):'Consulta en el registro las promociones que el administrador tenga activas para tu plan.';
   })
   .catch(()=>{if(target)target.textContent='Los precios y descuentos finales se confirman al seleccionar tu plan durante el registro.';});
 })();
+
 (function(){
  const api='https://uozukxwezkqpfhjlzwjz.supabase.co/rest/v1/rpc/get_public_branch_pricing';
  const key='sb_publishable_HMSqQOlYtofYn2LRufUrbw_iYlnrVMO';
+ const currency=(value)=>'US'+String.fromCharCode(36)+Number(value||0).toFixed(2);
  fetch(api,{method:'POST',headers:{apikey:key,Authorization:'Bearer '+key,'Content-Type':'application/json'},body:'{}'})
-  .then(r=>{if(!r.ok)throw new Error('branch pricing unavailable');return r.json();})
+  .then(response=>{if(!response.ok)throw new Error('branch pricing unavailable');return response.json();})
   .then(rows=>{(Array.isArray(rows)?rows:[]).forEach(plan=>{
    const id=String(plan.plan_id||'').replace(/[^a-z0-9_-]/gi,'');
    const card=document.querySelector('[data-branch-plan-id="'+id+'"]');if(!card)return;
    const label=card.querySelector('[data-branch-label]');if(label)label.textContent=plan.plan_label||id;
    const included=card.querySelector('[data-branch-included]');if(included)included.textContent=String(plan.included_branches);
-   const monthly=card.querySelector('[data-branch-monthly]');if(monthly)monthly.textContent='US+Number(plan.monthly_total_usd).toFixed(2);
-   const annual=card.querySelector('[data-branch-annual]');if(annual)annual.textContent='Pago anual: US+Number(plan.annual_total_usd).toFixed(2)+' por 12 meses ('+Number(plan.annual_discount_percent).toFixed(0)+'% de descuento anual).';
-   const promo=card.querySelector('[data-branch-promo]');if(promo){const names=Array.isArray(plan.promotion_names)?plan.promotion_names.filter(Boolean).join(', '):'';const savings=Number(plan.monthly_promotion_discount_usd||0);promo.textContent=savings>0?'Promoción '+names+': ahorras US+savings.toFixed(2)+' al mes.':'';}
+   const monthly=card.querySelector('[data-branch-monthly]');if(monthly)monthly.textContent=currency(plan.monthly_total_usd);
+   const annual=card.querySelector('[data-branch-annual]');if(annual)annual.textContent='Pago anual: '+currency(plan.annual_total_usd)+' por 12 meses ('+Number(plan.annual_discount_percent).toFixed(0)+'% de descuento anual).';
+   const promo=card.querySelector('[data-branch-promo]');
+   if(promo){const names=Array.isArray(plan.promotion_names)?plan.promotion_names.filter(Boolean).join(', '):'';const monthlySave=Number(plan.monthly_promotion_discount_usd||0),annualSave=Number(plan.annual_promotion_discount_usd||0);const parts=[];if(monthlySave>0)parts.push('ahorras '+currency(monthlySave)+' al mes');if(annualSave>0)parts.push('ahorras '+currency(annualSave)+' en el pago anual');promo.textContent=parts.length?'Promoción '+names+': '+parts.join(' · '):'';}
   });})
   .catch(()=>{});
 })();
