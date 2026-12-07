@@ -19,6 +19,7 @@ declare
   v_count integer;
   v_memberships integer;
   v_bonus integer:=0;
+  v_reserved integer:=0;
   v_base_unit numeric(12,2);
   v_base numeric(12,2);
   v_discount numeric(12,2):=0;
@@ -48,22 +49,26 @@ begin
   if not found then raise exception 'No hay una tarifa activa para este plan.'; end if;
 
   select * into v_group from public.business_branch_groups where primary_store_id=p_primary_store_id;
-  if found and v_group.promotional_benefits_expires_at>now() then
-    v_bonus:=coalesce(v_group.promotional_included_branches,0);
+  if found then
+    if v_group.purchased_branch_slots_expires_at>now() then v_reserved:=v_reserved+coalesce(v_group.purchased_branch_slots_remaining,0); end if;
+    if v_group.promotional_benefits_expires_at>now() then
+      v_reserved:=v_reserved+coalesce(v_group.promotional_branch_slots_remaining,0);
+      v_bonus:=coalesce(v_group.promotional_included_branches,0);
     if v_group.promotional_branch_discount_type is not null then
       v_discount_type:=v_group.promotional_branch_discount_type;
       v_discount_value:=v_group.promotional_branch_discount_value;
       v_annual_only:=coalesce(v_group.promotional_branch_annual_only,false);
       v_promo_name:='Promoción de membresía';
     end if;
+    end if;
   end if;
 
   select count(*) into v_count from public.business_branches
    where primary_store_id=p_primary_store_id and status in ('active','pending_payment','suspended');
   v_count:=greatest(v_count,1);
-  if v_count+p_quantity>v_rule.included_branches+v_bonus then
-    raise exception 'Tu plan permite un máximo de % sucursales en total; ya tienes % y seleccionaste %.',
-      v_rule.included_branches+v_bonus,v_count,p_quantity;
+  if v_count+v_reserved+p_quantity>v_rule.included_branches+v_bonus then
+    raise exception 'Tu plan permite un máximo de % sucursales en total; ya tienes % y tienes % cupos reservados antes de agregar % más.',
+      v_rule.included_branches+v_bonus,v_count,v_reserved,p_quantity;
   end if;
 
   select count(*) into v_memberships from public.stores
@@ -98,7 +103,7 @@ begin
   v_total:=greatest(v_base-v_discount,0);
   return jsonb_build_object(
     'plan_id',v_plan_id,'plan_label',v_rule.plan_label,
-    'quantity',p_quantity,'branch_count',v_count+p_quantity,
+    'quantity',p_quantity,'branch_count',v_count+v_reserved+p_quantity,
     'max_branches',v_rule.included_branches+v_bonus,
     'duration_months',p_duration_months,
     'additional_branch_price_usd',v_rule.additional_branch_price_usd,
