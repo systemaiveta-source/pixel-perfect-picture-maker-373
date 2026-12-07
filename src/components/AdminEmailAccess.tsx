@@ -3,7 +3,7 @@ import { ArrowLeft, Loader2, Mail, ShieldCheck } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 
 const OWNER_EMAIL = 'systemaiveta@gmail.com';
-const PRODUCTION_APP_URL = 'https://whatsshop-social-server.onrender.com';
+const PRODUCTION_APP_URL = 'https://whatsshop.app';
 
 export function AdminEmailAccess({ onCancel }: { onCancel: () => void }) {
   const [busy, setBusy] = useState(false);
@@ -23,8 +23,8 @@ export function AdminEmailAccess({ onCancel }: { onCancel: () => void }) {
         email: OWNER_EMAIL,
         options: {
           shouldCreateUser: false,
-          // Always return to the React app deployed on Render. The Lovable URL
-          // is a legacy host and must not receive new administrator sessions.
+          // Always return to the official WhatsShop domain. Never send authentication
+          // notifications or sessions to legacy hosting or preview domains.
           emailRedirectTo: `${PRODUCTION_APP_URL}/admin`,
         },
       });
