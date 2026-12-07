@@ -330,7 +330,7 @@ function AppContent() {
   // Digital closer portal: private access enforced by the database role and RLS.
   if (path === '/closer') {
     if (authLoading || (user && accountLoading)) return <div className="min-h-screen flex items-center justify-center p-6"><p className="text-sm">Verificando sesión…</p></div>;
-    if (!user) return <SalesAgentLogin onSuccess={() => window.location.assign('/closer')} onCancel={() => navigate('/')} />;
+    if (!user) return <SalesAgentLogin accessMode="closer" onSuccess={() => window.location.assign('/closer')} onCancel={() => navigate('/')} />;
     if (!isCloser && roleCheckFailed) return roleRetryScreen;
     if (!isCloser) return <div className="min-h-screen flex items-center justify-center p-6"><section className="max-w-md rounded-xl border bg-white p-6 space-y-3"><h1 className="font-semibold">Portal de closers</h1><p className="text-sm text-[#5C5B57]">Este panel solo está disponible para promotores comerciales activos que el administrador general haya agregado como closer. Si acabas de ser habilitado, cierra sesión y vuelve a entrar.</p><button onClick={() => navigate('/')} className="border rounded-lg px-4 py-2 text-sm">Volver</button></section></div>;
     return <ClosersCRM mode="closer" />;
