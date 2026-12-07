@@ -156,10 +156,12 @@ export function OnboardingFlow({ user, existingProfile, onComplete, onCancel }: 
     const live = publicMembershipPricing.find((price) => price.plan_id === option.configId);
     if (!live?.promotion_details?.length) return null;
     let amount = Number(live.annual_base_usd || live.annual_total_usd || 0);
-    for (const promo of live.promotion_details) {
-      if (promo.discount_type === 'percent') amount -= amount * Number(promo.discount_value) / 100;
-      else amount -= Math.min(amount, Number(promo.discount_value));
-    }
+    const promo = [...live.promotion_details].sort((a, b) =>
+      Number(b.minimum_branches || 1) - Number(a.minimum_branches || 1) ||
+      Number(b.minimum_memberships || 1) - Number(a.minimum_memberships || 1)
+    )[0];
+    if (promo.discount_type === 'percent') amount -= amount * Number(promo.discount_value) / 100;
+    else amount -= Math.min(amount, Number(promo.discount_value));
     return Math.max(0, Number(amount.toFixed(2)));
   };
   const [submitting, setSubmitting] = useState(false);
