@@ -360,7 +360,11 @@ function AppContent() {
   // Personal account profile. Store creation is intentionally initiated only here.
   if (path === '/perfil') {
     if (!user) {
-      return <PhoneAuth onSuccess={() => navigate('/perfil')} onCancel={() => navigate('/')} />;
+      return <PhoneAuth onSuccess={(accountType, isRegistration) => {
+        if (isRegistration && accountType === 'store') window.location.assign('/crear/nueva');
+        else if (isRegistration && accountType === 'customer') window.location.assign('/perfil');
+        else window.location.assign('/login');
+      }} onCancel={() => navigate('/')} />;
     }
     // Platform administrators work from the WhatsShop administration dashboard,
     // never from the personal customer profile.
