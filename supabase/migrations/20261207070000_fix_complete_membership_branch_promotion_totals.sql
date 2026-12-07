@@ -5,7 +5,7 @@ CREATE OR REPLACE FUNCTION private.calculate_membership_payment_amount(p_store_i
  SET search_path TO ''
 AS $function$
  select coalesce((private.calculate_membership_payment_quote(p_store_id,p_subscription_plan_id,p_duration_months)->>'total_usd')::numeric,0);
-$function$
+$function$;
 
 CREATE OR REPLACE FUNCTION private.calculate_membership_payment_quote(p_store_id text, p_subscription_plan_id text, p_duration_months integer)
  RETURNS jsonb
@@ -281,7 +281,7 @@ CREATE OR REPLACE FUNCTION public.get_membership_payment_quote(p_store_id text, 
  SET search_path TO ''
 AS $function$
  select private.calculate_membership_payment_quote(p_store_id,p_subscription_plan_id,p_duration_months);
-$function$
+$function$;
 
 revoke all on function private.calculate_membership_payment_quote(text,text,integer) from public, anon, authenticated;
 revoke all on function private.calculate_membership_payment_amount(text,text,integer) from public, anon, authenticated;
