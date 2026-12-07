@@ -12,6 +12,7 @@ import { supabase } from '../lib/supabase';
 import type { StoreRecord, UserProfile } from '../types/catalog';
 import { ResilientImage } from './ResilientImage';
 import { AdvertisingBannerCarousel } from './AdvertisingComponents';
+import { ActivePromotionBanner } from './ActivePromotionBanner';
 import { STORE_CATEGORIES, getStoreCategoryLabel } from '../data/storeCategories';
 
 interface LandingPageProps {
@@ -311,6 +312,7 @@ export function LandingPage({
 
       <main className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-10">
         <AdvertisingBannerCarousel placement="homepage" onExplore={() => scrollTo('comercios')} />
+        <ActivePromotionBanner />
 
         <section className="pb-5 pt-2 sm:pb-7">
           <div className="relative min-w-0 px-0 sm:px-10">
