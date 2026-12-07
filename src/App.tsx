@@ -242,7 +242,7 @@ function AppContent() {
     else if (stores.length > 0) navigate('/panel');
     else if (user.accountType === 'store') navigate('/crear/nueva');
     else navigate('/');
-  }, [path, user, authLoading, accountLoading, stores.length, isAdmin, isSalesAgent, navigate]);
+  }, [path, user, authLoading, accountLoading, stores.length, isAdmin, isSalesAgent, isCloser, navigate]);
 
   useEffect(() => {
     // An existing store owner should never land on the personal customer profile.
@@ -252,6 +252,10 @@ function AppContent() {
   }, [path, user, authLoading, accountLoading, stores.length, isAdmin, navigate]);
 
   useEffect(() => {
+    if (user && isCloser && !isAdmin && !authLoading && !accountLoading && path === '/agente') {
+      navigate('/closer');
+      return;
+    }
     if (user && isSalesAgent && !isAdmin && !authLoading && !accountLoading && path !== '/agente' && !(path === '/closer' && isCloser)) {
       navigate('/agente');
     }
