@@ -337,8 +337,6 @@ function AppContent() {
       return <LandingPage user={user} profile={profile} stores={stores} isAdmin={isAdmin}
         authLoading={authLoading} onSignIn={handleSignIn} onSignOut={handleSignOut} onNavigate={navigate} />;
     }
-    const returnTo = new URLSearchParams(window.location.search).get('returnTo') || '/';
-    const safeReturnTo = (returnTo === '/agente' || (returnTo.startsWith('/tienda/') && !returnTo.startsWith('//'))) ? returnTo : '/';
     return <PhoneAuth onSuccess={(accountType, isRegistration) => {
       if (isRegistration) window.location.assign(accountType === 'store' ? '/crear/nueva' : '/');
       else window.location.assign('/login');
