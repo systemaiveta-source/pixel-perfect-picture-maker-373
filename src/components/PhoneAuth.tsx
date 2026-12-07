@@ -3,7 +3,7 @@ import { ArrowLeft, KeyRound, Loader2, Mail, ShieldCheck, UserPlus } from 'lucid
 import { supabase } from '../lib/supabase';
 
 interface PhoneAuthProps {
-  onSuccess: (accountType?: 'store' | 'customer') => void;
+  onSuccess: (accountType?: 'store' | 'customer', isRegistration?: boolean) => void;
   onCancel: () => void;
   onDeviceLink?: () => void;
   mode?: 'auth' | 'reset';
@@ -51,7 +51,7 @@ export function PhoneAuth({ onSuccess, onCancel, mode = 'auth' }: PhoneAuthProps
         });
         if (loginError) throw loginError;
         const savedType = loginData.user.user_metadata?.account_type;
-        onSuccess(savedType === 'customer' ? 'customer' : savedType === 'store' ? 'store' : undefined);
+        onSuccess(savedType === 'customer' ? 'customer' : savedType === 'store' ? 'store' : undefined, false);
         return;
       }
 
@@ -82,7 +82,7 @@ export function PhoneAuth({ onSuccess, onCancel, mode = 'auth' }: PhoneAuthProps
             throw new Error('Supabase todavía exige confirmar el correo. Desactiva “Confirm email” en Auth para permitir el acceso directo.');
           }
         }
-        onSuccess(accountType || undefined);
+        onSuccess(accountType || undefined, true);
         return;
       }
 
