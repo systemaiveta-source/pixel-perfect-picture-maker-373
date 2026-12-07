@@ -77,6 +77,7 @@ import { PwaInstallAnalytics } from './PwaInstallAnalytics';
 import { StoreRolesManager } from './StoreRolesManager';
 import { PlatformCustomersManager } from './PlatformCustomersManager';
 import { BranchPricingAdmin } from './BranchPricingAdmin';
+import { ClosersCRM } from './ClosersCRM';
 import { getProfilePurchaseActivity } from '../utils/customerProfile';
 
 interface PlatformAdminPanelProps {
@@ -84,7 +85,7 @@ interface PlatformAdminPanelProps {
   onSignOut: () => Promise<void>;
 }
 
-type AdminTab = 'payments' | 'share' | 'users' | 'stores' | 'orders' | 'plans' | 'methods' | 'logs' | 'agents' | 'advertising' | 'live' | 'roles' | 'pwa' | 'customers' | 'branches';
+type AdminTab = 'payments' | 'share' | 'users' | 'stores' | 'orders' | 'plans' | 'methods' | 'logs' | 'agents' | 'advertising' | 'live' | 'roles' | 'pwa' | 'customers' | 'branches' | 'closers';
 
 const ADMIN_SHARE_BASE_KEY = 'catalogo_admin_share_base_url';
 
@@ -737,6 +738,7 @@ export function PlatformAdminPanel({ onNavigate, onSignOut }: PlatformAdminPanel
             },
             { id: 'share' as AdminTab, icon: Share2, label: 'Compartir sistema' },
             { id: 'agents' as AdminTab, icon: Users, label: 'Promotores comerciales' },
+            { id: 'closers' as AdminTab, icon: Users, label: 'Closers digitales / CRM' },
             { id: 'roles' as AdminTab, icon: ShieldCheck, label: 'Roles y permisos' },
             { id: 'live' as AdminTab, icon: Activity, label: 'Rendimiento internacional' },
             { id: 'pwa' as AdminTab, icon: QrCode, label: 'Instalaciones PWA' },
@@ -766,6 +768,7 @@ export function PlatformAdminPanel({ onNavigate, onSignOut }: PlatformAdminPanel
         </div>
 
         {tab === 'agents' && <SalesAgentsManager />}
+        {tab === 'closers' && <ClosersCRM mode="admin" />}
         {tab === 'roles' && <StoreRolesManager profiles={profiles} stores={stores} />}
         {tab === 'live' && <LivePlatformMonitor stores={stores} orders={orders} paymentRequests={paymentRequests} />}
         {tab === 'pwa' && <PwaInstallAnalytics />}
