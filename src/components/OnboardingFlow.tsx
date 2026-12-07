@@ -143,6 +143,7 @@ export function OnboardingFlow({ user, existingProfile, onComplete, onCancel }: 
         : (fallback?.priceUsd ?? Number(option.price.replace(/[^0-9.]/g, ''))));
     return String.fromCharCode(36) + Number(amount).toFixed(2) + ' USD / ' + (billingCycle === 'annual' && !option.introductory ? 'año' : 'mes');
   };
+  const getPromotionNames = (option: typeof SUBSCRIPTION_OPTIONS[SubscriptionChoice]) => publicMembershipPricing.find((price) => price.plan_id === option.configId)?.promotion_names || [];
   const getPromotionSavings = (option: typeof SUBSCRIPTION_OPTIONS[SubscriptionChoice]) => {
     const live = publicMembershipPricing.find((price) => price.plan_id === option.configId);
     return billingCycle === 'annual' && !option.introductory
