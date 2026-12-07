@@ -462,7 +462,7 @@ export function OnboardingFlow({ user, existingProfile, onComplete, onCancel }: 
                 return <div className="rounded-xl border border-emerald-300 bg-emerald-50 p-4 space-y-3">
                   {promo.banner_image_url && <img src={promo.banner_image_url} alt={promo.name} className="w-full max-h-48 rounded-lg object-cover" />}
                   <label className="flex items-start gap-3 cursor-pointer">
-                    <input type="checkbox" checked={applyPromotion} onChange={(e) => setApplyPromotion(e.target.checked)} className="mt-1 h-4 w-4 accent-[#1B5E3A]" />
+                    <input type="checkbox" checked={applyPromotion && (!promo.annual_only || billingCycle === 'annual')} disabled={promo.annual_only && billingCycle !== 'annual'} onChange={(e) => setApplyPromotion(e.target.checked)} className="mt-1 h-4 w-4 accent-[#1B5E3A] disabled:opacity-50" />
                     <span className="min-w-0">
                       <span className="block text-sm font-bold text-emerald-950">¿Deseas aceptar la promoción {promo.name}?</span>
                       <span className="mt-1 block text-xs text-emerald-900">{promo.description || 'Activa esta opción para aplicar el descuento y recibir los beneficios promocionales después de verificar tu pago.'}</span>
