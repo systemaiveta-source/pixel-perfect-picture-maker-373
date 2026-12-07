@@ -99,6 +99,7 @@ import { WhatsShopPOS } from './WhatsShopPOS';
 import { StoreTeamRolesManager } from './StoreTeamRolesManager';
 import { CategoryWorkspace } from './CategoryWorkspace';
 import { BusinessBranchesManager } from './BusinessBranchesManager';
+import { ActivePromotionBanner } from './ActivePromotionBanner';
 
 interface MerchantDashboardProps {
   profile: UserProfile;
@@ -1430,6 +1431,7 @@ export function MerchantDashboard({
       </header>
 
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+        <ActivePromotionBanner />
         {!isAdmin && membershipWarning && (
           <section role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-300 bg-red-50 p-4 text-red-950 shadow-sm dark:border-red-900 dark:bg-red-950/50 dark:text-red-100">
             <div>
