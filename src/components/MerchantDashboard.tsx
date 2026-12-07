@@ -1716,7 +1716,29 @@ export function MerchantDashboard({
               <div className="flex flex-wrap items-center gap-2"><span className="text-xs font-semibold">Facturación:</span><button type="button" onClick={() => setSubscriptionBillingCycle('monthly')} className={'min-h-9 rounded-lg border px-3 text-xs font-semibold ' + (subscriptionBillingCycle === 'monthly' ? 'border-[#1B5E3A] bg-[#F2F8F2] text-[#1B5E3A]' : 'border-black/10')}>Mensual</button><button type="button" onClick={() => setSubscriptionBillingCycle('annual')} className={'min-h-9 rounded-lg border px-3 text-xs font-semibold ' + (subscriptionBillingCycle === 'annual' ? 'border-[#1B5E3A] bg-[#F2F8F2] text-[#1B5E3A]' : 'border-black/10')}>Anual · ahorra {platformPlans?.subscriptionPlans?.find((option) => option.id === selectedSubscriptionOptionId)?.annualDiscountPercent ?? 20}%</button></div>
               {subscriptionBillingCycle === 'annual' && <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-emerald-950" role="status"><div className="flex items-center gap-2 text-sm font-bold"><ShieldCheck className="h-5 w-5 text-sky-600" />¡Check azul gratis por 1 año!</div><p className="mt-1 text-xs">Al adquirir cualquiera de estos planes con pago anual y una vez aprobado el comprobante, tu tienda recibirá automáticamente la insignia azul durante 12 meses, sin costo adicional.</p></div>}
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-                {(platformPlans?.subscriptionPlans || []).filter((option) => option.enabled && option.id !== 'trial-month' && ['free', 'pro', 'business', 'enterprise'].indexOf(option.plan) >= ['free', 'pro', 'business', 'enterprise'].indexOf(store.plan)).map((option) => <button key={option.id} type="button" onClick={() => setSelectedSubscriptionOptionId(option.id)} className={'rounded-lg border p-4 text-left ' + (selectedSubscriptionOptionId === option.id ? 'border-[#1B5E3A] bg-[#1B5E3A]/5' : 'border-black/10')}><strong className="block">{option.label}</strong><span className="block text-xl font-semibold">{option.id === selectedSubscriptionOptionId && membershipPaymentQuote?.plan_id === option.id && membershipPaymentQuote.duration_months === (subscriptionBillingCycle === 'annual' ? 12 : 1) ? '<span className="block text-xs text-[#5C5B57]">{subscriptionBillingCycle === 'annual' ? '12 meses · descuento ' + (option.annualDiscountPercent ?? 20) + '%' : '1 mes'}</span>{(publicMembershipPromotions.find((p) => p.plan_id === option.id)?.promotion_details || []).map((promo) => <span key={promo.name} className="mt-2 block rounded-md bg-emerald-50 p-2 text-[11px] font-semibold text-emerald-800">{promo.name} · {promo.discount_value}% · vence {promo.ends_at || 'sin fecha'}</span>)}<span className="mt-2 block text-xs">{(option.features?.length ? option.features : PLAN_CATALOG[option.plan]?.features || []).join(' · ')}</span></button>)}
+                {(platformPlans?.subscriptionPlans || [])
+                  .filter((option) => option.enabled && option.id !== 'trial-month' && ['free', 'pro', 'business', 'enterprise'].indexOf(option.plan) >= ['free', 'pro', 'business', 'enterprise'].indexOf(store.plan))
+                  .map((option) => {
+                    const quoteMatches = option.id === selectedSubscriptionOptionId
+                      && membershipPaymentQuote?.plan_id === option.id
+                      && membershipPaymentQuote.duration_months === (subscriptionBillingCycle === 'annual' ? 12 : 1);
+                    const baseAnnual = option.priceUsd * 12 * (1 - (option.annualDiscountPercent ?? 20) / 100);
+                    return <button key={option.id} type="button" onClick={() => setSelectedSubscriptionOptionId(option.id)} className={'rounded-lg border p-4 text-left ' + (selectedSubscriptionOptionId === option.id ? 'border-[#1B5E3A] bg-[#1B5E3A]/5' : 'border-black/10')}>
+                      <strong className="block">{option.label}</strong>
+                      <span className="block text-xl font-semibold">
+                        {quoteMatches
+                          ? '$' + Number(membershipPaymentQuote.total_usd).toFixed(2) + ' USD total / ' + (subscriptionBillingCycle === 'annual' ? 'año' : 'mes')
+                          : option.id === selectedSubscriptionOptionId
+                            ? 'Calculando total…'
+                            : subscriptionBillingCycle === 'annual'
+                              ? '$' + baseAnnual.toFixed(2) + ' USD / año'
+                              : '$' + option.priceUsd.toFixed(2) + ' USD / mes'}
+                      </span>
+                      <span className="block text-xs text-[#5C5B57]">{subscriptionBillingCycle === 'annual' ? '12 meses · descuento de membresía ' + (option.annualDiscountPercent ?? 20) + '%' : '1 mes · precio de membresía'}</span>
+                      {(publicMembershipPromotions.find((p) => p.plan_id === option.id)?.promotion_details || []).map((promo) => <span key={promo.name} className="mt-2 block rounded-md bg-emerald-50 p-2 text-[11px] font-semibold text-emerald-800">{promo.name} · {promo.discount_type === 'percent' ? Number(promo.discount_value) + '%' : 'US$' + Number(promo.discount_value).toFixed(2)} · vence {promo.ends_at ? new Date(promo.ends_at).toLocaleDateString('es-NI') : 'sin fecha'}</span>)}
+                      <span className="mt-2 block text-xs">{(option.features?.length ? option.features : PLAN_CATALOG[option.plan]?.features || []).join(' · ')}</span>
+                    </button>;
+                  })}
               </div>
               {subscriptionBillingCycle === 'annual' && <div className="grid grid-cols-1 gap-3 rounded-xl border border-sky-200 bg-sky-50 p-4 text-slate-900 sm:grid-cols-2">
                 <div className="sm:col-span-2"><p className="text-sm font-bold">Documentos obligatorios para el check azul gratis</p><p className="mt-1 text-xs">Adjunta la cédula del propietario o representante y el RUC/registro comercial. Ambos quedarán pendientes de revisión administrativa.</p></div>
