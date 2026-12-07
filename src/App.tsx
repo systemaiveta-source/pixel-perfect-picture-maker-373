@@ -114,6 +114,11 @@ function AppContent() {
     return () => window.removeEventListener('popstate', handlePop);
   }, []);
 
+  useEffect(() => {
+    if (path !== '/adquirir-plan' || authLoading || accountLoading) return;
+    navigate(user && stores.length > 0 ? '/panel?section=membership' : '/crear');
+  }, [path, authLoading, accountLoading, user?.uid, stores.length, navigate]);
+
   const refreshAccount = useCallback(async (currentUser: AppUser | null, blockUi = true) => {
     if (!currentUser) {
       setProfile(null);
