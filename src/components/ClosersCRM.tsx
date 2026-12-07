@@ -7,7 +7,7 @@ const SCRIPT_FALLBACK='PRESENTACIÓN: Buenos días/tardes, ¿hablo con el propie
 const csvParse=(input:string)=>{const rows:string[][]=[];let row:string[]=[],cell='',quoted=false;for(let i=0;i<input.length;i++){const ch=input[i];if(ch==='"'&&quoted&&input[i+1]==='"'){cell+='"';i++;}else if(ch==='"')quoted=!quoted;else if(ch===','&&!quoted){row.push(cell.trim());cell='';}else if((ch==='\n'||ch==='\r')&&!quoted){if(ch==='\r'&&input[i+1]==='\n')i++;row.push(cell.trim());if(row.some(Boolean))rows.push(row);row=[];cell='';}else cell+=ch;}row.push(cell.trim());if(row.some(Boolean))rows.push(row);return rows;};
 const cleanPhone=(v:string)=>v.replace(/[^0-9+]/g,'');
 const statusLabels:Record<string,string>={new:'Nuevo',pending:'Pendiente',no_answer:'Sin respuesta',contacted:'Contactado',interested:'Interesado',follow_up:'Seguimiento',converted:'Convertido',not_interested:'No interesado',do_not_contact:'No contactar'};
-const sources=[{name:'BuscaNica',url:'https://buscanica.com'},{name:'AZ Nicaragua',url:'https://www.aznicaragua.com'},{name:'INIDE',url:'https://www.inide.gob.ni'},{name:'El Mercado Oriental',url:'https://www.mercadoriental.com.ni'}];
+const sources=[{name:'BuscaNica',url:'https://www.buscanica.com/negocios'},{name:'AZ Nicaragua',url:'https://aznicaragua.com/'},{name:'INIDE',url:'https://www.inide.gob.ni/Home/censoEcoUrbano'},{name:'El Mercado Oriental',url:'https://elmercadooriental.com/'}];
 
 export function ClosersCRM({mode}:{mode:'admin'|'closer'}){
  const [closers,setClosers]=useState<Closer[]>([]);const [leads,setLeads]=useState<Lead[]>([]);const [scripts,setScripts]=useState<{id:string;title:string;category:string|null;body:string}[]>([]);
