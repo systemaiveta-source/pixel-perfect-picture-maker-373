@@ -184,6 +184,7 @@ declare
   v_main public.stores%rowtype;
   v_group public.business_branch_groups%rowtype;
   v_expiry timestamptz;
+  v_plan_id text;
 begin
   if not coalesce(private.is_platform_admin(),false) then raise exception 'No autorizado' using errcode='42501'; end if;
   if p_decision not in ('approved','rejected') then raise exception 'Decisión no válida.'; end if;
@@ -201,6 +202,10 @@ begin
       values(v_req.owner_uid,v_req.primary_store_id)
       on conflict(primary_store_id) do nothing;
       select * into v_group from public.business_branch_groups where primary_store_id=v_req.primary_store_id for update;
+      v_plan_id:=coalesce(v_main.membership_plan_id,case when v_main.plan='free' then 'initial' when v_main.plan='pro' then 'gold' when v_main.plan='business' then 'business' when v_main.plan='enterprise' then 'corporate' else 'initial' end);
+      insert into public.business_branches(group_id,owner_uid,primary_store_id,branch_store_id,branch_name,whatsapp_number,store_address,city,region,country_code,plan_id,monthly_price_usd,status,is_primary)
+      values(v_group.id,v_main.owner_uid,v_main.id,v_main.id,v_main.store_name,v_main.whatsapp_number,coalesce(v_main.store_address,''),coalesce(v_main.city,''),coalesce(v_main.region,''),coalesce(v_main.store_country_code,v_main.country_code,'+505'),v_plan_id,0,'active',true)
+      on conflict do nothing;
       v_expiry:=coalesce(v_main.subscription_expires_at,now()+make_interval(months=>v_req.duration_months));
       if v_expiry<=now() then raise exception 'La membresía principal está vencida.'; end if;
       update public.business_branch_groups set
