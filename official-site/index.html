@@ -76,15 +76,42 @@ body[data-theme="light"] .annual-bonus{background:radial-gradient(circle at 8% 5
 
 .promo-banner{display:none;margin:18px 0 22px;padding:20px 22px;border:1px solid #8c713b;border-radius:20px;background:radial-gradient(circle at 90% 0%,#456a45 0,transparent 38%),linear-gradient(110deg,#173d2c,#234c35 58%,#705024);box-shadow:0 18px 44px #0004;color:#f7fff8}.promo-banner.show{display:block}.promo-banner .promo-kicker{font-size:11px;font-weight:850;letter-spacing:1.5px;text-transform:uppercase;color:#f4d78e}.promo-banner h3{font-size:clamp(19px,3vw,25px);margin:5px 0 4px;color:#fff}.promo-banner p{margin:4px 0;color:#e1f0e5;font-size:13px}.promo-banner .promo-meta{color:#f6dfaa;font-weight:750;font-size:12px}
 </style>
-<link rel="icon" href="/favicon.svg?v=20261203-official-v3" type="image/svg+xml"><link rel="apple-touch-icon" href="/whatsshop-app-icon.svg?v=20261203-official-v3"><meta name="application-name" content="WhatsShop"><meta name="author" content="WhatsShop"><script type="application/ld+json">{"@context":"https://schema.org","@type":"Organization","name":"WhatsShop","url":"https://whatsshop.app/","logo":"https://whatsshop.app/whatsshop-logo.svg"}
+<link rel="icon" href="/favicon.svg?v=20261203-official-v3" type="image/svg+xml"><link rel="apple-touch-icon" href="/whatsshop-app-icon.svg?v=20261203-official-v3"><meta name="application-name" content="WhatsShop"><meta name="author" content="WhatsShop"><script type="application/ld+json">{"@context":"https://schema.org","@type":"Organization","name":"WhatsShop","url":"https://whatsshop.app/","logo":"https://whatsshop.app/whatsshop-logo.svg"}</script>
+<script>
 (function(){
  const target=document.getElementById('active-promotion-banners');
  const api='https://uozukxwezkqpfhjlzwjz.supabase.co/rest/v1/rpc/get_active_promotion_banners';
  const key='sb_publishable_HMSqQOlYtofYn2LRufUrbw_iYlnrVMO';
- const money=value=>value+'%';
+ const money=p=>p.discount_type==='percent'?Number(p.discount_value||0)+'%':'US$'+Number(p.discount_value||0).toFixed(2);
+ const planLabels={initial:'Inicial',gold:'Pro',business:'Empresarial',corporate:'Corporativo','trial-month':'Mes de prueba'};
  fetch(api,{method:'POST',headers:{apikey:key,Authorization:'Bearer '+key,'Content-Type':'application/json'},body:'{}'})
   .then(response=>{if(!response.ok)throw new Error('promotions unavailable');return response.json();})
-  .then(rows=>{if(!target)return;const active=Array.isArray(rows)?rows:[];if(!active.length)return;target.classList.add('show');target.replaceChildren();active.forEach(p=>{const article=document.createElement('article');const kicker=document.createElement('div');kicker.className='promo-kicker';kicker.textContent='✦ Promoción especial';const title=document.createElement('h3');title.textContent=p.name||'Oferta especial';const scope=p.applies_to==='both'?'membresía principal y sucursales adicionales':p.applies_to==='membership'?'membresía principal':'sucursales adicionales';const discount=p.discount_type==='percent'?money(Number(p.discount_value)): 'US</head>
+  .then(rows=>{
+   if(!target)return;
+   const active=Array.isArray(rows)?rows:[];
+   target.replaceChildren();
+   if(!active.length){target.classList.remove('show');return;}
+   target.classList.add('show');
+   active.forEach(p=>{
+    const article=document.createElement('article');
+    const kicker=document.createElement('div');kicker.className='promo-kicker';kicker.textContent='✦ Promoción especial';
+    const title=document.createElement('h3');title.textContent=p.name||'Oferta especial';
+    const scope=p.applies_to==='both'?'membresía principal y sucursales adicionales':p.applies_to==='membership'?'membresía principal':'sucursales adicionales';
+    const detail=document.createElement('p');detail.textContent='Ahorra '+money(p)+' en '+scope+'. '+(p.annual_only?'Válida únicamente con pago anual.':'');
+    const criteria=[];
+    if(Number(p.minimum_branches||1)>1)criteria.push('Mínimo '+p.minimum_branches+' sucursales');
+    if(Number(p.minimum_memberships||1)>1)criteria.push('Mínimo '+p.minimum_memberships+' membresías');
+    if(Array.isArray(p.plan_ids)&&p.plan_ids.length)criteria.push('Planes: '+p.plan_ids.map(id=>planLabels[id]||id).join(', '));
+    const requirements=document.createElement('p');requirements.textContent=criteria.join(' · ')||'Disponible para todos los planes';
+    const expiry=document.createElement('p');expiry.className='promo-meta';expiry.textContent='Válida hasta: '+(p.ends_at?new Date(p.ends_at).toLocaleDateString('es-NI',{dateStyle:'long',timeZone:'America/Managua'}):'sin fecha de vencimiento');
+    const action=document.createElement('a');action.className='btn primary';action.href='https://whatsshop.app/crear';action.textContent='Adquirir plan';
+    article.append(kicker,title,detail,requirements,expiry,action);target.append(article);
+   });
+  })
+  .catch(()=>{if(target)target.classList.remove('show');});
+})();
+</script>
+</head>
 <body>
 <header class="nav"><div class="wrap navin"><a class="brand" href="#" aria-label="WhatsShop inicio"><img src="/whatsshop-logo.svg?v=20261203-official-v3" alt="WhatsShop" class="brand-logo-dark"><img src="/whatsshop-logo-light.svg?v=20261203-official-v3" alt="WhatsShop" class="brand-logo-light"></a><nav class="links"><a href="#que-es">Qué es</a><a href="#beneficios">Beneficios</a><a href="#whatsapp">WhatsApp</a><a href="#pos">POS y gestión</a><a href="#sucursales">Sucursales</a><a href="#planes">Planes</a><a href="#partners">Partners</a></nav><div class="actions"><button class="themeToggle" id="theme-toggle" type="button">☀️ Claro</button><a class="btn secondary" href="https://whatsshop.app/">Explorar tiendas</a><a class="btn primary" href="https://whatsshop.app/crear">Crear mi tienda</a></div></div></header>
 <main>
