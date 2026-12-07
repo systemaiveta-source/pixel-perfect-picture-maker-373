@@ -7,6 +7,7 @@ const MerchantDashboard = lazy(() => import('./components/MerchantDashboard').th
 const OnboardingFlow = lazy(() => import('./components/OnboardingFlow').then(m => ({ default: m.OnboardingFlow })));
 const PlatformAdminPanel = lazy(() => import('./components/PlatformAdminPanel').then(m => ({ default: m.PlatformAdminPanel })));
 const SalesAgentDashboard = lazy(() => import('./components/SalesAgentDashboard').then(m => ({ default: m.SalesAgentDashboard })));
+const ClosersCRM = lazy(() => import('./components/ClosersCRM').then(m => ({ default: m.ClosersCRM })));
 const CustomerProfilePage = lazy(() => import('./components/CustomerProfilePage').then(m => ({ default: m.CustomerProfilePage })));
 const AdminStoreEditor = lazy(() => import('./components/AdminStoreEditor').then(m => ({ default: m.AdminStoreEditor })));
 const PublicStorePage = lazy(() => import('./components/PublicStorePage').then(m => ({ default: m.PublicStorePage })));
@@ -39,6 +40,7 @@ function AppContent() {
   const [stores, setStores] = useState<StoreRecord[]>([]);
   const [isAdmin, setIsAdmin] = useState(false);
   const [isSalesAgent, setIsSalesAgent] = useState(false);
+  const [isCloser, setIsCloser] = useState(false);
   // Auth token refreshes must never put protected routes back into their
   // blocking initial-load state. That would unmount the admin editor/preview.
   const accountInitializedRef = useRef(false);
@@ -125,15 +127,17 @@ function AppContent() {
       setStores([]);
       setIsAdmin(false);
       setIsSalesAgent(false);
+      setIsCloser(false);
       if (blockUi) setAccountLoading(false);
       return;
     }
 
     if (blockUi) setAccountLoading(true);
 
-    const [adminCheck, agentCheck, accountData] = await Promise.allSettled([
+    const [adminCheck, agentCheck, closerCheck, accountData] = await Promise.allSettled([
       supabase.rpc('is_platform_admin'),
       supabase.rpc('is_sales_agent'),
+      supabase.rpc('is_whatsapp_closer'),
       Promise.all([getProfile(currentUser.uid), getUserStores(currentUser.uid)]),
     ]);
     let resolvedAdmin = adminCheck.status === 'fulfilled' && !adminCheck.value.error && adminCheck.value.data === true;
@@ -146,6 +150,7 @@ function AppContent() {
     }
     setIsAdmin(resolvedAdmin);
     setIsSalesAgent(agentCheck.status === 'fulfilled' && !agentCheck.value.error && agentCheck.value.data === true);
+    setIsCloser(closerCheck.status === 'fulfilled' && !closerCheck.value.error && closerCheck.value.data === true);
     try {
       if (accountData.status === 'rejected') throw accountData.reason;
       const [loadedProfile, userStores] = accountData.value;
@@ -247,6 +252,7 @@ function AppContent() {
     setStores([]);
     setIsAdmin(false);
     setIsSalesAgent(false);
+    setIsCloser(false);
     if (
       path === '/panel' ||
       path.startsWith('/panel/') ||
@@ -277,6 +283,14 @@ function AppContent() {
     if (!user) return <PhoneAuth onSuccess={() => window.location.assign('/agente')} onCancel={() => navigate('/')} />;
     if (!isSalesAgent) return <div className="min-h-screen bg-[#FAF9F6] flex items-center justify-center p-6"><section className="max-w-md w-full rounded-xl bg-white border border-black/10 p-6 space-y-3"><h1 className="text-lg font-semibold">Acceso de promotor</h1><p className="text-sm text-[#5C5B57]">Esta cuenta todavía no tiene el rol de promotor comercial. El administrador general debe asignarlo desde el panel de usuarios.</p><button type="button" onClick={() => navigate('/')} className="rounded-lg border px-4 py-2 text-sm">Volver al inicio</button></section></div>;
     return <SalesAgentDashboard onSignOut={handleSignOut} />;
+  }
+
+  // Digital closer portal: private access enforced by the database role and RLS.
+  if (path === '/closer') {
+    if (authLoading || (user && accountLoading)) return <div className="min-h-screen flex items-center justify-center p-6"><p className="text-sm">Verificando sesión…</p></div>;
+    if (!user) return <PhoneAuth onSuccess={() => window.location.assign('/closer')} onCancel={() => navigate('/')} />;
+    if (!isCloser && !isAdmin) return <div className="min-h-screen flex items-center justify-center p-6"><section className="max-w-md rounded-xl border bg-white p-6 space-y-3"><h1 className="font-semibold">Portal de closers</h1><p className="text-sm text-[#5C5B57]">Tu cuenta no tiene acceso activo al centro de ventas. Solicita al administrador que te asigne como closer.</p><button onClick={() => navigate('/')} className="border rounded-lg px-4 py-2 text-sm">Volver</button></section></div>;
+    return <ClosersCRM mode="closer" />;
   }
 
   // Private payment proof view: short public URL, authorized by the order tracking token.
