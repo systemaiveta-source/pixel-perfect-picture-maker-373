@@ -94,7 +94,16 @@ export function BranchInventoryTransfers({branches,groupId}:Props){
     {products.length>0&&!filteredProducts.length&&<p className="rounded-lg bg-muted p-3 text-xs text-muted-foreground">No hay artículos que coincidan con la categoría o búsqueda seleccionada.</p>}
    </div>
    <label className="block text-xs font-medium">Nota (opcional)<input value={notes} onChange={e=>setNotes(e.target.value)} className="mt-1 min-h-10 w-full rounded-lg border border-input bg-background px-3 text-sm" placeholder="Motivo del traslado"/></label>
-   <button type="button" disabled={busy||!selectedProducts.length||sourceId===destinationId} onClick={()=>void request()} className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-xs font-bold text-primary-foreground disabled:opacity-50">{busy?'Procesando…':`Transferir artículos (${selectedIds.length})`}</button>
+   <button
+    type="button"
+    disabled={busy||selectedProducts.length===0||sourceId===destinationId}
+    onClick={()=>void request()}
+    aria-label={busy?'Procesando transferencia':`Transferir ${selectedProducts.length} artículos seleccionados`}
+    className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border border-primary bg-primary px-5 py-3 text-sm font-bold text-primary-foreground shadow-md shadow-primary/20 transition-all hover:bg-primary/90 hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:border-muted disabled:bg-muted disabled:text-muted-foreground disabled:shadow-none"
+   >
+    {busy?<RefreshCw size={18} className="animate-spin"/>:<ArrowLeftRight size={18}/>}
+    {busy?'Procesando transferencia…':selectedProducts.length>0?`Transferir productos · ${selectedProducts.length} seleccionados`:'Selecciona productos para transferir'}
+   </button>
   </>}
   <div className="space-y-2"><div className="flex items-center justify-between"><h4 className="text-sm font-semibold">Historial de transferencias</h4><button type="button" onClick={()=>void loadTransfers()} className="text-xs text-primary"><RefreshCw size={13} className="mr-1 inline"/>Actualizar</button></div>
    {transfers.length?transfers.map(t=><article key={t.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border p-3"><div><p className="text-xs font-semibold">{names(t.sourceBranchId)} → {names(t.destinationBranchId)}</p><p className="mt-1 text-[11px] text-muted-foreground">{t.productName} · {t.quantity} unidad(es) · {new Date(t.createdAt).toLocaleString()} · {t.status==='pending'?'Pendiente':t.status==='approved'?'Aprobada':t.status==='rejected'?'Rechazada':'Cancelada'}</p>{t.notes&&<p className="mt-1 text-[11px] text-muted-foreground">{t.notes}</p>}</div>{t.status==='pending'&&<div className="flex gap-2"><button type="button" disabled={busy} onClick={()=>void review(t.id,'approved')} className="rounded-lg bg-emerald-700 px-3 py-2 text-[11px] font-bold text-white"><CheckCircle2 size={13} className="mr-1 inline"/>Aprobar</button><button type="button" disabled={busy} onClick={()=>void review(t.id,'rejected')} className="rounded-lg border border-red-300 px-3 py-2 text-[11px] font-semibold text-red-700"><XCircle size={13} className="mr-1 inline"/>Rechazar</button></div>}</article>):<p className="rounded-lg bg-muted p-3 text-xs text-muted-foreground">Aún no hay transferencias registradas.</p>}
