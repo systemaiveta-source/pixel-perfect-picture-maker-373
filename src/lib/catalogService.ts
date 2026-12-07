@@ -667,7 +667,7 @@ export async function createAccountAndStore(payload: OnboardingPayload): Promise
       p_reference_number: payload.referenceNumber || '',
       p_payment_method_id: payload.paymentMethodId || '',
       p_duration_months: payload.durationMonths,
-      p_documents: [],
+      p_documents: (payload.verificationDocuments || []).map((document) => ({ document_type: document.documentType, storage_path: document.storagePath })),
     });
     const amountUsd = Number(Array.isArray(paymentRows) ? paymentRows[0]?.amount_usd : paymentRows?.amount_usd);
     if (!paymentError && (!Number.isFinite(amountUsd) || amountUsd <= 0)) {
