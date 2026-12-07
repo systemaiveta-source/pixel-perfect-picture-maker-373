@@ -170,6 +170,7 @@ function AppContent() {
         displayName: authUser.user_metadata?.full_name || authUser.user_metadata?.name || null,
         emailVerified: Boolean(authUser.email_confirmed_at),
         photoURL: authUser.user_metadata?.avatar_url || null,
+        accountType: authUser.user_metadata?.account_type === 'customer' ? 'customer' : authUser.user_metadata?.account_type === 'store' ? 'store' : undefined,
       } : null;
       setUser(nextUser);
       setAuthLoading(false);
@@ -330,7 +331,7 @@ function AppContent() {
     }
     const returnTo = new URLSearchParams(window.location.search).get('returnTo') || '/';
     const safeReturnTo = (returnTo === '/agente' || (returnTo.startsWith('/tienda/') && !returnTo.startsWith('//'))) ? returnTo : '/';
-    return <PhoneAuth onSuccess={() => window.location.assign(safeReturnTo)} onCancel={() => navigate('/')} />;
+    return <PhoneAuth onSuccess={(accountType) => window.location.assign(accountType === 'store' ? '/crear/nueva' : accountType === 'customer' ? '/' : safeReturnTo)} onCancel={() => navigate('/')} />;
   }
 
   // Wait cleanly while initial auth resolves on protected routes
@@ -385,7 +386,7 @@ function AppContent() {
 
   if (path === '/crear' || path === '/crear/nueva') {
     if (!user || !user.email) {
-      return <PhoneAuth onSuccess={() => navigate(`/crear/nueva${window.location.search}`)} onCancel={() => navigate('/')} />;
+      return <PhoneAuth onSuccess={(accountType) => window.location.assign(accountType === 'customer' ? '/' : `/crear/nueva${window.location.search}`)} onCancel={() => navigate('/')} />;
     }
     return (
       <OnboardingFlow
