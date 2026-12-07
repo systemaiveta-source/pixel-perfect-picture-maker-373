@@ -237,6 +237,7 @@ function AppContent() {
     // returning store owners and platform admins go directly to their respective dashboards.
     if (path !== '/login' || !user || authLoading || accountLoading) return;
     if (isAdmin) navigate('/admin');
+    else if (isCloser && isSalesAgent) navigate('/closer');
     else if (isSalesAgent) navigate('/agente');
     else if (stores.length > 0) navigate('/panel');
     else if (user.accountType === 'store') navigate('/crear/nueva');
