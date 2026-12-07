@@ -115,7 +115,7 @@ function AppContent() {
   }, []);
 
   useEffect(() => {
-    if (path !== '/adquirir-plan' || authLoading || accountLoading) return;
+    if (path !== '/adquirir-plan' || authLoading || accountLoading || (user && !accountInitializedRef.current)) return;
     navigate(user && stores.length > 0 ? '/panel?section=membership' : '/crear');
   }, [path, authLoading, accountLoading, user?.uid, stores.length, navigate]);
 
