@@ -457,7 +457,7 @@ function AppContent() {
     if (!user.email) {
       return (
         <PhoneAuth
-          onSuccess={() => navigate('/panel')}
+          onSuccess={() => navigate(window.location.search.includes('section=membership') ? '/panel?section=membership' : '/panel')}
           onCancel={() => navigate('/')}
         />
       );
