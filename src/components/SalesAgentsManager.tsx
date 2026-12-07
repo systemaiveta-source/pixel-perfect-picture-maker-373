@@ -5,7 +5,8 @@ import { supabase } from '../lib/supabase';
 type Agent = { id:string; user_id:string; name:string; email:string; phone:string; referral_code:string; referral_url:string|null; status:'active'|'blocked'|'disabled'|'deleted'; created_at:string };
 type Withdrawal = { id:string; agent_id:string; amount_usd:number; status:string; bank_name_snapshot:string; account_holder_snapshot:string; account_number_snapshot:string; created_at:string };
 type Account = { uid:string; email:string; owner_name:string; whatsapp_number:string|null };
-const PLANS = ['free','pro','business','enterprise'];
+const PLANS = ['free','pro','business','enterprise'] as const;
+const PLAN_LABELS: Record<(typeof PLANS)[number], string> = { free: 'Inicial', pro: 'Pro', business: 'Empresarial', enterprise: 'Corporativo' };
 
 export function SalesAgentsManager() {
   const [agents,setAgents]=useState<Agent[]>([]);
@@ -32,6 +33,15 @@ export function SalesAgentsManager() {
     finally{setBusy(false);}
   },[]);
   useEffect(()=>{void load();},[load]);
+
+  // La comisión es una configuración global: mantener todos los paneles administrativos
+  // abiertos sincronizados cuando otro administrador la modifica.
+  useEffect(()=>{
+    const channel=supabase.channel('sales-agent-default-commissions-live')
+      .on('postgres_changes',{event:'*',schema:'public',table:'sales_agent_default_commissions'},()=>{void load();})
+      .subscribe();
+    return ()=>{void supabase.removeChannel(channel);};
+  },[load]);
 
   const setRole=async(userId:string,enabled:boolean)=>{
     setBusy(true);setMessage('');
@@ -61,9 +71,16 @@ export function SalesAgentsManager() {
       if(PLANS.some(plan=>!Number.isFinite(normalized[plan])||normalized[plan]<0||normalized[plan]>100)){
         throw new Error('Cada comisión debe estar entre 0% y 100%.');
       }
-      const {error}=await supabase.rpc('admin_save_sales_agent_default_commissions',{p_rates:normalized});
+      const {data,error}=await supabase.rpc('admin_save_sales_agent_default_commissions',{p_rates:normalized});
       if(error) throw error;
-      setMessage('Porcentajes generales guardados. Se aplicarán a las próximas membresías aprobadas.');
+      if(Number(data?.saved)!==PLANS.length) throw new Error('La base de datos no confirmó los cuatro porcentajes. No se mostrará como guardado.');
+      const {data:verified,error:verifyError}=await supabase.from('sales_agent_default_commissions').select('plan,commission_percent');
+      if(verifyError) throw verifyError;
+      const saved=Object.fromEntries((verified||[]).map(row=>[row.plan,Number(row.commission_percent)]));
+      const mismatched=PLANS.filter(plan=>saved[plan]!==normalized[plan]);
+      if(mismatched.length) throw new Error(`No se confirmó el porcentaje de ${mismatched.map(plan=>PLAN_LABELS[plan]).join(', ')}. Revisa los permisos e inténtalo de nuevo.`);
+      setGlobalRates(saved);
+      setMessage('Comisiones guardadas y verificadas. Los cambios se aplican a las próximas membresías aprobadas; las comisiones ya generadas conservan su porcentaje original.');
       await load();
     }catch(e){setMessage(e instanceof Error?e.message:'No se pudieron guardar las comisiones generales.');}
     finally{setBusy(false);}
@@ -89,7 +106,7 @@ export function SalesAgentsManager() {
     <section className="rounded-xl border border-emerald-800/20 bg-white p-4 space-y-3">
       <div><h3 className="text-sm font-semibold">Comisiones generales por plan</h3><p className="mt-1 text-xs text-[#5C5B57]">Estos porcentajes se aplican a todos los promotores cuando el administrador general confirma el pago de una membresía. Puedes cambiarlos cuando quieras; no alteran comisiones ya generadas.</p></div>
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        {PLANS.map((plan,index)=>{const price=['$1','$5','$10','$20'][index];return <label key={plan} className="text-xs capitalize"><span className="font-medium">{plan} · {price}</span><span className="mt-1 flex items-center gap-1"><input type="number" min="0" max="100" step="0.01" value={globalRates[plan]??30} disabled={busy} onChange={e=>setGlobalRates(current=>({...current,[plan]:Number(e.target.value)}))} className="w-full min-w-0 rounded-lg border border-black/15 px-3 py-2 text-sm"/><span>%</span></span></label>})}
+        {PLANS.map((plan)=>{return <label key={plan} className="text-xs"><span className="font-medium">{PLAN_LABELS[plan]}</span><span className="mt-1 flex items-center gap-1"><input type="number" min="0" max="100" step="0.01" value={globalRates[plan]??30} disabled={busy} onChange={e=>setGlobalRates(current=>({...current,[plan]:Number(e.target.value)}))} className="w-full min-w-0 rounded-lg border border-black/15 px-3 py-2 text-sm"/><span>%</span></span></label>})}
       </div>
       <button type="button" disabled={busy} onClick={()=>void saveGlobalRates()} className="min-h-10 rounded-lg bg-[#1B5E3A] px-4 py-2 text-xs font-semibold text-white disabled:opacity-50">Guardar porcentajes generales</button>
     </section>
