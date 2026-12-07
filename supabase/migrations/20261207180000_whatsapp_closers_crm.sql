@@ -49,7 +49,7 @@ create policy whatsapp_leads_admin_all on public.whatsapp_business_leads for all
 drop policy if exists whatsapp_leads_closer_read on public.whatsapp_business_leads;
 create policy whatsapp_leads_closer_read on public.whatsapp_business_leads for select to authenticated using(assigned_closer_id in(select id from public.whatsapp_closers where user_id=auth.uid() and status='active'));
 drop policy if exists whatsapp_leads_closer_update on public.whatsapp_business_leads;
-create policy whatsapp_leads_closer_update on public.whatsapp_business_leads for update to authenticated using(assigned_closer_id in(select id from public.whatsapp_closers where user_id=auth.uid() and status='active')) with check(assigned_closer_id in(select id from public.whatsapp_closers where user_id=auth.uid() and status='active'));
+create policy whatsapp_leads_closer_update on public.whatsapp_business_leads for update to authenticated using(assigned_closer_id in(select id from public.whatsapp_closers where user_id=auth.uid() and status='active')) with check(assigned_closer_id in(select id from public.whatsapp_closers where user_id=auth.uid() and status='active') or (assigned_closer_id is null and status='do_not_contact'));
 drop policy if exists whatsapp_interactions_admin_all on public.whatsapp_lead_interactions;
 create policy whatsapp_interactions_admin_all on public.whatsapp_lead_interactions for all to authenticated using(public.is_platform_admin()) with check(public.is_platform_admin());
 drop policy if exists whatsapp_interactions_closer_all on public.whatsapp_lead_interactions;
