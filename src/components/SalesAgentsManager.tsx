@@ -42,6 +42,7 @@ export function SalesAgentsManager() {
   useEffect(()=>{
     const channel=supabase.channel('sales-agent-default-commissions-live')
       .on('postgres_changes',{event:'*',schema:'public',table:'sales_agent_default_commissions'},()=>{void load();})
+      .on('postgres_changes',{event:'*',schema:'public',table:'whatsapp_closers'},()=>{void load();})
       .subscribe();
     return ()=>{void supabase.removeChannel(channel);};
   },[load]);
