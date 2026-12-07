@@ -17,6 +17,7 @@ type PromotionBanner = {
 };
 
 const money = (value: number) => '$' + Number(value || 0).toFixed(2) + ' USD';
+const planNames: Record<string, string> = { initial: 'Inicial', gold: 'Pro', business: 'Empresarial', corporate: 'Corporativo', 'trial-month': 'Mes de prueba' };
 const dateLabel = (value: string | null) => value
   ? new Intl.DateTimeFormat('es-NI', { dateStyle: 'long', timeZone: 'America/Managua' }).format(new Date(value))
   : 'Sin fecha de vencimiento';
@@ -46,7 +47,7 @@ export function ActivePromotionBanner() {
         promo.annual_only ? 'Válida únicamente con pago anual' : 'Válida para pagos mensuales y anuales',
         Number(promo.minimum_branches) > 1 ? 'Mínimo ' + promo.minimum_branches + ' sucursales' : '',
         Number(promo.minimum_memberships) > 1 ? 'Mínimo ' + promo.minimum_memberships + ' membresías' : '',
-        promo.plan_ids?.length ? 'Planes: ' + promo.plan_ids.join(', ') : 'Todos los planes',
+        promo.plan_ids?.length ? 'Planes: ' + promo.plan_ids.map((id) => planNames[id] || id).join(', ') : 'Todos los planes',
       ].filter(Boolean);
       return <article key={promo.id} className="relative overflow-hidden rounded-2xl border border-amber-300/70 bg-gradient-to-r from-[#173D2D] via-[#1B5E3A] to-[#8A5A22] p-4 text-white shadow-lg sm:p-5">
         <div className="pointer-events-none absolute -right-8 -top-10 h-36 w-36 rounded-full border-[18px] border-white/10" />
