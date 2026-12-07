@@ -215,6 +215,9 @@ function AppContent() {
       .on('postgres_changes', { event: '*', schema: 'public', table: 'whatsapp_closers', filter: 'user_id=eq.' + user.uid }, () => {
         void refreshAccount(user, false);
       })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'sales_agents', filter: 'user_id=eq.' + user.uid }, () => {
+        void refreshAccount(user, false);
+      })
       .subscribe();
     return () => { void supabase.removeChannel(channel); };
   }, [user?.uid, refreshAccount]);
