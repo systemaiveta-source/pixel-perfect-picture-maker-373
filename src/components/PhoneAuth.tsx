@@ -89,7 +89,7 @@ export function PhoneAuth({ onSuccess, onCancel, mode = 'auth' }: PhoneAuthProps
       if (view === 'reset') {
         const { error: resetError } = await supabase.auth.resetPasswordForEmail(
           normalizedEmail,
-          { redirectTo: new URL('/restablecer', window.location.origin).toString() }
+          { redirectTo: 'https://whatsshop.app/restablecer' }
         );
         if (resetError) throw resetError;
         setNotice(`Si existe una cuenta para ${normalizedEmail}, recibirás un enlace para crear una contraseña nueva.`);
