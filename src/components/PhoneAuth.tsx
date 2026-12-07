@@ -3,7 +3,7 @@ import { ArrowLeft, KeyRound, Loader2, Mail, ShieldCheck, UserPlus } from 'lucid
 import { supabase } from '../lib/supabase';
 
 interface PhoneAuthProps {
-  onSuccess: () => void;
+  onSuccess: (accountType?: 'store' | 'customer') => void;
   onCancel: () => void;
   onDeviceLink?: () => void;
   mode?: 'auth' | 'reset';
@@ -14,6 +14,7 @@ export function PhoneAuth({ onSuccess, onCancel, mode = 'auth' }: PhoneAuthProps
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
+  const [accountType, setAccountType] = useState<'store' | 'customer' | null>(null);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -30,6 +31,10 @@ export function PhoneAuth({ onSuccess, onCancel, mode = 'auth' }: PhoneAuthProps
     }
     if (view !== 'reset' && password.length < 8) {
       setError('La contraseña debe tener al menos 8 caracteres.');
+      return;
+    }
+    if (view === 'register' && !accountType) {
+      setError('Selecciona si deseas registrarte como tienda o como usuario.');
       return;
     }
     if (view === 'register' && password !== confirmPassword) {
@@ -61,13 +66,14 @@ export function PhoneAuth({ onSuccess, onCancel, mode = 'auth' }: PhoneAuthProps
           const { error: updateError } = await supabase.auth.updateUser({
             email: normalizedEmail,
             password,
+            data: { account_type: accountType, full_name: currentUser.user_metadata?.full_name || normalizedEmail.split('@')[0] },
           });
           if (updateError) throw updateError;
         } else {
           const { data, error: signupError } = await supabase.auth.signUp({
             email: normalizedEmail,
             password,
-            options: { data: { full_name: normalizedEmail.split('@')[0] } },
+            options: { data: { full_name: normalizedEmail.split('@')[0], account_type: accountType } },
           });
           if (signupError) throw signupError;
 
@@ -75,7 +81,7 @@ export function PhoneAuth({ onSuccess, onCancel, mode = 'auth' }: PhoneAuthProps
             throw new Error('Supabase todavía exige confirmar el correo. Desactiva “Confirm email” en Auth para permitir el acceso directo.');
           }
         }
-        onSuccess();
+        onSuccess(accountType || undefined);
         return;
       }
 
@@ -157,6 +163,20 @@ export function PhoneAuth({ onSuccess, onCancel, mode = 'auth' }: PhoneAuthProps
           </p>
         </div>
 
+        {view === 'register' && (
+          <div className="space-y-2">
+            <p className="text-xs font-semibold text-[#31543B]">¿Cómo deseas registrarte?</p>
+            <div className="grid grid-cols-2 gap-3">
+              <button type="button" onClick={() => setAccountType('store')} aria-pressed={accountType === 'store'} className={`min-h-24 rounded-xl border p-3 text-left transition ${accountType === 'store' ? 'border-[#1B5E3A] bg-[#EAF4EC] ring-2 ring-[#1B5E3A]/20' : 'border-black/10 bg-white hover:border-[#1B5E3A]/50'}`}>
+                <span className="block text-sm font-bold text-[#174D39]">Tienda</span><span className="mt-1 block text-[11px] leading-relaxed text-[#5C5B57]">Quiero crear y administrar mi comercio en WhatsShop.</span>
+              </button>
+              <button type="button" onClick={() => setAccountType('customer')} aria-pressed={accountType === 'customer'} className={`min-h-24 rounded-xl border p-3 text-left transition ${accountType === 'customer' ? 'border-[#1B5E3A] bg-[#EAF4EC] ring-2 ring-[#1B5E3A]/20' : 'border-black/10 bg-white hover:border-[#1B5E3A]/50'}`}>
+                <span className="block text-sm font-bold text-[#174D39]">Usuario</span><span className="mt-1 block text-[11px] leading-relaxed text-[#5C5B57]">Quiero explorar tiendas y comprar productos.</span>
+              </button>
+            </div>
+          </div>
+        )}
+
         {error && <div role="alert" className="p-3 rounded-lg bg-red-50 border border-red-200 text-xs text-red-800">{error}</div>}
         {notice && <div role="status" className="p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-xs text-emerald-800">{notice}</div>}
 
@@ -180,7 +200,7 @@ export function PhoneAuth({ onSuccess, onCancel, mode = 'auth' }: PhoneAuthProps
             <input id="new-password" type="password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} disabled={busy} placeholder="Mínimo 8 caracteres" className="w-full min-h-12 px-3 rounded-lg border border-black/15 text-sm" />
             <label htmlFor="confirm-password" className="block text-xs font-medium text-[#5C5B57]">Repite la contraseña</label>
             <input id="confirm-password" type="password" autoComplete="new-password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} disabled={busy} placeholder="Repite la contraseña" className="w-full min-h-12 px-3 rounded-lg border border-black/15 text-sm" />
-            <button type="button" onClick={updatePassword} disabled={busy} className="w-full min-h-12 rounded-lg bg-[#1B5E3A] text-white text-sm font-semibold inline-flex items-center justify-center gap-2 disabled:opacity-50">
+            <button type="button" onClick={updatePassword} disabled={busy || (view === 'register' && !accountType)} className="w-full min-h-12 rounded-lg bg-[#1B5E3A] text-white text-sm font-semibold inline-flex items-center justify-center gap-2 disabled:opacity-50">
               {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <KeyRound className="w-4 h-4" />} Guardar contraseña
             </button>
           </div>
