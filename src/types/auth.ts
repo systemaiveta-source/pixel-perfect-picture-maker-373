@@ -6,4 +6,5 @@ export interface AppUser {
   displayName: string | null;
   emailVerified: boolean;
   photoURL: string | null;
+  accountType?: 'store' | 'customer';
 }
