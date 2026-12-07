@@ -5,6 +5,9 @@ import { supabase } from '../lib/supabase';
 type PromotionBanner = {
   id: string;
   name: string;
+  description?: string;
+  banner_image_url?: string;
+  bonus_branches?: number;
   applies_to: 'membership' | 'branches' | 'both';
   discount_type: 'percent' | 'fixed';
   discount_value: number;
@@ -54,7 +57,10 @@ export function ActivePromotionBanner({ onAcquire }: { onAcquire?: () => void } 
         <div className="relative flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0 flex-1">
             <div className="mb-2 inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/10 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.16em]"><Sparkles size={13}/> Promoción especial</div>
+            {promo.banner_image_url && <img src={promo.banner_image_url} alt={promo.name} className="mb-3 max-h-40 w-full rounded-xl object-cover" />}
             <h2 className="text-lg font-extrabold leading-tight sm:text-xl">{promo.name}</h2>
+            {promo.description && <p className="mt-1 text-xs text-white/90">{promo.description}</p>}
+            {Number(promo.bonus_branches || 0)>0 && <p className="mt-1 text-xs font-bold text-amber-100">Incluye {promo.bonus_branches} sucursal(es) adicional(es).</p>}
             <p className="mt-1 text-sm text-white/90">Ahorra <strong className="text-2xl">{discount}</strong> en {applies}.</p>
             <p className="mt-2 text-xs text-white/85">{conditions.join(' · ')}</p>
             <p className="mt-2 inline-flex items-center gap-1.5 text-[11px] font-semibold text-amber-100"><CalendarClock size={13}/> Válida hasta: {dateLabel(promo.ends_at)}</p>

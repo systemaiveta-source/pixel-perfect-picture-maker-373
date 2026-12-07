@@ -488,6 +488,7 @@ export interface OnboardingPayload {
   referralCode?: string;
   subscriptionPlanId?: string;
   annualBilling?: boolean;
+  applyPromotion?: boolean;
   storeAddress?: string;
   city?: string;
   region?: string;
@@ -679,7 +680,7 @@ export async function createAccountAndStore(payload: OnboardingPayload): Promise
     // Submit through the database's authoritative payment workflow. It recalculates
     // the current promotion, validates the enabled payment method, and prevents
     // duplicate pending requests in one transaction.
-    const { data: paymentRows, error: paymentError } = await supabase.rpc('submit_membership_payment_with_promotions', {
+    const { data: paymentRows, error: paymentError } = await supabase.rpc('submit_membership_payment_with_promotion_choice', {
       p_store_id: cleanSlug,
       p_subscription_plan_id: payload.subscriptionPlanId,
       p_receipt_image_url: payload.receiptImageUrl || '',
@@ -687,6 +688,7 @@ export async function createAccountAndStore(payload: OnboardingPayload): Promise
       p_payment_method_id: payload.paymentMethodId || '',
       p_duration_months: payload.durationMonths,
       p_documents: (payload.verificationDocuments || []).map((document) => ({ document_type: document.documentType, storage_path: document.storagePath })),
+      p_apply_promotion: Boolean(payload.applyPromotion),
     });
     const amountUsd = Number(Array.isArray(paymentRows) ? paymentRows[0]?.amount_usd : paymentRows?.amount_usd);
     if (!paymentError && (!Number.isFinite(amountUsd) || amountUsd <= 0)) {
