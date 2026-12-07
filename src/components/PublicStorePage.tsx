@@ -17,6 +17,7 @@ import type {
   CategoryRecord,
   StoreRecord,
   StoreSettingsRecord,
+  UserProfile,
 } from '../types/catalog';
 import { toAbsoluteMediaUrl, type OrderCustomerDetails } from '../utils/catalogHelpers';
 import { CartDrawer } from './CartDrawer';
@@ -41,6 +42,7 @@ function getAccessibleAccentText(hexColor: string): string {
 interface PublicStorePageProps {
   slug: string;
   currentUid: string | null;
+  customerProfile?: UserProfile | null;
   onNavigate: (path: string) => void;
   initialTrackingOrderId?: string;
 }
@@ -48,6 +50,7 @@ interface PublicStorePageProps {
 export function PublicStorePage({
   slug,
   currentUid,
+  customerProfile = null,
   onNavigate,
   initialTrackingOrderId = '',
 }: PublicStorePageProps) {
@@ -829,6 +832,10 @@ export function PublicStorePage({
         shippingEnabled={Boolean(bundle.settings.checkoutShippingEnabled)}
         shippingMethods={bundle.settings.checkoutShippingMethods || []}
         onOpenOrderTracker={handleOpenTracker}
+        savedProfileContact={customerProfile ? {
+          name: customerProfile.ownerName || '',
+          phone: customerProfile.whatsappNumber || '',
+        } : null}
       />
 
       <OrderTrackerModal

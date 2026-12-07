@@ -13,6 +13,7 @@ import {
 } from '../utils/catalogHelpers';
 import { ResilientImage } from './ResilientImage';
 import { getRestaurantSelectedOptions, getRestaurantSelectionPrice, getRestaurantUnitBasePrice, parseRestaurantOptionGroups } from '../utils/restaurantOptions';
+import { resolveCheckoutContact, type SavedCustomerContact } from '../utils/customerProfile';
 
 interface CartDrawerProps {
   open: boolean;
@@ -33,6 +34,7 @@ interface CartDrawerProps {
     proofFile?: File
   ) => Promise<{ trackingCode: string; paymentProofUrl?: string } | null>;
   onOpenOrderTracker?: (orderId: string) => void;
+  savedProfileContact?: SavedCustomerContact | null;
 }
 
 function getCartExtraLabels(product: CatalogProduct, selectedExtras: string[], products: CatalogProduct[], currency: CatalogConfig['currency']): string {
@@ -57,6 +59,7 @@ export function CartDrawer({
   paymentMethods = [],
   shippingEnabled = false,
   shippingMethods = [],
+  savedProfileContact = null,
 }: CartDrawerProps) {
   const [customer, setCustomer] = useState<OrderCustomerDetails>({
     name: '',
@@ -75,21 +78,21 @@ export function CartDrawer({
   const [submittedDraftId, setSubmittedDraftId] = useState<string | null>(null);
   const [submittingOrder, setSubmittingOrder] = useState(false);
   const [checkoutError, setCheckoutError] = useState<string | null>(null);
+  const [editingProfileContact, setEditingProfileContact] = useState(false);
+  const savedName = savedProfileContact?.name.trim() || '';
+  const savedPhone = savedProfileContact?.phone.trim() || '';
 
   useEffect(() => {
+    let localContact: { name?: string; phone?: string } | null = null;
     try {
       const saved = localStorage.getItem('whatsshop:last-customer');
-      if (!saved) return;
-      const parsed = JSON.parse(saved) as { name?: string; phone?: string };
-      setCustomer(current => ({
-        ...current,
-        name: typeof parsed.name === 'string' ? parsed.name : current.name,
-        phone: typeof parsed.phone === 'string' ? parsed.phone : current.phone,
-      }));
+      if (saved) localContact = JSON.parse(saved) as { name?: string; phone?: string };
     } catch {
       // Ignore unavailable or invalid local customer data.
     }
-  }, []);
+    setCustomer(current => resolveCheckoutContact(current, { name: savedName, phone: savedPhone }, localContact));
+    setEditingProfileContact(false);
+  }, [savedName, savedPhone]);
 
   useEffect(() => {
     if (paymentEnabled && !paymentMethods.some(method => method.enabled && method.name === customer.paymentMethod)) {
@@ -378,15 +381,30 @@ export function CartDrawer({
                   Datos del cliente y opciones del pedido
                 </p>
                 <div className="space-y-4">
-                  <div className="space-y-1.5">
-                    <label htmlFor="checkout-customer-name" className="block text-xs font-semibold text-[var(--ink)]">Nombre completo</label>
-                    <input id="checkout-customer-name" type="text" autoComplete="name" required maxLength={120} placeholder="Escribe tu nombre y apellido" value={customer.name} onChange={(e) => setCustomer({ ...customer, name: e.target.value })} className={`w-full px-3.5 py-2.5 text-sm text-[var(--ink)] placeholder:text-[var(--ink-muted)] bg-[var(--canvas)] border border-[var(--hairline)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)] ${radius}`} />
-                  </div>
-                  <div className="space-y-1.5">
-                    <label htmlFor="checkout-customer-phone" className="block text-xs font-semibold text-[var(--ink)]">Número de WhatsApp</label>
-                    <input id="checkout-customer-phone" type="tel" inputMode="tel" autoComplete="tel" placeholder="Ej. 8888 8888" value={customer.phone} onChange={(e) => setCustomer({ ...customer, phone: e.target.value })} className={`w-full px-3.5 py-2.5 text-sm text-[var(--ink)] placeholder:text-[var(--ink-muted)] bg-[var(--canvas)] border border-[var(--hairline)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)] ${radius}`} />
-                    <p className="text-xs text-[var(--ink-muted)]">Incluye el número donde la tienda puede contactarte.</p>
-                  </div>
+                  {!editingProfileContact && (savedName || savedPhone) && (
+                    <div className={`space-y-2 border border-[var(--hairline)] bg-[var(--surface-muted)] p-3 ${radius}`}>
+                      <p className="text-xs font-semibold text-[var(--ink)]">Contacto guardado en tu perfil</p>
+                      {savedName && <p className="text-sm text-[var(--ink)]">{savedName}</p>}
+                      {savedPhone && <p className="text-xs text-[var(--ink-muted)]">{savedPhone}</p>}
+                      <button type="button" onClick={() => setEditingProfileContact(true)} className="min-h-9 text-xs font-semibold text-[var(--accent)] underline">Editar para este pedido</button>
+                    </div>
+                  )}
+                  {(editingProfileContact || !savedName) && (
+                    <div className="space-y-1.5">
+                      <label htmlFor="checkout-customer-name" className="block text-xs font-semibold text-[var(--ink)]">Nombre completo</label>
+                      <input id="checkout-customer-name" type="text" autoComplete="name" required maxLength={120} placeholder="Escribe tu nombre y apellido" value={customer.name} onChange={(e) => setCustomer({ ...customer, name: e.target.value })} className={`w-full px-3.5 py-2.5 text-sm text-[var(--ink)] placeholder:text-[var(--ink-muted)] bg-[var(--canvas)] border border-[var(--hairline)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)] ${radius}`} />
+                    </div>
+                  )}
+                  {(editingProfileContact || !savedPhone) && (
+                    <div className="space-y-1.5">
+                      <label htmlFor="checkout-customer-phone" className="block text-xs font-semibold text-[var(--ink)]">Número de WhatsApp</label>
+                      <input id="checkout-customer-phone" type="tel" inputMode="tel" autoComplete="tel" maxLength={25} placeholder="Ej. 8888 8888" value={customer.phone} onChange={(e) => setCustomer({ ...customer, phone: e.target.value })} className={`w-full px-3.5 py-2.5 text-sm text-[var(--ink)] placeholder:text-[var(--ink-muted)] bg-[var(--canvas)] border border-[var(--hairline)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)] ${radius}`} />
+                      <p className="text-xs text-[var(--ink-muted)]">Incluye el número donde la tienda puede contactarte.</p>
+                    </div>
+                  )}
+                  {editingProfileContact && (savedName || savedPhone) && (
+                    <button type="button" onClick={() => { setCustomer(current => ({ ...current, name: savedName, phone: savedPhone })); setEditingProfileContact(false); }} className="min-h-9 text-xs font-semibold text-[var(--accent)] underline">Usar mis datos guardados</button>
+                  )}
                   {paymentEnabled && (
                     <section className={`space-y-2 rounded-xl border border-[var(--hairline)] p-3 ${radius}`}>
                       <div className="space-y-1">

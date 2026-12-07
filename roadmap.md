@@ -1,5 +1,12 @@
 # Tareas actuales
 
+## Perfil de comprador y contacto de pedidos
+- [x] Editar y guardar nombre/teléfono opcionales en los campos existentes del perfil, con estados de carga, error y éxito.
+- [x] Precargar el contacto del perfil en pedidos autenticados y conservar el flujo editable para invitados o datos incompletos.
+- [x] Mostrar ID, correo, registro y actividad de compras en la tabla administrativa autorizada.
+- [x] Añadir pruebas enfocadas, validar pedido móvil de invitado, tipos y compilación sin publicar.
+- [ ] Validar guardado persistente y panel administrativo con una sesión real autorizada; no hay credenciales de la app disponibles en el entorno.
+
 - [ ] Mantener la portada de tienda a cobertura total y altura estable, con contenido en una capa superpuesta independiente.
 - [ ] Conectar desvanecer, fundido cruzado, desplazamiento y zoom a transiciones reales, solapadas y con precarga.
 - [ ] Añadir pruebas enfocadas y verificar editor/tienda pública en móvil, tableta y escritorio, incluidos cambios de contenido y transición.

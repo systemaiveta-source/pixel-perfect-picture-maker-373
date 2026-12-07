@@ -33,6 +33,7 @@ import {
 } from '../utils/catalogHelpers';
 import { supabase } from './supabase';
 import { trackPlatformEvent } from './platformAnalytics';
+import { normalizeCustomerProfileContact } from '../utils/customerProfile';
 // Supabase rows use snake_case; the original UI models use camelCase.
 function fromSupabaseRow<T>(row: Record<string, unknown>): T {
   const mapped: Record<string, unknown> = {};
@@ -425,6 +426,24 @@ export async function getProfile(uid: string): Promise<UserProfile | null> {
   const { data, error } = await supabase.from('profiles').select('*').eq('uid', uid).maybeSingle();
   if (error) throw new Error(error.message);
   return data ? fromSupabaseRow<UserProfile>(data) : null;
+}
+
+export async function saveCustomerProfileContact(
+  uid: string,
+  input: { name: string; phone: string },
+): Promise<UserProfile> {
+  const normalized = normalizeCustomerProfileContact(input);
+  const { data, error } = await supabase.from('profiles').update({
+    owner_name: normalized.ownerName,
+    whatsapp_number: normalized.whatsappNumber,
+    updated_at: new Date().toISOString(),
+  }).eq('uid', uid).select('*').maybeSingle();
+  if (error) {
+    if (error.code === '23505') throw new Error('Ese teléfono ya está asociado a otra cuenta.');
+    throw new Error(error.message);
+  }
+  if (!data) throw new Error('No se encontró tu perfil o no tienes permiso para editarlo.');
+  return fromSupabaseRow<UserProfile>(data);
 }
 
 export async function checkSlugAvailable(slug: string): Promise<boolean> {
@@ -1681,13 +1700,14 @@ export async function submitStoreVerificationRequest(
   }).single();
   if (error) throw new Error(error.message);
   if (!data) throw new Error('No se recibió confirmación del servidor. Actualiza la lista de solicitudes antes de volver a enviar.');
+  const paymentRequest = data as Record<string, unknown>;
   await logSensitiveAction(
     'SUBMIT_VERIFICATION_PAYMENT',
     'payment_request',
-    String(data.id),
+    String(paymentRequest.id),
     `Solicitud de insignia azul para /tienda/${store.slug}: ${durationMonths === 1 ? 8 : 84} USD por ${durationMonths} mes(es).`
   ).catch(() => {});
-  return fromSupabaseRow<PaymentRequestRecord>(data);
+  return fromSupabaseRow<PaymentRequestRecord>(paymentRequest);
 }
 
 export async function submitResubmittedPaymentReceipt(

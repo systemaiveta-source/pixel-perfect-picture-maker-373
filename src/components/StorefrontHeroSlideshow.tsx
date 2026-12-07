@@ -151,7 +151,7 @@ export function StorefrontHeroSlideshow({
             style={{ objectPosition: imagePosition, filter: 'blur(26px) saturate(1.08)', opacity: 0.42, transform: 'scale(1.12)' }}
           />
           <img
-            src={previous}
+            src={visiblePrevious || fallbackHeroImage}
             alt=""
             loading="eager"
             decoding="async"

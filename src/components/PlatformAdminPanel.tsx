@@ -77,6 +77,7 @@ import { PwaInstallAnalytics } from './PwaInstallAnalytics';
 import { StoreRolesManager } from './StoreRolesManager';
 import { PlatformCustomersManager } from './PlatformCustomersManager';
 import { BranchPricingAdmin } from './BranchPricingAdmin';
+import { getProfilePurchaseActivity } from '../utils/customerProfile';
 
 interface PlatformAdminPanelProps {
   onNavigate: (path: string) => void;
@@ -343,6 +344,10 @@ export function PlatformAdminPanel({ onNavigate, onSignOut }: PlatformAdminPanel
       totalStorageMb: (totalStorageBytes / (1024 * 1024)).toFixed(2),
     };
   }, [profiles, stores, paymentRequests]);
+
+  const purchaseActivityByUid = useMemo(() => new Map(
+    profiles.map((profile) => [profile.uid, getProfilePurchaseActivity(profile, orders)]),
+  ), [profiles, orders]);
 
   const handleProfileUpdate = async (
     profile: UserProfile,
@@ -1276,7 +1281,7 @@ export function PlatformAdminPanel({ onNavigate, onSignOut }: PlatformAdminPanel
                   <th className="py-2.5 px-4 font-medium">Tienda</th>
                   <th className="py-2.5 px-4 font-medium">WhatsApp</th>
                   <th className="py-2.5 px-4 font-medium">Plan</th>
-                  <th className="py-2.5 px-4 font-medium">Membresía manual</th>
+                  <th className="py-2.5 px-4 font-medium">Compras</th>
                   <th className="py-2.5 px-4 font-medium text-right">Uso MB</th>
                   <th className="py-2.5 px-4 font-medium">Registro</th>
                   <th className="py-2.5 px-4 font-medium">Estado</th>
@@ -1289,6 +1294,7 @@ export function PlatformAdminPanel({ onNavigate, onSignOut }: PlatformAdminPanel
                     <td className="py-3 pr-4">
                       <p className="font-medium">{p.ownerName || 'Usuario'}</p>
                       <p className="text-[11px] text-[#5C5B57]">{p.email || 'Sin correo electrónico'}</p>
+                      <p className="mt-1 break-all font-mono-num text-[10px] text-[#5C5B57]">ID: {p.uid}</p>
                     </td>
                     <td className="py-3 px-4">
                       {stores.some((store) => store.ownerUid === p.uid) ? (
@@ -1313,6 +1319,10 @@ export function PlatformAdminPanel({ onNavigate, onSignOut }: PlatformAdminPanel
                         <option value="pro">Pro</option>
                         <option value="business">Business</option>
                       </select>
+                    </td>
+                    <td className="py-3 px-4 whitespace-nowrap">
+                      <p className="font-semibold tabular-nums">{purchaseActivityByUid.get(p.uid)?.orderCount || 0} pedidos</p>
+                      <p className="mt-1 text-[10px] text-[#5C5B57]">{purchaseActivityByUid.get(p.uid)?.lastOrderAt ? `Última: ${new Date(String(purchaseActivityByUid.get(p.uid)?.lastOrderAt)).toLocaleDateString('es-NI')}` : 'Sin compras vinculadas'}</p>
                     </td>
                     <td className="py-3 px-4 text-right tabular-nums">
                       {(p.storageUsedBytes / (1024 * 1024)).toFixed(2)}

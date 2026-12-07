@@ -291,6 +291,7 @@ function AppContent() {
       <PublicStorePage
         slug={trackingPathMatch[1].toLowerCase()}
         currentUid={user?.uid || null}
+        customerProfile={profile}
         onNavigate={navigate}
         initialTrackingOrderId={trackingPathMatch[2]}
       />
@@ -304,6 +305,7 @@ function AppContent() {
       <PublicStorePage
         slug={storeMatch[1].toLowerCase()}
         currentUid={user?.uid || null}
+        customerProfile={profile}
         onNavigate={navigate}
       />
     );
@@ -360,6 +362,7 @@ function AppContent() {
       onGoToStore={() => navigate(`/panel/${stores[0].slug}`)}
       onSignOut={handleSignOut}
       onBack={() => navigate('/')}
+      onProfileSaved={setProfile}
     />;
   }
 
