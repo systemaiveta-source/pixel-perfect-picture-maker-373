@@ -7,6 +7,7 @@ const MerchantDashboard = lazy(() => import('./components/MerchantDashboard').th
 const OnboardingFlow = lazy(() => import('./components/OnboardingFlow').then(m => ({ default: m.OnboardingFlow })));
 const PlatformAdminPanel = lazy(() => import('./components/PlatformAdminPanel').then(m => ({ default: m.PlatformAdminPanel })));
 const SalesAgentDashboard = lazy(() => import('./components/SalesAgentDashboard').then(m => ({ default: m.SalesAgentDashboard })));
+const CustomerProfilePage = lazy(() => import('./components/CustomerProfilePage').then(m => ({ default: m.CustomerProfilePage })));
 const AdminStoreEditor = lazy(() => import('./components/AdminStoreEditor').then(m => ({ default: m.AdminStoreEditor })));
 const PublicStorePage = lazy(() => import('./components/PublicStorePage').then(m => ({ default: m.PublicStorePage })));
 const OrderPaymentProofPage = lazy(() => import('./components/OrderPaymentProofPage').then(m => ({ default: m.OrderPaymentProofPage })));
@@ -337,13 +338,29 @@ function AppContent() {
   // Wait cleanly while initial auth resolves on protected routes
   if (
     (authLoading || accountLoading) &&
-    (isPanelRoute || (path === '/crear' || path === '/crear/nueva') || path === '/admin' || path.startsWith('/admin/tienda/'))
+    (isPanelRoute || (path === '/crear' || path === '/crear/nueva') || path === '/perfil' || path === '/admin' || path.startsWith('/admin/tienda/'))
   ) {
     return (
       <div className="min-h-screen bg-[#FAF9F6] flex items-center justify-center p-6">
         <p className="text-sm text-[#5C5B57]">Verificando sesión...</p>
       </div>
     );
+  }
+
+  // Personal account profile. Store creation is intentionally initiated only here.
+  if (path === '/perfil') {
+    if (!user) {
+      return <PhoneAuth onSuccess={() => navigate('/perfil')} onCancel={() => navigate('/')} />;
+    }
+    return <CustomerProfilePage
+      user={user}
+      profile={profile}
+      hasStore={stores.length > 0}
+      onCreateStore={() => navigate('/crear/nueva')}
+      onGoToStore={() => navigate(`/panel/${stores[0].slug}`)}
+      onSignOut={handleSignOut}
+      onBack={() => navigate('/')}
+    />;
   }
 
   // Route 2: Platform General Admin (/admin)
