@@ -79,6 +79,7 @@ body[data-theme="light"] .annual-bonus{background:radial-gradient(circle at 8% 5
 <link rel="icon" href="/favicon.svg?v=20261203-official-v3" type="image/svg+xml"><link rel="apple-touch-icon" href="/whatsshop-app-icon.svg?v=20261203-official-v3"><meta name="application-name" content="WhatsShop"><meta name="author" content="WhatsShop"><script type="application/ld+json">{"@context":"https://schema.org","@type":"Organization","name":"WhatsShop","url":"https://whatsshop.app/","logo":"https://whatsshop.app/whatsshop-logo.svg"}</script>
 <script>
 (function(){
+ const renderPromotions=()=>{
  const target=document.getElementById('active-promotion-banners');
  const api='https://uozukxwezkqpfhjlzwjz.supabase.co/rest/v1/rpc/get_active_promotion_banners';
  const key='sb_publishable_HMSqQOlYtofYn2LRufUrbw_iYlnrVMO';
@@ -109,6 +110,9 @@ body[data-theme="light"] .annual-bonus{background:radial-gradient(circle at 8% 5
    });
   })
   .catch(()=>{if(target)target.classList.remove('show');});
+ };
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',renderPromotions,{once:true});
+ else renderPromotions();
 })();
 </script>
 </head>
