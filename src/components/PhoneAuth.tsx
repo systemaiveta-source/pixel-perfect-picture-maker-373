@@ -45,12 +45,13 @@ export function PhoneAuth({ onSuccess, onCancel, mode = 'auth' }: PhoneAuthProps
     setBusy(true);
     try {
       if (view === 'login') {
-        const { error: loginError } = await supabase.auth.signInWithPassword({
+        const { data: loginData, error: loginError } = await supabase.auth.signInWithPassword({
           email: normalizedEmail,
           password,
         });
         if (loginError) throw loginError;
-        onSuccess();
+        const savedType = loginData.user.user_metadata?.account_type;
+        onSuccess(savedType === 'customer' ? 'customer' : savedType === 'store' ? 'store' : undefined);
         return;
       }
 
