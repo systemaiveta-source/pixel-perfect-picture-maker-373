@@ -302,7 +302,7 @@ export function OnboardingFlow({ user, existingProfile, onComplete, onCancel }: 
     if (!storeCategory) { setError('Selecciona la categoría de tu comercio.'); return; }
     if ((!selectedOption.isTrial || addVerification) && !receiptImageUrl) { setError('Adjunta una imagen del comprobante de transferencia para continuar.'); return; }
     if ((!selectedOption.isTrial || addVerification) && !selectedPaymentMethod) { setError('No hay un método de pago disponible para este pago. Contacta al administrador.'); return; }
-    if (addVerification && (!identityDocumentPath || !businessDocumentPath)) { setError('Para verificar la tienda debes adjuntar el documento de identidad y el registro comercial.'); return; }
+    if ((addVerification || annualCheckBonus) && (!identityDocumentPath || !businessDocumentPath)) { setError('Para activar el check azul anual debes adjuntar la cédula y el RUC o registro comercial.'); return; }
 
     if (referralCode && referralStatus !== 'valid') {
       setError(referralStatus === 'loading' ? 'Estamos verificando el enlace del promotor. Espera un momento.' : 'El enlace de referido no es válido o el promotor está inactivo. Verifica la URL antes de registrar la tienda.');
@@ -350,7 +350,7 @@ export function OnboardingFlow({ user, existingProfile, onComplete, onCancel }: 
         logoUrl,
         heroImageUrl,
         verificationMonths: addVerification && !annualCheckBonus ? verificationMonths : undefined,
-        verificationDocuments: addVerification && !annualCheckBonus ? [
+        verificationDocuments: (addVerification || annualCheckBonus) ? [
           { documentType: 'identity' as const, storagePath: identityDocumentPath },
           { documentType: 'business_registration' as const, storagePath: businessDocumentPath },
         ] : undefined,
@@ -434,7 +434,7 @@ export function OnboardingFlow({ user, existingProfile, onComplete, onCancel }: 
               {annualCheckBonus ? (
                 <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-emerald-950 space-y-1" role="status">
                   <div className="flex items-center gap-2 text-sm font-bold"><ShieldCheck className="h-5 w-5 text-sky-600" />¡Check azul gratis por 1 año!</div>
-                  <p className="text-xs">Este plan anual incluye la insignia azul de tienda verificada durante 12 meses, sin costo adicional. Se activará automáticamente cuando el administrador confirme tu pago. No necesitas contratar el complemento ni enviar documentos para esta promoción.</p>
+                  <p className="text-xs">Este plan anual incluye la insignia azul de tienda verificada durante 12 meses, sin costo adicional. Adjunta la cédula y el RUC o registro comercial; la insignia se activará cuando el administrador apruebe el pago y ambos documentos.</p>
                 </div>
               ) : (
                 <div className="rounded-xl border border-sky-200 bg-sky-50/60 p-4 space-y-3">
