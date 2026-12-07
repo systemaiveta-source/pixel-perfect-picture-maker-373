@@ -96,7 +96,7 @@ begin
   'branch_annual_discount_percent',case when p_duration_months=12 then coalesce(v_rule.annual_discount_percent,v_annual_percent) else 0 end,
   'total_usd',round(v_total,2)
  );
-end; $function$
+end; $function$;
 
 CREATE OR REPLACE FUNCTION public.get_business_branch_addon_quote(p_primary_store_id text, p_duration_months integer DEFAULT 1)
  RETURNS jsonb
@@ -144,7 +144,7 @@ begin
   'monthly_after_promotion_usd',case when p_duration_months=1 then v_total else v_rule.additional_branch_price_usd end,
   'duration_months',p_duration_months,'annual_discount_percent',case when p_duration_months=12 then v_rule.annual_discount_percent else 0 end,
   'membership_count',v_memberships,'total_usd',round(v_total,2),'requires_payment',true);
-end; $function$
+end; $function$;
 
 CREATE OR REPLACE FUNCTION public.get_business_branch_payment_quote(p_branch_id uuid, p_duration_months integer DEFAULT 1)
  RETURNS jsonb
@@ -186,7 +186,7 @@ begin
   'promotion_discount_usd',round(v_promo_discount,2),'duration_months',p_duration_months,
   'annual_discount_percent',case when p_duration_months=12 then v_rule.annual_discount_percent else 0 end,
   'total_usd',round(v_total,2),'branch_count',v_count,'membership_count',v_memberships);
-end; $function$
+end; $function$;
 
 CREATE OR REPLACE FUNCTION public.get_business_branch_quote(p_primary_store_id text, p_branch_count integer DEFAULT 1, p_annual boolean DEFAULT false, p_membership_quantity integer DEFAULT 1)
  RETURNS jsonb
@@ -272,7 +272,7 @@ begin
   'annual_discount_percent',case when p_annual then v_member_annual_percent else 0 end,
   'branch_annual_discount_percent',case when p_annual then v_branch_annual_percent else 0 end,
   'total_usd',round(v_total,2),'can_add_branch',true,'limit_reached',false);
-end; $function$
+end; $function$;
 
 CREATE OR REPLACE FUNCTION public.get_membership_payment_quote(p_store_id text, p_subscription_plan_id text, p_duration_months integer DEFAULT 1)
  RETURNS jsonb
