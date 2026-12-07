@@ -20,7 +20,7 @@ create table if not exists public.whatsapp_business_leads (
   next_follow_up_at timestamptz, last_contacted_at timestamptz, notes text, normalized_phone text,
   created_at timestamptz not null default now(), updated_at timestamptz not null default now()
 );
-create unique index if not exists whatsapp_business_leads_phone_name_uq on public.whatsapp_business_leads(normalized_phone,business_name) where normalized_phone is not null;
+create unique index if not exists whatsapp_business_leads_phone_name_uq on public.whatsapp_business_leads(normalized_phone,business_name);
 create index if not exists whatsapp_business_leads_assignment_idx on public.whatsapp_business_leads(assigned_closer_id,status,department,category);
 create table if not exists public.whatsapp_lead_interactions (
   id uuid primary key default gen_random_uuid(), lead_id uuid not null references public.whatsapp_business_leads(id) on delete cascade,
@@ -46,6 +46,8 @@ drop policy if exists whatsapp_imports_admin_all on public.whatsapp_directory_im
 create policy whatsapp_imports_admin_all on public.whatsapp_directory_imports for all to authenticated using(public.is_platform_admin()) with check(public.is_platform_admin());
 drop policy if exists whatsapp_leads_admin_all on public.whatsapp_business_leads;
 create policy whatsapp_leads_admin_all on public.whatsapp_business_leads for all to authenticated using(public.is_platform_admin()) with check(public.is_platform_admin());
+drop policy if exists whatsapp_leads_closer_insert on public.whatsapp_business_leads;
+create policy whatsapp_leads_closer_insert on public.whatsapp_business_leads for insert to authenticated with check(assigned_closer_id in(select id from public.whatsapp_closers where user_id=auth.uid() and status='active'));
 drop policy if exists whatsapp_leads_closer_read on public.whatsapp_business_leads;
 create policy whatsapp_leads_closer_read on public.whatsapp_business_leads for select to authenticated using(assigned_closer_id in(select id from public.whatsapp_closers where user_id=auth.uid() and status='active'));
 drop policy if exists whatsapp_leads_closer_update on public.whatsapp_business_leads;
