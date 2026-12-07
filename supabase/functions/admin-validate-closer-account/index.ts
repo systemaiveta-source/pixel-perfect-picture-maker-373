@@ -58,6 +58,10 @@ Deno.serve(async (req) => {
   const { error: confirmError } = await admin.auth.admin.updateUserById(userId, { email_confirm: true });
   if (confirmError) return json({ error: "No se pudo confirmar el correo: " + confirmError.message }, 400);
 
+  // Keep the profile email in sync with the canonical Auth address so admin search finds the new email.
+  const { error: profileError } = await admin.from("profiles").update({ email: target.user.email }).eq("uid", userId);
+  if (profileError) return json({ error: "El correo fue confirmado, pero no se pudo sincronizar el perfil: " + profileError.message }, 400);
+
   const { data: promoter, error: promoterError } = await caller.rpc("admin_set_sales_agent_role", {
     p_user_id: userId,
     p_enabled: true,
