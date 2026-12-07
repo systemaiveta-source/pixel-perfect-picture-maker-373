@@ -161,6 +161,7 @@ export function MerchantDashboard({
   const dashboardSectionKey = `whatsshop:dashboard-section:${profile.uid}:${initialVerificationStoreSlug}`;
   const [section, setSection] = useState<DashboardSection>(() => {
     const params = new URLSearchParams(window.location.search);
+    if (params.get('section') === 'membership') return 'membership';
     if (params.has('pedido') && params.has('accion')) return 'orders';
     try {
       const saved = window.sessionStorage.getItem(dashboardSectionKey);
