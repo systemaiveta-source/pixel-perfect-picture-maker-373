@@ -27,7 +27,7 @@ export function CustomerProfilePage({ user, profile, hasStore, onCreateStore, on
     setPhone(profile?.whatsappNumber || user.phone || '');
     setError('');
     setSuccess('');
-  }, [user.uid, profile?.uid]);
+  }, [user.uid, user.displayName, user.phone, profile?.uid, profile?.ownerName, profile?.whatsappNumber]);
 
   const displayName = name.trim() || profile?.ownerName || 'Usuario WhatsShop';
 
@@ -64,7 +64,7 @@ export function CustomerProfilePage({ user, profile, hasStore, onCreateStore, on
           <form onSubmit={handleSubmit} className="space-y-4 p-5 sm:p-6">
             <div><h2 className="text-sm font-bold text-[#667268]">Información de tu cuenta</h2><p className="mt-1 text-xs leading-5 text-[#738075]">Nombre y teléfono son opcionales. Si los guardas, los usaremos para completar tus próximos pedidos.</p></div>
             <div className="flex items-center gap-3 rounded-2xl bg-[#F6F8F5] p-4"><Mail size={18} className="shrink-0 text-[#27764A]"/><div className="min-w-0"><p className="text-[11px] text-[#7D897F]">Correo electrónico</p><p className="break-all text-sm font-semibold">{user.email || 'No registrado'}</p></div></div>
-            <label htmlFor="customer-profile-name" className="block text-xs font-semibold text-[#526056]">Nombre <span className="font-normal text-[#7D897F]">(opcional)</span>
+            <label htmlFor="customer-profile-name" className="block text-xs font-semibold text-[#526056]">Nombre de usuario <span className="font-normal text-[#7D897F]">(opcional)</span>
               <input id="customer-profile-name" type="text" autoComplete="name" maxLength={100} value={name} disabled={saving || !profile} onChange={(event) => { setName(event.target.value); setSuccess(''); }} placeholder="¿Cómo quieres que te llamemos?" className="mt-2 min-h-12 w-full rounded-xl border border-[#DCE5DA] bg-white px-4 text-sm font-medium outline-none focus:border-[#27764A] focus:ring-2 focus:ring-[#27764A]/15 disabled:opacity-60" />
             </label>
             <label htmlFor="customer-profile-phone" className="block text-xs font-semibold text-[#526056]">Teléfono / WhatsApp <span className="font-normal text-[#7D897F]">(opcional)</span>
