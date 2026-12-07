@@ -208,6 +208,17 @@ function AppContent() {
     return () => listener.subscription.unsubscribe();
   }, [refreshAccount]);
 
+  // Keep the Closer Digital entitlement synchronized while the promoter is already signed in.
+  useEffect(() => {
+    if (!user) return;
+    const channel = supabase.channel('whatsapp-closer-access-' + user.uid)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'whatsapp_closers', filter: 'user_id=eq.' + user.uid }, () => {
+        void refreshAccount(user, false);
+      })
+      .subscribe();
+    return () => { void supabase.removeChannel(channel); };
+  }, [user?.uid, refreshAccount]);
+
   useEffect(() => {
     // Referral URLs may be opened by an existing customer. After authentication
     // and account loading, existing store owners must return to their dashboard
