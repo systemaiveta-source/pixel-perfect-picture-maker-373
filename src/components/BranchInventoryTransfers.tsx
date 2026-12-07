@@ -14,6 +14,7 @@ export function BranchInventoryTransfers({branches,groupId}:Props){
  const [selectedIds,setSelectedIds]=useState<string[]>([]);
  const [quantities,setQuantities]=useState<Record<string,string>>({});
  const [notes,setNotes]=useState(''); const [transfers,setTransfers]=useState<TransferRow[]>([]);
+ const [publishToStorefront,setPublishToStorefront]=useState(false); const [storefrontCategory,setStorefrontCategory]=useState(''); const [destinationCategories,setDestinationCategories]=useState<string[]>([]);
  const [historyStatus,setHistoryStatus]=useState<'all'|'pending'|'approved'|'rejected'|'cancelled'>('all'); const [historySearch,setHistorySearch]=useState('');
  const [busy,setBusy]=useState(false); const [error,setError]=useState(''); const [message,setMessage]=useState('');
  const loadTransfers=useCallback(async()=>{
@@ -25,6 +26,7 @@ export function BranchInventoryTransfers({branches,groupId}:Props){
   setTransfers((data||[]).map((x:any)=>({id:x.id,sourceBranchId:x.source_branch_id,destinationBranchId:x.destination_branch_id,primaryProductId:x.primary_product_id,productName:productNames[x.primary_product_id]||x.primary_product_id,quantity:x.quantity,status:x.status,notes:x.notes,createdAt:x.created_at})));
  },[groupId,branches]);
  useEffect(()=>{if(!sourceId&&active[0])setSourceId(active[0].id);if(!destinationId&&active[1])setDestinationId(active[1].id);},[sourceId,destinationId,active]);
+ const loadDestinationCategories=useCallback(async()=>{const destination=active.find(b=>b.id===destinationId);if(!destination){setDestinationCategories([]);setStorefrontCategory('');return;}const {data,error:e}=await supabase.from('categories').select('name').eq('store_id',destination.branchStoreId).order('sort_order').order('name');if(e)throw e;const names=(data||[]).map((x:any)=>String(x.name||'').trim()).filter(Boolean);setDestinationCategories(Array.from(new Set(names)));setStorefrontCategory(current=>current&&names.includes(current)?current:(names[0]||''));},[destinationId,active]);
  const loadProducts=useCallback(async()=>{
   const source=active.find(b=>b.id===sourceId); if(!source){setProducts([]);return;}
   const [productResult,categoryResult]=await Promise.all([
@@ -40,6 +42,7 @@ export function BranchInventoryTransfers({branches,groupId}:Props){
  },[sourceId,active]);
  useEffect(()=>{void loadTransfers().catch(e=>setError(e instanceof Error?e.message:'No se pudieron cargar las transferencias.'));},[loadTransfers]);
  useEffect(()=>{void loadProducts().catch(e=>setError(e instanceof Error?e.message:'No se pudo cargar el inventario de origen.'));},[loadProducts]);
+ useEffect(()=>{void loadDestinationCategories().catch(e=>setError(e instanceof Error?e.message:'No se pudieron cargar las categorías de destino.'));},[loadDestinationCategories]);
  const names=(id:string)=>{const branch=branches.find(b=>b.id===id);return branch?`${branch.branchName}${branch.isPrimary?' (Tienda principal)':''}`:'Sucursal';};
  const filteredTransfers=transfers.filter(t=>(historyStatus==='all'||t.status===historyStatus)&&(!historySearch.trim()||[names(t.sourceBranchId),names(t.destinationBranchId),t.productName,t.notes,t.status,new Date(t.createdAt).toLocaleString()].some(value=>value.toLocaleLowerCase().includes(historySearch.trim().toLocaleLowerCase()))));
  const toggleProduct=(id:string)=>setSelectedIds(current=>current.includes(id)?current.filter(x=>x!==id):[...current,id]);
@@ -50,16 +53,17 @@ export function BranchInventoryTransfers({branches,groupId}:Props){
  const selectedQuantity=selectedProducts.reduce((sum,p)=>sum+Math.max(0,Number(quantities[p.primaryProductId]||0)),0);
  const request=async()=>{
   if(!sourceId||!destinationId||sourceId===destinationId||!selectedProducts.length){setError('Selecciona las sucursales y al menos un artículo.');return;}
+  if(publishToStorefront&&!storefrontCategory.trim()){setError('Selecciona la categoría donde se mostrarán los artículos en la tienda virtual.');return;}
   const items=selectedProducts.map(p=>({primary_product_id:p.primaryProductId,quantity:Number(quantities[p.primaryProductId]||0)}));
   const invalid=items.find(item=>!Number.isInteger(item.quantity)||item.quantity<1||item.quantity>(products.find(p=>p.primaryProductId===item.primary_product_id)?.stockQuantity||0));
   if(invalid){setError('Revisa las cantidades: deben ser enteras, mayores que cero y no superar las existencias disponibles.');return;}
   setBusy(true);setError('');setMessage('');
   try{
-   const {data,error:e}=await supabase.rpc('request_business_branch_inventory_transfers',{p_source_branch_id:sourceId,p_destination_branch_id:destinationId,p_items:items,p_notes:notes});
+   const {data,error:e}=await supabase.rpc('request_business_branch_inventory_transfers',{p_source_branch_id:sourceId,p_destination_branch_id:destinationId,p_items:items,p_notes:notes,p_publish_to_storefront:publishToStorefront,p_storefront_category:publishToStorefront?storefrontCategory:null});
    if(e)throw e;
    const count=Array.isArray(data)?data.length:items.length;
-   setMessage(`${count} artículo(s) enviados para aprobación. El inventario se moverá cuando se aprueben las transferencias.`);
-   setSelectedIds([]);setNotes('');await loadTransfers();
+   setMessage(`${count} artículo(s) enviados para aprobación. ${publishToStorefront?'Se intentarán publicar en la categoría seleccionada, respetando el límite del plan de destino.':'Se transferirán solo al inventario, sin mostrarse en la tienda virtual.'}`);
+   setSelectedIds([]);setNotes('');setPublishToStorefront(false);await loadTransfers();
   }catch(e){setError(e instanceof Error?e.message:'No se pudo solicitar la transferencia.');}
   finally{setBusy(false);}
  };
@@ -94,6 +98,10 @@ export function BranchInventoryTransfers({branches,groupId}:Props){
      </div>;})}
     </div>}
     {products.length>0&&!filteredProducts.length&&<p className="rounded-lg bg-muted p-3 text-xs text-muted-foreground">No hay artículos que coincidan con la categoría o búsqueda seleccionada.</p>}
+   </div>
+   <div className="space-y-3 rounded-lg border border-border p-3">
+    <label className="flex cursor-pointer items-start gap-3 text-sm"><input type="checkbox" checked={publishToStorefront} onChange={e=>setPublishToStorefront(e.target.checked)} className="mt-0.5 h-4 w-4 accent-primary"/><span><span className="block text-xs font-semibold">También mostrar los artículos en la tienda virtual / app de destino</span><span className="mt-1 block text-[11px] text-muted-foreground">Si el plan de la tienda destino tiene espacios disponibles, se publicarán al aprobar la transferencia. Si no tiene espacio, quedarán guardados únicamente en el inventario.</span></span></label>
+    {publishToStorefront&&<label className="block text-xs font-medium">Categoría de la tienda destino<select value={storefrontCategory} onChange={e=>setStorefrontCategory(e.target.value)} className="mt-1 min-h-10 w-full rounded-lg border border-input bg-background px-3 text-sm"><option value="">Seleccionar categoría</option>{Array.from(new Set([...destinationCategories,...categories])).map(category=><option key={category} value={category}>{category}</option>)}</select><span className="mt-1 block text-[11px] text-muted-foreground">Si la categoría aún no existe en la tienda destino, se creará automáticamente.</span></label>}
    </div>
    <label className="block text-xs font-medium">Nota (opcional)<input value={notes} onChange={e=>setNotes(e.target.value)} className="mt-1 min-h-10 w-full rounded-lg border border-input bg-background px-3 text-sm" placeholder="Motivo del traslado"/></label>
    <button
