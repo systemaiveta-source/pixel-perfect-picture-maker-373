@@ -1277,9 +1277,9 @@ export function PlatformAdminPanel({ onNavigate, onSignOut }: PlatformAdminPanel
             <table className="w-full text-left text-xs border-collapse">
               <thead>
                 <tr className="border-b border-black/10 text-[#5C5B57]">
-                  <th className="py-2.5 pr-4 font-medium">Usuario / correo</th>
+                  <th className="py-2.5 pr-4 font-medium" >Nombre de usuario / correo</th>
                   <th className="py-2.5 px-4 font-medium">Tienda</th>
-                  <th className="py-2.5 px-4 font-medium">WhatsApp</th>
+                  <th className="py-2.5 px-4 font-medium" >Teléfono del usuario</th>
                   <th className="py-2.5 px-4 font-medium">Plan</th>
                   <th className="py-2.5 px-4 font-medium">Compras</th>
                   <th className="py-2.5 px-4 font-medium text-right">Uso MB</th>
