@@ -5,6 +5,7 @@ import { supabase } from '../lib/supabase';
 type Agent = { id:string; user_id:string; name:string; email:string; phone:string; referral_code:string; referral_url:string|null; status:'active'|'blocked'|'disabled'|'deleted'; created_at:string };
 type Withdrawal = { id:string; agent_id:string; amount_usd:number; status:string; bank_name_snapshot:string; account_holder_snapshot:string; account_number_snapshot:string; created_at:string };
 type Account = { uid:string; email:string; owner_name:string; whatsapp_number:string|null };
+type CloserAccess = { user_id:string; status:'active'|'paused'|'disabled' };
 const PLANS = ['free','pro','business','enterprise'] as const;
 const PLAN_LABELS: Record<(typeof PLANS)[number], string> = { free: 'Inicial', pro: 'Pro', business: 'Empresarial', enterprise: 'Corporativo' };
 
@@ -12,6 +13,7 @@ export function SalesAgentsManager() {
   const [agents,setAgents]=useState<Agent[]>([]);
   const [accounts,setAccounts]=useState<Account[]>([]);
   const [withdrawals,setWithdrawals]=useState<Withdrawal[]>([]);
+  const [closerAccess,setCloserAccess]=useState<CloserAccess[]>([]);
   const [search,setSearch]=useState('');
   const [globalRates,setGlobalRates]=useState<Record<string,number>>({free:30,pro:30,business:30,enterprise:30});
   const [busy,setBusy]=useState(false);
@@ -20,14 +22,15 @@ export function SalesAgentsManager() {
   const load=useCallback(async()=>{
     setBusy(true);setMessage('');
     try {
-      const [a,u,w,g]=await Promise.all([
+      const [a,u,w,g,c]=await Promise.all([
         supabase.from('sales_agents').select('id,user_id,name,email,phone,referral_code,referral_url,status,created_at').order('created_at',{ascending:false}),
         supabase.from('profiles').select('uid,email,owner_name,whatsapp_number').order('created_at',{ascending:false}),
         supabase.from('sales_agent_withdrawals').select('id,agent_id,amount_usd,status,bank_name_snapshot,account_holder_snapshot,account_number_snapshot,created_at').order('created_at',{ascending:false}),
         supabase.from('sales_agent_default_commissions').select('plan,commission_percent'),
+        supabase.from('whatsapp_closers').select('user_id,status'),
       ]);
-      if(a.error) throw a.error;if(u.error) throw u.error;if(w.error) throw w.error;if(g.error) throw g.error;
-      setAgents((a.data||[]) as Agent[]);setAccounts((u.data||[]) as Account[]);setWithdrawals((w.data||[]) as Withdrawal[]);
+      if(a.error) throw a.error;if(u.error) throw u.error;if(w.error) throw w.error;if(g.error) throw g.error;if(c.error) throw c.error;
+      setAgents((a.data||[]) as Agent[]);setAccounts((u.data||[]) as Account[]);setWithdrawals((w.data||[]) as Withdrawal[]);setCloserAccess((c.data||[]) as CloserAccess[]);
       setGlobalRates({free:30,pro:30,business:30,enterprise:30,...Object.fromEntries((g.data||[]).map(row=>[row.plan,Number(row.commission_percent)]))});
     } catch(e) {setMessage(e instanceof Error?e.message:'No se pudo cargar la gestión de promotores.');}
     finally{setBusy(false);}
@@ -52,6 +55,18 @@ export function SalesAgentsManager() {
       setMessage(enabled?'Rol de promotor asignado. Se generó su enlace y se configuraron las comisiones iniciales.':'Rol de promotor retirado. Su historial y comisiones se conservaron.');
       await load();
     }catch(e){setMessage(e instanceof Error?e.message:'No se pudo cambiar el rol.');}
+    finally{setBusy(false);}
+  };
+
+  const setCloserRole=async(agent:Agent,enabled:boolean)=>{
+    setBusy(true);setMessage('');
+    try{
+      const {data,error}=await supabase.rpc('admin_set_whatsapp_closer_for_promoter',{p_user_id:agent.user_id,p_enabled:enabled,p_categories:[],p_departments:[]});
+      if(error) throw error;
+      if(data?.enabled!==enabled) throw new Error('La base de datos no confirmó el cambio de acceso Closer Digital.');
+      setMessage(enabled?agent.name+' ya tiene habilitado Closer Digital.':'Se retiró el acceso Closer Digital de '+agent.name+'.');
+      await load();
+    }catch(e){setMessage(e instanceof Error?e.message:'No se pudo actualizar el acceso Closer Digital.');}
     finally{setBusy(false);}
   };
 
@@ -133,6 +148,7 @@ export function SalesAgentsManager() {
           <select aria-label={`Estado de ${agent.name}`} value={agent.status} disabled={busy} onChange={e=>void changeStatus(agent,e.target.value as Agent['status'])} className="rounded-lg border border-black/15 bg-white px-2 py-2 text-xs"><option value="active">Activo</option><option value="blocked">Bloqueado</option><option value="disabled">Desactivado</option><option value="deleted">Archivado</option></select>
         </div>
         <div className="rounded-lg bg-[#F7F7F5] p-3 space-y-2"><p className="text-xs font-semibold inline-flex items-center gap-2"><LinkIcon className="h-3.5 w-3.5"/>Enlace exclusivo</p><p className="break-all text-xs">{linkFor(agent)}</p><button type="button" onClick={()=>void navigator.clipboard.writeText(linkFor(agent))} className="inline-flex items-center gap-2 rounded border border-black/15 bg-white px-3 py-2 text-xs"><Copy className="h-3.5 w-3.5"/>Copiar enlace</button></div>
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#1B5E3A]/20 bg-[#F7F7F5] p-3"><div><p className="text-xs font-semibold">Acceso Closer Digital</p><p className="text-[11px] text-[#5C5B57]">{closerAccess.some(c=>c.user_id===agent.user_id&&c.status==='active')?'Panel de closer habilitado para este promotor.':'El panel de closer está deshabilitado.'}</p></div>{closerAccess.some(c=>c.user_id===agent.user_id&&c.status==='active')?<button type="button" disabled={busy} onClick={()=>void setCloserRole(agent,false)} className="min-h-9 rounded-lg border border-red-200 px-3 py-2 text-xs text-red-700">Desactivar closer</button>:<button type="button" disabled={busy||agent.status!=='active'} onClick={()=>void setCloserRole(agent,true)} className="min-h-9 rounded-lg bg-[#1B5E3A] px-3 py-2 text-xs text-white">Activar como closer</button>}</div>
         <p className="text-xs text-[#5C5B57]">Comisiones aplicadas según la configuración general por plan indicada arriba.</p>
       </article>)}
     </section>
