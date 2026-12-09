@@ -68,7 +68,7 @@ export function CartDrawer({
     phone: '',
     address: '',
     paymentMethod: '',
-    shippingMethod: '',
+    shippingMethod: shippingMethods.find(method => method.enabled)?.name || '',
     deliveryProvider: 'store',
     notes: '',
   });
@@ -209,7 +209,7 @@ export function CartDrawer({
       const selectedPayment = paymentMethods.find(method => method.enabled && method.name === customer.paymentMethod);
       if (paymentEnabled && !selectedPayment) throw new Error('Selecciona un método de pago válido.');
       if (selectedPayment?.requiresProof && !proofFile) throw new Error('Adjunta el comprobante de pago para continuar.');
-      if (shippingEnabled && !shippingMethods.some(method => method.enabled && method.name === customer.shippingMethod)) {
+      if (shippingEnabled && customer.deliveryProvider !== 'ober' && !shippingMethods.some(method => method.enabled && method.name === customer.shippingMethod)) {
         throw new Error('Selecciona un método de envío válido.');
       }
       if (customer.deliveryProvider === 'ober' && (!oberAvailable || customer.deliveryLatitude == null || customer.deliveryLongitude == null)) {
