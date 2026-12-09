@@ -1331,7 +1331,7 @@ export async function updateOrderStatusRecord(orderId: string, status: OrderStat
     .from('orders')
     .update({ status, shipping_note: cleanNote, updated_at: new Date().toISOString() })
     .eq('id', cleanId)
-     .select('id,customer_name,customer_phone')
+     .select('id,customer_name,customer_phone,delivery_preference,payment_status')
     .maybeSingle();
   if (error) throw new Error(error.message);
   if (!data) throw new Error('No se pudo actualizar el pedido. Verifica que la tienda sea tuya y vuelve a intentarlo.');
