@@ -13,8 +13,17 @@ begin
   if not exists (select 1 from public.order_tracking t where t.order_id=p_order_id and t.tracking_code=p_tracking_code) then
     raise exception 'El código de seguimiento no corresponde al pedido.';
   end if;
-  update public.orders set delivery_latitude=p_latitude, delivery_longitude=p_longitude, updated_at=now() where id=p_order_id;
-  if not found then raise exception 'Pedido no encontrado.'; end if;
+  update public.orders
+     set delivery_latitude=p_latitude,
+         delivery_longitude=p_longitude,
+         updated_at=now()
+   where id=p_order_id
+     and coalesce(external_delivery_provider, '') = ''
+     and coalesce(external_delivery_id, '') = ''
+     and coalesce(external_delivery_status, 'not_requested') = 'not_requested';
+  if not found then
+    raise exception 'No se puede cambiar la ubicación: el pedido no existe o el despacho ya fue solicitado.';
+  end if;
   return true;
 end;
 $$;
