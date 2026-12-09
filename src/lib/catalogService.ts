@@ -1215,8 +1215,8 @@ export async function updateOrderPaymentStatusRecord(
   if (error) throw new Error(error.message);
   if (!data) throw new Error('No se pudo actualizar el comprobante. Verifica que el pedido pertenezca a tu tienda y siga pendiente de revisión.');
   if (paymentStatus === 'verified' && data.delivery_preference === 'ober' && data.status === 'confirmed') {
-    const { error: dispatchError } = await supabase.functions.invoke('request-ober-delivery', { body: { order_id: sanitizeId(orderId) } });
-    if (dispatchError) throw new Error('El pago quedó verificado, pero OBER no pudo recibir el despacho. Reintenta la aprobación o contacta soporte: ' + dispatchError.message);
+    try { await requestOberDelivery(orderId); }
+    catch (dispatchError) { throw new Error('El pago quedó verificado, pero OBER no pudo recibir el despacho. Reintenta el envío desde el pedido o contacta soporte: ' + (dispatchError instanceof Error ? dispatchError.message : 'Error desconocido')); }
   }
 }
 
@@ -1308,6 +1308,20 @@ export async function updateOrderItemStatusRecord(itemId: string, status: OrderS
   if (!data) throw new Error('No se pudo actualizar el estado del artículo. Verifica que pertenezca a tu tienda y vuelve a intentarlo.');
 }
 
+export async function requestOberDelivery(orderId: string): Promise<{
+  delivery_id: string;
+  status: string;
+  fee_minor?: number;
+  currency?: string;
+}> {
+  const { data, error } = await supabase.functions.invoke('request-ober-delivery', {
+    body: { order_id: sanitizeId(orderId) },
+  });
+  if (error) throw new Error(error.message || 'No se pudo solicitar el delivery a OBER.');
+  if (!data?.delivery_id) throw new Error(data?.error || 'OBER no devolvió una referencia de entrega válida.');
+  return data as { delivery_id: string; status: string; fee_minor?: number; currency?: string };
+}
+
 export async function updateOrderStatusRecord(orderId: string, status: OrderStatus, shippingNote = ''): Promise<{ customerName: string; customerPhone: string }> {
   const cleanId = sanitizeId(orderId);
   const cleanNote = shippingNote.trim().slice(0,240);
@@ -1322,8 +1336,8 @@ export async function updateOrderStatusRecord(orderId: string, status: OrderStat
   if (error) throw new Error(error.message);
   if (!data) throw new Error('No se pudo actualizar el pedido. Verifica que la tienda sea tuya y vuelve a intentarlo.');
   if (status === 'confirmed' && data.delivery_preference === 'ober' && ['verified', 'not_required'].includes(String(data.payment_status))) {
-    const { error: dispatchError } = await supabase.functions.invoke('request-ober-delivery', { body: { order_id: cleanId } });
-    if (dispatchError) throw new Error('El pedido quedó confirmado, pero OBER no pudo recibir el despacho. Reintenta confirmar el pedido o contacta soporte: ' + dispatchError.message);
+    try { await requestOberDelivery(cleanId); }
+    catch (dispatchError) { throw new Error('El pedido quedó confirmado, pero OBER no pudo recibir el despacho. Reintenta el envío desde el pedido o contacta soporte: ' + (dispatchError instanceof Error ? dispatchError.message : 'Error desconocido')); }
   }
   return { customerName: data.customer_name, customerPhone: data.customer_phone };
 }
