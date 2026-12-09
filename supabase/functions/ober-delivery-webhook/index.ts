@@ -31,13 +31,14 @@ Deno.serve(async(req:Request)=>{
  if(receiptError)return json({error:"Unable to record event."},500);
  const allowedPrevious:Record<string,string[]> = {
   searching:["not_requested","dispatch_pending","searching"],
-  accepted:["not_requested","dispatch_pending","searching","accepted"],
-  at_pickup:["not_requested","dispatch_pending","searching","accepted","at_pickup"],
-  picked_up:["not_requested","dispatch_pending","searching","accepted","at_pickup","picked_up"],
-  in_transit:["not_requested","dispatch_pending","searching","accepted","at_pickup","picked_up","in_transit"],
-  delivered:["not_requested","dispatch_pending","searching","accepted","at_pickup","picked_up","in_transit","delivered"],
+  accepted:["searching","accepted"],
+  at_pickup:["accepted","at_pickup"],
+  picked_up:["at_pickup","picked_up"],
+  in_transit:["picked_up","in_transit"],
+  delivered:["in_transit","delivered"],
+  // Cancellation is allowed from any non-terminal active phase.
   cancelled:["not_requested","dispatch_pending","searching","accepted","at_pickup","picked_up","in_transit","cancelled"],
-  no_driver:["not_requested","dispatch_pending","searching","no_driver"],
+  no_driver:["searching","no_driver"],
  };
  const {error:updateError}=await admin.from("orders").update({external_delivery_status:status,external_delivery_updated_at:new Date().toISOString()})
   .eq("id",orderId).eq("external_delivery_id",String(event.delivery_id||""))
