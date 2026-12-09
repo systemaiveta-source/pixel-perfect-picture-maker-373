@@ -16,10 +16,10 @@ declare
   v_inserted_event text;
   v_allowed text[];
 begin
-  if coalesce(length(p_event_id), 0) = 0 or length(p_event_id) > 160
+  if p_event_id is null or coalesce(length(p_event_id), 0) = 0 or length(p_event_id) > 160
      or coalesce(length(p_order_id), 0) = 0 or length(p_order_id) > 120
      or coalesce(length(p_delivery_id), 0) = 0 or length(p_delivery_id) > 120
-     or p_status not in ('searching','accepted','at_pickup','picked_up','in_transit','delivered','cancelled','no_driver') then
+     or p_status is null or p_status not in ('searching','accepted','at_pickup','picked_up','in_transit','delivered','cancelled','no_driver') then
     raise exception 'Invalid OBER delivery webhook event' using errcode = '22023';
   end if;
 
@@ -50,7 +50,7 @@ begin
     when 'picked_up' then array['at_pickup','picked_up']
     when 'in_transit' then array['picked_up','in_transit']
     when 'delivered' then array['in_transit','delivered']
-    when 'cancelled' then array['dispatch_pending','searching','accepted','at_pickup','picked_up','in_transit']
+    when 'cancelled' then array['not_requested','dispatch_pending','searching','accepted','at_pickup','picked_up','in_transit']
     when 'no_driver' then array['searching','no_driver']
     else array[]::text[]
   end;
