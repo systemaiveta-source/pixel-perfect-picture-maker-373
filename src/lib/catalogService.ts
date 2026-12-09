@@ -1210,13 +1210,13 @@ export async function updateOrderPaymentStatusRecord(
     .update({ payment_status: paymentStatus, updated_at: new Date().toISOString() })
     .eq('id', sanitizeId(orderId))
     .eq('payment_status', 'submitted')
-    .select('id')
+    .select('id,delivery_preference,status')
     .maybeSingle();
   if (error) throw new Error(error.message);
   if (!data) throw new Error('No se pudo actualizar el comprobante. Verifica que el pedido pertenezca a tu tienda y siga pendiente de revisión.');
-  if (paymentStatus === 'verified') {
+  if (paymentStatus === 'verified' && data.delivery_preference === 'ober' && data.status === 'confirmed') {
     const { error: dispatchError } = await supabase.functions.invoke('request-ober-delivery', { body: { order_id: sanitizeId(orderId) } });
-    if (dispatchError) console.warn('Pago verificado; la solicitud OBER se reintentará cuando estén completas las condiciones de entrega:', dispatchError.message);
+    if (dispatchError) throw new Error('El pago quedó verificado, pero OBER no pudo recibir el despacho. Reintenta la aprobación o contacta soporte: ' + dispatchError.message);
   }
 }
 
