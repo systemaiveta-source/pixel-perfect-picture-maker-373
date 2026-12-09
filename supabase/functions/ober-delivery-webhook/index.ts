@@ -29,8 +29,19 @@ Deno.serve(async(req:Request)=>{
  const {error:receiptError}=await admin.from("ober_delivery_webhook_events").insert({event_id:eventId,order_id:orderId,event_type:status});
  if(receiptError?.code==="23505")return json({received:true,duplicate:true});
  if(receiptError)return json({error:"Unable to record event."},500);
+ const allowedPrevious:Record<string,string[]> = {
+  searching:["not_requested","dispatch_pending","searching"],
+  accepted:["not_requested","dispatch_pending","searching","accepted"],
+  at_pickup:["not_requested","dispatch_pending","searching","accepted","at_pickup"],
+  picked_up:["not_requested","dispatch_pending","searching","accepted","at_pickup","picked_up"],
+  in_transit:["not_requested","dispatch_pending","searching","accepted","at_pickup","picked_up","in_transit"],
+  delivered:["not_requested","dispatch_pending","searching","accepted","at_pickup","picked_up","in_transit","delivered"],
+  cancelled:["not_requested","dispatch_pending","searching","accepted","at_pickup","picked_up","in_transit","cancelled"],
+  no_driver:["not_requested","dispatch_pending","searching","no_driver"],
+ };
  const {error:updateError}=await admin.from("orders").update({external_delivery_status:status,external_delivery_updated_at:new Date().toISOString()})
-  .eq("id",orderId).eq("external_delivery_id",String(event.delivery_id||""));
+  .eq("id",orderId).eq("external_delivery_id",String(event.delivery_id||""))
+  .in("external_delivery_status",allowedPrevious[status]||[]);
  if(updateError){await admin.from("ober_delivery_webhook_events").delete().eq("event_id",eventId);return json({error:"Unable to update delivery status."},500);}
- return json({received:true});
+ return json({received:true,stale_event_ignored:!allowedPrevious[status]?.includes(String(order.external_delivery_status||"not_requested"))});
 });
