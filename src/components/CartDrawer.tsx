@@ -70,6 +70,8 @@ export function CartDrawer({
     notes: '',
   });
   const [proofFile, setProofFile] = useState<File | null>(null);
+  const [locationLoading, setLocationLoading] = useState(false);
+  const [locationMessage, setLocationMessage] = useState('');
   const [copied, setCopied] = useState(false);
   const [orderSent, setOrderSent] = useState(false);
   const [draftOrderId, setDraftOrderId] = useState<string>(() => makeId('ord'));
@@ -456,6 +458,21 @@ export function CartDrawer({
                   <div className="space-y-1.5">
                     <label htmlFor="checkout-customer-address" className="block text-xs font-semibold text-[var(--ink)]">Dirección o punto de entrega</label>
                     <input id="checkout-customer-address" type="text" autoComplete="street-address" placeholder="Barrio, dirección o referencia para ubicarte" value={customer.address} onChange={(e) => setCustomer({ ...customer, address: e.target.value })} className={`w-full px-3.5 py-2.5 text-sm text-[var(--ink)] placeholder:text-[var(--ink-muted)] bg-[var(--canvas)] border border-[var(--hairline)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)] ${radius}`} />
+                    <button type="button" disabled={locationLoading} onClick={() => {
+                      if (!navigator.geolocation) { setLocationMessage('Este dispositivo no permite compartir la ubicación. Puedes escribir tu dirección.'); return; }
+                      setLocationLoading(true); setLocationMessage('');
+                      navigator.geolocation.getCurrentPosition((position) => {
+                        setCustomer(current => ({ ...current, deliveryLatitude: position.coords.latitude, deliveryLongitude: position.coords.longitude }));
+                        setLocationMessage('Ubicación compartida para coordinar la entrega.');
+                        setLocationLoading(false);
+                      }, () => {
+                        setLocationMessage('No se pudo obtener la ubicación. Revisa el permiso del navegador o escribe tu dirección.');
+                        setLocationLoading(false);
+                      }, { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 });
+                    }} className="min-h-10 rounded-lg border border-[var(--hairline)] px-3 text-xs font-semibold text-[var(--ink)] disabled:opacity-60">
+                      {locationLoading ? 'Obteniendo ubicación…' : customer.deliveryLatitude != null ? 'Actualizar ubicación GPS' : 'Compartir mi ubicación GPS (opcional)'}
+                    </button>
+                    {locationMessage && <p role="status" className="text-xs text-[var(--ink-muted)]">{locationMessage}</p>}
                   </div>
                   <div className="space-y-1.5">
                     <label htmlFor="checkout-customer-notes" className="block text-xs font-semibold text-[var(--ink)]">Indicaciones adicionales (opcional)</label>
