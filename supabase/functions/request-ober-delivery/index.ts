@@ -6,15 +6,18 @@ const validCoord=(v:unknown,limit:number)=>typeof v==="number"&&Number.isFinite(
 Deno.serve(async(req:Request)=>{
  if(req.method!=="POST")return json({error:"Method not allowed."},405);
  const url=Deno.env.get("SUPABASE_URL"),anon=Deno.env.get("SUPABASE_ANON_KEY")??Deno.env.get("SUPABASE_PUBLISHABLE_KEY"),service=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
- const oberKey=Deno.env.get("OBER_PARTNER_API_KEY"),paymentMethod=Deno.env.get("OBER_DRIVER_PAYMENT_METHOD")||"cash";
+ const paymentMethod=Deno.env.get("OBER_DRIVER_PAYMENT_METHOD")||"cash";
  if(!url||!anon||!service)return json({error:"Server configuration incomplete."},503);
- if(!oberKey||!["cash","bank_transfer"].includes(paymentMethod))return json({error:"OBER partner/payment settings are not configured."},503);
+
  const auth=req.headers.get("Authorization")||"";if(!auth.startsWith("Bearer "))return json({error:"Authentication required."},401);
  const userClient=createClient(url,anon,{global:{headers:{Authorization:auth}},auth:{persistSession:false,autoRefreshToken:false}});
  const {data:{user},error:authError}=await userClient.auth.getUser();if(authError||!user)return json({error:"Invalid session."},401);
  let body:Record<string,unknown>;try{body=await req.json();}catch{return json({error:"Invalid JSON."},400);}
  const orderId=String(body.order_id||"");if(!orderId||orderId.length>120)return json({error:"Invalid order ID."},400);
  const admin=createClient(url,service,{auth:{persistSession:false,autoRefreshToken:false}});
+ const {data:vaultPartnerKey,error:vaultPartnerKeyError}=await admin.rpc("get_ober_integration_secret",{p_name:"OBER_PARTNER_API_KEY"});
+ const oberKey=Deno.env.get("OBER_PARTNER_API_KEY")||String(vaultPartnerKey||"");
+ if(vaultPartnerKeyError||!oberKey||!["cash","bank_transfer"].includes(paymentMethod))return json({error:"OBER partner/payment settings are not configured."},503);
  const {data:visibleOrder,error:visibleError}=await userClient.from("orders").select("id,owner_uid").eq("id",orderId).maybeSingle();
  if(visibleError||!visibleOrder||visibleOrder.owner_uid!==user.id)return json({error:"Order access denied."},403);
  const {data:order,error:orderError}=await admin.from("orders").select("*").eq("id",orderId).maybeSingle();
