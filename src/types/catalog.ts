@@ -302,6 +302,8 @@ export interface OrderRecord {
   paymentProofPath?: string;
   paymentStatus?: 'not_required' | 'awaiting_proof' | 'submitted' | 'verified' | 'rejected';
   shippingMethod?: string;
+  deliveryPreference?: 'store' | 'ober';
+  externalDeliveryStatus?: string;
   shippingFee?: number;
   notes: string;
   shippingNote: string;
