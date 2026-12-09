@@ -50,6 +50,7 @@ import {
   requestSubscriptionUpgrade,
   uploadStoreVerificationDocument,
   updateOrderStatusRecord,
+  requestOberDelivery,
   updateOrderItemStatusRecord,
   updateOrderPaymentStatusRecord,
   issueAgentOrderActionToken,
@@ -2287,6 +2288,7 @@ export function MerchantDashboard({
                             {order.customerAddress ? ` · Entrega: ${order.customerAddress}` : ''}
                             {order.shippingMethod ? ` · Envío: ${order.shippingMethod}` : ''}
                             {order.deliveryPreference === 'ober' ? ' · Delivery solicitado: OBER' : ''}
+                            {order.deliveryPreference === 'ober' ? ` · Estado OBER: ${order.externalDeliveryStatus || (order.externalDeliveryId ? 'solicitado' : 'pendiente de despacho')}` : ''}
                           </p>
                           {order.paymentStatus && order.paymentStatus !== 'not_required' && (
                             <div className="flex flex-wrap items-center gap-2 text-[11px]">
@@ -2362,6 +2364,34 @@ export function MerchantDashboard({
                             <option value="completed">Entregado</option>
                             <option value="cancelled">Cancelado</option>
                           </select>
+                          {order.deliveryPreference === 'ober' && order.status === 'confirmed' && ['verified', 'not_required'].includes(String(order.paymentStatus)) && !order.externalDeliveryId && (
+                            <button
+                              type="button"
+                              disabled={updatingOrderId === order.id}
+                              onClick={async () => {
+                                setUpdatingOrderId(order.id);
+                                try {
+                                  const result = await requestOberDelivery(order.id);
+                                  setOrders(previous => previous.map(item => item.id === order.id ? {
+                                    ...item,
+                                    externalDeliveryProvider: 'ober',
+                                    externalDeliveryId: result.delivery_id,
+                                    externalDeliveryStatus: result.status,
+                                    externalDeliveryFeeMinor: result.fee_minor ?? null,
+                                    externalDeliveryCurrency: result.currency ?? item.currency,
+                                  } : item));
+                                  window.alert('OBER recibió la solicitud. Estado: ' + result.status + '.');
+                                } catch (error) {
+                                  window.alert(error instanceof Error ? error.message : 'No se pudo enviar el pedido a OBER.');
+                                } finally {
+                                  setUpdatingOrderId(null);
+                                }
+                              }}
+                              className="min-h-[40px] rounded-lg border border-emerald-700 px-3 py-2 text-xs font-semibold text-emerald-800 hover:bg-emerald-50 disabled:opacity-60"
+                            >
+                              {updatingOrderId === order.id ? 'Enviando a OBER…' : 'Reintentar envío OBER'}
+                            </button>
+                          )}
                         </div>
                       </div>
 
