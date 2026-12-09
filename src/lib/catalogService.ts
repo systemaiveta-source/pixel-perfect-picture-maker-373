@@ -999,6 +999,33 @@ export async function saveStoreAndSettings(
   }
 }
 
+export async function updateStorePickupLocation(
+  store: StoreRecord,
+  location: { address: string; city: string; region?: string; latitude: number; longitude: number }
+): Promise<void> {
+  const { data: authData, error: authError } = await supabase.auth.getUser();
+  if (authError || !authData.user) throw new Error('Tu sesión expiró. Inicia sesión nuevamente.');
+  const { data: adminResult, error: adminError } = await supabase.rpc('is_platform_admin');
+  if (adminError) throw new Error(adminError.message);
+  if (authData.user.id !== store.ownerUid && adminResult !== true) {
+    throw new Error('Solo el propietario o el administrador general puede cambiar el punto de recogida.');
+  }
+  const address = location.address.trim().slice(0, 240);
+  const city = location.city.trim().slice(0, 100);
+  const region = (location.region || '').trim().slice(0, 100);
+  if (address.length < 6 || city.length < 2) throw new Error('Completa la dirección y el municipio del comercio.');
+  if (!Number.isFinite(location.latitude) || Math.abs(location.latitude) > 90 ||
+      !Number.isFinite(location.longitude) || Math.abs(location.longitude) > 180) {
+    throw new Error('Captura coordenadas GPS válidas estando en el local.');
+  }
+  const { data, error } = await supabase.from('stores').update({
+    store_address: address, city, region,
+    latitude: location.latitude, longitude: location.longitude,
+  }).eq('id', store.id).eq('owner_uid', store.ownerUid).select('id').maybeSingle();
+  if (error) throw new Error(error.message);
+  if (!data) throw new Error('No se pudo guardar la ubicación. Verifica los permisos de tu tienda.');
+}
+
 export async function saveStoreCheckoutOptions(
   store: StoreRecord,
   options: {
