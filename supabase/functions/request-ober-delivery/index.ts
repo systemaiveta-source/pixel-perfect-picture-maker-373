@@ -47,7 +47,7 @@ Deno.serve(async(req:Request)=>{
  const result=await response.json().catch(()=>({}));
  if(!response.ok||!result.delivery?.id)return json({error:result.error||"OBER could not accept the delivery request."},502);
  const delivery=result.delivery;
- const {error:updateError}=await admin.from("orders").update({
+ const {data:updatedOrder,error:updateError}=await admin.from("orders").update({
   external_delivery_provider:"ober",external_delivery_id:delivery.id,
   external_delivery_fee:Number(result.quote?.fee_minor??delivery.delivery_fee_minor)/Math.pow(10,Number(currency.minor_unit)),
   external_delivery_fee_minor:Number(result.quote?.fee_minor??delivery.delivery_fee_minor),
@@ -58,7 +58,11 @@ Deno.serve(async(req:Request)=>{
   external_delivery_pricing_snapshot:result.quote?.snapshot??null,
   external_delivery_currency:order.currency,external_delivery_payment_method:paymentMethod,
   external_delivery_requested_at:new Date().toISOString(),external_delivery_updated_at:new Date().toISOString(),
- }).eq("id",orderId).is("external_delivery_id",null);
+ }).eq("id",orderId).eq("external_delivery_id","").select("external_delivery_id").maybeSingle();
  if(updateError)return json({error:"OBER accepted the request, but WhatsShop could not save the delivery reference. Contact support with order "+orderId+"."},500);
+ if(!updatedOrder?.external_delivery_id){
+  const {data:latest,error:latestError}=await admin.from("orders").select("external_delivery_id,external_delivery_status").eq("id",orderId).maybeSingle();
+  if(latestError||latest?.external_delivery_id!==delivery.id)return json({error:"OBER accepted the request, but the delivery reference was not persisted in WhatsShop. Contact support with order "+orderId+"."},500);
+ }
  return json({delivery_id:delivery.id,status:delivery.status,fee_minor:result.quote?.fee_minor??delivery.delivery_fee_minor,currency:order.currency,quote:result.quote});
 });
