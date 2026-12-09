@@ -28,6 +28,7 @@ interface CartDrawerProps {
   paymentMethods?: StoreCheckoutPaymentMethod[];
   shippingEnabled?: boolean;
   shippingMethods?: StoreCheckoutShippingMethod[];
+  oberAvailable?: boolean;
   onSubmitOrder?: (
     customer: OrderCustomerDetails,
     draftOrderId: string,
@@ -59,6 +60,7 @@ export function CartDrawer({
   paymentMethods = [],
   shippingEnabled = false,
   shippingMethods = [],
+  oberAvailable = false,
   savedProfileContact = null,
 }: CartDrawerProps) {
   const [customer, setCustomer] = useState<OrderCustomerDetails>({
@@ -67,6 +69,7 @@ export function CartDrawer({
     address: '',
     paymentMethod: '',
     shippingMethod: '',
+    deliveryProvider: 'store',
     notes: '',
   });
   const [proofFile, setProofFile] = useState<File | null>(null);
@@ -104,11 +107,16 @@ export function CartDrawer({
   }, [paymentEnabled, paymentMethods, customer.paymentMethod]);
 
   useEffect(() => {
-    if (shippingEnabled && !shippingMethods.some(method => method.enabled && method.name === customer.shippingMethod)) {
+    if (shippingEnabled && customer.deliveryProvider !== 'ober' && !shippingMethods.some(method => method.enabled && method.name === customer.shippingMethod)) {
       const first = shippingMethods.find(method => method.enabled);
       if (first) setCustomer(current => ({ ...current, shippingMethod: first.name }));
     }
   }, [shippingEnabled, shippingMethods, customer.shippingMethod]);
+
+  useEffect(() => {
+    if (!shippingEnabled && oberAvailable) setCustomer(current => ({ ...current, deliveryProvider: 'ober' }));
+    else if (!oberAvailable && customer.deliveryProvider === 'ober') setCustomer(current => ({ ...current, deliveryProvider: 'store' }));
+  }, [shippingEnabled, oberAvailable, customer.deliveryProvider]);
 
   useEffect(() => {
     if (!open) return;
@@ -146,7 +154,7 @@ export function CartDrawer({
     0
   );
   const selectedShipping = shippingMethods.find(method => method.enabled && method.name === customer.shippingMethod);
-  const selectedShippingFee = shippingEnabled && selectedShipping
+  const selectedShippingFee = customer.deliveryProvider !== 'ober' && shippingEnabled && selectedShipping
     ? Math.max(0, Number(selectedShipping.price) || 0)
     : 0;
   const totalAmount = subtotalAmount + selectedShippingFee;
@@ -203,6 +211,9 @@ export function CartDrawer({
       if (selectedPayment?.requiresProof && !proofFile) throw new Error('Adjunta el comprobante de pago para continuar.');
       if (shippingEnabled && !shippingMethods.some(method => method.enabled && method.name === customer.shippingMethod)) {
         throw new Error('Selecciona un método de envío válido.');
+      }
+      if (customer.deliveryProvider === 'ober' && (!oberAvailable || customer.deliveryLatitude == null || customer.deliveryLongitude == null)) {
+        throw new Error('Para solicitar OBER, comparte tu ubicación GPS y verifica que la tienda tenga su punto de recogida configurado.');
       }
       if (onSubmitOrder && submittedDraftId !== draftOrderId) {
         const submitted = await onSubmitOrder(checkoutCustomer, draftOrderId, proofFile || undefined);
@@ -434,29 +445,54 @@ export function CartDrawer({
                       })()}
                     </section>
                   )}
-                  {shippingEnabled && (
-                    <section className={`space-y-2 rounded-xl border border-[var(--hairline)] p-3 ${radius}`}>
+                  {(shippingEnabled || oberAvailable) && (
+                    <section className={`space-y-3 rounded-xl border border-[var(--hairline)] p-3 ${radius}`}>
                       <div className="space-y-1">
-                        <label htmlFor="checkout-shipping-method" className="block text-sm font-semibold text-[var(--ink)]">¿Cómo deseas recibir tu pedido?</label>
-                        <p className="text-xs text-[var(--ink-muted)]">Elige una opción de entrega. Su costo se agregará al total del pedido.</p>
+                        <p className="text-sm font-semibold text-[var(--ink)]">¿Quién realizará la entrega?</p>
+                        <p className="text-xs text-[var(--ink-muted)]">Puedes usar el delivery del comercio o solicitar un conductor de OBER.</p>
                       </div>
-                      <select id="checkout-shipping-method" value={customer.shippingMethod || ''} onChange={e => setCustomer({ ...customer, shippingMethod: e.target.value })} className={`w-full px-3.5 py-2.5 text-sm text-[var(--ink)] bg-[var(--canvas)] border border-[var(--hairline)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)] ${radius}`}>
-                        {shippingMethods.filter(method => method.enabled).map(method => <option key={method.id} value={method.name}>{method.zoneName ? `${method.name} — ${method.zoneName}` : method.name} · {formatPrice(method.price, config.currency)}</option>)}
-                      </select>
-                      {selectedShipping ? (
-                        <div className="rounded-lg bg-[var(--surface-muted)] p-3 space-y-1 text-[var(--ink)]">
-                          <p className="text-xs font-semibold text-[var(--ink)]">{selectedShipping.name}{selectedShipping.zoneName ? ` · ${selectedShipping.zoneName}` : ''}</p>
-                          {selectedShipping.description && <p className="text-xs text-[var(--ink-muted)]">{selectedShipping.description}</p>}
-                          <div className="flex items-center justify-between gap-3 border-t border-[var(--hairline)] pt-2">
-                            <span className="text-xs text-[var(--ink-muted)]">Costo de entrega</span>
-                            <strong className="text-sm tabular-nums text-[var(--ink)]">{selectedShippingFee > 0 ? formatPrice(selectedShippingFee, config.currency) : 'Sin costo adicional'}</strong>
-                          </div>
-                        </div>
-                      ) : <p className="text-xs text-[var(--ink-muted)]">No hay métodos de entrega activos disponibles.</p>}
+                      <div className="space-y-2">
+                        {shippingEnabled && (
+                          <label className={`flex cursor-pointer items-start gap-3 rounded-lg border p-3 ${customer.deliveryProvider !== 'ober' ? 'border-[var(--accent)] bg-[var(--surface-muted)]' : 'border-[var(--hairline)]'}`}>
+                            <input type="radio" name="checkout-delivery-provider" value="store" checked={customer.deliveryProvider !== 'ober'} onChange={() => setCustomer(current => ({ ...current, deliveryProvider: 'store' }))} className="mt-0.5 accent-[var(--accent)]" />
+                            <span className="min-w-0 flex-1">
+                              <span className="block text-sm font-semibold text-[var(--ink)]">Delivery propio del comercio</span>
+                              <span className="block text-xs text-[var(--ink-muted)]">La tienda coordina y realiza la entrega.</span>
+                            </span>
+                          </label>
+                        )}
+                        {oberAvailable && (
+                          <label className={`flex cursor-pointer items-start gap-3 rounded-lg border p-3 ${customer.deliveryProvider === 'ober' ? 'border-[var(--accent)] bg-[var(--surface-muted)]' : 'border-[var(--hairline)]'}`}>
+                            <input type="radio" name="checkout-delivery-provider" value="ober" checked={customer.deliveryProvider === 'ober'} onChange={() => setCustomer(current => ({ ...current, deliveryProvider: 'ober' }))} className="mt-0.5 accent-[var(--accent)]" />
+                            <span className="min-w-0 flex-1">
+                              <span className="block text-sm font-semibold text-[var(--ink)]">Solicitar delivery con OBER</span>
+                              <span className="block text-xs text-[var(--ink-muted)]">OBER buscará un conductor disponible después de que el comercio confirme el pedido. La tarifa se confirma al coordinar el servicio.</span>
+                            </span>
+                          </label>
+                        )}
+                      </div>
+                      {shippingEnabled && customer.deliveryProvider !== 'ober' && (
+                        <>
+                          <label htmlFor="checkout-shipping-method" className="block text-xs font-semibold text-[var(--ink)]">Método de entrega del comercio</label>
+                          <select id="checkout-shipping-method" value={customer.shippingMethod || ''} onChange={e => setCustomer({ ...customer, shippingMethod: e.target.value })} className={`w-full px-3.5 py-2.5 text-sm text-[var(--ink)] bg-[var(--canvas)] border border-[var(--hairline)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)] ${radius}`}>
+                            {shippingMethods.filter(method => method.enabled).map(method => <option key={method.id} value={method.name}>{method.zoneName ? `${method.name} — ${method.zoneName}` : method.name} · {formatPrice(method.price, config.currency)}</option>)}
+                          </select>
+                          {selectedShipping ? (
+                            <div className="rounded-lg bg-[var(--surface-muted)] p-3 space-y-1 text-[var(--ink)]">
+                              <p className="text-xs font-semibold text-[var(--ink)]">{selectedShipping.name}{selectedShipping.zoneName ? ` · ${selectedShipping.zoneName}` : ''}</p>
+                              {selectedShipping.description && <p className="text-xs text-[var(--ink-muted)]">{selectedShipping.description}</p>}
+                              <div className="flex items-center justify-between gap-3 border-t border-[var(--hairline)] pt-2">
+                                <span className="text-xs text-[var(--ink-muted)]">Costo de entrega</span>
+                                <strong className="text-sm tabular-nums text-[var(--ink)]">{selectedShippingFee > 0 ? formatPrice(selectedShippingFee, config.currency) : 'Sin costo adicional'}</strong>
+                              </div>
+                            </div>
+                          ) : <p className="text-xs text-[var(--ink-muted)]">No hay métodos de entrega activos disponibles.</p>}
+                        </>
+                      )}
                     </section>
                   )}
                   <div className="space-y-1.5">
-                    <label htmlFor="checkout-customer-address" className="block text-xs font-semibold text-[var(--ink)]">Dirección o punto de entrega</label>
+                    <label htmlFor="checkout-customer-address" className="block text-xs font-semibold text-[var(--ink)]">{customer.deliveryProvider === 'ober' ? 'Dirección de entrega para OBER' : 'Dirección o punto de entrega'}</label>
                     <input id="checkout-customer-address" type="text" autoComplete="street-address" placeholder="Barrio, dirección o referencia para ubicarte" value={customer.address} onChange={(e) => setCustomer({ ...customer, address: e.target.value })} className={`w-full px-3.5 py-2.5 text-sm text-[var(--ink)] placeholder:text-[var(--ink-muted)] bg-[var(--canvas)] border border-[var(--hairline)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)] ${radius}`} />
                     <button type="button" disabled={locationLoading} onClick={() => {
                       if (!navigator.geolocation) { setLocationMessage('Este dispositivo no permite compartir la ubicación. Puedes escribir tu dirección.'); return; }
@@ -470,7 +506,7 @@ export function CartDrawer({
                         setLocationLoading(false);
                       }, { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 });
                     }} className="min-h-10 rounded-lg border border-[var(--hairline)] px-3 text-xs font-semibold text-[var(--ink)] disabled:opacity-60">
-                      {locationLoading ? 'Obteniendo ubicación…' : customer.deliveryLatitude != null ? 'Actualizar ubicación GPS' : 'Compartir mi ubicación GPS (opcional)'}
+                      {locationLoading ? 'Obteniendo ubicación…' : customer.deliveryLatitude != null ? 'Actualizar ubicación GPS' : 'Compartir mi ubicación GPS (OBER lo requiere)'}
                     </button>
                     {locationMessage && <p role="status" className="text-xs text-[var(--ink-muted)]">{locationMessage}</p>}
                   </div>
