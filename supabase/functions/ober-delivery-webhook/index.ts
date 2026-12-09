@@ -8,8 +8,12 @@ function equal(a:string,b:string){if(a.length!==b.length)return false;let n=0;fo
 
 Deno.serve(async(req:Request)=>{
  if(req.method!=="POST")return json({error:"Method not allowed."},405);
- const url=Deno.env.get("SUPABASE_URL"),service=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY"),secret=Deno.env.get("OBER_WEBHOOK_SECRET");
- if(!url||!service||!secret)return json({error:"Webhook configuration incomplete."},503);
+ const url=Deno.env.get("SUPABASE_URL"),service=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+ if(!url||!service)return json({error:"Webhook configuration incomplete."},503);
+ const admin=createClient(url,service,{auth:{persistSession:false,autoRefreshToken:false}});
+ const {data:vaultSecret,error:secretError}=await admin.rpc("get_ober_integration_secret",{p_name:"OBER_WEBHOOK_SECRET"});
+ const secret=Deno.env.get("OBER_WEBHOOK_SECRET")||String(vaultSecret||"");
+ if(secretError||!secret)return json({error:"Webhook configuration incomplete."},503);
  const raw=await req.text();if(raw.length>32_000)return json({error:"Payload too large."},413);
  const timestamp=req.headers.get("x-ober-timestamp")||"",signature=req.headers.get("x-ober-signature")||"";
  const seconds=Number(timestamp);
@@ -21,7 +25,6 @@ Deno.serve(async(req:Request)=>{
  const status=String(event.status||"");
  const allowed=["searching","accepted","at_pickup","picked_up","in_transit","delivered","cancelled","no_driver"];
  if(!eventId||!orderId||!allowed.includes(status))return json({error:"Invalid event."},400);
- const admin=createClient(url,service,{auth:{persistSession:false,autoRefreshToken:false}});
  const {data:result,error:applyError}=await admin.rpc("apply_ober_delivery_webhook_event",{
   p_event_id:eventId,p_order_id:orderId,p_delivery_id:String(event.delivery_id||""),p_status:status
  });
