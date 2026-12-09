@@ -49,7 +49,7 @@ Deno.serve(async(req:Request)=>{
  const delivery=result.delivery;
  const {error:updateError}=await admin.from("orders").update({
   external_delivery_provider:"ober",external_delivery_id:delivery.id,
-  external_delivery_fee:Number(result.quote?.fee_minor??delivery.delivery_fee_minor)/Math.pow(10,Number(currency.minor_unit)),
+  external_delivery_fee:Number(result.quote?.fee_minor??delivery.delivery_fee_minor)/Math.pow(10,Number(currency.minor_unit)),\n  external_delivery_fee_minor:Number(result.quote?.fee_minor??delivery.delivery_fee_minor),\n  external_delivery_driver_payout_minor:result.quote?.driver_payout_minor??null,\n  external_delivery_platform_fee_minor:result.quote?.platform_fee_minor??null,\n  external_delivery_distance_meters:result.quote?.distance_meters??null,\n  external_delivery_pricing_rule_id:result.quote?.pricing_rule_id??null,\n  external_delivery_pricing_snapshot:result.quote?.snapshot??null,
   external_delivery_currency:order.currency,external_delivery_payment_method:paymentMethod,
   external_delivery_requested_at:new Date().toISOString(),external_delivery_updated_at:new Date().toISOString(),
  }).eq("id",orderId).is("external_delivery_id","");
