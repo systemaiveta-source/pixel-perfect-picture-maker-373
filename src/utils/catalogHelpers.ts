@@ -214,6 +214,8 @@ export interface OrderCustomerDetails {
   shippingMethod?: string;
   shippingFee?: number;
   notes: string;
+  deliveryLatitude?: number;
+  deliveryLongitude?: number;
 }
 
 export function buildOrderSummaryText(
