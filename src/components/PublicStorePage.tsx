@@ -831,6 +831,7 @@ export function PublicStorePage({
         paymentMethods={bundle.settings.checkoutPaymentMethods || []}
         shippingEnabled={Boolean(bundle.settings.checkoutShippingEnabled)}
         shippingMethods={bundle.settings.checkoutShippingMethods || []}
+        oberAvailable={bundle.store.latitude != null && bundle.store.longitude != null && Boolean(bundle.store.storeAddress && bundle.store.city)}
         onOpenOrderTracker={handleOpenTracker}
         savedProfileContact={customerProfile ? {
           name: customerProfile.ownerName || '',
