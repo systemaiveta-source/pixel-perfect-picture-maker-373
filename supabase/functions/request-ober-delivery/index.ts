@@ -58,7 +58,7 @@ Deno.serve(async(req:Request)=>{
   external_delivery_pricing_snapshot:result.quote?.snapshot??null,
   external_delivery_currency:order.currency,external_delivery_payment_method:paymentMethod,
   external_delivery_requested_at:new Date().toISOString(),external_delivery_updated_at:new Date().toISOString(),
- }).eq("id",orderId).is("external_delivery_id","");
+ }).eq("id",orderId).is("external_delivery_id",null);
  if(updateError)return json({error:"OBER accepted the request, but WhatsShop could not save the delivery reference. Contact support with order "+orderId+"."},500);
  return json({delivery_id:delivery.id,status:delivery.status,fee_minor:result.quote?.fee_minor??delivery.delivery_fee_minor,currency:order.currency,quote:result.quote});
 });
