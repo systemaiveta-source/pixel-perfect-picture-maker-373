@@ -111,7 +111,7 @@ export function CartDrawer({
       const first = shippingMethods.find(method => method.enabled);
       if (first) setCustomer(current => ({ ...current, shippingMethod: first.name }));
     }
-  }, [shippingEnabled, shippingMethods, customer.shippingMethod]);
+  }, [shippingEnabled, shippingMethods, customer.shippingMethod, customer.deliveryProvider]);
 
   useEffect(() => {
     if (!shippingEnabled && oberAvailable) setCustomer(current => ({ ...current, deliveryProvider: 'ober' }));
