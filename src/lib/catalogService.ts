@@ -1306,6 +1306,10 @@ export async function updateOrderStatusRecord(orderId: string, status: OrderStat
     .maybeSingle();
   if (error) throw new Error(error.message);
   if (!data) throw new Error('No se pudo actualizar el pedido. Verifica que la tienda sea tuya y vuelve a intentarlo.');
+  if (status === 'confirmed') {
+    const { error: dispatchError } = await supabase.functions.invoke('request-ober-delivery', { body: { order_id: cleanId } });
+    if (dispatchError) console.warn('El pedido quedó confirmado, pero la solicitud OBER requiere reintento:', dispatchError.message);
+  }
   return { customerName: data.customer_name, customerPhone: data.customer_phone };
 }
 
