@@ -32,7 +32,7 @@ alter table public.orders
     check (external_delivery_status in (
       'not_requested','dispatch_pending','searching','assigned',
       'accepted','at_pickup','picked_up','in_transit','delivered',
-      'cancelled','failed'
+      'cancelled','failed','no_driver'
     )),
   drop constraint if exists orders_external_delivery_provider_check,
   add constraint orders_external_delivery_provider_check
