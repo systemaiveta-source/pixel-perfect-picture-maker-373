@@ -304,6 +304,9 @@ export interface OrderRecord {
   shippingMethod?: string;
   deliveryPreference?: 'store' | 'ober';
   externalDeliveryStatus?: string;
+  externalDeliveryId?: string;
+  externalDeliveryFeeMinor?: number | null;
+  externalDeliveryCurrency?: string;
   shippingFee?: number;
   notes: string;
   shippingNote: string;
