@@ -1138,6 +1138,17 @@ export async function submitPublicOrder(store: StoreRecord, currency: CurrencyCo
   });
 
   if (error) throw new Error(error.message);
+  if (customer.deliveryProvider === 'ober') {
+    if (!Number.isFinite(customer.deliveryLatitude) || !Number.isFinite(customer.deliveryLongitude)) {
+      throw new Error('Comparte tu ubicación GPS para solicitar OBER.');
+    }
+    const { error: preferenceError } = await supabase.rpc('set_public_order_delivery_preference', {
+      p_order_id: orderId,
+      p_tracking_code: trackingCode,
+      p_delivery_preference: 'ober',
+    });
+    if (preferenceError) throw new Error('El pedido se guardó, pero no se pudo registrar la solicitud de OBER. Contacta al comercio antes de repetir el pedido.');
+  }
   if (Number.isFinite(customer.deliveryLatitude) && Number.isFinite(customer.deliveryLongitude)) {
     const { error: locationError } = await supabase.rpc('set_public_order_delivery_location', {
       p_order_id: orderId, p_tracking_code: trackingCode,
