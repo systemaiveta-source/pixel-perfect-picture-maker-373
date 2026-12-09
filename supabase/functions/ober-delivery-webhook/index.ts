@@ -22,27 +22,10 @@ Deno.serve(async(req:Request)=>{
  const allowed=["searching","accepted","at_pickup","picked_up","in_transit","delivered","cancelled","no_driver"];
  if(!eventId||!orderId||!allowed.includes(status))return json({error:"Invalid event."},400);
  const admin=createClient(url,service,{auth:{persistSession:false,autoRefreshToken:false}});
- const {data:order,error:lookupError}=await admin.from("orders").select("id,external_delivery_provider,external_delivery_id,external_delivery_status").eq("id",orderId).eq("external_delivery_provider","ober").maybeSingle();
- if(lookupError)return json({error:"Unable to locate order."},500);
- if(!order||!order.external_delivery_id)return json({error:"Order not found."},404);
- if(String(event.delivery_id||"")!==order.external_delivery_id)return json({error:"Delivery reference does not match this WhatsShop order."},409);
- const {error:receiptError}=await admin.from("ober_delivery_webhook_events").insert({event_id:eventId,order_id:orderId,event_type:status});
- if(receiptError?.code==="23505")return json({received:true,duplicate:true});
- if(receiptError)return json({error:"Unable to record event."},500);
- const allowedPrevious:Record<string,string[]> = {
-  searching:["not_requested","dispatch_pending","searching"],
-  accepted:["searching","accepted"],
-  at_pickup:["accepted","at_pickup"],
-  picked_up:["at_pickup","picked_up"],
-  in_transit:["picked_up","in_transit"],
-  delivered:["in_transit","delivered"],
-  // Cancellation is allowed from any non-terminal active phase.
-  cancelled:["not_requested","dispatch_pending","searching","accepted","at_pickup","picked_up","in_transit","cancelled"],
-  no_driver:["searching","no_driver"],
- };
- const {error:updateError}=await admin.from("orders").update({external_delivery_status:status,external_delivery_updated_at:new Date().toISOString()})
-  .eq("id",orderId).eq("external_delivery_id",String(event.delivery_id||""))
-  .in("external_delivery_status",allowedPrevious[status]||[]);
- if(updateError){await admin.from("ober_delivery_webhook_events").delete().eq("event_id",eventId);return json({error:"Unable to update delivery status."},500);}
- return json({received:true,stale_event_ignored:!allowedPrevious[status]?.includes(String(order.external_delivery_status||"not_requested"))});
+ const {data:result,error:applyError}=await admin.rpc("apply_ober_delivery_webhook_event",{
+  p_event_id:eventId,p_order_id:orderId,p_delivery_id:String(event.delivery_id||""),p_status:status
+ });
+ if(applyError)return json({error:"Unable to apply delivery event."},500);
+ if(result?.not_found)return json({error:"Order or delivery reference not found."},404);
+ return json(result);
 });
