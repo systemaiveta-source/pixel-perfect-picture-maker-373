@@ -25,7 +25,7 @@ Deno.serve(async(req:Request)=>{
  if(!validCoord(order.delivery_latitude,90)||!validCoord(order.delivery_longitude,180))return json({error:"The customer must share a valid delivery GPS location first."},422);
  const {data:store,error:storeError}=await admin.from("stores").select("id,owner_uid,store_name,store_address,city,latitude,longitude").eq("id",order.store_id).maybeSingle();
  if(storeError||!store)return json({error:"Store pickup information unavailable."},422);
- if(!validCoord(Number(store.latitude),90)||!validCoord(Number(store.longitude),180))return json({error:"The store must configure its pickup location on the map."},422);
+ if(!validCoord(store.latitude,90)||!validCoord(store.longitude,180))return json({error:"The store must configure its pickup location on the map."},422);
  const {data:items,error:itemsError}=await admin.from("order_items").select("product_name,variant,quantity").eq("order_id",orderId);
  if(itemsError)return json({error:"Unable to load order items."},500);
  const {data:currency,error:currencyError}=await admin.from("currencies").select("minor_unit").eq("code",order.currency).maybeSingle();
