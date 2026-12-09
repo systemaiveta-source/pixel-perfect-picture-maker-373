@@ -2286,6 +2286,7 @@ export function MerchantDashboard({
                             {order.paymentMethod || 'Pago por coordinar'}
                             {order.customerAddress ? ` · Entrega: ${order.customerAddress}` : ''}
                             {order.shippingMethod ? ` · Envío: ${order.shippingMethod}` : ''}
+                            {order.deliveryPreference === 'ober' ? ' · Delivery solicitado: OBER' : ''}
                           </p>
                           {order.paymentStatus && order.paymentStatus !== 'not_required' && (
                             <div className="flex flex-wrap items-center gap-2 text-[11px]">
