@@ -22,7 +22,7 @@ Deno.serve(async(req:Request)=>{
  const allowed=["searching","accepted","at_pickup","picked_up","in_transit","delivered","cancelled","no_driver"];
  if(!eventId||!orderId||!allowed.includes(status))return json({error:"Invalid event."},400);
  const admin=createClient(url,service,{auth:{persistSession:false,autoRefreshToken:false}});
- const {data:order,error:lookupError}=await admin.from("orders").select("id,external_delivery_provider,external_delivery_id").eq("id",orderId).eq("external_delivery_provider","ober").maybeSingle();
+ const {data:order,error:lookupError}=await admin.from("orders").select("id,external_delivery_provider,external_delivery_id,external_delivery_status").eq("id",orderId).eq("external_delivery_provider","ober").maybeSingle();
  if(lookupError)return json({error:"Unable to locate order."},500);
  if(!order||!order.external_delivery_id)return json({error:"Order not found."},404);
  if(String(event.delivery_id||"")!==order.external_delivery_id)return json({error:"Delivery reference does not match this WhatsShop order."},409);
