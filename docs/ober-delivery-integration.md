@@ -1,11 +1,24 @@
-# WhatsShop → OBER delivery integration
+# WhatsShop → OBER: integrated delivery marketplace
 
-WhatsShop remains the merchant-order system of record. The store verifies the merchandise payment voucher and approves the order before the server sends a delivery request to OBER. WhatsShop continues its existing merchant WhatsApp notification unchanged.
+## Customer experience
+OBER is the customer's entry point. Tapping **Delivery** in OBER must open an integrated WhatsShop marketplace experience inside the OBER delivery journey. Customers browse the existing WhatsShop stores/catalog, choose products, manage their cart, enter delivery details, and confirm the order without being sent to a disconnected external checkout. OBER must retain the delivery context for tracking.
 
-The delivery fee is a separate amount payable directly to the assigned OBER driver in cash or by bank transfer. It must never be added to the merchant's merchandise payment or marked paid by the merchandise voucher.
+WhatsShop remains the system of record for stores, catalogs, product variants, prices, stock/availability, merchant orders, payment proofs, and merchant approval. Do not fork or copy the catalog into OBER. The two apps communicate through authenticated server-to-server APIs; no partner credential may appear in frontend code. Prefer a first-party integrated screen/API contract over an iframe dependency that may be blocked by browser framing policy.
 
-The browser must never call OBER with partner credentials. A trusted WhatsShop server-side Edge Function must authenticate to OBER, send a unique idempotency key, and store the returned OBER delivery ID against the WhatsShop order. Only approved orders may be dispatched. OBER status webhooks must be authenticated, deduplicated, and mapped to customer-facing delivery status without overwriting merchandise payment status.
+## Payment and approval flow
+1. Customer selects goods from WhatsShop within OBER and submits an order.
+2. WhatsShop creates the order and sends the existing WhatsApp order notification to the merchant unchanged.
+3. Customer pays the merchandise amount directly to the merchant using the store's configured payment method and submits the payment voucher.
+4. Merchant reviews the voucher and approves the merchandise order in WhatsShop.
+5. Only after that approval does the WhatsShop server request delivery from OBER.
+6. OBER's delivery fee remains separate and is paid directly by the customer to the assigned driver in cash or by bank transfer, according to the method shown. It is not included in the merchant's merchandise payment and is not paid to WhatsShop.
 
-Required lifecycle: merchant voucher submitted → merchant verifies and approves → WhatsShop server requests OBER delivery → driver accepts → at pickup → picked up → in transit → delivered. If no driver accepts, show a retry/manual resolution state; never silently mark the order delivered.
+## Synchronization
+- WhatsShop sends the approved order, store pickup address/coordinates, customer delivery address/coordinates, item summary, currency, OBER delivery fee and driver payment method to OBER using a unique idempotency key.
+- OBER returns a delivery ID and emits authenticated, deduplicated status events.
+- OBER status events update the OBER customer tracking experience and the linked WhatsShop order's delivery fields without overwriting merchandise payment status or the merchant's order decision.
+- Preserve the existing WhatsApp merchant notification and current payment-proof flow.
+- If no driver accepts, show a clear pending/retry state; never mark the order delivered or paid automatically.
 
-Production prerequisites: OBER partner credentials provisioned securely, server-side OBER API and driver offer inbox deployed, WhatsShop approval hook and status webhook deployed, and integration tests passing. No credentials belong in source control or client bundles.
+## Production prerequisites
+OBER marketplace entry/screen, OBER partner API, secure partner provisioning, WhatsShop merchant-approval hook, delivery-fee quotation/selection, driver offer inbox, signed webhook delivery/retries, status tracking, migration deployment and end-to-end tests must all be completed before production activation. No credentials belong in source control or client bundles.
