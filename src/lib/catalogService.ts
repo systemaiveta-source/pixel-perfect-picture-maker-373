@@ -1138,6 +1138,13 @@ export async function submitPublicOrder(store: StoreRecord, currency: CurrencyCo
   });
 
   if (error) throw new Error(error.message);
+  if (Number.isFinite(customer.deliveryLatitude) && Number.isFinite(customer.deliveryLongitude)) {
+    const { error: locationError } = await supabase.rpc('set_public_order_delivery_location', {
+      p_order_id: orderId, p_tracking_code: trackingCode,
+      p_latitude: customer.deliveryLatitude, p_longitude: customer.deliveryLongitude,
+    });
+    if (locationError) throw new Error('El pedido se guardó, pero no se pudo guardar la ubicación. Comparte tu dirección por WhatsApp para coordinar la entrega.');
+  }
   if (customer.deliveryProvider === 'ober') {
     if (!Number.isFinite(customer.deliveryLatitude) || !Number.isFinite(customer.deliveryLongitude)) {
       throw new Error('Comparte tu ubicación GPS para solicitar OBER.');
@@ -1148,13 +1155,6 @@ export async function submitPublicOrder(store: StoreRecord, currency: CurrencyCo
       p_delivery_preference: 'ober',
     });
     if (preferenceError) throw new Error('El pedido se guardó, pero no se pudo registrar la solicitud de OBER. Contacta al comercio antes de repetir el pedido.');
-  }
-  if (Number.isFinite(customer.deliveryLatitude) && Number.isFinite(customer.deliveryLongitude)) {
-    const { error: locationError } = await supabase.rpc('set_public_order_delivery_location', {
-      p_order_id: orderId, p_tracking_code: trackingCode,
-      p_latitude: customer.deliveryLatitude, p_longitude: customer.deliveryLongitude,
-    });
-    if (locationError) throw new Error('El pedido se guardó, pero no se pudo guardar la ubicación. Comparte tu dirección por WhatsApp para coordinar la entrega.');
   }
   return String(data || trackingCode);
 }
