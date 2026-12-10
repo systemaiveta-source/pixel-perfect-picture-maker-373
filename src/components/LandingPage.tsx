@@ -77,6 +77,13 @@ export function LandingPage({
   const categoryDragRef = useRef({ active: false, startX: 0, startScrollLeft: 0, moved: false });
 
   useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('source') === 'ober' || params.get('delivery') === '1') {
+      try { window.sessionStorage.setItem('whatsshop:preferred-delivery', 'ober'); } catch { /* storage may be disabled */ }
+    }
+  }, []);
+
+  useEffect(() => {
     let active = true;
     let refreshTimer: ReturnType<typeof setTimeout> | undefined;
     const loadMarketplace = async () => {
