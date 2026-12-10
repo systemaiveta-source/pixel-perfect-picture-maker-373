@@ -24,12 +24,12 @@ export function getShareableOrigin(): string {
 }
 
 export function sanitizeCustomerPhoneDigits(phone: string | null | undefined): string {
-  let digits = (phone ?? '').replace(/\\D/g, '');
+  let digits = (phone ?? '').replace(/\D/g, '');
   // Normalize common Nicaragua entry formats to the international form wa.me expects.
   if (digits.startsWith('00')) digits = digits.slice(2);
-  if (digits.length === 8) digits = `505${digits}`;
+  if (digits.length === 8) digits = \`505\${digits}\`;
   // Some forms persist a trunk zero after the country prefix (505 0 XXXX XXXX).
-  if (digits.startsWith('5050') && digits.length === 12) digits = `505${digits.slice(4)}`;
+  if (digits.startsWith('5050') && digits.length === 12) digits = \`505\${digits.slice(4)}\`;
   // Never substitute the platform/support number for a missing customer number.
   return digits.length >= 10 && digits.length <= 15 ? digits : '';
 }
