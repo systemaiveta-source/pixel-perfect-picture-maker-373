@@ -163,7 +163,7 @@ export function OrderTrackerModal({
       if (!result) throw new Error('No tienes permiso para actualizar este pedido.');
       // Always send the canonical public tracking URL with this order's ID.
       // Never reuse the current admin/action URL, which may omit ?pedido=...
-      const customerTrackingUrl = buildOrderTrackingUrl(config, tracking.id, storeSlug);
+      const customerTrackingUrl = buildOrderTrackingUrl(config, tracking.trackingCode, storeSlug);
       const message = result.status === 'completed'
         ? `¡Hola ${result.customerName}! Tu pedido en ${result.storeName} ha sido entregado. ¡Gracias por tu compra! Puedes calificar tu experiencia aquí: ${customerTrackingUrl}`
         : `Hola ${result.customerName}, el estado de tu pedido en ${result.storeName} cambió a: ${getOrderStatusLabel(result.status)}.${result.shippingNote ? ` Detalle: ${result.shippingNote}.` : ''} Puedes consultar el seguimiento aquí: ${customerTrackingUrl}`;

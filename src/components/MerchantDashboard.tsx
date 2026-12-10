@@ -1090,17 +1090,16 @@ export function MerchantDashboard({
     try {
       if (order.paymentStatus === 'submitted') await updateOrderPaymentStatusRecord(order.id, 'verified');
       if (order.status !== 'confirmed') await updateOrderStatusRecord(order.id, 'confirmed');
-      else if (order.deliveryPreference === 'ober' && !order.externalDeliveryId) await requestOberDelivery(order.id);
       setOrders(previous => previous.map(item => item.id === order.id
         ? { ...item, paymentStatus: 'verified', status: 'confirmed' } : item));
       setStatusReadyToSend(previous => ({ ...previous, [order.id]: true }));
       if (phone) {
-        const trackingUrl = buildOrderTrackingUrl(config, order.id, store?.slug);
+        const trackingUrl = buildOrderTrackingUrl(config, order.trackingCode || '', store?.slug);
         const message = [
           `Hola ${order.customerName}, confirmamos tu pago y tu pedido #${order.id.slice(-6).toUpperCase()} en ${store?.storeName || config?.storeName || 'WhatsShop'} está CONFIRMADO.`,
           order.deliveryPreference === 'ober' ? 'Estamos solicitando un conductor de OBER para tu entrega.' : 'El comercio está preparando tu pedido.',
           `Consulta el estado aquí: ${trackingUrl}`,
-        ].join('\\n');
+        ].join('\n');
         const destination = `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
         if (whatsappWindow && !whatsappWindow.closed) whatsappWindow.location.replace(destination);
         else window.location.assign(destination);
@@ -1143,7 +1142,7 @@ export function MerchantDashboard({
       setStatusReadyToSend((prev) => ({ ...prev, [orderId]: true }));
 
       if (shouldOpenCustomerMessage && targetOrder && config) {
-        const trackingUrl = buildOrderTrackingUrl(config, orderId, store?.slug);
+        const trackingUrl = buildOrderTrackingUrl(config, targetOrder?.trackingCode || '', store?.slug);
         const statusLabel = getOrderStatusLabel(nextStatus);
         const message = nextStatus === 'completed'
           ? [
@@ -1192,7 +1191,7 @@ export function MerchantDashboard({
         ? { ...row, status: nextStatus, statusUpdatedAt: new Date().toISOString() }
         : row));
       if (phone) {
-        const trackingUrl = buildOrderTrackingUrl(config, order.id, store.slug);
+        const trackingUrl = buildOrderTrackingUrl(config, order.trackingCode || '', store.slug);
         const statusText = getOrderStatusLabel(nextStatus);
         const message = nextStatus === 'completed'
           ? `¡Hola ${order.customerName}! Tu artículo "${item.productName}" del pedido #${order.id.slice(-6).toUpperCase()} en ${store.storeName} fue entregado. ¡Gracias por tu compra! Seguimiento: ${trackingUrl}`
@@ -1215,7 +1214,9 @@ export function MerchantDashboard({
   const handleCopyTrackingUrl = async (orderId: string) => {
     if (!config) return;
     try {
-      await navigator.clipboard.writeText(buildOrderTrackingUrl(config, orderId));
+      const order = orders.find((item) => item.id === orderId);
+      if (!order?.trackingCode) throw new Error('Este pedido no tiene un código seguro de seguimiento disponible.');
+      await navigator.clipboard.writeText(buildOrderTrackingUrl(config, order.trackingCode));
       setCopiedTrackingId(orderId);
       setTimeout(() => setCopiedTrackingId(null), 2000);
     } catch {
@@ -2263,7 +2264,7 @@ export function MerchantDashboard({
                   const isTerminal = false; // Los pedidos pueden reabrirse y corregirse hasta el cierre operativo.
                   const currentShippingNote =
                     shippingNotes[order.id] ?? order.shippingNote ?? '';
-                  const trackingUrl = buildOrderTrackingUrl(config, order.id, store.slug);
+                  const trackingUrl = buildOrderTrackingUrl(config, order.trackingCode || '', store.slug);
                   const customerStatusMessage = order.status === 'completed'
                     ? `¡Hola ${order.customerName}! Tu pedido en ${store.storeName} ha sido entregado. ¡Gracias por tu compra! Puedes calificar tu experiencia aquí: ${trackingUrl}`
                     : `Hola ${order.customerName}, tu pedido #${order.id.slice(-6).toUpperCase()} en ${store.storeName} ahora está: ${getOrderStatusLabel(order.status)}.${
