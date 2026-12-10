@@ -50,8 +50,14 @@ Deno.serve(async(req:Request)=>{
  const {data:store,error:storeError}=await admin.from("stores").select("id,owner_uid,store_name,store_address,city,latitude,longitude,store_country_code,country_code").eq("id",order.store_id).maybeSingle();
  if(storeError||!store)return respond({error:"Store pickup information unavailable."},422);
  if(!validCoord(store.latitude,90)||!validCoord(store.longitude,180))return respond({error:"The store must configure its pickup location on the map."},422);
- const {data:items,error:itemsError}=await admin.from("order_items").select("product_name,variant,quantity").eq("order_id",orderId);
- if(itemsError)return respond({error:"Unable to load order items."},500);
+ // Keep the partner payload independent of optional catalog columns such as variant.
+ // The order item table is the source of truth; an unavailable optional column must
+ // never prevent a paid and confirmed delivery request from being dispatched.
+ const {data:items,error:itemsError}=await admin.from("order_items").select("product_name,quantity").eq("order_id",orderId);
+ if(itemsError){
+  console.error("Unable to load OBER order items", {orderId, code:itemsError.code, message:itemsError.message, details:itemsError.details, hint:itemsError.hint});
+  return respond({error:"No se pudieron cargar los productos del pedido para OBER. El pedido sigue confirmado; vuelve a intentar."},500);
+ }
  const {data:currency,error:currencyError}=await admin.from("currencies").select("minor_unit").eq("code",order.currency).maybeSingle();
  if(currencyError||!currency)return respond({error:"Order currency is not configured for OBER."},422);
 
@@ -62,7 +68,7 @@ Deno.serve(async(req:Request)=>{
   pickup_address:[store.store_address,store.city].filter(Boolean).join(", "),
   pickup_latitude:Number(store.latitude),pickup_longitude:Number(store.longitude),
   delivery_address:deliveryAddress,delivery_latitude:Number(order.delivery_latitude),delivery_longitude:Number(order.delivery_longitude),
-  items:(items||[]).map((item)=>({name:item.product_name,variant:item.variant,quantity:item.quantity})),
+  items:(items||[]).map((item)=>({name:item.product_name,quantity:item.quantity})),
   merchant_approved_at:approvedAt,currency_code:order.currency,currency_exponent:Number(currency.minor_unit),
   country_calling_code:store.store_country_code||store.country_code,city_name:store.city,driver_payment_method:paymentMethod,
  };
