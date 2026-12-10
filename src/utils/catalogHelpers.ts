@@ -300,7 +300,7 @@ export function buildOrderSummaryText(
     lines.push(`Entrega: ${customer.address.trim()}`);
   }
   if (customer.paymentMethod.trim()) {
-    lines.push(`Pago: ${customer.paymentMethod.trim()}`);
+    lines.push(customer.deliveryProvider === 'ober' ? `Pago de productos al comercio: ${customer.paymentMethod.trim()}` : `Pago: ${customer.paymentMethod.trim()}`);
     if (paymentProofUrl) lines.push(`Comprobante de pago: ${paymentProofUrl}`);
   }
   if (customer.deliveryProvider === 'ober') {
