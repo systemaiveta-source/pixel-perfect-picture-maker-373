@@ -58,8 +58,14 @@ Deno.serve(async(req:Request)=>{
   console.error("Unable to load OBER order items", {orderId, code:itemsError.code, message:itemsError.message, details:itemsError.details, hint:itemsError.hint});
   return respond({error:"No se pudieron cargar los productos del pedido para OBER. El pedido sigue confirmado; vuelve a intentar."},500);
  }
- const {data:currency,error:currencyError}=await admin.from("currencies").select("minor_unit").eq("code",order.currency).maybeSingle();
- if(currencyError||!currency)return respond({error:"Order currency is not configured for OBER."},422);
+ // WhatsShop does not maintain a public "currencies" table. Derive the ISO-4217
+ // minor-unit exponent locally so delivery dispatch does not depend on a
+ // nonexistent relation. NIO and most currencies use 2 decimal places.
+ const currencyCode=String(order.currency||"").toUpperCase();
+ if(!/^[A-Z]{3}$/.test(currencyCode))return respond({error:"La moneda del pedido no es válida para OBER."},422);
+ const zeroDecimalCurrencies=new Set(["BIF","CLP","DJF","GNF","ISK","JPY","KMF","KRW","PYG","RWF","UGX","UYI","VND","VUV","XAF","XOF","XPF"]);
+ const threeDecimalCurrencies=new Set(["BHD","IQD","JOD","KWD","LYD","OMR","TND"]);
+ const currencyExponent=zeroDecimalCurrencies.has(currencyCode)?0:threeDecimalCurrencies.has(currencyCode)?3:2;
 
  const approvedAt=order.updated_at||new Date().toISOString();
  const payload={
@@ -69,7 +75,7 @@ Deno.serve(async(req:Request)=>{
   pickup_latitude:Number(store.latitude),pickup_longitude:Number(store.longitude),
   delivery_address:deliveryAddress,delivery_latitude:Number(order.delivery_latitude),delivery_longitude:Number(order.delivery_longitude),
   items:(items||[]).map((item)=>({name:item.product_name,quantity:item.quantity})),
-  merchant_approved_at:approvedAt,currency_code:order.currency,currency_exponent:Number(currency.minor_unit),
+  merchant_approved_at:approvedAt,currency_code:order.currency,currency_exponent:currencyExponent,
   country_calling_code:store.store_country_code||store.country_code,city_name:store.city,driver_payment_method:paymentMethod,
  };
  const endpoint=Deno.env.get("OBER_PARTNER_API_URL")||"https://xttnnyykvhbajfkqjuxx.supabase.co/functions/v1/partner-create-external-delivery";
@@ -82,7 +88,7 @@ Deno.serve(async(req:Request)=>{
  const delivery=result.delivery;
  const {data:updatedOrder,error:updateError}=await admin.from("orders").update({
   external_delivery_provider:"ober",external_delivery_id:delivery.id,
-  external_delivery_fee:Number(result.quote?.fee_minor??delivery.delivery_fee_minor)/Math.pow(10,Number(currency.minor_unit)),
+  external_delivery_fee:Number(result.quote?.fee_minor??delivery.delivery_fee_minor)/Math.pow(10,currencyExponent),
   external_delivery_fee_minor:Number(result.quote?.fee_minor??delivery.delivery_fee_minor),
   external_delivery_driver_payout_minor:result.quote?.driver_payout_minor??null,
   external_delivery_platform_fee_minor:result.quote?.platform_fee_minor??null,
