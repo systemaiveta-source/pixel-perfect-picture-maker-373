@@ -440,7 +440,34 @@ export function CartDrawer({
                           {method.checkoutUrl && /^https:\/\//i.test(method.checkoutUrl) && <a href={method.checkoutUrl} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-10 items-center justify-center rounded-lg bg-[var(--accent)] px-4 text-xs font-semibold text-[var(--accent-ink)]">Abrir pasarela y pagar</a>}
                           {method.requiresProof && <>
                             <label className="block text-xs font-semibold text-[var(--ink)]">Comprobante de pago (obligatorio)
-                              <input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" onChange={e => setProofFile(e.target.files?.[0] || null)} className="mt-2 block w-full text-xs text-[var(--ink)] file:mr-3 file:rounded-md file:border-0 file:bg-[var(--surface)] file:px-3 file:py-2 file:text-xs file:font-semibold file:text-[var(--ink)]" />
+                              <input
+                                type="file"
+                                accept="image/jpeg,image/png,image/webp,application/pdf,.jpg,.jpeg,.png,.webp,.pdf"
+                                onClick={(event) => event.stopPropagation()}
+                                onChange={(event) => {
+                                  event.stopPropagation();
+                                  const selectedFile = event.currentTarget.files?.[0] || null;
+                                  if (!selectedFile) return;
+                                  const allowedTypes = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'];
+                                  const extension = selectedFile.name.split('.').pop()?.toLowerCase() || '';
+                                  const allowedExtensions = ['jpg', 'jpeg', 'png', 'webp', 'pdf'];
+                                  if (!allowedTypes.includes(selectedFile.type) && !allowedExtensions.includes(extension)) {
+                                    setProofFile(null);
+                                    setCheckoutError('El comprobante debe ser JPG, PNG, WebP o PDF.');
+                                    event.currentTarget.value = '';
+                                    return;
+                                  }
+                                  if (selectedFile.size <= 0 || selectedFile.size > 5 * 1024 * 1024) {
+                                    setProofFile(null);
+                                    setCheckoutError('El comprobante debe pesar 5 MB o menos.');
+                                    event.currentTarget.value = '';
+                                    return;
+                                  }
+                                  setCheckoutError(null);
+                                  setProofFile(selectedFile);
+                                }}
+                                className="mt-2 block w-full text-xs text-[var(--ink)] file:mr-3 file:rounded-md file:border-0 file:bg-[var(--surface)] file:px-3 file:py-2 file:text-xs file:font-semibold file:text-[var(--ink)]"
+                              />
                             </label>
                             <p className="text-xs text-[var(--ink-muted)]">{proofFile ? `Archivo seleccionado: ${proofFile.name}` : 'Adjunta una imagen o PDF de hasta 5 MB.'}</p>
                           </>}
