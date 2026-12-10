@@ -24,14 +24,21 @@ export function getShareableOrigin(): string {
 }
 
 export function sanitizeCustomerPhoneDigits(phone: string | null | undefined): string {
-  let digits = (phone ?? '').replace(/\D/g, '');
-  // Normalize common Nicaragua entry formats to the international form wa.me expects.
+  // WhatsApp click-to-chat requires country code + subscriber number, digits only.
+  // Accept values entered with spaces, punctuation, +, or the international 00 prefix.
+  let digits = (phone ?? '').trim().replace(/\D/g, '');
   if (digits.startsWith('00')) digits = digits.slice(2);
+
+  // Normalize Nicaragua numbers entered in local format (8 digits), with a
+  // national trunk zero (0 + 8 digits), or with an extra zero after 505.
   if (digits.length === 8) digits = '505' + digits;
-  // Some forms persist a trunk zero after the country prefix (505 0 XXXX XXXX).
-  if (digits.startsWith('5050') && digits.length === 12) digits = '505' + digits.slice(4);
-  // Never substitute the platform/support number for a missing customer number.
-  return digits.length >= 10 && digits.length <= 15 ? digits : '';
+  else if (digits.length === 9 && digits.startsWith('0')) digits = '505' + digits.slice(1);
+  else if (digits.length === 12 && digits.startsWith('5050')) digits = '505' + digits.slice(4);
+
+  // Do not create wa.me links for incomplete or malformed destinations.
+  // WhatsApp itself determines whether the number is registered.
+  if (digits.length < 8 || digits.length > 15 || digits.startsWith('0')) return '';
+  return digits;
 }
 
 export function sanitizePhoneDigits(phone: string | null | undefined): string {
