@@ -1082,6 +1082,40 @@ export function MerchantDashboard({
     }
   };
 
+  const handleConfirmPaymentAndDispatch = async (order: OrderRecord) => {
+    if (updatingOrderId === order.id) return;
+    const phone = sanitizeCustomerPhoneDigits(order.customerPhone);
+    const whatsappWindow = phone ? window.open('about:blank', '_blank') : null;
+    setUpdatingOrderId(order.id);
+    try {
+      if (order.paymentStatus === 'submitted') await updateOrderPaymentStatusRecord(order.id, 'verified');
+      if (order.status !== 'confirmed') await updateOrderStatusRecord(order.id, 'confirmed');
+      else if (order.deliveryPreference === 'ober' && !order.externalDeliveryId) await requestOberDelivery(order.id);
+      setOrders(previous => previous.map(item => item.id === order.id
+        ? { ...item, paymentStatus: 'verified', status: 'confirmed' } : item));
+      setStatusReadyToSend(previous => ({ ...previous, [order.id]: true }));
+      if (phone) {
+        const trackingUrl = buildOrderTrackingUrl(config, order.id, store?.slug);
+        const message = [
+          `Hola ${order.customerName}, confirmamos tu pago y tu pedido #${order.id.slice(-6).toUpperCase()} en ${store?.storeName || config?.storeName || 'WhatsShop'} está CONFIRMADO.`,
+          order.deliveryPreference === 'ober' ? 'Estamos solicitando un conductor de OBER para tu entrega.' : 'El comercio está preparando tu pedido.',
+          `Consulta el estado aquí: ${trackingUrl}`,
+        ].join('\\n');
+        const destination = `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
+        if (whatsappWindow && !whatsappWindow.closed) whatsappWindow.location.replace(destination);
+        else window.location.assign(destination);
+      } else {
+        whatsappWindow?.close();
+        window.alert('Pago confirmado. El pedido fue actualizado, pero el teléfono del cliente no tiene un formato internacional válido para abrir WhatsApp.');
+      }
+    } catch (error) {
+      whatsappWindow?.close();
+      window.alert(error instanceof Error ? error.message : 'No se pudo confirmar el pago y solicitar el conductor.');
+    } finally {
+      setUpdatingOrderId(null);
+    }
+  };
+
   const handleOrderStatusChange = async (
     orderId: string,
     nextStatus: OrderStatus,
@@ -2296,39 +2330,21 @@ export function MerchantDashboard({
                                 {order.paymentStatus === 'submitted' ? 'Comprobante recibido' : order.paymentStatus === 'verified' ? 'Pago verificado' : order.paymentStatus === 'rejected' ? 'Comprobante rechazado' : 'Pendiente de comprobante'}
                               </span>
                               {order.paymentProofPath && (
-                                <>
-                                  <button type="button" onClick={async () => {
-                                    const popup = window.open('about:blank', '_blank');
+                                <OrderPaymentProofCard
+                                  path={order.paymentProofPath}
+                                  paymentStatus={order.paymentStatus}
+                                  deliveryPreference={order.deliveryPreference}
+                                  busy={updatingOrderId === order.id}
+                                  onConfirm={() => void handleConfirmPaymentAndDispatch(order)}
+                                  onReject={async () => {
                                     try {
-                                      const url = await getOrderPaymentProofUrl(order.paymentProofPath!);
-                                      if (popup) popup.location.href = url;
-                                      else window.location.href = url;
+                                      await updateOrderPaymentStatusRecord(order.id, 'rejected');
+                                      setOrders(previous => previous.map(item => item.id === order.id ? { ...item, paymentStatus: 'rejected' } : item));
                                     } catch (error) {
-                                      popup?.close();
-                                      window.alert(error instanceof Error ? error.message : 'No se pudo abrir el comprobante.');
+                                      window.alert(error instanceof Error ? error.message : 'No se pudo rechazar el comprobante.');
                                     }
-                                  }} className="font-semibold text-[#1B5E3A] underline">Ver comprobante</button>
-                                  {order.paymentStatus === 'submitted' && (
-                                    <>
-                                      <button type="button" onClick={async () => {
-                                        try {
-                                          await updateOrderPaymentStatusRecord(order.id, 'verified');
-                                          setOrders(previous => previous.map(item => item.id === order.id ? { ...item, paymentStatus: 'verified' } : item));
-                                        } catch (error) {
-                                          window.alert(error instanceof Error ? error.message : 'No se pudo aprobar el pago.');
-                                        }
-                                      }} className="font-semibold text-emerald-700 underline">Aprobar pago</button>
-                                      <button type="button" onClick={async () => {
-                                        try {
-                                          await updateOrderPaymentStatusRecord(order.id, 'rejected');
-                                          setOrders(previous => previous.map(item => item.id === order.id ? { ...item, paymentStatus: 'rejected' } : item));
-                                        } catch (error) {
-                                          window.alert(error instanceof Error ? error.message : 'No se pudo rechazar el comprobante.');
-                                        }
-                                      }} className="font-semibold text-red-700 underline">Rechazar</button>
-                                    </>
-                                  )}
-                                </>
+                                  }}
+                                />
                               )}
                             </div>
                           )}
@@ -2611,6 +2627,39 @@ export function MerchantDashboard({
           </section>
         )}
       </main>
+    </div>
+  );
+}
+
+function OrderPaymentProofCard({
+  path, paymentStatus, deliveryPreference, busy, onConfirm, onReject,
+}: {
+  path: string; paymentStatus?: string; deliveryPreference?: string; busy: boolean;
+  onConfirm: () => void; onReject: () => void;
+}) {
+  const [url, setUrl] = useState('');
+  const [loadError, setLoadError] = useState('');
+  useEffect(() => {
+    let active = true;
+    void getOrderPaymentProofUrl(path).then(value => { if (active) setUrl(value); })
+      .catch(error => { if (active) setLoadError(error instanceof Error ? error.message : 'No se pudo cargar el comprobante.'); });
+    return () => { active = false; };
+  }, [path]);
+  return (
+    <div className="mt-2 w-full max-w-[360px] overflow-hidden rounded-xl border border-emerald-200 bg-white">
+      <div className="relative min-h-28 bg-[#F1F0EC]">
+        {url && (/\\.pdf(?:$|\\?)/i.test(path)
+          ? <a href={url} target="_blank" rel="noreferrer" className="flex min-h-28 items-center justify-center text-sm font-semibold text-[#1B5E3A] underline">Abrir comprobante PDF</a>
+          : <a href={url} target="_blank" rel="noreferrer"><img src={url} alt="Comprobante de pago enviado por el cliente" className="block max-h-64 w-full object-contain" /></a>)}
+        {!url && <p className="p-5 text-center text-xs text-[#5C5B57]">{loadError || 'Cargando comprobante…'}</p>}
+        {paymentStatus === 'submitted' && <button type="button" disabled={busy} onClick={onConfirm} className="absolute inset-x-2 bottom-2 min-h-11 rounded-lg bg-emerald-700 px-3 py-2 text-xs font-bold text-white shadow-lg disabled:opacity-60">
+          {busy ? 'Confirmando y llamando al chofer…' : deliveryPreference === 'ober' ? '✓ Confirmar pago y llamar al chofer' : '✓ Confirmar pago y pedido'}
+        </button>}
+      </div>
+      <div className="flex flex-wrap items-center justify-between gap-2 p-2.5 text-xs">
+        <span className="font-semibold text-[#1B5E3A]">{paymentStatus === 'verified' ? 'Pago confirmado' : paymentStatus === 'rejected' ? 'Comprobante rechazado' : 'Revisar comprobante'}</span>
+        {paymentStatus === 'submitted' && <button type="button" disabled={busy} onClick={onReject} className="font-semibold text-red-700 underline disabled:opacity-50">Rechazar comprobante</button>}
+      </div>
     </div>
   );
 }
