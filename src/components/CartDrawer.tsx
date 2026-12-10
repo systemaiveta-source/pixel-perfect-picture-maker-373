@@ -36,6 +36,13 @@ interface CartDrawerProps {
   ) => Promise<{ trackingCode: string; paymentProofUrl?: string } | null>;
   onOpenOrderTracker?: (orderId: string) => void;
   savedProfileContact?: SavedCustomerContact | null;
+  onQuoteOberDelivery?: (latitude: number, longitude: number) => Promise<{
+    feeMinor: number;
+    currency: string;
+    currencyExponent: number;
+    distanceMeters: number;
+    expiresAt: string;
+  }>;
 }
 
 function getCartExtraLabels(product: CatalogProduct, selectedExtras: string[], products: CatalogProduct[], currency: CatalogConfig['currency']): string {
@@ -62,6 +69,7 @@ export function CartDrawer({
   shippingMethods = [],
   oberAvailable = false,
   savedProfileContact = null,
+  onQuoteOberDelivery,
 }: CartDrawerProps) {
   const [customer, setCustomer] = useState<OrderCustomerDetails>({
     name: '',
@@ -84,6 +92,9 @@ export function CartDrawer({
   const [submittingOrder, setSubmittingOrder] = useState(false);
   const [checkoutError, setCheckoutError] = useState<string | null>(null);
   const [editingProfileContact, setEditingProfileContact] = useState(false);
+  const [oberQuote, setOberQuote] = useState<{ feeMinor: number; currency: string; currencyExponent: number; distanceMeters: number; expiresAt: string } | null>(null);
+  const [oberQuoteLoading, setOberQuoteLoading] = useState(false);
+  const [oberQuoteError, setOberQuoteError] = useState<string | null>(null);
   const savedName = savedProfileContact?.name.trim() || '';
   const savedPhone = savedProfileContact?.phone.trim() || '';
 
@@ -120,6 +131,36 @@ export function CartDrawer({
       try { window.sessionStorage.removeItem('whatsshop:preferred-delivery'); } catch { /* storage may be disabled */ }
     }
   }, [shippingEnabled, oberAvailable, customer.deliveryProvider]);
+
+  useEffect(() => {
+    if (customer.deliveryProvider !== 'ober') {
+      setOberQuote(null);
+      setOberQuoteError(null);
+      setOberQuoteLoading(false);
+      return;
+    }
+    if (customer.deliveryLatitude == null || customer.deliveryLongitude == null || !onQuoteOberDelivery) {
+      setOberQuote(null);
+      return;
+    }
+    let active = true;
+    setOberQuoteLoading(true);
+    setOberQuoteError(null);
+    setOberQuote(null);
+    onQuoteOberDelivery(customer.deliveryLatitude, customer.deliveryLongitude)
+      .then((quote) => {
+        if (!active) return;
+        if (!Number.isFinite(quote.feeMinor) || quote.feeMinor < 0 || !quote.expiresAt || Date.parse(quote.expiresAt) <= Date.now()) {
+          throw new Error('OBER devolvió una cotización inválida o vencida.');
+        }
+        setOberQuote(quote);
+      })
+      .catch((error) => {
+        if (active) setOberQuoteError(error instanceof Error ? error.message : 'No se pudo calcular la tarifa de OBER.');
+      })
+      .finally(() => { if (active) setOberQuoteLoading(false); });
+    return () => { active = false; };
+  }, [customer.deliveryProvider, customer.deliveryLatitude, customer.deliveryLongitude, onQuoteOberDelivery]);
 
   useEffect(() => {
     if (!open) return;
@@ -162,7 +203,15 @@ export function CartDrawer({
     : 0;
   const totalAmount = subtotalAmount + selectedShippingFee;
 
-  const checkoutCustomer = { ...customer, shippingFee: selectedShippingFee };
+  const checkoutCustomer = {
+    ...customer,
+    shippingFee: selectedShippingFee,
+    oberDeliveryFee: customer.deliveryProvider === 'ober' && oberQuote
+      ? oberQuote.feeMinor / Math.pow(10, oberQuote.currencyExponent)
+      : undefined,
+    oberDeliveryCurrency: oberQuote?.currency,
+    oberDeliveryDistanceMeters: oberQuote?.distanceMeters,
+  };
 
   // Called directly from a shopper action (including guest checkout) so Chrome
   // can display its native location permission prompt.
@@ -249,6 +298,9 @@ export function CartDrawer({
       }
       if (customer.deliveryProvider === 'ober' && (!oberAvailable || customer.deliveryLatitude == null || customer.deliveryLongitude == null)) {
         throw new Error('Para solicitar OBER, comparte tu ubicación GPS y verifica que la tienda tenga su punto de recogida configurado.');
+      }
+      if (customer.deliveryProvider === 'ober' && (!oberQuote || Date.parse(oberQuote.expiresAt) <= Date.now())) {
+        throw new Error(oberQuoteError || 'Espera a que OBER calcule la tarifa antes de realizar el pedido.');
       }
       if (onSubmitOrder && submittedDraftId !== draftOrderId) {
         const submitted = await onSubmitOrder(checkoutCustomer, draftOrderId, proofFile || undefined);
@@ -528,11 +580,26 @@ export function CartDrawer({
                             <input type="radio" name="checkout-delivery-provider" value="ober" checked={customer.deliveryProvider === 'ober'} onChange={() => { try { window.sessionStorage.setItem('whatsshop:preferred-delivery', 'ober'); } catch { /* storage may be disabled */ } setCustomer(current => ({ ...current, deliveryProvider: 'ober' })); if (customer.deliveryLatitude == null) requestCustomerLocation(); }} className="mt-0.5 accent-[var(--accent)]" />
                             <span className="min-w-0 flex-1">
                               <span className="block text-sm font-semibold text-[var(--ink)]">Solicitar delivery con OBER</span>
-                              <span className="block text-xs text-[var(--ink-muted)]">OBER buscará un conductor disponible después de que el comercio confirme el pedido. La tarifa se confirma al coordinar el servicio.</span>
+                              <span className="block text-xs text-[var(--ink-muted)]">OBER buscará un conductor después de que el comercio confirme el pedido. El costo del delivery se paga directamente al conductor, nunca al comercio.</span>
                             </span>
                           </label>
                         )}
                       </div>
+                      {customer.deliveryProvider === 'ober' && (
+                        <div className="rounded-lg border border-[var(--accent)]/40 bg-[var(--surface-muted)] p-3 space-y-2 text-[var(--ink)]">
+                          <div className="flex items-center justify-between gap-3">
+                            <span className="text-xs font-semibold">Tarifa de delivery OBER</span>
+                            {oberQuoteLoading ? <span className="text-xs text-[var(--ink-muted)]">Calculando…</span> :
+                              oberQuote ? <strong className="text-base tabular-nums">{formatPrice(oberQuote.feeMinor / Math.pow(10, oberQuote.currencyExponent), config.currency)}</strong> : null}
+                          </div>
+                          {oberQuoteError && <p role="alert" className="text-xs text-red-700">{oberQuoteError}</p>}
+                          {!oberQuote && !oberQuoteLoading && !oberQuoteError && <p className="text-xs text-[var(--ink-muted)]">Comparte tu ubicación GPS para calcular la tarifa exacta.</p>}
+                          {oberQuote && <p className="text-[11px] text-[var(--ink-muted)]">Distancia estimada: {(oberQuote.distanceMeters / 1000).toFixed(1)} km. Cotización válida por 5 minutos.</p>}
+                          <div className="rounded-md border border-[var(--hairline)] bg-[var(--surface)] p-2 text-xs font-semibold">
+                            Este importe se paga directamente al conductor de OBER al recibir el delivery. No se paga al comercio ni se incluye en el pago de los productos.
+                          </div>
+                        </div>
+                      )}
                       {shippingEnabled && customer.deliveryProvider !== 'ober' && (
                         <>
                           <label htmlFor="checkout-shipping-method" className="block text-xs font-semibold text-[var(--ink)]">Método de entrega del comercio</label>
@@ -605,10 +672,19 @@ export function CartDrawer({
                   <span className="text-[var(--ink-muted)]">Subtotal de productos</span>
                   <span className="font-medium tabular-nums text-[var(--ink)]">{formatPrice(subtotalAmount, config.currency)}</span>
                 </div>
-                {shippingEnabled && (
+                {shippingEnabled && customer.deliveryProvider !== 'ober' && (
                   <div className="flex items-center justify-between gap-3 text-sm">
                     <span className="text-[var(--ink-muted)]">Envío{selectedShipping ? ` · ${selectedShipping.name}` : ''}</span>
                     <span className="font-medium tabular-nums text-[var(--ink)]">{selectedShipping ? formatPrice(selectedShippingFee, config.currency) : 'Por seleccionar'}</span>
+                  </div>
+                )}
+                {customer.deliveryProvider === 'ober' && (
+                  <div className="space-y-1 border-t border-[var(--hairline)] pt-2 text-sm">
+                    <div className="flex items-center justify-between gap-3">
+                      <span className="text-[var(--ink-muted)]">Delivery OBER (pago al conductor)</span>
+                      <span className="font-semibold tabular-nums text-[var(--ink)]">{oberQuote ? formatPrice(oberQuote.feeMinor / Math.pow(10, oberQuote.currencyExponent), config.currency) : oberQuoteLoading ? 'Calculando…' : 'Pendiente de cotización'}</span>
+                    </div>
+                    <p className="text-[11px] text-[var(--ink-muted)]">No se suma al total de productos que recibe el comercio.</p>
                   </div>
                 )}
                 <div className="flex items-center justify-between gap-3 border-t border-[var(--hairline)] pt-2">

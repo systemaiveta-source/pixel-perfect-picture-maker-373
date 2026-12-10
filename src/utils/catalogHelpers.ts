@@ -228,6 +228,9 @@ export interface OrderCustomerDetails {
   notes: string;
   deliveryLatitude?: number;
   deliveryLongitude?: number;
+  oberDeliveryFee?: number;
+  oberDeliveryCurrency?: string;
+  oberDeliveryDistanceMeters?: number;
 }
 
 export function buildOrderSummaryText(
@@ -297,11 +300,16 @@ export function buildOrderSummaryText(
     lines.push(`Entrega: ${customer.address.trim()}`);
   }
   if (customer.paymentMethod.trim()) {
-    lines.push(`Pago: ${customer.paymentMethod.trim()}`);
+    lines.push(customer.deliveryProvider === 'ober' ? `Pago de productos al comercio: ${customer.paymentMethod.trim()}` : `Pago: ${customer.paymentMethod.trim()}`);
     if (paymentProofUrl) lines.push(`Comprobante de pago: ${paymentProofUrl}`);
   }
   if (customer.deliveryProvider === 'ober') {
     lines.push('Entrega solicitada: OBER (sujeta a confirmación del comercio y disponibilidad de conductor).');
+    if (Number.isFinite(customer.oberDeliveryFee) && Number(customer.oberDeliveryFee) >= 0) {
+      lines.push(`Tarifa estimada de OBER: ${formatPrice(Number(customer.oberDeliveryFee), (customer.oberDeliveryCurrency as CurrencyCode) || config.currency)}.`);
+      if (Number.isFinite(customer.oberDeliveryDistanceMeters)) lines.push(`Distancia estimada: ${(Number(customer.oberDeliveryDistanceMeters) / 1000).toFixed(1)} km.`);
+    }
+    lines.push('IMPORTANTE: el delivery de OBER se paga directamente al conductor al recibir el pedido. No pagar esta tarifa al comercio. El pago al comercio corresponde únicamente a los productos.');
   } else if (customer.shippingMethod?.trim()) {
     lines.push(`Método de envío: ${customer.shippingMethod.trim()}`);
   }

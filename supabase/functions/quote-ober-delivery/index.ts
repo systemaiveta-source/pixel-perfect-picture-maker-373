@@ -1,0 +1,61 @@
+import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import { createClient } from "npm:@supabase/supabase-js@2";
+
+const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), {
+  status,
+  headers: { "Content-Type": "application/json", "Cache-Control": "no-store" },
+});
+const validCoord = (v: unknown, limit: number) => typeof v === "number" && Number.isFinite(v) && Math.abs(v) <= limit;
+Deno.serve(async (req: Request) => {
+  if (req.method !== "POST") return json({ error: "Method not allowed." }, 405);
+  const url = Deno.env.get("SUPABASE_URL");
+  const service = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  if (!url || !service) return json({ error: "Server configuration incomplete." }, 503);
+  let body: Record<string, unknown>;
+  try { body = await req.json(); } catch { return json({ error: "Invalid JSON." }, 400); }
+  const storeId = String(body.store_id || "");
+  const deliveryLat = body.delivery_latitude;
+  const deliveryLon = body.delivery_longitude;
+  const currencyCode = String(body.currency_code || "").toUpperCase();
+  if (!storeId || storeId.length > 120 || !validCoord(deliveryLat, 90) || !validCoord(deliveryLon, 180) || !/^[A-Z]{3}$/.test(currencyCode)) {
+    return json({ error: "Comparte una ubicación GPS válida para cotizar el delivery." }, 400);
+  }
+  const admin = createClient(url, service, { auth: { persistSession: false, autoRefreshToken: false } });
+  const { data: store, error: storeError } = await admin.from("stores")
+    .select("id,published,status,store_address,city,latitude,longitude,store_country_code,country_code")
+    .eq("id", storeId).maybeSingle();
+  if (storeError || !store || store.published !== true || store.status !== "active") return json({ error: "La tienda no está disponible para cotizar OBER." }, 404);
+  if (!validCoord(store.latitude, 90) || !validCoord(store.longitude, 180) || !store.city || !store.store_country_code) {
+    return json({ error: "La tienda debe configurar su punto GPS, ciudad y país antes de cotizar OBER." }, 422);
+  }
+  const { data: currency, error: currencyError } = await admin.from("currencies")
+    .select("minor_unit").eq("code", currencyCode).maybeSingle();
+  if (currencyError || !currency) return json({ error: "La moneda de esta tienda no está configurada para cotizar OBER." }, 422);
+  const { data: vaultPartnerKey, error: vaultError } = await admin.rpc("get_ober_integration_secret", { p_name: "OBER_PARTNER_API_KEY" });
+  const partnerKey = Deno.env.get("OBER_PARTNER_API_KEY") || String(vaultPartnerKey || "");
+  if (vaultError || partnerKey.length < 32) return json({ error: "La conexión segura con OBER no está configurada." }, 503);
+  const endpoint = Deno.env.get("OBER_PARTNER_QUOTE_API_URL") || "https://xttnnyykvhbajfkqjuxx.supabase.co/functions/v1/partner-quote-external-delivery";
+  let response: Response;
+  try {
+    response = await fetch(endpoint, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-ober-partner-key": partnerKey },
+      body: JSON.stringify({
+        country_calling_code: store.store_country_code,
+        city_name: store.city,
+        currency_code: currencyCode,
+        currency_exponent: Number(currency.minor_unit),
+        pickup_latitude: Number(store.latitude),
+        pickup_longitude: Number(store.longitude),
+        delivery_latitude: deliveryLat,
+        delivery_longitude: deliveryLon,
+      }),
+      signal: AbortSignal.timeout(10000),
+    });
+  } catch {
+    return json({ error: "OBER no está disponible para calcular la tarifa en este momento." }, 502);
+  }
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok || !result.quote) return json({ error: result.error || "No se pudo calcular la tarifa de OBER." }, response.status >= 400 ? response.status : 502);
+  return json({ quote: result.quote, currency: currencyCode, currency_exponent: Number(currency.minor_unit) });
+});

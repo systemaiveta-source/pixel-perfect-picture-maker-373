@@ -622,6 +622,30 @@ export function PublicStorePage({
     [bundle, config, cartItems, ordersStorageKey]
   );
 
+  const handleQuoteOberDelivery = useCallback(async (latitude: number, longitude: number) => {
+    if (!bundle || !config) throw new Error('La tienda todavía no está lista para cotizar OBER.');
+    const { data, error } = await supabase.functions.invoke('quote-ober-delivery', {
+      body: {
+        store_id: bundle.store.id,
+        delivery_latitude: latitude,
+        delivery_longitude: longitude,
+        currency_code: config.currency,
+      },
+    });
+    if (error) throw new Error(error.message || 'No se pudo conectar con OBER para cotizar.');
+    const quote = data?.quote;
+    if (!quote || !Number.isFinite(Number(quote.customer_fee_minor)) || !quote.quote_expires_at) {
+      throw new Error(data?.error || 'OBER no devolvió una tarifa válida.');
+    }
+    return {
+      feeMinor: Number(quote.customer_fee_minor),
+      currency: String(data.currency || config.currency),
+      currencyExponent: Number(data.currency_exponent),
+      distanceMeters: Number(quote.distance_meters || 0),
+      expiresAt: String(quote.quote_expires_at),
+    };
+  }, [bundle, config]);
+
   const handleProductConsulted = useCallback(
     (product: CatalogProduct, source: 'view' | 'whatsapp') => {
       if (!bundle) return;
@@ -832,6 +856,7 @@ export function PublicStorePage({
         shippingEnabled={Boolean(bundle.settings.checkoutShippingEnabled)}
         shippingMethods={bundle.settings.checkoutShippingMethods || []}
         oberAvailable={bundle.store.latitude != null && bundle.store.longitude != null && Boolean(bundle.store.storeAddress && bundle.store.city)}
+        onQuoteOberDelivery={handleQuoteOberDelivery}
         onOpenOrderTracker={handleOpenTracker}
         savedProfileContact={customerProfile ? {
           name: customerProfile.ownerName || '',
