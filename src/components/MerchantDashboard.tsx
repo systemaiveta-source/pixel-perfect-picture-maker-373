@@ -2327,26 +2327,33 @@ export function MerchantDashboard({
                             {order.deliveryPreference === 'ober' ? ` · Estado OBER: ${order.externalDeliveryStatus || (order.externalDeliveryId ? 'solicitado' : 'pendiente de despacho')}` : ''}
                           </p>
                           {order.paymentStatus && order.paymentStatus !== 'not_required' && (
-                            <div className="flex flex-wrap items-center gap-2 text-[11px]">
+                            <div className="mt-2 w-full min-w-0 space-y-2 text-[11px]">
                               <span className={order.paymentStatus === 'submitted' || order.paymentStatus === 'verified' ? 'text-emerald-700' : 'text-amber-700'}>
                                 {order.paymentStatus === 'submitted' ? 'Comprobante recibido' : order.paymentStatus === 'verified' ? 'Pago verificado' : order.paymentStatus === 'rejected' ? 'Comprobante rechazado' : 'Pendiente de comprobante'}
                               </span>
                               {order.paymentProofPath && (
-                                <OrderPaymentProofCard
-                                  path={order.paymentProofPath}
-                                  paymentStatus={order.paymentStatus}
-                                  deliveryPreference={order.deliveryPreference}
-                                  busy={updatingOrderId === order.id}
-                                  onConfirm={() => void handleConfirmPaymentAndDispatch(order)}
-                                  onReject={async () => {
-                                    try {
-                                      await updateOrderPaymentStatusRecord(order.id, 'rejected');
-                                      setOrders(previous => previous.map(item => item.id === order.id ? { ...item, paymentStatus: 'rejected' } : item));
-                                    } catch (error) {
-                                      window.alert(error instanceof Error ? error.message : 'No se pudo rechazar el comprobante.');
-                                    }
-                                  }}
-                                />
+                                <div className="block w-full min-w-0">
+                                  <OrderPaymentProofCard
+                                    path={order.paymentProofPath}
+                                    paymentStatus={order.paymentStatus}
+                                    deliveryPreference={order.deliveryPreference}
+                                    busy={updatingOrderId === order.id}
+                                    onConfirm={() => void handleConfirmPaymentAndDispatch(order)}
+                                    onReject={async () => {
+                                      try {
+                                        await updateOrderPaymentStatusRecord(order.id, 'rejected');
+                                        setOrders(previous => previous.map(item => item.id === order.id ? { ...item, paymentStatus: 'rejected' } : item));
+                                      } catch (error) {
+                                        window.alert(error instanceof Error ? error.message : 'No se pudo rechazar el comprobante.');
+                                      }
+                                    }}
+                                  />
+                                </div>
+                              )}
+                              {order.deliveryPreference === 'ober' && order.paymentStatus === 'verified' && order.status === 'confirmed' && !order.externalDeliveryId && (
+                                <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-medium text-amber-900">
+                                  Pago validado. OBER está pendiente de asignación; usa «Reintentar envío OBER» si el despacho no se inició.
+                                </p>
                               )}
                             </div>
                           )}
@@ -2650,7 +2657,7 @@ function OrderPaymentProofCard({
   const awaitingReview = paymentStatus === 'submitted';
   const isPdf = /\\.pdf(?:$|\\?)/i.test(path);
   return (
-    <div className="mt-2 w-full max-w-[360px] overflow-hidden rounded-xl border border-emerald-200 bg-white">
+    <div className="mt-2 block w-full min-w-0 max-w-none overflow-hidden rounded-xl border border-emerald-200 bg-white sm:max-w-[360px]">
       <div className="relative min-h-28 bg-[#F1F0EC]">
         {url && (isPdf
           ? <a href={url} target="_blank" rel="noreferrer" className="flex min-h-28 items-center justify-center text-sm font-semibold text-[#1B5E3A] underline">Ver comprobante PDF</a>
@@ -2667,7 +2674,7 @@ function OrderPaymentProofCard({
             type="button"
             disabled={busy}
             onClick={onConfirm}
-            className="min-h-12 w-full rounded-lg bg-emerald-700 px-3 py-3 text-sm font-bold text-white shadow-sm hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-60"
+            className="min-h-14 w-full touch-manipulation rounded-lg bg-emerald-700 px-3 py-3 text-sm font-bold leading-snug text-white shadow-sm hover:bg-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-900 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
           >
             {busy ? 'Confirmando pago y solicitando chofer…' : deliveryPreference === 'ober' ? '✓ Confirmar pago y solicitar chofer OBER' : '✓ Confirmar comprobante y pedido'}
           </button>
