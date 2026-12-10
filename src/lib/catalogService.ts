@@ -1348,7 +1348,21 @@ export async function requestOberDelivery(orderId: string): Promise<{
   const { data, error } = await supabase.functions.invoke('request-ober-delivery', {
     body: { order_id: sanitizeId(orderId) },
   });
-  if (error) throw new Error(error.message || 'No se pudo solicitar el delivery a OBER.');
+  if (error) {
+    let message = error.message || 'No se pudo solicitar el delivery a OBER.';
+    // FunctionsHttpError carries the server response body in context. Show the
+    // real validation/dispatch reason instead of the generic non-2xx message.
+    try {
+      const response = (error as { context?: Response }).context;
+      if (response && typeof response.json === 'function') {
+        const payload = await response.clone().json() as { error?: string };
+        if (payload?.error) message = payload.error;
+      }
+    } catch {
+      // Keep the SDK message when the response body is unavailable.
+    }
+    throw new Error(message);
+  }
   if (!data?.delivery_id) throw new Error(data?.error || 'OBER no devolvió una referencia de entrega válida.');
   return data as { delivery_id: string; status: string; fee_minor?: number; currency?: string };
 }
