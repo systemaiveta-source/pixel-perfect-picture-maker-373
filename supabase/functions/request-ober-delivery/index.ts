@@ -41,7 +41,9 @@ Deno.serve(async(req:Request)=>{
  if(order.delivery_preference!=="ober")return respond({error:"This order was not assigned to OBER at checkout."},409);
  if(!["verified","not_required"].includes(String(order.payment_status)))return respond({error:"The merchandise payment must be verified before requesting OBER."},409);
  if(!String(order.customer_name||"").trim()||!String(order.customer_phone||"").trim())return respond({error:"El pedido necesita nombre y teléfono del cliente para solicitar OBER."},422);
- if(order.external_delivery_id && order.external_delivery_status!=="no_driver")return respond({delivery_id:order.external_delivery_id,status:order.external_delivery_status,reused:true});
+ if(order.external_delivery_id && !["no_driver","searching"].includes(String(order.external_delivery_status)))return respond({delivery_id:order.external_delivery_id,status:order.external_delivery_status,reused:true});
+ // Replay searching orders so OBER can immediately retry dispatch for the same
+ // confirmed order when a driver reconnects or refreshes GPS.
  if(!validCoord(order.delivery_latitude,90)||!validCoord(order.delivery_longitude,180))return respond({error:"El cliente debe compartir una ubicación GPS válida antes de solicitar OBER."},422);
  // GPS is the routing source of truth. Some checkout flows persist the pin but
  // leave customer_address empty; never block dispatch when valid coordinates exist.
@@ -107,5 +109,15 @@ Deno.serve(async(req:Request)=>{
   const {data:latest,error:latestError}=await admin.from("orders").select("external_delivery_id,external_delivery_status").eq("id",orderId).maybeSingle();
   if(latestError||latest?.external_delivery_id!==delivery.id)return respond({error:"OBER accepted the request, but the delivery reference was not persisted in WhatsShop. Contact support with order "+orderId+"."},500);
  }
- return respond({delivery_id:delivery.id,status:delivery.status,fee_minor:result.quote?.fee_minor??delivery.delivery_fee_minor,currency:order.currency,quote:result.quote});
+ const dispatch=result.dispatch&&typeof result.dispatch==="object"?result.dispatch:null;
+ return respond({
+  delivery_id:delivery.id,status:delivery.status,
+  driver_offer_created:dispatch?.driver_offer_created===true,
+  dispatch_attempted:dispatch?.dispatch_attempted===true,
+  dispatch_error:dispatch?.dispatch_error??null,
+  offer_expires_at:dispatch?.offer_expires_at??null,
+  offered_service_code:dispatch?.offered_service_code??null,
+  fee_minor:result.quote?.fee_minor??delivery.delivery_fee_minor,
+  currency:order.currency,quote:result.quote,
+ });
 });
