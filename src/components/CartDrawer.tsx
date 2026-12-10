@@ -168,7 +168,7 @@ export function CartDrawer({
   }, [customer.deliveryProvider, customer.deliveryLatitude, customer.deliveryLongitude, onQuoteOberDelivery]);
 
   useEffect(() => {
-    const query = customer.address.trim().replace(/\\s+/g, ' ');
+    const query = customer.address.trim().replace(/\s+/g, ' ');
     if (customer.deliveryProvider !== 'ober' || query.length < 4 || selectedAddressRef.current === query) {
       setAddressSuggestions([]);
       setAddressSearching(false);
@@ -279,7 +279,7 @@ export function CartDrawer({
       },
       (error) => {
         const message = error.code === error.PERMISSION_DENIED
-          ? 'Chrome bloqueó el permiso de ubicación. En Chrome, abre el candado junto a ${window.location.host} → Permisos → Ubicación → Permitir y vuelve a pulsar “Compartir mi ubicación”.'
+          ? `Chrome bloqueó el permiso de ubicación. En Chrome, abre el candado junto a ${window.location.host} → Permisos → Ubicación → Permitir y vuelve a pulsar “Compartir mi ubicación”.`
           : error.code === error.POSITION_UNAVAILABLE
             ? 'No se pudo determinar tu ubicación. Activa la ubicación del teléfono e inténtalo de nuevo, o escribe tu dirección.'
             : 'La ubicación tardó demasiado. Inténtalo de nuevo o escribe tu dirección.';
@@ -677,7 +677,7 @@ export function CartDrawer({
                         {addressSuggestions.map((suggestion, index) => (
                           <button key={suggestion.latitude + ':' + suggestion.longitude + ':' + index} type="button"
                             onClick={() => {
-                              selectedAddressRef.current = suggestion.label.trim().replace(/\\s+/g, ' ');
+                              selectedAddressRef.current = suggestion.label.trim().replace(/\s+/g, ' ');
                               setCustomer(current => ({ ...current, address: suggestion.label, deliveryLatitude: suggestion.latitude, deliveryLongitude: suggestion.longitude }));
                               setAddressSuggestions([]);
                               setLocationMessage('Dirección localizada en el mapa. Calculando tarifa de Ober…');
