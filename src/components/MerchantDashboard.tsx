@@ -2372,7 +2372,7 @@ export function MerchantDashboard({
                               )}
                               {order.deliveryPreference === 'ober' && order.paymentStatus === 'verified' && order.status === 'confirmed' && (!order.externalDeliveryId || order.externalDeliveryStatus === 'no_driver') && (
                                 <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-medium text-amber-900">
-                                  Pago validado. OBER está pendiente de asignación; usa «Reintentar envío OBER» si el despacho no se inició.
+                                  Pago validado. {order.externalDeliveryStatus === 'no_driver' ? 'No se encontró conductor en un minuto. Puedes iniciar una nueva búsqueda.' : 'OBER está pendiente de asignación; vuelve a solicitar conductor si el despacho no se inició.'}
                                 </p>
                               )}
                             </div>
