@@ -163,6 +163,38 @@ export function CartDrawer({
   const totalAmount = subtotalAmount + selectedShippingFee;
 
   const checkoutCustomer = { ...customer, shippingFee: selectedShippingFee };
+
+  // Called directly from a shopper action (including guest checkout) so Chrome
+  // can display its native location permission prompt.
+  const requestCustomerLocation = () => {
+    if (!navigator.geolocation) {
+      setLocationMessage('Este navegador no permite compartir la ubicación. Puedes escribir tu dirección.');
+      return;
+    }
+    setLocationLoading(true);
+    setLocationMessage('Chrome te pedirá permiso para compartir tu ubicación.');
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        setCustomer(current => ({
+          ...current,
+          deliveryLatitude: position.coords.latitude,
+          deliveryLongitude: position.coords.longitude,
+        }));
+        setLocationMessage('Ubicación GPS compartida correctamente.');
+        setLocationLoading(false);
+      },
+      (error) => {
+        const message = error.code === error.PERMISSION_DENIED
+          ? 'Chrome bloqueó el permiso de ubicación. En Chrome, abre el candado junto a whatsshop.app → Permisos → Ubicación → Permitir y vuelve a pulsar “Compartir mi ubicación”.'
+          : error.code === error.POSITION_UNAVAILABLE
+            ? 'No se pudo determinar tu ubicación. Activa la ubicación del teléfono e inténtalo de nuevo, o escribe tu dirección.'
+            : 'La ubicación tardó demasiado. Inténtalo de nuevo o escribe tu dirección.';
+        setLocationMessage(message);
+        setLocationLoading(false);
+      },
+      { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 },
+    );
+  };
   const trackingUrl = onSubmitOrder
     ? buildOrderTrackingUrl(config, recordedOrderId || draftOrderId)
     : undefined;
@@ -493,7 +525,7 @@ export function CartDrawer({
                         )}
                         {oberAvailable && (
                           <label className={`flex cursor-pointer items-start gap-3 rounded-lg border p-3 ${customer.deliveryProvider === 'ober' ? 'border-[var(--accent)] bg-[var(--surface-muted)]' : 'border-[var(--hairline)]'}`}>
-                            <input type="radio" name="checkout-delivery-provider" value="ober" checked={customer.deliveryProvider === 'ober'} onChange={() => { try { window.sessionStorage.setItem('whatsshop:preferred-delivery', 'ober'); } catch { /* storage may be disabled */ } setCustomer(current => ({ ...current, deliveryProvider: 'ober' })); }} className="mt-0.5 accent-[var(--accent)]" />
+                            <input type="radio" name="checkout-delivery-provider" value="ober" checked={customer.deliveryProvider === 'ober'} onChange={() => { try { window.sessionStorage.setItem('whatsshop:preferred-delivery', 'ober'); } catch { /* storage may be disabled */ } setCustomer(current => ({ ...current, deliveryProvider: 'ober' })); if (customer.deliveryLatitude == null) requestCustomerLocation(); }} className="mt-0.5 accent-[var(--accent)]" />
                             <span className="min-w-0 flex-1">
                               <span className="block text-sm font-semibold text-[var(--ink)]">Solicitar delivery con OBER</span>
                               <span className="block text-xs text-[var(--ink-muted)]">OBER buscará un conductor disponible después de que el comercio confirme el pedido. La tarifa se confirma al coordinar el servicio.</span>
@@ -524,18 +556,7 @@ export function CartDrawer({
                   <div className="space-y-1.5">
                     <label htmlFor="checkout-customer-address" className="block text-xs font-semibold text-[var(--ink)]">{customer.deliveryProvider === 'ober' ? 'Dirección de entrega para OBER' : 'Dirección o punto de entrega'}</label>
                     <input id="checkout-customer-address" type="text" autoComplete="street-address" placeholder="Barrio, dirección o referencia para ubicarte" value={customer.address} onChange={(e) => setCustomer({ ...customer, address: e.target.value })} className={`w-full px-3.5 py-2.5 text-sm text-[var(--ink)] placeholder:text-[var(--ink-muted)] bg-[var(--canvas)] border border-[var(--hairline)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)] ${radius}`} />
-                    <button type="button" disabled={locationLoading} onClick={() => {
-                      if (!navigator.geolocation) { setLocationMessage('Este dispositivo no permite compartir la ubicación. Puedes escribir tu dirección.'); return; }
-                      setLocationLoading(true); setLocationMessage('');
-                      navigator.geolocation.getCurrentPosition((position) => {
-                        setCustomer(current => ({ ...current, deliveryLatitude: position.coords.latitude, deliveryLongitude: position.coords.longitude }));
-                        setLocationMessage('Ubicación compartida para coordinar la entrega.');
-                        setLocationLoading(false);
-                      }, () => {
-                        setLocationMessage('No se pudo obtener la ubicación. Revisa el permiso del navegador o escribe tu dirección.');
-                        setLocationLoading(false);
-                      }, { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 });
-                    }} className="min-h-10 rounded-lg border border-[var(--hairline)] px-3 text-xs font-semibold text-[var(--ink)] disabled:opacity-60">
+                    <button type="button" disabled={locationLoading} onClick={requestCustomerLocation} className="min-h-10 rounded-lg border border-[var(--hairline)] px-3 text-xs font-semibold text-[var(--ink)] disabled:opacity-60">
                       {locationLoading ? 'Obteniendo ubicación…' : customer.deliveryLatitude != null ? 'Actualizar ubicación GPS' : 'Compartir mi ubicación GPS (OBER lo requiere)'}
                     </button>
                     {locationMessage && <p role="status" className="text-xs text-[var(--ink-muted)]">{locationMessage}</p>}
