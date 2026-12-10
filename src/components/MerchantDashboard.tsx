@@ -2648,7 +2648,7 @@ function OrderPaymentProofCard({
   return (
     <div className="mt-2 w-full max-w-[360px] overflow-hidden rounded-xl border border-emerald-200 bg-white">
       <div className="relative min-h-28 bg-[#F1F0EC]">
-        {url && (/\\.pdf(?:$|\\?)/i.test(path)
+        {url && (/\.pdf(?:$|\?)/i.test(path)
           ? <a href={url} target="_blank" rel="noreferrer" className="flex min-h-28 items-center justify-center text-sm font-semibold text-[#1B5E3A] underline">Abrir comprobante PDF</a>
           : <a href={url} target="_blank" rel="noreferrer"><img src={url} alt="Comprobante de pago enviado por el cliente" className="block max-h-64 w-full object-contain" /></a>)}
         {!url && <p className="p-5 text-center text-xs text-[#5C5B57]">{loadError || 'Cargando comprobante…'}</p>}
