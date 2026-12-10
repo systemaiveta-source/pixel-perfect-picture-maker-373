@@ -64,34 +64,9 @@ function AppContent() {
 
   useSearchMetadata(path);
 
-  // Request location permission once per browser profile (the browser remembers
-  // the user's choice) and keep a live GPS watch while WhatsShop is open.
-  // Coordinates stay in memory and are broadcast only to app screens that need them.
-  useEffect(() => {
-    if (!navigator.geolocation) {
-      window.dispatchEvent(new CustomEvent('whatsshop:location-error', { detail: { code: 'unsupported' } }));
-      return;
-    }
-    const watchId = navigator.geolocation.watchPosition(
-      (position) => {
-        window.dispatchEvent(new CustomEvent('whatsshop:location-updated', {
-          detail: {
-            latitude: position.coords.latitude,
-            longitude: position.coords.longitude,
-            accuracy: position.coords.accuracy,
-            timestamp: position.timestamp,
-          },
-        }));
-      },
-      (error) => {
-        window.dispatchEvent(new CustomEvent('whatsshop:location-error', {
-          detail: { code: error.code, message: error.message },
-        }));
-      },
-      { enableHighAccuracy: true, maximumAge: 30000, timeout: 20000 },
-    );
-    return () => navigator.geolocation.clearWatch(watchId);
-  }, []);
+  // Do not request GPS automatically on page load: Chrome may suppress the
+  // permission prompt without a user gesture. Checkout requests it explicitly
+  // when a guest chooses OBER or taps the share-location control.
 
   // Defer non-critical presence and route analytics until the screen has painted.
   useEffect(() => {
