@@ -2647,21 +2647,35 @@ function OrderPaymentProofCard({
       .catch(error => { if (active) setLoadError(error instanceof Error ? error.message : 'No se pudo cargar el comprobante.'); });
     return () => { active = false; };
   }, [path]);
+  const awaitingReview = paymentStatus === 'submitted';
+  const isPdf = /\\.pdf(?:$|\\?)/i.test(path);
   return (
     <div className="mt-2 w-full max-w-[360px] overflow-hidden rounded-xl border border-emerald-200 bg-white">
       <div className="relative min-h-28 bg-[#F1F0EC]">
-        {url && (/\.pdf(?:$|\?)/i.test(path)
-          ? <a href={url} target="_blank" rel="noreferrer" className="flex min-h-28 items-center justify-center text-sm font-semibold text-[#1B5E3A] underline">Abrir comprobante PDF</a>
+        {url && (isPdf
+          ? <a href={url} target="_blank" rel="noreferrer" className="flex min-h-28 items-center justify-center text-sm font-semibold text-[#1B5E3A] underline">Ver comprobante PDF</a>
           : <a href={url} target="_blank" rel="noreferrer"><img src={url} alt="Comprobante de pago enviado por el cliente" className="block max-h-64 w-full object-contain" /></a>)}
         {!url && <p className="p-5 text-center text-xs text-[#5C5B57]">{loadError || 'Cargando comprobante…'}</p>}
-        {paymentStatus === 'submitted' && <button type="button" disabled={busy} onClick={onConfirm} className="absolute inset-x-2 bottom-2 min-h-11 rounded-lg bg-emerald-700 px-3 py-2 text-xs font-bold text-white shadow-lg disabled:opacity-60">
-          {busy ? 'Confirmando y llamando al chofer…' : deliveryPreference === 'ober' ? '✓ Confirmar pago y llamar al chofer' : '✓ Confirmar pago y pedido'}
-        </button>}
       </div>
-      <div className="flex flex-wrap items-center justify-between gap-2 p-2.5 text-xs">
-        <span className="font-semibold text-[#1B5E3A]">{paymentStatus === 'verified' ? 'Pago confirmado' : paymentStatus === 'rejected' ? 'Comprobante rechazado' : 'Revisar comprobante'}</span>
-        {paymentStatus === 'submitted' && <button type="button" disabled={busy} onClick={onReject} className="font-semibold text-red-700 underline disabled:opacity-50">Rechazar comprobante</button>}
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-emerald-100 p-2.5 text-xs">
+        <span className="font-semibold text-[#1B5E3A]">{paymentStatus === 'verified' ? 'Pago confirmado' : paymentStatus === 'rejected' ? 'Comprobante rechazado' : awaitingReview ? 'Comprobante pendiente de validar' : 'Revisar comprobante'}</span>
+        {url && <a href={url} download target="_blank" rel="noreferrer" className="font-semibold text-[#1B5E3A] underline">Descargar archivo</a>}
       </div>
+      {awaitingReview && (
+        <div className="space-y-2 border-t border-emerald-100 bg-emerald-50 p-3">
+          <button
+            type="button"
+            disabled={busy}
+            onClick={onConfirm}
+            className="min-h-12 w-full rounded-lg bg-emerald-700 px-3 py-3 text-sm font-bold text-white shadow-sm hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {busy ? 'Confirmando pago y solicitando chofer…' : deliveryPreference === 'ober' ? '✓ Confirmar pago y solicitar chofer OBER' : '✓ Confirmar comprobante y pedido'}
+          </button>
+          <button type="button" disabled={busy} onClick={onReject} className="w-full rounded-lg border border-red-200 bg-white px-3 py-2 text-xs font-semibold text-red-700 disabled:opacity-50">
+            Rechazar comprobante
+          </button>
+        </div>
+      )}
     </div>
   );
 }
