@@ -1,5 +1,5 @@
 import { Check, Copy, MessageCircle, Minus, Plus, ShoppingBag, Trash2, Truck, X } from 'lucide-react';
-import { useEffect, useState, type MouseEvent } from 'react';
+import { useEffect, useRef, useState, type MouseEvent } from 'react';
 import { makeId } from '../lib/catalogService';
 import type { CartItem, CatalogConfig, CatalogProduct, StoreCheckoutPaymentMethod, StoreCheckoutShippingMethod } from '../types/catalog';
 import {
@@ -95,6 +95,9 @@ export function CartDrawer({
   const [oberQuote, setOberQuote] = useState<{ feeMinor: number; currency: string; currencyExponent: number; distanceMeters: number; expiresAt: string } | null>(null);
   const [oberQuoteLoading, setOberQuoteLoading] = useState(false);
   const [oberQuoteError, setOberQuoteError] = useState<string | null>(null);
+  const [addressSuggestions, setAddressSuggestions] = useState<Array<{ label: string; latitude: number; longitude: number }>>([]);
+  const [addressSearching, setAddressSearching] = useState(false);
+  const selectedAddressRef = useRef('');
   const savedName = savedProfileContact?.name.trim() || '';
   const savedPhone = savedProfileContact?.phone.trim() || '';
 
@@ -134,6 +137,8 @@ export function CartDrawer({
 
   useEffect(() => {
     if (customer.deliveryProvider !== 'ober') {
+      setAddressSuggestions([]);
+      setAddressSearching(false);
       setOberQuote(null);
       setOberQuoteError(null);
       setOberQuoteLoading(false);
@@ -161,6 +166,46 @@ export function CartDrawer({
       .finally(() => { if (active) setOberQuoteLoading(false); });
     return () => { active = false; };
   }, [customer.deliveryProvider, customer.deliveryLatitude, customer.deliveryLongitude, onQuoteOberDelivery]);
+
+  useEffect(() => {
+    const query = customer.address.trim().replace(/\\s+/g, ' ');
+    if (customer.deliveryProvider !== 'ober' || query.length < 4 || selectedAddressRef.current === query) {
+      setAddressSuggestions([]);
+      setAddressSearching(false);
+      return;
+    }
+    const controller = new AbortController();
+    const timer = window.setTimeout(async () => {
+      setAddressSearching(true);
+      try {
+        const url = new URL('https://photon.komoot.io/api/');
+        url.searchParams.set('q', query);
+        url.searchParams.set('limit', '6');
+        url.searchParams.set('lang', 'es');
+        const response = await fetch(url, { signal: controller.signal, headers: { Accept: 'application/json' } });
+        if (!response.ok) throw new Error('No se pudo buscar la dirección.');
+        const data = await response.json();
+        const suggestions = (Array.isArray(data.features) ? data.features : []).flatMap((feature: any) => {
+          const coordinates = feature?.geometry?.coordinates;
+          const p = feature?.properties || {};
+          if (!Array.isArray(coordinates) || !Number.isFinite(Number(coordinates[0])) || !Number.isFinite(Number(coordinates[1]))) return [];
+          const street = [p.housenumber, p.street].filter(Boolean).join(' ');
+          const label = [p.name, street, p.district, p.city, p.county, p.state, p.country]
+            .filter((part, index, all) => Boolean(part) && all.indexOf(part) === index).join(', ');
+          return label ? [{ label, longitude: Number(coordinates[0]), latitude: Number(coordinates[1]) }] : [];
+        });
+        if (!controller.signal.aborted) setAddressSuggestions(suggestions);
+      } catch {
+        if (!controller.signal.aborted) setAddressSuggestions([]);
+      } finally {
+        if (!controller.signal.aborted) setAddressSearching(false);
+      }
+    }, 650);
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [customer.address, customer.deliveryProvider]);
 
   useEffect(() => {
     if (!open) return;
@@ -234,7 +279,7 @@ export function CartDrawer({
       },
       (error) => {
         const message = error.code === error.PERMISSION_DENIED
-          ? 'Chrome bloqueó el permiso de ubicación. En Chrome, abre el candado junto a whatsshop.app → Permisos → Ubicación → Permitir y vuelve a pulsar “Compartir mi ubicación”.'
+          ? 'Chrome bloqueó el permiso de ubicación. En Chrome, abre el candado junto a ${window.location.host} → Permisos → Ubicación → Permitir y vuelve a pulsar “Compartir mi ubicación”.'
           : error.code === error.POSITION_UNAVAILABLE
             ? 'No se pudo determinar tu ubicación. Activa la ubicación del teléfono e inténtalo de nuevo, o escribe tu dirección.'
             : 'La ubicación tardó demasiado. Inténtalo de nuevo o escribe tu dirección.';
@@ -625,7 +670,31 @@ export function CartDrawer({
                   )}
                   <div className="space-y-1.5">
                     <label htmlFor="checkout-customer-address" className="block text-xs font-semibold text-[var(--ink)]">{customer.deliveryProvider === 'ober' ? 'Dirección de entrega para Ober' : 'Dirección o punto de entrega'}</label>
-                    <input id="checkout-customer-address" type="text" autoComplete="street-address" placeholder="Barrio, dirección o referencia para ubicarte" value={customer.address} onChange={(e) => setCustomer({ ...customer, address: e.target.value })} className={`w-full px-3.5 py-2.5 text-sm text-[var(--ink)] placeholder:text-[var(--ink-muted)] bg-[var(--canvas)] border border-[var(--hairline)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)] ${radius}`} />
+                    <input id="checkout-customer-address" type="text" autoComplete="street-address" placeholder="Escribe barrio, calle, ciudad o referencia" value={customer.address} onChange={(e) => { selectedAddressRef.current = ''; setCustomer(current => ({ ...current, address: e.target.value, deliveryLatitude: undefined, deliveryLongitude: undefined })); setOberQuote(null); }} className={`w-full px-3.5 py-2.5 text-sm text-[var(--ink)] placeholder:text-[var(--ink-muted)] bg-[var(--canvas)] border border-[var(--hairline)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)] ${radius}`} />
+                    {customer.deliveryProvider === 'ober' && (addressSearching || addressSuggestions.length > 0) && (
+                      <div className="overflow-hidden rounded-lg border border-[var(--hairline)] bg-[var(--surface)]">
+                        {addressSearching && <p className="px-3 py-2 text-xs text-[var(--ink-muted)]">Buscando direcciones…</p>}
+                        {addressSuggestions.map((suggestion, index) => (
+                          <button key={suggestion.latitude + ':' + suggestion.longitude + ':' + index} type="button"
+                            onClick={() => {
+                              selectedAddressRef.current = suggestion.label.trim().replace(/\\s+/g, ' ');
+                              setCustomer(current => ({ ...current, address: suggestion.label, deliveryLatitude: suggestion.latitude, deliveryLongitude: suggestion.longitude }));
+                              setAddressSuggestions([]);
+                              setLocationMessage('Dirección localizada en el mapa. Calculando tarifa de Ober…');
+                            }}
+                            className="block w-full border-t border-[var(--hairline)] px-3 py-2.5 text-left text-xs text-[var(--ink)] hover:bg-[var(--surface-muted)]">
+                            {suggestion.label}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                    {customer.deliveryProvider === 'ober' && customer.deliveryLatitude != null && customer.deliveryLongitude != null && (
+                      <div className="overflow-hidden rounded-lg border border-[var(--hairline)]">
+                        <iframe title="Ubicación de entrega seleccionada" loading="lazy" className="h-40 w-full border-0"
+                          src={`https://www.openstreetmap.org/export/embed.html?bbox=${customer.deliveryLongitude - 0.006}%2C${customer.deliveryLatitude - 0.004}%2C${customer.deliveryLongitude + 0.006}%2C${customer.deliveryLatitude + 0.004}&layer=mapnik&marker=${customer.deliveryLatitude}%2C${customer.deliveryLongitude}`} />
+                        <p className="px-3 py-2 text-[11px] text-[var(--ink-muted)]">Punto de entrega seleccionado. Si cambias la dirección, selecciona nuevamente una sugerencia o actualiza tu GPS.</p>
+                      </div>
+                    )}
                     <button type="button" disabled={locationLoading} onClick={requestCustomerLocation} className="min-h-10 rounded-lg border border-[var(--hairline)] px-3 text-xs font-semibold text-[var(--ink)] disabled:opacity-60">
                       {locationLoading ? 'Obteniendo ubicación…' : customer.deliveryLatitude != null ? 'Actualizar ubicación GPS' : 'Compartir mi ubicación GPS (Ober lo requiere)'}
                     </button>
