@@ -1090,14 +1090,34 @@ export function MerchantDashboard({
     try {
       if (order.paymentStatus === 'submitted') await updateOrderPaymentStatusRecord(order.id, 'verified');
       if (order.status !== 'confirmed') await updateOrderStatusRecord(order.id, 'confirmed');
+
+      // Ensure OBER dispatch even when the order was already confirmed and paid.
+      // request-ober-delivery reuses an existing delivery ID and uses the order
+      // ID as the partner idempotency key, preventing duplicate driver requests.
+      const oberDispatch = order.deliveryPreference === 'ober'
+        ? await requestOberDelivery(order.id)
+        : null;
+
       setOrders(previous => previous.map(item => item.id === order.id
-        ? { ...item, paymentStatus: 'verified', status: 'confirmed' } : item));
+        ? {
+            ...item,
+            paymentStatus: 'verified',
+            status: 'confirmed',
+            ...(oberDispatch ? {
+              externalDeliveryProvider: 'ober',
+              externalDeliveryId: oberDispatch.delivery_id,
+              externalDeliveryStatus: oberDispatch.status,
+              externalDeliveryFeeMinor: oberDispatch.fee_minor ?? item.externalDeliveryFeeMinor ?? null,
+              externalDeliveryCurrency: oberDispatch.currency ?? item.currency,
+            } : {}),
+          }
+        : item));
       setStatusReadyToSend(previous => ({ ...previous, [order.id]: true }));
       if (phone) {
         const trackingUrl = buildOrderTrackingUrl(config, order.trackingCode || '', store?.slug);
         const message = [
           `Hola ${order.customerName}, confirmamos tu pago y tu pedido #${order.id.slice(-6).toUpperCase()} en ${store?.storeName || config?.storeName || 'WhatsShop'} está CONFIRMADO.`,
-          order.deliveryPreference === 'ober' ? 'Estamos solicitando un conductor de OBER para tu entrega.' : 'El comercio está preparando tu pedido.',
+          oberDispatch ? `OBER recibió la solicitud de entrega. Estado: ${oberDispatch.status}.` : 'El comercio está preparando tu pedido.',
           `Consulta el estado aquí: ${trackingUrl}`,
         ].join('\n');
         const destination = `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
