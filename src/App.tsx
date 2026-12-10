@@ -356,7 +356,7 @@ function AppContent() {
   // Dedicated order-tracking deep link. Path parameters are more reliable
   // than query-only links when iOS opens WhatsShop from an installed PWA or
   // the WhatsApp in-app browser.
-  const trackingPathMatch = path.match(/^\/seguimiento\/([a-z0-9-]{3,60})\/(ord-[a-z0-9-]{8,80})$/i);
+  const trackingPathMatch = path.match(/^\/seguimiento\/([a-z0-9-]{3,60})\/((?:ord-[a-z0-9-]{8,80})|(?:[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}))$/i);
   if (trackingPathMatch) {
     return (
       <PublicStorePage
