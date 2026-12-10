@@ -76,6 +76,28 @@ export function LandingPage({
   const categoryStripRef = useRef<HTMLDivElement | null>(null);
   const categoryDragRef = useRef({ active: false, startX: 0, startScrollLeft: 0, moved: false });
 
+  // Receive the app-wide GPS watch so location is requested on entry, not only
+  // after the customer presses the nearby-stores button.
+  useEffect(() => {
+    const handleLocation = (event: Event) => {
+      const detail = (event as CustomEvent<{ latitude: number; longitude: number }>).detail;
+      if (!detail || !Number.isFinite(detail.latitude) || !Number.isFinite(detail.longitude)) return;
+      setBuyerCoordinates({ latitude: detail.latitude, longitude: detail.longitude });
+      setNearbyStatus('Tu ubicación GPS está activa; los comercios se ordenan por cercanía.');
+    };
+    const handleLocationError = (event: Event) => {
+      const detail = (event as CustomEvent<{ code?: number | string }>).detail;
+      if (detail?.code === 'unsupported') setNearbyStatus('Este dispositivo no permite compartir ubicación.');
+      else if (detail?.code === 1) setNearbyStatus('Permiso de ubicación no concedido. Puedes activarlo en los ajustes del navegador.');
+    };
+    window.addEventListener('whatsshop:location-updated', handleLocation);
+    window.addEventListener('whatsshop:location-error', handleLocationError);
+    return () => {
+      window.removeEventListener('whatsshop:location-updated', handleLocation);
+      window.removeEventListener('whatsshop:location-error', handleLocationError);
+    };
+  }, []);
+
   useEffect(() => {
     let active = true;
     let refreshTimer: ReturnType<typeof setTimeout> | undefined;
