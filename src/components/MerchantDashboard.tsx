@@ -2269,8 +2269,9 @@ export function MerchantDashboard({
                     : `Hola ${order.customerName}, tu pedido #${order.id.slice(-6).toUpperCase()} en ${store.storeName} ahora está: ${getOrderStatusLabel(order.status)}.${
                         currentShippingNote ? ` Detalle: ${currentShippingNote}.` : ''
                       } Puedes consultar el estado aquí: ${trackingUrl}`;
-                  const customerWa = order.customerPhone
-                    ? `https://wa.me/${sanitizeCustomerPhoneDigits(order.customerPhone)}?text=${encodeURIComponent(customerStatusMessage)}`
+                  const customerPhoneDigits = sanitizeCustomerPhoneDigits(order.customerPhone);
+                  const customerWa = customerPhoneDigits
+                    ? `https://wa.me/${customerPhoneDigits}?text=${encodeURIComponent(customerStatusMessage)}`
                     : null;
                   const assignedAgent = order.agentId ? agents.find((agent) => agent.id === order.agentId) : null;
                   const agentOrderMessage = assignedAgent
