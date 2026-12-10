@@ -213,7 +213,10 @@ export interface OrderCustomerDetails {
   paymentMethod: string;
   shippingMethod?: string;
   shippingFee?: number;
+  deliveryProvider?: 'store' | 'ober';
   notes: string;
+  deliveryLatitude?: number;
+  deliveryLongitude?: number;
 }
 
 export function buildOrderSummaryText(
@@ -286,7 +289,9 @@ export function buildOrderSummaryText(
     lines.push(`Pago: ${customer.paymentMethod.trim()}`);
     if (paymentProofUrl) lines.push(`Comprobante de pago: ${paymentProofUrl}`);
   }
-  if (customer.shippingMethod?.trim()) {
+  if (customer.deliveryProvider === 'ober') {
+    lines.push('Entrega solicitada: OBER (sujeta a confirmación del comercio y disponibilidad de conductor).');
+  } else if (customer.shippingMethod?.trim()) {
     lines.push(`Método de envío: ${customer.shippingMethod.trim()}`);
   }
   if (customer.notes.trim()) {

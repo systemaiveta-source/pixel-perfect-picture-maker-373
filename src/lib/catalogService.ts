@@ -999,6 +999,33 @@ export async function saveStoreAndSettings(
   }
 }
 
+export async function updateStorePickupLocation(
+  store: StoreRecord,
+  location: { address: string; city: string; region?: string; latitude: number; longitude: number }
+): Promise<void> {
+  const { data: authData, error: authError } = await supabase.auth.getUser();
+  if (authError || !authData.user) throw new Error('Tu sesión expiró. Inicia sesión nuevamente.');
+  const { data: adminResult, error: adminError } = await supabase.rpc('is_platform_admin');
+  if (adminError) throw new Error(adminError.message);
+  if (authData.user.id !== store.ownerUid && adminResult !== true) {
+    throw new Error('Solo el propietario o el administrador general puede cambiar el punto de recogida.');
+  }
+  const address = location.address.trim().slice(0, 240);
+  const city = location.city.trim().slice(0, 100);
+  const region = (location.region || '').trim().slice(0, 100);
+  if (address.length < 6 || city.length < 2) throw new Error('Completa la dirección y el municipio del comercio.');
+  if (!Number.isFinite(location.latitude) || Math.abs(location.latitude) > 90 ||
+      !Number.isFinite(location.longitude) || Math.abs(location.longitude) > 180) {
+    throw new Error('Captura coordenadas GPS válidas estando en el local.');
+  }
+  const { data, error } = await supabase.from('stores').update({
+    store_address: address, city, region,
+    latitude: location.latitude, longitude: location.longitude,
+  }).eq('id', store.id).eq('owner_uid', store.ownerUid).select('id').maybeSingle();
+  if (error) throw new Error(error.message);
+  if (!data) throw new Error('No se pudo guardar la ubicación. Verifica los permisos de tu tienda.');
+}
+
 export async function saveStoreCheckoutOptions(
   store: StoreRecord,
   options: {
@@ -1138,6 +1165,24 @@ export async function submitPublicOrder(store: StoreRecord, currency: CurrencyCo
   });
 
   if (error) throw new Error(error.message);
+  if (Number.isFinite(customer.deliveryLatitude) && Number.isFinite(customer.deliveryLongitude)) {
+    const { error: locationError } = await supabase.rpc('set_public_order_delivery_location', {
+      p_order_id: orderId, p_tracking_code: trackingCode,
+      p_latitude: customer.deliveryLatitude, p_longitude: customer.deliveryLongitude,
+    });
+    if (locationError) throw new Error('El pedido se guardó, pero no se pudo guardar la ubicación. Comparte tu dirección por WhatsApp para coordinar la entrega.');
+  }
+  if (customer.deliveryProvider === 'ober') {
+    if (!Number.isFinite(customer.deliveryLatitude) || !Number.isFinite(customer.deliveryLongitude)) {
+      throw new Error('Comparte tu ubicación GPS para solicitar OBER.');
+    }
+    const { error: preferenceError } = await supabase.rpc('set_public_order_delivery_preference', {
+      p_order_id: orderId,
+      p_tracking_code: trackingCode,
+      p_delivery_preference: 'ober',
+    });
+    if (preferenceError) throw new Error('El pedido se guardó, pero no se pudo registrar la solicitud de OBER. Contacta al comercio antes de repetir el pedido.');
+  }
   return String(data || trackingCode);
 }
 
@@ -1192,10 +1237,14 @@ export async function updateOrderPaymentStatusRecord(
     .update({ payment_status: paymentStatus, updated_at: new Date().toISOString() })
     .eq('id', sanitizeId(orderId))
     .eq('payment_status', 'submitted')
-    .select('id')
+    .select('id,delivery_preference,status')
     .maybeSingle();
   if (error) throw new Error(error.message);
   if (!data) throw new Error('No se pudo actualizar el comprobante. Verifica que el pedido pertenezca a tu tienda y siga pendiente de revisión.');
+  if (paymentStatus === 'verified' && data.delivery_preference === 'ober' && data.status === 'confirmed') {
+    try { await requestOberDelivery(orderId); }
+    catch (dispatchError) { throw new Error('El pago quedó verificado, pero OBER no pudo recibir el despacho. Reintenta el envío desde el pedido o contacta soporte: ' + (dispatchError instanceof Error ? dispatchError.message : 'Error desconocido')); }
+  }
 }
 
 export async function recordProductConsultation(store: StoreRecord, product: CatalogProduct, source: 'view' | 'whatsapp'): Promise<void> {
@@ -1286,6 +1335,20 @@ export async function updateOrderItemStatusRecord(itemId: string, status: OrderS
   if (!data) throw new Error('No se pudo actualizar el estado del artículo. Verifica que pertenezca a tu tienda y vuelve a intentarlo.');
 }
 
+export async function requestOberDelivery(orderId: string): Promise<{
+  delivery_id: string;
+  status: string;
+  fee_minor?: number;
+  currency?: string;
+}> {
+  const { data, error } = await supabase.functions.invoke('request-ober-delivery', {
+    body: { order_id: sanitizeId(orderId) },
+  });
+  if (error) throw new Error(error.message || 'No se pudo solicitar el delivery a OBER.');
+  if (!data?.delivery_id) throw new Error(data?.error || 'OBER no devolvió una referencia de entrega válida.');
+  return data as { delivery_id: string; status: string; fee_minor?: number; currency?: string };
+}
+
 export async function updateOrderStatusRecord(orderId: string, status: OrderStatus, shippingNote = ''): Promise<{ customerName: string; customerPhone: string }> {
   const cleanId = sanitizeId(orderId);
   const cleanNote = shippingNote.trim().slice(0,240);
@@ -1295,10 +1358,14 @@ export async function updateOrderStatusRecord(orderId: string, status: OrderStat
     .from('orders')
     .update({ status, shipping_note: cleanNote, updated_at: new Date().toISOString() })
     .eq('id', cleanId)
-     .select('id,customer_name,customer_phone')
+     .select('id,customer_name,customer_phone,delivery_preference,payment_status')
     .maybeSingle();
   if (error) throw new Error(error.message);
   if (!data) throw new Error('No se pudo actualizar el pedido. Verifica que la tienda sea tuya y vuelve a intentarlo.');
+  if (status === 'confirmed' && data.delivery_preference === 'ober' && ['verified', 'not_required'].includes(String(data.payment_status))) {
+    try { await requestOberDelivery(cleanId); }
+    catch (dispatchError) { throw new Error('El pedido quedó confirmado, pero OBER no pudo recibir el despacho. Reintenta el envío desde el pedido o contacta soporte: ' + (dispatchError instanceof Error ? dispatchError.message : 'Error desconocido')); }
+  }
   return { customerName: data.customer_name, customerPhone: data.customer_phone };
 }
 

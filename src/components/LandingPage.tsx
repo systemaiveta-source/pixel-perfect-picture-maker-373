@@ -99,6 +99,13 @@ export function LandingPage({
   }, []);
 
   useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('source') === 'ober' || params.get('delivery') === '1') {
+      try { window.sessionStorage.setItem('whatsshop:preferred-delivery', 'ober'); } catch { /* storage may be disabled */ }
+    }
+  }, []);
+
+  useEffect(() => {
     let active = true;
     let refreshTimer: ReturnType<typeof setTimeout> | undefined;
     const loadMarketplace = async () => {
