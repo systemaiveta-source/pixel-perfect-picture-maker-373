@@ -40,6 +40,8 @@ Deno.serve(async(req:Request)=>{
  if(order.status!=="confirmed")return respond({error:"The merchant must confirm the order before requesting OBER."},409);
  if(order.delivery_preference!=="ober")return respond({error:"This order was not assigned to OBER at checkout."},409);
  if(!["verified","not_required"].includes(String(order.payment_status)))return respond({error:"The merchandise payment must be verified before requesting OBER."},409);
+ if(!String(order.customer_name||"").trim()||!String(order.customer_phone||"").trim())return respond({error:"El pedido necesita nombre y teléfono del cliente para solicitar OBER."},422);
+ if(!String(order.customer_address||"").trim())return respond({error:"El pedido necesita una dirección de entrega completa antes de solicitar OBER."},422);
  if(order.external_delivery_id)return respond({delivery_id:order.external_delivery_id,status:order.external_delivery_status,reused:true});
  if(!validCoord(order.delivery_latitude,90)||!validCoord(order.delivery_longitude,180))return respond({error:"The customer must share a valid delivery GPS location first."},422);
  const {data:store,error:storeError}=await admin.from("stores").select("id,owner_uid,store_name,store_address,city,latitude,longitude,store_country_code,country_code").eq("id",order.store_id).maybeSingle();
