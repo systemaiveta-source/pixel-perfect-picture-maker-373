@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Crosshair, MapPin, Search, Save, LocateFixed, MapPinned } from 'lucide-react';
+import { Crosshair, MapPin, Search, Save, MapPinned } from 'lucide-react';
 import { updateStorePickupLocation } from '../lib/catalogService';
 import type { StoreRecord } from '../types/catalog';
 
