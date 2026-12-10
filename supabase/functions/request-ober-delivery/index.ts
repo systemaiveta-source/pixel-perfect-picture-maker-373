@@ -63,7 +63,10 @@ Deno.serve(async(req:Request)=>{
  // nonexistent relation. NIO and most currencies use 2 decimal places.
  const currencyCode=String(order.currency||"").toUpperCase();
  if(!/^[A-Z]{3}$/.test(currencyCode))return respond({error:"La moneda del pedido no es válida para OBER."},422);
- const zeroDecimalCurrencies=new Set(["BIF","CLP","DJF","GNF","ISK","JPY","KMF","KRW","PYG","RWF","UGX","UYI","VND","VUV","XAF","XOF","XPF"]);
+ // OBER's currencies table is authoritative for this integration. It currently
+ // configures NIO with minor_unit=0 (whole-córdoba amounts), so match that
+ // contract rather than applying the generic ISO decimal convention.
+ const zeroDecimalCurrencies=new Set(["BIF","CLP","DJF","GNF","ISK","JPY","KMF","KRW","NIO","PYG","RWF","UGX","UYI","VND","VUV","XAF","XOF","XPF"]);
  const threeDecimalCurrencies=new Set(["BHD","IQD","JOD","KWD","LYD","OMR","TND"]);
  const currencyExponent=zeroDecimalCurrencies.has(currencyCode)?0:threeDecimalCurrencies.has(currencyCode)?3:2;
 
