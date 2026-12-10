@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
-import { Plus, Save, Trash2, CreditCard, Truck, ShieldCheck, MapPin, Crosshair } from 'lucide-react';
-import { makeId, saveStoreCheckoutOptions, updateStorePickupLocation } from '../lib/catalogService';
+import { Plus, Save, Trash2, CreditCard, Truck, ShieldCheck } from 'lucide-react';
+import { makeId, saveStoreCheckoutOptions } from '../lib/catalogService';
+import { StorePickupLocationEditor } from './StorePickupLocationEditor';
 import type { StoreRecord, StoreSettingsRecord, StoreCheckoutPaymentMethod, StoreCheckoutShippingMethod } from '../types/catalog';
 
 type CheckoutDraft = {
@@ -35,14 +36,6 @@ export function StoreCheckoutSettings({ store, settings, onSaved }: {
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState('');
   const [draftRestored] = useState(Boolean(initialDraft));
-  const [pickupAddress, setPickupAddress] = useState(store.storeAddress || '');
-  const [pickupCity, setPickupCity] = useState(store.city || '');
-  const [pickupRegion, setPickupRegion] = useState(store.region || '');
-  const [pickupLatitude, setPickupLatitude] = useState<number | null>(store.latitude ?? null);
-  const [pickupLongitude, setPickupLongitude] = useState<number | null>(store.longitude ?? null);
-  const [pickupSaving, setPickupSaving] = useState(false);
-  const [pickupLocating, setPickupLocating] = useState(false);
-  const [pickupMessage, setPickupMessage] = useState('');
 
   // Keep every edit locally before the browser can be suspended by Android/iOS
   // app switching, a file picker, or an accidental tab reload.
@@ -55,54 +48,6 @@ export function StoreCheckoutSettings({ store, settings, onSaved }: {
       setMessage('No se pudo crear el respaldo local. Mantén esta pantalla abierta hasta guardar.');
     }
   }, [draftKey, paymentEnabled, shippingEnabled, payments, shipping]);
-
-  useEffect(() => {
-    setPickupAddress(store.storeAddress || '');
-    setPickupCity(store.city || '');
-    setPickupRegion(store.region || '');
-    setPickupLatitude(store.latitude ?? null);
-    setPickupLongitude(store.longitude ?? null);
-    setPickupMessage('');
-  }, [store.id, store.storeAddress, store.city, store.region, store.latitude, store.longitude]);
-
-  const capturePickupLocation = () => {
-    if (!navigator.geolocation) {
-      setPickupMessage('Este dispositivo no permite capturar GPS. Usa otro dispositivo desde el local.');
-      return;
-    }
-    setPickupLocating(true);
-    setPickupMessage('Obteniendo ubicación GPS del comercio…');
-    navigator.geolocation.getCurrentPosition(position => {
-      setPickupLatitude(position.coords.latitude);
-      setPickupLongitude(position.coords.longitude);
-      setPickupMessage('Coordenadas capturadas. Confirma que estás físicamente en el punto de recogida.');
-      setPickupLocating(false);
-    }, () => {
-      setPickupMessage('No se pudo obtener el GPS. Revisa los permisos del navegador e inténtalo nuevamente.');
-      setPickupLocating(false);
-    }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
-  };
-
-  const savePickupLocation = async () => {
-    if (pickupLatitude == null || pickupLongitude == null) {
-      setPickupMessage('Captura las coordenadas GPS estando en el local antes de guardar.');
-      return;
-    }
-    setPickupSaving(true);
-    setPickupMessage('');
-    try {
-      await updateStorePickupLocation(store, {
-        address: pickupAddress, city: pickupCity, region: pickupRegion,
-        latitude: pickupLatitude, longitude: pickupLongitude,
-      });
-      setPickupMessage('Punto de recogida guardado. La tienda ya puede ofrecer OBER cuando el servicio esté habilitado.');
-      onSaved();
-    } catch (error) {
-      setPickupMessage(error instanceof Error ? error.message : 'No se pudo guardar el punto de recogida.');
-    } finally {
-      setPickupSaving(false);
-    }
-  };
 
   const updatePayment = (id: string, patch: Partial<StoreCheckoutPaymentMethod>) =>
     setPayments(rows => rows.map(row => row.id === id ? { ...row, ...patch } : row));
@@ -163,38 +108,7 @@ export function StoreCheckoutSettings({ store, settings, onSaved }: {
         {draftRestored && <span className="rounded-full bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-800">Borrador recuperado</span>}
       </header>
 
-      <section className="space-y-4 rounded-xl border border-emerald-200 bg-emerald-50/50 p-4 dark:border-emerald-900 dark:bg-emerald-950/20">
-        <div className="flex items-center gap-3">
-          <span className="rounded-lg bg-emerald-100 p-2 text-emerald-800 dark:bg-emerald-900 dark:text-emerald-200"><MapPin size={20}/></span>
-          <div>
-            <h3 className="font-semibold text-slate-900 dark:text-slate-100">Punto de recogida para OBER</h3>
-            <p className="text-xs text-slate-600 dark:text-slate-300">Registra la ubicación exacta del local. El GPS debe capturarse estando en el comercio.</p>
-          </div>
-        </div>
-        <div className="grid gap-3 sm:grid-cols-2">
-          <label className={labelClass + ' sm:col-span-2'}>Dirección del comercio
-            <input className={inputClass} value={pickupAddress} onChange={e=>setPickupAddress(e.target.value)} placeholder="Calle, avenida, número y referencia"/>
-          </label>
-          <label className={labelClass}>Municipio / ciudad oficial
-            <input className={inputClass} value={pickupCity} onChange={e=>setPickupCity(e.target.value)} placeholder="Ej. Managua o Mateare"/>
-          </label>
-          <label className={labelClass}>Departamento / región
-            <input className={inputClass} value={pickupRegion} onChange={e=>setPickupRegion(e.target.value)} placeholder="Ej. Managua"/>
-          </label>
-        </div>
-        <div className="flex flex-wrap items-center gap-3">
-          <button type="button" onClick={capturePickupLocation} disabled={pickupLocating} className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-emerald-700 px-4 text-xs font-semibold text-emerald-800 hover:bg-emerald-100 disabled:opacity-60 dark:text-emerald-200 dark:hover:bg-emerald-900/40">
-            <Crosshair size={15}/>{pickupLocating ? 'Capturando GPS…' : 'Capturar GPS del local'}
-          </button>
-          <span className="text-xs text-slate-600 dark:text-slate-300">
-            {pickupLatitude != null && pickupLongitude != null ? `GPS: ${pickupLatitude.toFixed(5)}, ${pickupLongitude.toFixed(5)}` : 'GPS pendiente'}
-          </span>
-        </div>
-        <div className="flex flex-wrap items-center gap-3">
-          <button type="button" onClick={()=>void savePickupLocation()} disabled={pickupSaving || pickupLocating || pickupLatitude == null || pickupLongitude == null} className="min-h-10 rounded-lg bg-emerald-700 px-4 text-xs font-semibold text-white disabled:opacity-50">{pickupSaving ? 'Guardando punto…' : 'Guardar punto de recogida'}</button>
-          {pickupMessage && <p role="status" className="text-xs text-slate-700 dark:text-slate-200">{pickupMessage}</p>}
-        </div>
-      </section>
+      <StorePickupLocationEditor store={store} onSaved={onSaved} />
 
       <section className="space-y-4 rounded-xl border border-slate-200 p-4 dark:border-slate-700">
         <div className="flex items-center justify-between gap-3">
