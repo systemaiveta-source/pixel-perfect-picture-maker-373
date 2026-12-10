@@ -632,7 +632,14 @@ export function PublicStorePage({
         currency_code: config.currency,
       },
     });
-    if (error) throw new Error(error.message || 'No se pudo conectar con OBER para cotizar.');
+    if (error) {
+      const response = (error as { context?: unknown }).context;
+      if (response instanceof Response) {
+        const payload = await response.clone().json().catch(() => null) as { error?: unknown } | null;
+        if (typeof payload?.error === 'string' && payload.error.trim()) throw new Error(payload.error);
+      }
+      throw new Error(error.message || 'No se pudo conectar con OBER para cotizar.');
+    }
     const quote = data?.quote;
     if (!quote || !Number.isFinite(Number(quote.customer_fee_minor)) || !quote.quote_expires_at) {
       throw new Error(data?.error || 'OBER no devolvió una tarifa válida.');
