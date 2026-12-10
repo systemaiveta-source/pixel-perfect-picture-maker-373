@@ -1258,14 +1258,18 @@ export async function recordProductConsultation(store: StoreRecord, product: Cat
 export async function getStoreOrdersAndAnalytics(storeId: string, _ownerUid: string, _isPlatformAdmin = false): Promise<{orders:OrderRecord[];orderItems:OrderItemRecord[];consultations:ConsultationRecord[]}> {
   // The database RLS policies are authoritative: owners and delegated team
   // members can only see rows permitted for this store and their assigned role.
-  const [orders, items, consultations] = await Promise.all([
+  const [orders, items, consultations, tracking] = await Promise.all([
     supabase.from('orders').select('*').eq('store_id',storeId).order('created_at',{ascending:false}),
     supabase.from('order_items').select('*').eq('store_id',storeId),
     supabase.from('consultations').select('*').eq('store_id',storeId).order('created_at',{ascending:false}),
+    supabase.from('order_tracking').select('order_id,tracking_code').eq('store_id',storeId),
   ]);
-  for (const result of [orders,items,consultations]) if (result.error) throw new Error(result.error.message);
+  for (const result of [orders,items,consultations,tracking]) if (result.error) throw new Error(result.error.message);
+  const trackingCodes = new Map((tracking.data || []).map(row => [String(row.order_id), String(row.tracking_code)]));
   return {
-    orders:(orders.data||[]).map(row=>fromSupabaseRow<OrderRecord>(row)),
+    // Public tracking links must use the unguessable tracking UUID, not the
+    // internal order ID. Attach it to each dashboard order in the same read.
+    orders:(orders.data||[]).map(row=>({ ...fromSupabaseRow<OrderRecord>(row), trackingCode: trackingCodes.get(String(row.id)) })),
     orderItems:(items.data||[]).map(row=>fromSupabaseRow<OrderItemRecord>(row)),
     consultations:(consultations.data||[]).map(row=>fromSupabaseRow<ConsultationRecord>(row)),
   };
