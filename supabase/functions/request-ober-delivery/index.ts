@@ -91,6 +91,7 @@ Deno.serve(async(req:Request)=>{
  const delivery=result.delivery;
  const {data:updatedOrder,error:updateError}=await admin.from("orders").update({
   external_delivery_provider:"ober",external_delivery_id:delivery.id,
+  external_delivery_status:String(delivery.status||"searching"),
   external_delivery_fee:Number(result.quote?.fee_minor??delivery.delivery_fee_minor)/Math.pow(10,currencyExponent),
   external_delivery_fee_minor:Number(result.quote?.fee_minor??delivery.delivery_fee_minor),
   external_delivery_driver_payout_minor:result.quote?.driver_payout_minor??null,
