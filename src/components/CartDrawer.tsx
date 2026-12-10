@@ -97,6 +97,8 @@ export function CartDrawer({
   const [oberQuoteError, setOberQuoteError] = useState<string | null>(null);
   const [addressSuggestions, setAddressSuggestions] = useState<Array<{ label: string; latitude: number; longitude: number }>>([]);
   const [addressSearching, setAddressSearching] = useState(false);
+  const [gpsTrackingEnabled, setGpsTrackingEnabled] = useState(false);
+  const lastWatchPositionRef = useRef<{ latitude: number; longitude: number } | null>(null);
   const selectedAddressRef = useRef('');
   const savedName = savedProfileContact?.name.trim() || '';
   const savedPhone = savedProfileContact?.phone.trim() || '';
@@ -208,6 +210,28 @@ export function CartDrawer({
   }, [customer.address, customer.deliveryProvider]);
 
   useEffect(() => {
+    if (!open || customer.deliveryProvider !== 'ober' || !gpsTrackingEnabled ||
+        customer.deliveryLatitude == null || customer.deliveryLongitude == null || !navigator.geolocation) return;
+    const watchId = navigator.geolocation.watchPosition((position) => {
+      const latitude = position.coords.latitude;
+      const longitude = position.coords.longitude;
+      const previous = lastWatchPositionRef.current;
+      if (previous) {
+        const northMeters = (latitude - previous.latitude) * 111320;
+        const eastMeters = (longitude - previous.longitude) * 111320 * Math.cos(latitude * Math.PI / 180);
+        if (Math.hypot(northMeters, eastMeters) < 20) return;
+      }
+      lastWatchPositionRef.current = { latitude, longitude };
+      setCustomer(current => ({ ...current, deliveryLatitude: latitude, deliveryLongitude: longitude }));
+      setLocationMessage('Ubicación GPS en seguimiento. La tarifa se actualiza cuando cambias de ubicación.');
+    }, () => {
+      setGpsTrackingEnabled(false);
+      setLocationMessage('Se perdió la señal GPS. Puedes volver a actualizar tu ubicación.');
+    }, { enableHighAccuracy: true, maximumAge: 5000, timeout: 20000 });
+    return () => navigator.geolocation.clearWatch(watchId);
+  }, [open, customer.deliveryProvider, gpsTrackingEnabled, customer.deliveryLatitude != null, customer.deliveryLongitude != null]);
+
+  useEffect(() => {
     if (!open) return;
     const handleKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
@@ -274,7 +298,9 @@ export function CartDrawer({
           deliveryLatitude: position.coords.latitude,
           deliveryLongitude: position.coords.longitude,
         }));
-        setLocationMessage('Ubicación GPS compartida correctamente.');
+        lastWatchPositionRef.current = { latitude: position.coords.latitude, longitude: position.coords.longitude };
+        setGpsTrackingEnabled(true);
+        setLocationMessage('Ubicación GPS compartida correctamente. Seguiremos actualizándola mientras el pedido esté abierto.');
         setLocationLoading(false);
       },
       (error) => {
@@ -670,7 +696,7 @@ export function CartDrawer({
                   )}
                   <div className="space-y-1.5">
                     <label htmlFor="checkout-customer-address" className="block text-xs font-semibold text-[var(--ink)]">{customer.deliveryProvider === 'ober' ? 'Dirección de entrega para Ober' : 'Dirección o punto de entrega'}</label>
-                    <input id="checkout-customer-address" type="text" autoComplete="street-address" placeholder="Escribe barrio, calle, ciudad o referencia" value={customer.address} onChange={(e) => { selectedAddressRef.current = ''; setCustomer(current => ({ ...current, address: e.target.value, deliveryLatitude: undefined, deliveryLongitude: undefined })); setOberQuote(null); }} className={`w-full px-3.5 py-2.5 text-sm text-[var(--ink)] placeholder:text-[var(--ink-muted)] bg-[var(--canvas)] border border-[var(--hairline)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)] ${radius}`} />
+                    <input id="checkout-customer-address" type="text" autoComplete="street-address" placeholder="Escribe barrio, calle, ciudad o referencia" value={customer.address} onChange={(e) => { selectedAddressRef.current = ''; setGpsTrackingEnabled(false); lastWatchPositionRef.current = null; setCustomer(current => ({ ...current, address: e.target.value, deliveryLatitude: undefined, deliveryLongitude: undefined })); setOberQuote(null); }} className={`w-full px-3.5 py-2.5 text-sm text-[var(--ink)] placeholder:text-[var(--ink-muted)] bg-[var(--canvas)] border border-[var(--hairline)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)] ${radius}`} />
                     {customer.deliveryProvider === 'ober' && (addressSearching || addressSuggestions.length > 0) && (
                       <div className="overflow-hidden rounded-lg border border-[var(--hairline)] bg-[var(--surface)]">
                         {addressSearching && <p className="px-3 py-2 text-xs text-[var(--ink-muted)]">Buscando direcciones…</p>}
@@ -678,6 +704,8 @@ export function CartDrawer({
                           <button key={suggestion.latitude + ':' + suggestion.longitude + ':' + index} type="button"
                             onClick={() => {
                               selectedAddressRef.current = suggestion.label.trim().replace(/\s+/g, ' ');
+                              setGpsTrackingEnabled(false);
+                              lastWatchPositionRef.current = null;
                               setCustomer(current => ({ ...current, address: suggestion.label, deliveryLatitude: suggestion.latitude, deliveryLongitude: suggestion.longitude }));
                               setAddressSuggestions([]);
                               setLocationMessage('Dirección localizada en el mapa. Calculando tarifa de Ober…');
