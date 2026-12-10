@@ -69,7 +69,7 @@ export function CartDrawer({
     address: '',
     paymentMethod: '',
     shippingMethod: shippingMethods.find(method => method.enabled)?.name || '',
-    deliveryProvider: typeof window !== 'undefined' && window.sessionStorage.getItem('whatsshop:preferred-delivery') === 'ober' ? 'ober' : 'store',
+    deliveryProvider: (() => { try { return typeof window !== 'undefined' && window.sessionStorage.getItem('whatsshop:preferred-delivery') === 'ober' ? 'ober' : 'store'; } catch { return 'store'; } })(),
     notes: '',
   });
   const [proofFile, setProofFile] = useState<File | null>(null);
