@@ -41,9 +41,12 @@ Deno.serve(async(req:Request)=>{
  if(order.delivery_preference!=="ober")return respond({error:"This order was not assigned to OBER at checkout."},409);
  if(!["verified","not_required"].includes(String(order.payment_status)))return respond({error:"The merchandise payment must be verified before requesting OBER."},409);
  if(!String(order.customer_name||"").trim()||!String(order.customer_phone||"").trim())return respond({error:"El pedido necesita nombre y teléfono del cliente para solicitar OBER."},422);
- if(!String(order.customer_address||"").trim())return respond({error:"El pedido necesita una dirección de entrega completa antes de solicitar OBER."},422);
  if(order.external_delivery_id && order.external_delivery_status!=="no_driver")return respond({delivery_id:order.external_delivery_id,status:order.external_delivery_status,reused:true});
- if(!validCoord(order.delivery_latitude,90)||!validCoord(order.delivery_longitude,180))return respond({error:"The customer must share a valid delivery GPS location first."},422);
+ if(!validCoord(order.delivery_latitude,90)||!validCoord(order.delivery_longitude,180))return respond({error:"El cliente debe compartir una ubicación GPS válida antes de solicitar OBER."},422);
+ // GPS is the routing source of truth. Some checkout flows persist the pin but
+ // leave customer_address empty; never block dispatch when valid coordinates exist.
+ const deliveryAddress=String(order.customer_address||body.delivery_address||"").trim() ||
+  `Ubicación GPS del cliente (${Number(order.delivery_latitude).toFixed(6)}, ${Number(order.delivery_longitude).toFixed(6)})`;
  const {data:store,error:storeError}=await admin.from("stores").select("id,owner_uid,store_name,store_address,city,latitude,longitude,store_country_code,country_code").eq("id",order.store_id).maybeSingle();
  if(storeError||!store)return respond({error:"Store pickup information unavailable."},422);
  if(!validCoord(store.latitude,90)||!validCoord(store.longitude,180))return respond({error:"The store must configure its pickup location on the map."},422);
@@ -58,7 +61,7 @@ Deno.serve(async(req:Request)=>{
   customer_name:order.customer_name,customer_phone:order.customer_phone,
   pickup_address:[store.store_address,store.city].filter(Boolean).join(", "),
   pickup_latitude:Number(store.latitude),pickup_longitude:Number(store.longitude),
-  delivery_address:order.customer_address,delivery_latitude:Number(order.delivery_latitude),delivery_longitude:Number(order.delivery_longitude),
+  delivery_address:deliveryAddress,delivery_latitude:Number(order.delivery_latitude),delivery_longitude:Number(order.delivery_longitude),
   items:(items||[]).map((item)=>({name:item.product_name,variant:item.variant,quantity:item.quantity})),
   merchant_approved_at:approvedAt,currency_code:order.currency,currency_exponent:Number(currency.minor_unit),
   country_calling_code:store.store_country_code||store.country_code,city_name:store.city,driver_payment_method:paymentMethod,
@@ -66,7 +69,10 @@ Deno.serve(async(req:Request)=>{
  const endpoint=Deno.env.get("OBER_PARTNER_API_URL")||"https://xttnnyykvhbajfkqjuxx.supabase.co/functions/v1/partner-create-external-delivery";
  let response:Response;try{response=await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/json","x-ober-partner-key":oberKey,"Idempotency-Key":order.id},body:JSON.stringify(payload),signal:AbortSignal.timeout(12000)});}catch{return respond({error:"OBER is temporarily unreachable. The order remains confirmed; retry delivery dispatch."},502);}
  const result=await response.json().catch(()=>({}));
- if(!response.ok||!result.delivery?.id)return respond({error:result.error||"OBER could not accept the delivery request."},502);
+ if(!response.ok||!result.delivery?.id){
+  console.error("OBER partner dispatch rejected", {status:response.status, error:result.error||"No delivery reference returned", orderId});
+  return respond({error:result.error||"OBER no pudo aceptar la solicitud de delivery.",upstream_status:response.status},502);
+ }
  const delivery=result.delivery;
  const {data:updatedOrder,error:updateError}=await admin.from("orders").update({
   external_delivery_provider:"ober",external_delivery_id:delivery.id,
