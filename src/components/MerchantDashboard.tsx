@@ -1199,6 +1199,74 @@ export function MerchantDashboard({
     }
   };
 
+  const handleOberCustomerStatusNotification = async (
+    order: OrderRecord,
+    nextStatus: Extract<OrderStatus, 'confirmed' | 'shipped' | 'completed'>
+  ) => {
+    if (!store || !config || updatingOrderId === order.id) return;
+    const phone = sanitizeCustomerPhoneDigits(order.customerPhone);
+    const whatsappWindow = phone ? window.open('about:blank', '_blank') : null;
+    const orderNumber = order.id.slice(-6).toUpperCase();
+    const storeName = store.storeName || config.storeName;
+    const trackingUrl = buildOrderTrackingUrl(config, order.trackingCode || '', store.slug);
+    const stageNote = nextStatus === 'confirmed'
+      ? 'Conductor OBER aceptó el servicio y se dirige al comercio.'
+      : nextStatus === 'shipped'
+        ? 'El conductor recogió tu pedido y ya va en camino a tu dirección.'
+        : 'El conductor confirmó que tu pedido fue entregado.';
+    setUpdatingOrderId(order.id);
+    try {
+      // Update the customer-facing order timeline without invoking a second
+      // OBER dispatch. The database trigger mirrors this status to order_tracking.
+      if (order.status !== nextStatus) {
+        const { data, error: statusError } = await supabase
+          .from('orders')
+          .update({ status: nextStatus, shipping_note: stageNote, updated_at: new Date().toISOString() })
+          .eq('id', order.id)
+          .select('id')
+          .maybeSingle();
+        if (statusError) throw new Error(statusError.message);
+        if (!data) throw new Error('No se pudo actualizar el estado del cliente. Verifica los permisos de la tienda.');
+      }
+      setOrders(previous => previous.map(item => item.id === order.id
+        ? { ...item, status: nextStatus, shippingNote: stageNote }
+        : item));
+      setStatusReadyToSend(previous => ({ ...previous, [order.id]: true }));
+
+      if (phone) {
+        const message = nextStatus === 'confirmed'
+          ? [
+              `Hola ${order.customerName}, tu pedido #${orderNumber} en ${storeName} está CONFIRMADO.`,
+              'El conductor de OBER aceptó el servicio y se dirige al comercio para recoger tu pedido.',
+              'Puedes consultar el estado en tiempo real aquí:',
+              trackingUrl,
+            ].join('\\n')
+          : nextStatus === 'shipped'
+            ? [
+                `Hola ${order.customerName}, tu pedido #${orderNumber} de ${storeName} ya fue RECOGIDO y está EN CAMINO a tu dirección.`,
+                'Consulta el seguimiento actualizado aquí:',
+                trackingUrl,
+              ].join('\\n')
+            : [
+                `¡Hola ${order.customerName}! El conductor confirmó que tu pedido #${orderNumber} de ${storeName} fue ENTREGADO.`,
+                '¡Gracias por comprar! Puedes consultar el seguimiento y calificar tu experiencia aquí:',
+                trackingUrl,
+              ].join('\\n');
+        const destination = `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
+        if (whatsappWindow && !whatsappWindow.closed) whatsappWindow.location.replace(destination);
+        else window.location.assign(destination);
+      } else {
+        whatsappWindow?.close();
+        window.alert('El estado se actualizó, pero el pedido no tiene un WhatsApp válido para notificar al cliente.');
+      }
+    } catch (error) {
+      whatsappWindow?.close();
+      window.alert(error instanceof Error ? error.message : 'No se pudo notificar el nuevo estado al cliente.');
+    } finally {
+      setUpdatingOrderId(null);
+    }
+  };
+
   const handleOrderItemStatusChange = async (order: OrderRecord, item: OrderItemRecord, nextStatus: OrderStatus) => {
     if (!store || !config || updatingOrderItemId === item.id || item.status === 'completed' || item.status === 'cancelled') return;
     const phone = sanitizeCustomerPhoneDigits(order.customerPhone);
@@ -2344,7 +2412,16 @@ export function MerchantDashboard({
                             {order.customerAddress ? ` · Entrega: ${order.customerAddress}` : ''}
                             {order.shippingMethod ? ` · Envío: ${order.shippingMethod}` : ''}
                             {order.deliveryPreference === 'ober' ? ' · Delivery solicitado: OBER' : ''}
-                            {order.deliveryPreference === 'ober' ? ` · Estado OBER: ${order.externalDeliveryStatus || (order.externalDeliveryId ? 'solicitado' : 'pendiente de despacho')}` : ''}
+                            {order.deliveryPreference === 'ober' ? ` · Estado OBER: ${({
+                              searching: 'Buscando conductor',
+                              accepted: 'Conductor aceptó y va al comercio',
+                              at_pickup: 'Conductor llegó al comercio',
+                              picked_up: 'Pedido recogido',
+                              in_transit: 'Conductor en camino al cliente',
+                              delivered: 'Entrega confirmada por el conductor',
+                              no_driver: 'Sin conductor disponible',
+                              cancelled: 'Entrega cancelada',
+                            } as Record<string, string>)[String(order.externalDeliveryStatus || '')] || order.externalDeliveryStatus || (order.externalDeliveryId ? 'solicitado' : 'pendiente de despacho')}` : ''}
                           </p>
                           {order.paymentStatus && order.paymentStatus !== 'not_required' && (
                             <div className="mt-2 w-full min-w-0 space-y-2 text-[11px]">
@@ -2375,6 +2452,45 @@ export function MerchantDashboard({
                                   Pago validado. {order.externalDeliveryStatus === 'no_driver' ? 'No se encontró conductor en un minuto. Puedes iniciar una nueva búsqueda.' : 'OBER está pendiente de asignación; vuelve a solicitar conductor si el despacho no se inició.'}
                                 </p>
                               )}
+                            </div>
+                          )}
+                          {order.deliveryPreference === 'ober' && order.externalDeliveryStatus === 'accepted' && (
+                            <div className="mt-3 rounded-xl border border-emerald-300 bg-emerald-50 p-3 text-xs text-emerald-950">
+                              <p className="font-bold">OBER: el conductor aceptó el viaje y va hacia tu comercio.</p>
+                              <p className="mt-1">Confirma al cliente que su pedido está confirmado y que el conductor ya fue asignado.</p>
+                              <button type="button" disabled={updatingOrderId === order.id}
+                                onClick={() => void handleOberCustomerStatusNotification(order, 'confirmed')}
+                                className="mt-2 min-h-[42px] rounded-lg bg-emerald-700 px-4 py-2 font-bold text-white shadow-sm hover:bg-emerald-800 disabled:opacity-60">
+                                {updatingOrderId === order.id ? 'Enviando…' : 'NOTIFICAR AL CLIENTE · CONFIRMADO'}
+                              </button>
+                            </div>
+                          )}
+                          {order.deliveryPreference === 'ober' && order.externalDeliveryStatus === 'at_pickup' && (
+                            <div role="status" className="mt-3 rounded-xl border border-sky-300 bg-sky-50 p-3 text-xs text-sky-950">
+                              <p className="font-bold">OBER: el conductor ya llegó al comercio.</p>
+                              <p className="mt-1">Prepara y entrega el pedido al conductor. Cuando lo recoja, OBER actualizará el siguiente tramo.</p>
+                            </div>
+                          )}
+                          {order.deliveryPreference === 'ober' && order.externalDeliveryStatus === 'in_transit' && (
+                            <div className="mt-3 rounded-xl border border-blue-300 bg-blue-50 p-3 text-xs text-blue-950">
+                              <p className="font-bold">OBER: el pedido ya va en camino al cliente.</p>
+                              <p className="mt-1">Notifica al cliente para que pueda ver el estado ENVIADO en el seguimiento.</p>
+                              <button type="button" disabled={updatingOrderId === order.id}
+                                onClick={() => void handleOberCustomerStatusNotification(order, 'shipped')}
+                                className="mt-2 min-h-[42px] rounded-lg bg-blue-700 px-4 py-2 font-bold text-white shadow-sm hover:bg-blue-800 disabled:opacity-60">
+                                {updatingOrderId === order.id ? 'Enviando…' : 'NOTIFICAR AL CLIENTE · ENVIADO'}
+                              </button>
+                            </div>
+                          )}
+                          {order.deliveryPreference === 'ober' && order.externalDeliveryStatus === 'delivered' && (
+                            <div className="mt-3 rounded-xl border border-violet-300 bg-violet-50 p-3 text-xs text-violet-950">
+                              <p className="font-bold">OBER: el conductor confirmó la entrega.</p>
+                              <p className="mt-1">Confirma ahora el estado ENTREGADO al cliente. Se incluirá el enlace para calificar su compra.</p>
+                              <button type="button" disabled={updatingOrderId === order.id}
+                                onClick={() => void handleOberCustomerStatusNotification(order, 'completed')}
+                                className="mt-2 min-h-[42px] rounded-lg bg-violet-700 px-4 py-2 font-bold text-white shadow-sm hover:bg-violet-800 disabled:opacity-60">
+                                {updatingOrderId === order.id ? 'Enviando…' : 'CONFIRMAR AL CLIENTE · ENTREGADO'}
+                              </button>
                             </div>
                           )}
                           {assignedAgent && (
