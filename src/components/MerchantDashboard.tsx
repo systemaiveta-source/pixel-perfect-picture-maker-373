@@ -2370,7 +2370,7 @@ export function MerchantDashboard({
                                   />
                                 </div>
                               )}
-                              {order.deliveryPreference === 'ober' && order.paymentStatus === 'verified' && order.status === 'confirmed' && !order.externalDeliveryId && (
+                              {order.deliveryPreference === 'ober' && order.paymentStatus === 'verified' && order.status === 'confirmed' && (!order.externalDeliveryId || order.externalDeliveryStatus === 'no_driver') && (
                                 <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-medium text-amber-900">
                                   Pago validado. OBER está pendiente de asignación; usa «Reintentar envío OBER» si el despacho no se inició.
                                 </p>
@@ -2409,7 +2409,7 @@ export function MerchantDashboard({
                             <option value="completed">Entregado</option>
                             <option value="cancelled">Cancelado</option>
                           </select>
-                          {order.deliveryPreference === 'ober' && order.status === 'confirmed' && ['verified', 'not_required'].includes(String(order.paymentStatus)) && !order.externalDeliveryId && (
+                          {order.deliveryPreference === 'ober' && order.status === 'confirmed' && ['verified', 'not_required'].includes(String(order.paymentStatus)) && (!order.externalDeliveryId || order.externalDeliveryStatus === 'no_driver') && (
                             <button
                               type="button"
                               disabled={updatingOrderId === order.id}
@@ -2434,7 +2434,7 @@ export function MerchantDashboard({
                               }}
                               className="min-h-[40px] rounded-lg border border-emerald-700 px-3 py-2 text-xs font-semibold text-emerald-800 hover:bg-emerald-50 disabled:opacity-60"
                             >
-                              {updatingOrderId === order.id ? 'Enviando a OBER…' : 'Reintentar envío OBER'}
+                              {updatingOrderId === order.id ? 'Buscando conductor…' : order.externalDeliveryStatus === 'no_driver' ? 'Buscar conductor nuevamente' : 'Solicitar conductor OBER'}
                             </button>
                           )}
                         </div>
