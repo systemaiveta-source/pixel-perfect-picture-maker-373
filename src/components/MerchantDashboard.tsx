@@ -39,7 +39,6 @@ import {
   getStoreOrdersAndAnalytics,
   getUserPaymentRequests,
   getOrderPaymentProofUrl,
-  getOrderTrackingCode,
   incrementProfileStorage,
   makeId,
   PLAN_CATALOG,
@@ -1100,7 +1099,7 @@ export function MerchantDashboard({
           `Hola ${order.customerName}, confirmamos tu pago y tu pedido #${order.id.slice(-6).toUpperCase()} en ${store?.storeName || config?.storeName || 'WhatsShop'} está CONFIRMADO.`,
           order.deliveryPreference === 'ober' ? 'Estamos solicitando un conductor de OBER para tu entrega.' : 'El comercio está preparando tu pedido.',
           `Consulta el estado aquí: ${trackingUrl}`,
-        ].join('\\n');
+        ].join('\n');
         const destination = `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
         if (whatsappWindow && !whatsappWindow.closed) whatsappWindow.location.replace(destination);
         else window.location.assign(destination);
@@ -2265,7 +2264,7 @@ export function MerchantDashboard({
                   const isTerminal = false; // Los pedidos pueden reabrirse y corregirse hasta el cierre operativo.
                   const currentShippingNote =
                     shippingNotes[order.id] ?? order.shippingNote ?? '';
-                  const trackingUrl = buildOrderTrackingUrl(config, order.id, store.slug);
+                  const trackingUrl = buildOrderTrackingUrl(config, order.trackingCode || '', store.slug);
                   const customerStatusMessage = order.status === 'completed'
                     ? `¡Hola ${order.customerName}! Tu pedido en ${store.storeName} ha sido entregado. ¡Gracias por tu compra! Puedes calificar tu experiencia aquí: ${trackingUrl}`
                     : `Hola ${order.customerName}, tu pedido #${order.id.slice(-6).toUpperCase()} en ${store.storeName} ahora está: ${getOrderStatusLabel(order.status)}.${
