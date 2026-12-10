@@ -69,7 +69,7 @@ export function CartDrawer({
     address: '',
     paymentMethod: '',
     shippingMethod: shippingMethods.find(method => method.enabled)?.name || '',
-    deliveryProvider: 'store',
+    deliveryProvider: typeof window !== 'undefined' && window.sessionStorage.getItem('whatsshop:preferred-delivery') === 'ober' ? 'ober' : 'store',
     notes: '',
   });
   const [proofFile, setProofFile] = useState<File | null>(null);
@@ -115,7 +115,10 @@ export function CartDrawer({
 
   useEffect(() => {
     if (!shippingEnabled && oberAvailable) setCustomer(current => ({ ...current, deliveryProvider: 'ober' }));
-    else if (!oberAvailable && customer.deliveryProvider === 'ober') setCustomer(current => ({ ...current, deliveryProvider: 'store' }));
+    else if (!oberAvailable && customer.deliveryProvider === 'ober') {
+      setCustomer(current => ({ ...current, deliveryProvider: 'store' }));
+      try { window.sessionStorage.removeItem('whatsshop:preferred-delivery'); } catch { /* storage may be disabled */ }
+    }
   }, [shippingEnabled, oberAvailable, customer.deliveryProvider]);
 
   useEffect(() => {
@@ -454,7 +457,7 @@ export function CartDrawer({
                       <div className="space-y-2">
                         {shippingEnabled && (
                           <label className={`flex cursor-pointer items-start gap-3 rounded-lg border p-3 ${customer.deliveryProvider !== 'ober' ? 'border-[var(--accent)] bg-[var(--surface-muted)]' : 'border-[var(--hairline)]'}`}>
-                            <input type="radio" name="checkout-delivery-provider" value="store" checked={customer.deliveryProvider !== 'ober'} onChange={() => setCustomer(current => ({ ...current, deliveryProvider: 'store' }))} className="mt-0.5 accent-[var(--accent)]" />
+                            <input type="radio" name="checkout-delivery-provider" value="store" checked={customer.deliveryProvider !== 'ober'} onChange={() => { try { window.sessionStorage.removeItem('whatsshop:preferred-delivery'); } catch { /* storage may be disabled */ } setCustomer(current => ({ ...current, deliveryProvider: 'store' })); }} className="mt-0.5 accent-[var(--accent)]" />
                             <span className="min-w-0 flex-1">
                               <span className="block text-sm font-semibold text-[var(--ink)]">Delivery propio del comercio</span>
                               <span className="block text-xs text-[var(--ink-muted)]">La tienda coordina y realiza la entrega.</span>
@@ -463,7 +466,7 @@ export function CartDrawer({
                         )}
                         {oberAvailable && (
                           <label className={`flex cursor-pointer items-start gap-3 rounded-lg border p-3 ${customer.deliveryProvider === 'ober' ? 'border-[var(--accent)] bg-[var(--surface-muted)]' : 'border-[var(--hairline)]'}`}>
-                            <input type="radio" name="checkout-delivery-provider" value="ober" checked={customer.deliveryProvider === 'ober'} onChange={() => setCustomer(current => ({ ...current, deliveryProvider: 'ober' }))} className="mt-0.5 accent-[var(--accent)]" />
+                            <input type="radio" name="checkout-delivery-provider" value="ober" checked={customer.deliveryProvider === 'ober'} onChange={() => { try { window.sessionStorage.setItem('whatsshop:preferred-delivery', 'ober'); } catch { /* storage may be disabled */ } setCustomer(current => ({ ...current, deliveryProvider: 'ober' })); }} className="mt-0.5 accent-[var(--accent)]" />
                             <span className="min-w-0 flex-1">
                               <span className="block text-sm font-semibold text-[var(--ink)]">Solicitar delivery con OBER</span>
                               <span className="block text-xs text-[var(--ink-muted)]">OBER buscará un conductor disponible después de que el comercio confirme el pedido. La tarifa se confirma al coordinar el servicio.</span>
