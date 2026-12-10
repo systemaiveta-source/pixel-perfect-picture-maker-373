@@ -57,5 +57,5 @@ Deno.serve(async (req: Request) => {
   }
   const result = await response.json().catch(() => ({}));
   if (!response.ok || !result.quote) return json({ error: result.error || "No se pudo calcular la tarifa de OBER." }, response.status >= 400 ? response.status : 502);
-  return json({ quote: result.quote, currency: currencyCode });
+  return json({ quote: result.quote, currency: currencyCode, currency_exponent: Number(currency.minor_unit) });
 });
