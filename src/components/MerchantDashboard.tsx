@@ -2431,10 +2431,10 @@ export function MerchantDashboard({
                               <span className={order.paymentStatus === 'submitted' || order.paymentStatus === 'verified' ? 'text-emerald-700' : 'text-amber-700'}>
                                 {order.paymentStatus === 'submitted' ? 'Comprobante recibido' : order.paymentStatus === 'verified' ? 'Pago verificado' : order.paymentStatus === 'rejected' ? 'Comprobante rechazado' : 'Pendiente de comprobante'}
                               </span>
-                              {order.paymentProofPath && (
+                              {(order.paymentProofPath || order.deliveryPreference === 'ober') && (
                                 <div className="block w-full min-w-0">
                                   <OrderPaymentProofCard
-                                    path={order.paymentProofPath}
+                                    path={order.paymentProofPath || undefined}
                                     paymentStatus={order.paymentStatus}
                                     deliveryPreference={order.deliveryPreference}
                                     orderStatus={order.status}
@@ -2468,7 +2468,7 @@ export function MerchantDashboard({
                                   />
                                 </div>
                               )}
-                              {order.deliveryPreference === 'ober' && order.paymentStatus === 'verified' && order.status === 'confirmed' && order.externalDeliveryStatus !== 'delivered' && (!order.externalDeliveryId || order.externalDeliveryStatus === 'no_driver') && (
+                              {order.deliveryPreference === 'ober' && order.paymentStatus === 'verified' && order.status !== 'completed' && order.externalDeliveryStatus !== 'delivered' && (!order.externalDeliveryId || order.externalDeliveryStatus === 'no_driver') && (
                                 <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-medium text-amber-900">
                                   {order.externalDeliveryStatus === 'no_driver' ? 'OBER no encontró un chofer disponible. Puedes volver a llamar al chofer.' : 'La solicitud está pendiente de asignación. Puedes volver a intentar el llamado si no avanza.'}
                                 </p>
