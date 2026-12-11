@@ -1084,6 +1084,12 @@ export function MerchantDashboard({
 
   const handleConfirmPaymentAndDispatch = async (order: OrderRecord) => {
     if (updatingOrderId === order.id) return;
+    // A completed order or a delivery already marked delivered is terminal:
+    // reopening its voucher must never roll it back or request another driver.
+    if (order.status === 'completed' || order.externalDeliveryStatus === 'delivered') {
+      window.alert('Este pedido ya está FINALIZADO. No es posible volver a solicitar un conductor.');
+      return;
+    }
     const phone = sanitizeCustomerPhoneDigits(order.customerPhone);
     const whatsappWindow = phone ? window.open('about:blank', '_blank') : null;
     setUpdatingOrderId(order.id);
@@ -2434,6 +2440,8 @@ export function MerchantDashboard({
                                     path={order.paymentProofPath}
                                     paymentStatus={order.paymentStatus}
                                     deliveryPreference={order.deliveryPreference}
+                                    orderStatus={order.status}
+                                    externalDeliveryStatus={order.externalDeliveryStatus}
                                     busy={updatingOrderId === order.id}
                                     onConfirm={() => void handleConfirmPaymentAndDispatch(order)}
                                     onReject={async () => {
@@ -2447,7 +2455,7 @@ export function MerchantDashboard({
                                   />
                                 </div>
                               )}
-                              {order.deliveryPreference === 'ober' && order.paymentStatus === 'verified' && order.status === 'confirmed' && (!order.externalDeliveryId || order.externalDeliveryStatus === 'no_driver') && (
+                              {order.deliveryPreference === 'ober' && order.paymentStatus === 'verified' && order.status === 'confirmed' && order.externalDeliveryStatus !== 'delivered' && (!order.externalDeliveryId || order.externalDeliveryStatus === 'no_driver') && (
                                 <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-medium text-amber-900">
                                   Pago validado. {order.externalDeliveryStatus === 'no_driver' ? 'No se encontró conductor en un minuto. Puedes iniciar una nueva búsqueda.' : 'OBER está pendiente de asignación; vuelve a solicitar conductor si el despacho no se inició.'}
                                 </p>
@@ -2777,9 +2785,9 @@ export function MerchantDashboard({
 }
 
 function OrderPaymentProofCard({
-  path, paymentStatus, deliveryPreference, busy, onConfirm, onReject,
+  path, paymentStatus, deliveryPreference, orderStatus, externalDeliveryStatus, busy, onConfirm, onReject,
 }: {
-  path: string; paymentStatus?: string; deliveryPreference?: string; busy: boolean;
+  path: string; paymentStatus?: string; deliveryPreference?: string; orderStatus?: string; externalDeliveryStatus?: string; busy: boolean;
   onConfirm: () => void; onReject: () => void;
 }) {
   const [url, setUrl] = useState('');
@@ -2790,10 +2798,11 @@ function OrderPaymentProofCard({
       .catch(error => { if (active) setLoadError(error instanceof Error ? error.message : 'No se pudo cargar el comprobante.'); });
     return () => { active = false; };
   }, [path]);
-  const awaitingReview = paymentStatus === 'submitted';
+  const isFinalized = orderStatus === 'completed' || externalDeliveryStatus === 'delivered';
+  const awaitingReview = paymentStatus === 'submitted' && !isFinalized;
   const isPdf = /\\.pdf(?:$|\\?)/i.test(path);
   return (
-    <div className="mt-2 block w-full min-w-0 max-w-none overflow-hidden rounded-xl border border-emerald-200 bg-white sm:max-w-[360px]">
+    <div className={`mt-2 block w-full min-w-0 max-w-none overflow-hidden rounded-xl border sm:max-w-[360px] ${isFinalized ? 'border-red-300 bg-red-50' : 'border-emerald-200 bg-white'}`}>
       <div className="relative min-h-28 bg-[#F1F0EC]">
         {url && (isPdf
           ? <a href={url} target="_blank" rel="noreferrer" className="flex min-h-28 items-center justify-center text-sm font-semibold text-[#1B5E3A] underline">Ver comprobante PDF</a>
@@ -2801,7 +2810,7 @@ function OrderPaymentProofCard({
         {!url && <p className="p-5 text-center text-xs text-[#5C5B57]">{loadError || 'Cargando comprobante…'}</p>}
       </div>
       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-emerald-100 p-2.5 text-xs">
-        <span className="font-semibold text-[#1B5E3A]">{paymentStatus === 'verified' ? 'Pago confirmado' : paymentStatus === 'rejected' ? 'Comprobante rechazado' : awaitingReview ? 'Comprobante pendiente de validar' : 'Revisar comprobante'}</span>
+        <span className={`font-bold ${isFinalized ? 'text-red-700' : 'text-[#1B5E3A]'}`}>{isFinalized ? 'FINALIZADO · NO SE PUEDE VOLVER A SOLICITAR OBER' : paymentStatus === 'verified' ? 'Pago confirmado' : paymentStatus === 'rejected' ? 'Comprobante rechazado' : awaitingReview ? 'Comprobante pendiente de validar' : 'Revisar comprobante'}</span>
         {url && <a href={url} download target="_blank" rel="noreferrer" className="font-semibold text-[#1B5E3A] underline">Descargar archivo</a>}
       </div>
       {awaitingReview && (
