@@ -3,14 +3,14 @@ import type { FormEvent } from 'react';
 import { supabase } from '../lib/supabase';
 import type { StoreRecord, StoreSettingsRecord, OrderRecord } from '../types/catalog';
 
-type Account = { id: string; account_code: string; name: string; account_type: string; normal_balance: string; is_system: boolean; is_active: boolean };
+type Account = { id: string; account_code: string; name: string; account_type: string; normal_balance: string; is_system: boolean; is_active: boolean; parent_account_id?: string | null };
 type Journal = { id: string; journal_date: string; description: string; reference: string; source_type: string; source_id: string | null; status: string; currency: string; total_debit: number; total_credit: number };
 type JournalLine = { id: string; journal_id: string; account_id: string; debit: number; credit: number; description: string };
 type Expense = { id: string; expense_date: string; vendor_name: string; description: string; amount: number; currency: string; reference: string; payment_method: string };
 // Includes the contact and document metadata rendered on printable accounting documents.
 type Contact = { id: string; contact_type: string; name: string; email: string; phone: string; tax_id: string; address: string; notes: string };
 type AccountingDocument = { id: string; document_type: string; document_number: string; issue_date: string; due_date: string | null; currency: string; subtotal: number; tax_total: number; total: number; amount_paid: number; status: string; contact_id: string | null; notes: string };
-type InventoryProduct = { id: string; name: string; sku: string; image_url: string; created_at: string; stock_quantity: number | null; cost_price: number; reorder_level: number; stock_status: string };
+type InventoryProduct = { id: string; name: string; sku: string; image_url: string; created_at: string; stock_quantity: number | null; cost_price: number; price: number; unit: string; tax_rate: number; reorder_level: number; stock_status: string };
 type InventoryMovement = { id: string; product_id: string; movement_type: string; movement_date: string; quantity: number; unit_cost: number; total_cost: number; reference: string; notes: string };
 type BankReconciliation = { id: string; account_id: string; period_start: string; period_end: string; opening_balance: number; closing_balance: number; status: string };
 type BankStatementLine = { id: string; reconciliation_id: string; transaction_date: string; description: string; reference: string; debit: number; credit: number; matched_journal_line_id: string | null };
@@ -60,7 +60,7 @@ export function AccountingDashboard({ store, settings, orders, onExit }: Props) 
   const [periodForm, setPeriodForm] = useState({ start: new Date(new Date().getFullYear(), 0, 1).toISOString().slice(0,10), end: today() });
   const [manualJournal, setManualJournal] = useState({ date: today(), description: '', reference: '', lines: [{ accountId: '', description: '', debit: '', credit: '' }, { accountId: '', description: '', debit: '', credit: '' }] });
   const [selectedDocumentId, setSelectedDocumentId] = useState('');
-  const [documentForm, setDocumentForm] = useState({ type: 'sales_invoice', number: '', issueDate: today(), dueDate: '', contactId: '', description: '', quantity: '1', unitPrice: '', taxRate: '0', notes: '' });
+  const [documentForm, setDocumentForm] = useState({ type: 'sales_invoice', number: '', issueDate: today(), dueDate: '', contactId: '', productId: '', description: '', quantity: '1', unitPrice: '', taxRate: '0', notes: '' });
   const [contactForm, setContactForm] = useState({ type: 'both', name: '', email: '', phone: '', taxId: '' });
   const [paymentForm, setPaymentForm] = useState({ date: today(), method: 'cash', cashAccount: '', amount: '', reference: '', notes: '' });
   const [loading, setLoading] = useState(true);
@@ -70,7 +70,7 @@ export function AccountingDashboard({ store, settings, orders, onExit }: Props) 
   const [period, setPeriod] = useState<'month' | 'quarter' | 'year' | 'all' | 'custom'>('month');
   const [reportRange, setReportRange] = useState({ start: new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString().slice(0,10), end: today() });
   const [expense, setExpense] = useState({ date: today(), vendor: '', description: '', amount: '', category: '', payment: '', reference: '', method: 'cash' });
-  const [newAccount, setNewAccount] = useState({ code: '', name: '', type: 'expense' });
+  const [newAccount, setNewAccount] = useState({ code: '', name: '', type: 'expense', parentId: '' });
   const [currency, setCurrency] = useState(settings?.currency || 'USD');
   const [taxName, setTaxName] = useState('');
   const [taxRate, setTaxRate] = useState('0');
@@ -93,7 +93,7 @@ export function AccountingDashboard({ store, settings, orders, onExit }: Props) 
         supabase.from('accounting_expenses').select('*').eq('store_id', store.id).order('expense_date', { ascending: false }).limit(500),
         supabase.from('accounting_documents').select('*').eq('store_id', store.id).order('issue_date', { ascending: false }).limit(500),
         supabase.from('accounting_contacts').select('*').eq('store_id', store.id).order('name'),
-        supabase.from('products').select('id,name,sku,image_url,created_at,stock_quantity,cost_price,reorder_level,stock_status').eq('store_id', store.id).order('name'),
+        supabase.from('products').select('id,name,sku,image_url,created_at,stock_quantity,cost_price,price,unit,tax_rate,reorder_level,stock_status').eq('store_id', store.id).order('name'),
         supabase.from('accounting_inventory_movements').select('*').eq('store_id', store.id).order('movement_date', { ascending: false }).limit(500),
         supabase.from('accounting_bank_reconciliations').select('*').eq('store_id', store.id).order('period_end', { ascending: false }),
         supabase.from('accounting_bank_statement_lines').select('*').eq('store_id', store.id).order('transaction_date', { ascending: false }).limit(1000),
@@ -275,11 +275,12 @@ export function AccountingDashboard({ store, settings, orders, onExit }: Props) 
       const { error: insertError } = await supabase.from('accounting_accounts').insert({
         store_id: store.id, owner_uid: store.ownerUid, account_code: newAccount.code.trim(),
         name: newAccount.name.trim(), account_type: type,
+        parent_account_id: newAccount.parentId || null,
         normal_balance: ['liability','equity','income'].includes(type) ? 'credit' : 'debit',
         is_system: false, is_active: true,
       });
       if (insertError) throw insertError;
-      setNewAccount({ code: '', name: '', type: 'expense' });
+      setNewAccount({ code: '', name: '', type: 'expense', parentId: '' });
       setNotice('Cuenta contable creada.');
       await load();
     } catch (cause) { setError(cause instanceof Error ? cause.message : 'No se pudo crear la cuenta.'); }
@@ -325,16 +326,17 @@ export function AccountingDashboard({ store, settings, orders, onExit }: Props) 
   const saveDocument = async (event: FormEvent) => {
     event.preventDefault(); setSaving(true); setError(''); setNotice('');
     try {
-      const { error: rpcError } = await supabase.rpc('create_accounting_document', {
+      if (!documentForm.productId) throw new Error('Selecciona el producto de la factura.');
+      const { error: rpcError } = await supabase.rpc('create_accounting_product_document', {
         p_store_id: store.id, p_contact_id: documentForm.contactId || null,
         p_document_type: documentForm.type, p_document_number: documentForm.number,
         p_issue_date: documentForm.issueDate, p_due_date: documentForm.dueDate || null,
-        p_currency: currentCurrency, p_description: documentForm.description,
+        p_currency: currentCurrency, p_product_id: documentForm.productId,
         p_quantity: Number(documentForm.quantity), p_unit_price: Number(documentForm.unitPrice),
         p_tax_rate: Number(documentForm.taxRate), p_notes: documentForm.notes,
       });
       if (rpcError) throw rpcError;
-      setDocumentForm({ type: 'sales_invoice', number: '', issueDate: today(), dueDate: '', contactId: '', description: '', quantity: '1', unitPrice: '', taxRate, notes: '' });
+      setDocumentForm({ type: 'sales_invoice', number: '', issueDate: today(), dueDate: '', contactId: '', productId: '', description: '', quantity: '1', unitPrice: '', taxRate, notes: '' });
       setNotice(documentForm.type === 'sales_invoice' ? 'Factura emitida y asiento contable creado.' : 'Factura de proveedor registrada y asiento contable creado.');
       await load();
     } catch (cause) { setError(cause instanceof Error ? cause.message : 'No se pudo registrar el documento.'); }
@@ -602,7 +604,7 @@ export function AccountingDashboard({ store, settings, orders, onExit }: Props) 
   };
 
   const nav = [
-    ['overview','Resumen'],['expenses','Gastos'],['documents','Facturas y compras'],['contacts','Contactos'],['inventory','Inventario'],['bank','Conciliación bancaria'],['journal','Libro diario'],['accounts','Plan de cuentas'],['receivables','Por cobrar'],['closing','Cierres'],['reports','Informes'],
+    ['overview','Resumen'],['expenses','Gastos'],['documents','Facturas y compras'],['contacts','Contactos'],['inventory','Inventario'],['bank','Flujo de caja'],['journal','Libro diario'],['accounts','Plan de cuentas'],['receivables','Por cobrar'],['closing','Cierres'],['reports','Informes'],
   ] as const;
 
   return <div className="space-y-5">
