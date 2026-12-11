@@ -2805,13 +2805,14 @@ export function MerchantDashboard({
 function OrderPaymentProofCard({
   path, paymentStatus, deliveryPreference, orderStatus, externalDeliveryStatus, externalDeliveryId, busy, onConfirm, onRequestOber, onReject,
 }: {
-  path: string; paymentStatus?: string; deliveryPreference?: string; orderStatus?: string; externalDeliveryStatus?: string; externalDeliveryId?: string | null; busy: boolean;
+  path?: string; paymentStatus?: string; deliveryPreference?: string; orderStatus?: string; externalDeliveryStatus?: string; externalDeliveryId?: string | null; busy: boolean;
   onConfirm: () => void; onRequestOber: () => void; onReject: () => void;
 }) {
   const [url, setUrl] = useState('');
   const [loadError, setLoadError] = useState('');
   useEffect(() => {
     let active = true;
+    if (!path) { setUrl(''); setLoadError(''); return () => { active = false; }; }
     void getOrderPaymentProofUrl(path).then(value => { if (active) setUrl(value); })
       .catch(error => { if (active) setLoadError(error instanceof Error ? error.message : 'No se pudo cargar el comprobante.'); });
     return () => { active = false; };
@@ -2822,19 +2823,21 @@ function OrderPaymentProofCard({
   const canRequestOber = deliveryPreference === 'ober' && paymentStatus === 'verified'
     && orderStatus === 'confirmed' && !isFinalized
     && (!externalDeliveryId || ['no_driver', 'failed', 'cancelled'].includes(deliveryStatus));
-  const isPdf = /\\.pdf(?:$|\\?)/i.test(path);
+  const isPdf = /\\.pdf(?:$|\\?)/i.test(path || '');
   return (
     <div className={`mt-2 block w-full min-w-0 max-w-none overflow-hidden rounded-xl border sm:max-w-[360px] ${isFinalized ? 'border-red-300 bg-red-50' : 'border-emerald-200 bg-white'}`}>
-      <div className="relative min-h-28 bg-[#F1F0EC]">
-        {url && (isPdf
-          ? <a href={url} target="_blank" rel="noreferrer" className="flex min-h-28 items-center justify-center text-sm font-semibold text-[#1B5E3A] underline">Ver comprobante PDF</a>
-          : <a href={url} target="_blank" rel="noreferrer"><img src={url} alt="Comprobante de pago enviado por el cliente" className="block max-h-64 w-full object-contain" /></a>)}
-        {!url && <p className="p-5 text-center text-xs text-[#5C5B57]">{loadError || 'Cargando comprobante…'}</p>}
-      </div>
-      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-emerald-100 p-2.5 text-xs">
-        <span className={`font-bold ${isFinalized ? 'text-red-700' : 'text-[#1B5E3A]'}`}>{isFinalized ? 'FINALIZADO · NO SE PUEDE VOLVER A SOLICITAR OBER' : paymentStatus === 'verified' ? 'Pago confirmado' : paymentStatus === 'rejected' ? 'Comprobante rechazado' : awaitingReview ? 'Comprobante pendiente de validar' : 'Revisar comprobante'}</span>
-        {url && <a href={url} download target="_blank" rel="noreferrer" className="font-semibold text-[#1B5E3A] underline">Descargar archivo</a>}
-      </div>
+      {path && <>
+        <div className="relative min-h-28 bg-[#F1F0EC]">
+          {url && (isPdf
+            ? <a href={url} target="_blank" rel="noreferrer" className="flex min-h-28 items-center justify-center text-sm font-semibold text-[#1B5E3A] underline">Ver comprobante PDF</a>
+            : <a href={url} target="_blank" rel="noreferrer"><img src={url} alt="Comprobante de pago enviado por el cliente" className="block max-h-64 w-full object-contain" /></a>)}
+          {!url && <p className="p-5 text-center text-xs text-[#5C5B57]">{loadError || 'Cargando comprobante…'}</p>}
+        </div>
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-emerald-100 p-2.5 text-xs">
+          <span className={`font-bold ${isFinalized ? 'text-red-700' : 'text-[#1B5E3A]'}`}>{isFinalized ? 'FINALIZADO · NO SE PUEDE VOLVER A SOLICITAR OBER' : paymentStatus === 'verified' ? 'Pago confirmado' : paymentStatus === 'rejected' ? 'Comprobante rechazado' : awaitingReview ? 'Comprobante pendiente de validar' : 'Revisar comprobante'}</span>
+          {url && <a href={url} download target="_blank" rel="noreferrer" className="font-semibold text-[#1B5E3A] underline">Descargar archivo</a>}
+        </div>
+      </>}
       {deliveryPreference === 'ober' && (
         <div className={`border-t p-3 ${deliveryStatus === 'no_driver' || deliveryStatus === 'failed' ? 'border-amber-200 bg-amber-50' : deliveryStatus === 'delivered' ? 'border-red-200 bg-red-50' : deliveryStatus === 'in_transit' ? 'border-blue-200 bg-blue-50' : deliveryStatus === 'at_pickup' ? 'border-sky-200 bg-sky-50' : deliveryStatus === 'accepted' ? 'border-emerald-200 bg-emerald-50' : 'border-slate-200 bg-slate-50'}`}>
           <p className="text-[11px] font-bold uppercase tracking-wide text-slate-600">Seguimiento del chofer · OBER</p>
