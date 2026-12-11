@@ -2426,11 +2426,11 @@ export function MerchantDashboard({
                               not_requested: 'Pendiente de solicitud', dispatch_pending: 'Preparando solicitud', searching: 'Buscando chofer', assigned: 'Chofer asignado', accepted: 'Recibido por el chofer', at_pickup: 'Chofer llegó al comercio', picked_up: 'Pedido recogido por el chofer', in_transit: 'Pedido en camino al cliente', delivered: 'Entregado', no_driver: 'No hay chofer disponible', failed: 'No se pudo completar la solicitud', cancelled: 'Servicio cancelado',
                             } as Record<string, string>)[String(order.externalDeliveryStatus || '')] || 'Pendiente de despacho'}` : ''}
                           </p>
-                          {order.paymentStatus && order.paymentStatus !== 'not_required' && (
+                          {((order.paymentStatus && order.paymentStatus !== 'not_required') || order.deliveryPreference === 'ober') && (
                             <div className="mt-2 w-full min-w-0 space-y-2 text-[11px]">
-                              <span className={order.paymentStatus === 'submitted' || order.paymentStatus === 'verified' ? 'text-emerald-700' : 'text-amber-700'}>
+                              {order.paymentStatus && order.paymentStatus !== 'not_required' && <span className={order.paymentStatus === 'submitted' || order.paymentStatus === 'verified' ? 'text-emerald-700' : 'text-amber-700'}>
                                 {order.paymentStatus === 'submitted' ? 'Comprobante recibido' : order.paymentStatus === 'verified' ? 'Pago verificado' : order.paymentStatus === 'rejected' ? 'Comprobante rechazado' : 'Pendiente de comprobante'}
-                              </span>
+                              </span>}
                               {(order.paymentProofPath || order.deliveryPreference === 'ober') && (
                                 <div className="block w-full min-w-0">
                                   <OrderPaymentProofCard
