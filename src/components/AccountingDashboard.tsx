@@ -10,6 +10,7 @@ type Expense = { id: string; expense_date: string; vendor_name: string; descript
 // Includes the contact and document metadata rendered on printable accounting documents.
 type Contact = { id: string; contact_type: string; name: string; email: string; phone: string; tax_id: string; address: string; notes: string };
 type AccountingDocument = { id: string; document_type: string; document_number: string; issue_date: string; due_date: string | null; currency: string; subtotal: number; tax_total: number; total: number; amount_paid: number; status: string; contact_id: string | null; notes: string };
+type StoreCategory = { id: string; name: string };
 type InventoryProduct = { id: string; name: string; sku: string; image_url: string; created_at: string; stock_quantity: number | null; cost_price: number; price: number; unit: string; tax_rate: number; reorder_level: number; stock_status: string };
 type InventoryMovement = { id: string; product_id: string; movement_type: string; movement_date: string; quantity: number; unit_cost: number; total_cost: number; reference: string; notes: string };
 type BankReconciliation = { id: string; account_id: string; period_start: string; period_end: string; opening_balance: number; closing_balance: number; status: string };
@@ -39,6 +40,8 @@ export function AccountingDashboard({ store, settings, orders, onExit }: Props) 
   const [documents, setDocuments] = useState<AccountingDocument[]>([]);
   const [contacts, setContacts] = useState<Contact[]>([]);
   const [inventoryProducts, setInventoryProducts] = useState<InventoryProduct[]>([]);
+  const [productCategories, setProductCategories] = useState<StoreCategory[]>([]);
+  const [newInventoryProduct, setNewInventoryProduct] = useState({name:'',sku:'',category:'',unit:'unidad',cost:'',price:'',tax:'0',stock:'0'});
   const [inventorySearch, setInventorySearch] = useState('');
   const [inventoryDate, setInventoryDate] = useState('');
   const [inventoryMovements, setInventoryMovements] = useState<InventoryMovement[]>([]);
@@ -86,7 +89,7 @@ export function AccountingDashboard({ store, settings, orders, onExit }: Props) 
         store_id: store.id, owner_uid: store.ownerUid, currency: settings?.currency || currency || 'USD',
       }, { onConflict: 'store_id', ignoreDuplicates: true });
       if (setupError) throw setupError;
-      const [settingsResult, accountResult, journalResult, expenseResult, documentResult, contactResult, productResult, movementResult, bankRecResult, bankLineResult, closureResult] = await Promise.all([
+      const [settingsResult, accountResult, journalResult, expenseResult, documentResult, contactResult, productResult, categoryResult, movementResult, bankRecResult, bankLineResult, closureResult] = await Promise.all([
         supabase.from('accounting_settings').select('*').eq('store_id', store.id).single(),
         supabase.from('accounting_accounts').select('*').eq('store_id', store.id).order('account_code'),
         supabase.from('accounting_journals').select('*').eq('store_id', store.id).order('journal_date', { ascending: false }).limit(500),
@@ -94,6 +97,7 @@ export function AccountingDashboard({ store, settings, orders, onExit }: Props) 
         supabase.from('accounting_documents').select('*').eq('store_id', store.id).order('issue_date', { ascending: false }).limit(500),
         supabase.from('accounting_contacts').select('*').eq('store_id', store.id).order('name'),
         supabase.from('products').select('id,name,sku,image_url,created_at,stock_quantity,cost_price,price,unit,tax_rate,reorder_level,stock_status').eq('store_id', store.id).order('name'),
+        supabase.from('categories').select('id,name').eq('store_id', store.id).order('sort_order'),
         supabase.from('accounting_inventory_movements').select('*').eq('store_id', store.id).order('movement_date', { ascending: false }).limit(500),
         supabase.from('accounting_bank_reconciliations').select('*').eq('store_id', store.id).order('period_end', { ascending: false }),
         supabase.from('accounting_bank_statement_lines').select('*').eq('store_id', store.id).order('transaction_date', { ascending: false }).limit(1000),
@@ -106,6 +110,7 @@ export function AccountingDashboard({ store, settings, orders, onExit }: Props) 
       if (documentResult.error) throw documentResult.error;
       if (contactResult.error) throw contactResult.error;
       if (productResult.error) throw productResult.error;
+      if (categoryResult.error) throw categoryResult.error;
       if (movementResult.error) throw movementResult.error;
       if (bankRecResult.error) throw bankRecResult.error;
       if (bankLineResult.error) throw bankLineResult.error;
@@ -118,6 +123,8 @@ export function AccountingDashboard({ store, settings, orders, onExit }: Props) 
       setDocuments((documentResult.data || []) as AccountingDocument[]);
       setContacts((contactResult.data || []) as Contact[]);
       const nextProducts = (productResult.data || []) as InventoryProduct[];
+      setProductCategories((categoryResult.data || []) as StoreCategory[]);
+      setNewInventoryProduct((current) => ({...current,category:current.category || categoryResult.data?.[0]?.name || ''}));
       setInventoryProducts(nextProducts);
       setCostDrafts(Object.fromEntries(nextProducts.map((product) => [product.id, { cost: String(product.cost_price ?? 0), reorder: String(product.reorder_level ?? 0) }])));
       setInventoryMovements((movementResult.data || []) as InventoryMovement[]);
@@ -367,6 +374,30 @@ export function AccountingDashboard({ store, settings, orders, onExit }: Props) 
       setNotice('Cobro o pago aplicado; el saldo del documento fue actualizado.');
       await load();
     } catch (cause) { setError(cause instanceof Error ? cause.message : 'No se pudo registrar el pago.'); }
+    finally { setSaving(false); }
+  };
+
+  const createInventoryProduct = async (event: FormEvent) => {
+    event.preventDefault(); setSaving(true); setError(''); setNotice('');
+    try {
+      if (!newInventoryProduct.name.trim() || !newInventoryProduct.category) throw new Error('Completa el nombre y la categoría del producto.');
+      const cost=Number(newInventoryProduct.cost), price=Number(newInventoryProduct.price), tax=Number(newInventoryProduct.tax), stock=Number(newInventoryProduct.stock);
+      if (![cost,price,tax,stock].every(Number.isFinite) || cost<0 || price<0 || tax<0 || tax>100 || stock<0 || !Number.isInteger(stock)) throw new Error('Revisa costo, precio, IVA y existencias.');
+      const {data:auth}=await supabase.auth.getUser();
+      if(!auth.user || auth.user.id!==store.ownerUid) throw new Error('No tienes permiso para crear productos en esta tienda.');
+      const {error:insertError}=await supabase.from('products').insert({
+        id: 'prod-'+crypto.randomUUID(),store_id:store.id,owner_uid:store.ownerUid,is_public:false,
+        name:newInventoryProduct.name.trim(),category:newInventoryProduct.category,price,cost_price:cost,
+        unit:newInventoryProduct.unit.trim() || 'unidad',tax_rate:tax,price_mode:'fixed',margin_percentage:0,
+        sku:newInventoryProduct.sku.trim(),stock_quantity:stock,stock_status:stock===0?'out_of_stock':'in_stock',
+        reorder_level:0,description:'',image_url:'',gallery_urls:[],variants:['Estándar'],featured:false,
+        consultations_count:0,category_data:{},
+      });
+      if(insertError) throw insertError;
+      setNewInventoryProduct({name:'',sku:'',category:productCategories[0]?.name || '',unit:'unidad',cost:'',price:'',tax:'0',stock:'0'});
+      setNotice('Producto creado en el inventario contable. También queda disponible en el editor de catálogo y en el POS.');
+      await load();
+    } catch(cause) { setError(cause instanceof Error?cause.message:'No se pudo crear el producto.'); }
     finally { setSaving(false); }
   };
 
@@ -680,6 +711,19 @@ export function AccountingDashboard({ store, settings, orders, onExit }: Props) 
         <section className="rounded-xl border border-black/10 bg-white p-4"><h2 className="font-semibold">Directorio de contactos</h2><div className="mt-3 divide-y">{contacts.map((contact) => <div key={contact.id} className="py-3"><p className="text-sm font-semibold">{contact.name}</p><p className="text-xs text-[#5C5B57]">{contact.contact_type} · {contact.email || 'Sin correo'} · {contact.phone || 'Sin teléfono'} · {contact.tax_id || 'Sin identificación fiscal'}</p></div>)}{contacts.length===0 && <p className="py-5 text-sm text-[#5C5B57]">Todavía no tienes contactos.</p>}</div></section>
       </div>}
       {tab === 'inventory' && <div className="space-y-4">
+        <form onSubmit={createInventoryProduct} className="grid gap-3 rounded-xl border border-emerald-900/10 bg-white p-4 sm:grid-cols-2 xl:grid-cols-4">
+          <h2 className="font-semibold sm:col-span-2 xl:col-span-4">Agregar producto directamente al inventario contable</h2>
+          <label className="text-xs font-medium">Nombre<input required value={newInventoryProduct.name} onChange={(e)=>setNewInventoryProduct({...newInventoryProduct,name:e.target.value})} className="mt-1 min-h-10 w-full rounded-lg border px-3 text-sm"/></label>
+          <label className="text-xs font-medium">Categoría<select required value={newInventoryProduct.category} onChange={(e)=>setNewInventoryProduct({...newInventoryProduct,category:e.target.value})} className="mt-1 min-h-10 w-full rounded-lg border px-3 text-sm"><option value="">Seleccionar</option>{productCategories.map((category)=><option key={category.id} value={category.name}>{category.name}</option>)}</select></label>
+          <label className="text-xs font-medium">SKU<input value={newInventoryProduct.sku} onChange={(e)=>setNewInventoryProduct({...newInventoryProduct,sku:e.target.value})} className="mt-1 min-h-10 w-full rounded-lg border px-3 text-sm"/></label>
+          <label className="text-xs font-medium">Unidad<input value={newInventoryProduct.unit} onChange={(e)=>setNewInventoryProduct({...newInventoryProduct,unit:e.target.value})} placeholder="unidad, kg, litro…" className="mt-1 min-h-10 w-full rounded-lg border px-3 text-sm"/></label>
+          <label className="text-xs font-medium">Costo de compra<input required type="number" min="0" step="0.01" value={newInventoryProduct.cost} onChange={(e)=>setNewInventoryProduct({...newInventoryProduct,cost:e.target.value})} className="mt-1 min-h-10 w-full rounded-lg border px-3 text-sm"/></label>
+          <label className="text-xs font-medium">Precio de venta<input required type="number" min="0" step="0.01" value={newInventoryProduct.price} onChange={(e)=>setNewInventoryProduct({...newInventoryProduct,price:e.target.value})} className="mt-1 min-h-10 w-full rounded-lg border px-3 text-sm"/></label>
+          <label className="text-xs font-medium">IVA (%)<input type="number" min="0" max="100" step="0.01" value={newInventoryProduct.tax} onChange={(e)=>setNewInventoryProduct({...newInventoryProduct,tax:e.target.value})} className="mt-1 min-h-10 w-full rounded-lg border px-3 text-sm"/></label>
+          <label className="text-xs font-medium">Existencias iniciales<input type="number" min="0" step="1" value={newInventoryProduct.stock} onChange={(e)=>setNewInventoryProduct({...newInventoryProduct,stock:e.target.value})} className="mt-1 min-h-10 w-full rounded-lg border px-3 text-sm"/></label>
+          <button disabled={saving || productCategories.length===0} className="min-h-10 rounded-lg bg-[#1B5E3A] px-4 text-sm font-semibold text-white sm:col-span-2 xl:col-span-4">{saving?'Guardando…':'Crear producto y sincronizar'}</button>
+          {productCategories.length===0 && <p className="text-xs text-amber-700 sm:col-span-2 xl:col-span-4">Primero crea una categoría en el editor del catálogo.</p>}
+        </form>
         <section className="rounded-xl border border-black/10 bg-white p-4">
           <h2 className="font-semibold">Inventario visual y búsqueda de productos</h2>
           <p className="mt-1 text-xs text-[#5C5B57]">Busca dinámicamente por nombre o SKU y filtra por fecha de registro. Cada resultado muestra su imagen y las unidades disponibles. Las compras y ajustes generan asientos automáticos y actualizan existencias.</p>
