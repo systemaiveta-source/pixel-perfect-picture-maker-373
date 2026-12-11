@@ -87,10 +87,9 @@ Deno.serve(async(req:Request)=>{
   country_calling_code:store.store_country_code||store.country_code,city_name:store.city,driver_payment_method:paymentMethod,
  };
  const endpoint=Deno.env.get("OBER_PARTNER_API_URL")||"https://xttnnyykvhbajfkqjuxx.supabase.co/functions/v1/partner-create-external-delivery";
- // A no-driver result is a completed dispatch attempt, not a reusable active trip.
- // Give an explicit retry its own idempotency key so OBER can create a fresh offer.
- const retryingAfterNoDriver=String(order.external_delivery_status||"")==="no_driver" && Boolean(order.external_delivery_id);
- const dispatchIdempotencyKey=retryingAfterNoDriver ? `${order.id}:retry:${crypto.randomUUID()}` : order.id;
+ // Reuse the stable order idempotency key: OBER recognizes an existing no_driver
+ // delivery and atomically restarts its driver search instead of creating a duplicate.
+ const dispatchIdempotencyKey=order.id;
  const previousDeliveryId=String(order.external_delivery_id||"");
  let response:Response;try{response=await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/json","x-ober-partner-key":oberKey,"Idempotency-Key":dispatchIdempotencyKey},body:JSON.stringify(payload),signal:AbortSignal.timeout(12000)});}catch{return respond({error:"OBER no está disponible temporalmente. El pedido sigue confirmado; vuelve a intentar el llamado al chofer."},502);}
  const result=await response.json().catch(()=>({}));
