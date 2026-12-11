@@ -1370,16 +1370,22 @@ export async function requestOberDelivery(orderId: string): Promise<{
 export async function updateOrderStatusRecord(orderId: string, status: OrderStatus, shippingNote = ''): Promise<{ customerName: string; customerPhone: string }> {
   const cleanId = sanitizeId(orderId);
   const cleanNote = shippingNote.trim().slice(0,240);
-  // A database trigger mirrors status and customer message into order_tracking
-  // in the same transaction, keyed by order_id (never by the tracking row UUID).
-  const { data, error } = await supabase
+  // Completed orders are terminal. The conditional update prevents a stale
+  // dashboard or a reopened voucher from rolling a delivered order backwards.
+  let update = supabase
     .from('orders')
     .update({ status, shipping_note: cleanNote, updated_at: new Date().toISOString() })
-    .eq('id', cleanId)
-     .select('id,customer_name,customer_phone,delivery_preference,payment_status')
+    .eq('id', cleanId);
+  if (status !== 'completed') update = update.neq('status', 'completed');
+  const { data, error } = await update
+    .select('id,customer_name,customer_phone,delivery_preference,payment_status')
     .maybeSingle();
   if (error) throw new Error(error.message);
-  if (!data) throw new Error('No se pudo actualizar el pedido. Verifica que la tienda sea tuya y vuelve a intentarlo.');
+  if (!data) {
+    const { data: current } = await supabase.from('orders').select('status').eq('id', cleanId).maybeSingle();
+    if (current?.status === 'completed') throw new Error('Este pedido ya está FINALIZADO y no se puede reabrir ni volver a despachar.');
+    throw new Error('No se pudo actualizar el pedido. Verifica que la tienda sea tuya y vuelve a intentarlo.');
+  }
   if (status === 'confirmed' && data.delivery_preference === 'ober' && ['verified', 'not_required'].includes(String(data.payment_status))) {
     try { await requestOberDelivery(cleanId); }
     catch (dispatchError) { throw new Error('El pedido quedó confirmado, pero OBER no pudo recibir el despacho. Reintenta el envío desde el pedido o contacta soporte: ' + (dispatchError instanceof Error ? dispatchError.message : 'Error desconocido')); }
