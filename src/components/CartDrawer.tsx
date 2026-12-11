@@ -29,6 +29,7 @@ interface CartDrawerProps {
   shippingEnabled?: boolean;
   shippingMethods?: StoreCheckoutShippingMethod[];
   oberAvailable?: boolean;
+  oberPickupConfigured?: boolean;
   onSubmitOrder?: (
     customer: OrderCustomerDetails,
     draftOrderId: string,
@@ -68,6 +69,7 @@ export function CartDrawer({
   shippingEnabled = false,
   shippingMethods = [],
   oberAvailable = false,
+  oberPickupConfigured = false,
   savedProfileContact = null,
   onQuoteOberDelivery,
 }: CartDrawerProps) {
@@ -146,6 +148,12 @@ export function CartDrawer({
       setOberQuoteLoading(false);
       return;
     }
+    if (!oberPickupConfigured) {
+      setOberQuote(null);
+      setOberQuoteError('Esta tienda todavía debe registrar su punto de recogida para poder solicitar un viaje de Ober.');
+      setOberQuoteLoading(false);
+      return;
+    }
     if (customer.deliveryLatitude == null || customer.deliveryLongitude == null || !onQuoteOberDelivery) {
       setOberQuote(null);
       return;
@@ -167,7 +175,7 @@ export function CartDrawer({
       })
       .finally(() => { if (active) setOberQuoteLoading(false); });
     return () => { active = false; };
-  }, [customer.deliveryProvider, customer.deliveryLatitude, customer.deliveryLongitude, onQuoteOberDelivery]);
+  }, [customer.deliveryProvider, customer.deliveryLatitude, customer.deliveryLongitude, oberPickupConfigured, onQuoteOberDelivery]);
 
   useEffect(() => {
     const query = customer.address.trim().replace(/\s+/g, ' ');
@@ -367,8 +375,10 @@ export function CartDrawer({
       if (shippingEnabled && customer.deliveryProvider !== 'ober' && !shippingMethods.some(method => method.enabled && method.name === customer.shippingMethod)) {
         throw new Error('Selecciona un método de envío válido.');
       }
-      if (customer.deliveryProvider === 'ober' && (!oberAvailable || customer.deliveryLatitude == null || customer.deliveryLongitude == null)) {
-        throw new Error('Para solicitar Ober, comparte tu ubicación GPS y verifica que la tienda tenga su punto de recogida configurado.');
+      if (customer.deliveryProvider === 'ober' && (!oberPickupConfigured || customer.deliveryLatitude == null || customer.deliveryLongitude == null)) {
+        throw new Error(!oberPickupConfigured
+          ? 'Esta tienda debe registrar su punto de recogida antes de solicitar un viaje de Ober.'
+          : 'Comparte tu ubicación GPS para solicitar un viaje de Ober.');
       }
       if (customer.deliveryProvider === 'ober' && (!oberQuote || Date.parse(oberQuote.expiresAt) <= Date.now())) {
         throw new Error(oberQuoteError || 'Espera a que OBER calcule la tarifa antes de realizar el pedido.');

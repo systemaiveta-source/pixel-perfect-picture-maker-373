@@ -862,7 +862,8 @@ export function PublicStorePage({
         paymentMethods={bundle.settings.checkoutPaymentMethods || []}
         shippingEnabled={Boolean(bundle.settings.checkoutShippingEnabled)}
         shippingMethods={bundle.settings.checkoutShippingMethods || []}
-        oberAvailable={bundle.store.latitude != null && bundle.store.longitude != null && Boolean(bundle.store.storeAddress && bundle.store.city)}
+        oberAvailable={true}
+        oberPickupConfigured={bundle.store.latitude != null && bundle.store.longitude != null && Boolean(bundle.store.storeAddress && bundle.store.city)}
         onQuoteOberDelivery={handleQuoteOberDelivery}
         onOpenOrderTracker={handleOpenTracker}
         savedProfileContact={customerProfile ? {
