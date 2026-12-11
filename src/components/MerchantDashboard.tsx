@@ -2560,7 +2560,7 @@ export function MerchantDashboard({
                               }}
                               className="min-h-[40px] rounded-lg border border-emerald-700 px-3 py-2 text-xs font-semibold text-emerald-800 hover:bg-emerald-50 disabled:opacity-60"
                             >
-                              {updatingOrderId === order.id ? 'Buscando conductor…' : order.externalDeliveryStatus === 'no_driver' ? 'Buscar conductor nuevamente' : 'Solicitar conductor OBER'}
+                              {updatingOrderId === order.id ? 'Buscando chofer…' : order.externalDeliveryStatus === 'no_driver' ? 'Volver a llamar al chofer' : 'Solicitar chofer OBER'}
                             </button>
                           )}
                         </div>
