@@ -92,7 +92,7 @@ export function AccountingDashboard({ store, settings, orders, onExit }: Props) 
       const [settingsResult, accountResult, journalResult, expenseResult, documentResult, contactResult, productResult, categoryResult, movementResult, bankRecResult, bankLineResult, closureResult] = await Promise.all([
         supabase.from('accounting_settings').select('*').eq('store_id', store.id).single(),
         supabase.from('accounting_accounts').select('*').eq('store_id', store.id).order('account_code'),
-        supabase.from('accounting_journals').select('*').eq('store_id', store.id).order('journal_date', { ascending: false }).limit(500),
+        supabase.from('accounting_journals').select('*').eq('store_id', store.id).order('journal_date', { ascending: false }).limit(2000),
         supabase.from('accounting_expenses').select('*').eq('store_id', store.id).order('expense_date', { ascending: false }).limit(500),
         supabase.from('accounting_documents').select('*').eq('store_id', store.id).order('issue_date', { ascending: false }).limit(500),
         supabase.from('accounting_contacts').select('*').eq('store_id', store.id).order('name'),
@@ -746,7 +746,8 @@ export function AccountingDashboard({ store, settings, orders, onExit }: Props) 
       </div>}
       {tab === 'bank' && <div className="space-y-4">
         {(() => {
-          const cashAccountIds = new Set(accounts.filter((account) => account.account_type==='asset' && (['1000','1010'].includes(account.account_code) || ['1000','1010'].some(code => account.account_code.startsWith(code+'-')))).map((account)=>account.id));
+          const cashBankParents = new Set(accounts.filter((account)=>['1000','1010'].includes(account.account_code)).map((account)=>account.id));
+          const cashAccountIds = new Set(accounts.filter((account)=>account.account_type==='asset' && (cashBankParents.has(account.id) || cashBankParents.has(account.parent_account_id || ''))).map((account)=>account.id));
           const posted = new Map(journals.filter((entry)=>entry.status==='posted' && entry.currency===currentCurrency).map((entry)=>[entry.id,entry]));
           const entries = lines.filter((line)=>cashAccountIds.has(line.account_id) && posted.has(line.journal_id)).map((line)=>({line,journal:posted.get(line.journal_id)!})).sort((a,b)=>a.journal.journal_date.localeCompare(b.journal.journal_date) || a.journal.id.localeCompare(b.journal.id));
           const inflows=entries.reduce((sum,item)=>sum+Number(item.line.debit),0);
