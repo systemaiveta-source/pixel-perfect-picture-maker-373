@@ -87,7 +87,12 @@ Deno.serve(async(req:Request)=>{
   country_calling_code:store.store_country_code||store.country_code,city_name:store.city,driver_payment_method:paymentMethod,
  };
  const endpoint=Deno.env.get("OBER_PARTNER_API_URL")||"https://xttnnyykvhbajfkqjuxx.supabase.co/functions/v1/partner-create-external-delivery";
- let response:Response;try{response=await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/json","x-ober-partner-key":oberKey,"Idempotency-Key":order.id},body:JSON.stringify(payload),signal:AbortSignal.timeout(12000)});}catch{return respond({error:"OBER is temporarily unreachable. The order remains confirmed; retry delivery dispatch."},502);}
+ // A no-driver result is a completed dispatch attempt, not a reusable active trip.
+ // Give an explicit retry its own idempotency key so OBER can create a fresh offer.
+ const retryingAfterNoDriver=String(order.external_delivery_status||"")==="no_driver" && Boolean(order.external_delivery_id);
+ const dispatchIdempotencyKey=retryingAfterNoDriver ? `${order.id}:retry:${crypto.randomUUID()}` : order.id;
+ const previousDeliveryId=String(order.external_delivery_id||"");
+ let response:Response;try{response=await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/json","x-ober-partner-key":oberKey,"Idempotency-Key":dispatchIdempotencyKey},body:JSON.stringify(payload),signal:AbortSignal.timeout(12000)});}catch{return respond({error:"OBER no está disponible temporalmente. El pedido sigue confirmado; vuelve a intentar el llamado al chofer."},502);}
  const result=await response.json().catch(()=>({}));
  if(!response.ok||!result.delivery?.id){
   console.error("OBER partner dispatch rejected", {status:response.status, error:result.error||"No delivery reference returned", orderId});
@@ -106,7 +111,7 @@ Deno.serve(async(req:Request)=>{
   external_delivery_pricing_snapshot:result.quote?.snapshot??null,
   external_delivery_currency:order.currency,external_delivery_payment_method:paymentMethod,
   external_delivery_requested_at:new Date().toISOString(),external_delivery_updated_at:new Date().toISOString(),
- }).eq("id",orderId).eq("external_delivery_id","").select("external_delivery_id").maybeSingle();
+ }).eq("id",orderId).eq("external_delivery_id",previousDeliveryId).select("external_delivery_id").maybeSingle();
  if(updateError)return respond({error:"OBER accepted the request, but WhatsShop could not save the delivery reference. Contact support with order "+orderId+"."},500);
  if(!updatedOrder?.external_delivery_id){
   const {data:latest,error:latestError}=await admin.from("orders").select("external_delivery_id,external_delivery_status").eq("id",orderId).maybeSingle();
