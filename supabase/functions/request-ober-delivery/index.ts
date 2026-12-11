@@ -37,6 +37,9 @@ Deno.serve(async(req:Request)=>{
  }
  const {data:order,error:orderError}=await admin.from("orders").select("*").eq("id",orderId).maybeSingle();
  if(orderError||!order)return respond({error:"Order not found."},404);
+ // Delivered orders are terminal. Never allow a replayed voucher action,
+ // stale dashboard state, or direct function call to create another driver offer.
+ if(order.status==="completed"||String(order.external_delivery_status||"")==="delivered")return respond({error:"Este pedido ya fue entregado y está FINALIZADO. No se puede volver a solicitar un conductor."},409);
  if(order.status!=="confirmed")return respond({error:"The merchant must confirm the order before requesting OBER."},409);
  if(order.delivery_preference!=="ober")return respond({error:"This order was not assigned to OBER at checkout."},409);
  if(!["verified","not_required"].includes(String(order.payment_status)))return respond({error:"The merchandise payment must be verified before requesting OBER."},409);
