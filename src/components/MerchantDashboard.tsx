@@ -1207,7 +1207,7 @@ export function MerchantDashboard({
 
   const handleOberCustomerStatusNotification = async (
     order: OrderRecord,
-    nextStatus: Extract<OrderStatus, 'confirmed' | 'shipped' | 'completed'>
+    nextStatus: Extract<OrderStatus, 'confirmed' | 'preparing' | 'shipped' | 'completed'>
   ) => {
     if (!store || !config || updatingOrderId === order.id) return;
     const phone = sanitizeCustomerPhoneDigits(order.customerPhone);
@@ -1216,10 +1216,12 @@ export function MerchantDashboard({
     const storeName = store.storeName || config.storeName;
     const trackingUrl = buildOrderTrackingUrl(config, order.trackingCode || '', store.slug);
     const stageNote = nextStatus === 'confirmed'
-      ? 'Conductor OBER aceptó el servicio y se dirige al comercio.'
-      : nextStatus === 'shipped'
-        ? 'El conductor recogió tu pedido y ya va en camino a tu dirección.'
-        : 'El conductor confirmó que tu pedido fue entregado.';
+      ? 'El chofer recibió la solicitud y se dirige al comercio.'
+      : nextStatus === 'preparing'
+        ? 'El chofer llegó al comercio. El pedido está siendo preparado para la entrega al chofer.'
+        : nextStatus === 'shipped'
+          ? 'El chofer recogió tu pedido y va en camino a tu dirección.'
+          : 'El chofer confirmó que tu pedido fue entregado.';
     setUpdatingOrderId(order.id);
     try {
       // Update the customer-facing order timeline without invoking a second
@@ -1243,21 +1245,23 @@ export function MerchantDashboard({
         const message = nextStatus === 'confirmed'
           ? [
               `Hola ${order.customerName}, tu pedido #${orderNumber} en ${storeName} está CONFIRMADO.`,
-              'El conductor de OBER aceptó el servicio y se dirige al comercio para recoger tu pedido.',
-              'Puedes consultar el estado en tiempo real aquí:',
-              trackingUrl,
+              'El chofer recibió la solicitud y se dirige al comercio para recoger tu pedido.',
+              'Puedes consultar el estado actualizado aquí:', trackingUrl,
             ].join('\\n')
-          : nextStatus === 'shipped'
+          : nextStatus === 'preparing'
             ? [
-                `Hola ${order.customerName}, tu pedido #${orderNumber} de ${storeName} ya fue RECOGIDO y está EN CAMINO a tu dirección.`,
-                'Consulta el seguimiento actualizado aquí:',
-                trackingUrl,
+                `Hola ${order.customerName}, el chofer ya llegó al comercio de ${storeName}. Estamos preparando tu pedido para entregárselo.`,
+                'Consulta el seguimiento aquí:', trackingUrl,
               ].join('\\n')
-            : [
-                `¡Hola ${order.customerName}! El conductor confirmó que tu pedido #${orderNumber} de ${storeName} fue ENTREGADO.`,
-                '¡Gracias por comprar! Puedes consultar el seguimiento y calificar tu experiencia aquí:',
-                trackingUrl,
-              ].join('\\n');
+            : nextStatus === 'shipped'
+              ? [
+                  `Hola ${order.customerName}, tu pedido #${orderNumber} de ${storeName} ya fue recogido y está EN CAMINO a tu dirección.`,
+                  'Consulta el seguimiento actualizado aquí:', trackingUrl,
+                ].join('\\n')
+              : [
+                  `¡Hola ${order.customerName}! El chofer confirmó que tu pedido #${orderNumber} de ${storeName} fue ENTREGADO.`,
+                  '¡Gracias por comprar! Puedes consultar el seguimiento y calificar tu experiencia aquí:', trackingUrl,
+                ].join('\\n');
         const destination = `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
         if (whatsappWindow && !whatsappWindow.closed) whatsappWindow.location.replace(destination);
         else window.location.assign(destination);
@@ -2419,15 +2423,8 @@ export function MerchantDashboard({
                             {order.shippingMethod ? ` · Envío: ${order.shippingMethod}` : ''}
                             {order.deliveryPreference === 'ober' ? ' · Delivery solicitado: OBER' : ''}
                             {order.deliveryPreference === 'ober' ? ` · Estado OBER: ${({
-                              searching: 'Buscando conductor',
-                              accepted: 'Conductor aceptó y va al comercio',
-                              at_pickup: 'Conductor llegó al comercio',
-                              picked_up: 'Pedido recogido',
-                              in_transit: 'Conductor en camino al cliente',
-                              delivered: 'Entrega confirmada por el conductor',
-                              no_driver: 'Sin conductor disponible',
-                              cancelled: 'Entrega cancelada',
-                            } as Record<string, string>)[String(order.externalDeliveryStatus || '')] || order.externalDeliveryStatus || (order.externalDeliveryId ? 'solicitado' : 'pendiente de despacho')}` : ''}
+                              not_requested: 'Pendiente de solicitud', dispatch_pending: 'Preparando solicitud', searching: 'Buscando chofer', assigned: 'Chofer asignado', accepted: 'Recibido por el chofer', at_pickup: 'Chofer llegó al comercio', picked_up: 'Pedido recogido por el chofer', in_transit: 'Pedido en camino al cliente', delivered: 'Entregado', no_driver: 'No hay chofer disponible', failed: 'No se pudo completar la solicitud', cancelled: 'Servicio cancelado',
+                            } as Record<string, string>)[String(order.externalDeliveryStatus || '')] || 'Pendiente de despacho'}` : ''}
                           </p>
                           {order.paymentStatus && order.paymentStatus !== 'not_required' && (
                             <div className="mt-2 w-full min-w-0 space-y-2 text-[11px]">
@@ -2457,26 +2454,30 @@ export function MerchantDashboard({
                               )}
                               {order.deliveryPreference === 'ober' && order.paymentStatus === 'verified' && order.status === 'confirmed' && order.externalDeliveryStatus !== 'delivered' && (!order.externalDeliveryId || order.externalDeliveryStatus === 'no_driver') && (
                                 <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-medium text-amber-900">
-                                  Pago validado. {order.externalDeliveryStatus === 'no_driver' ? 'No se encontró conductor en un minuto. Puedes iniciar una nueva búsqueda.' : 'OBER está pendiente de asignación; vuelve a solicitar conductor si el despacho no se inició.'}
+                                  {order.externalDeliveryStatus === 'no_driver' ? 'OBER no encontró un chofer disponible. Puedes volver a llamar al chofer.' : 'La solicitud está pendiente de asignación. Puedes volver a intentar el llamado si no avanza.'}
                                 </p>
                               )}
                             </div>
                           )}
                           {order.deliveryPreference === 'ober' && order.externalDeliveryStatus === 'accepted' && (
                             <div className="mt-3 rounded-xl border border-emerald-300 bg-emerald-50 p-3 text-xs text-emerald-950">
-                              <p className="font-bold">OBER: el conductor aceptó el viaje y va hacia tu comercio.</p>
-                              <p className="mt-1">Confirma al cliente que su pedido está confirmado y que el conductor ya fue asignado.</p>
-                              <button type="button" disabled={updatingOrderId === order.id}
-                                onClick={() => void handleOberCustomerStatusNotification(order, 'confirmed')}
-                                className="mt-2 min-h-[42px] rounded-lg bg-emerald-700 px-4 py-2 font-bold text-white shadow-sm hover:bg-emerald-800 disabled:opacity-60">
-                                {updatingOrderId === order.id ? 'Enviando…' : 'NOTIFICAR AL CLIENTE · CONFIRMADO'}
-                              </button>
+                              <p className="font-bold">OBER: el chofer recibió la solicitud y va hacia tu comercio.</p>
+                              <p className="mt-1">Puedes notificar al cliente que su pedido está confirmado y que el chofer ya fue asignado.</p>
+                              <button type="button" disabled={updatingOrderId === order.id} onClick={() => void handleOberCustomerStatusNotification(order, 'confirmed')} className="mt-2 min-h-[42px] rounded-lg bg-emerald-700 px-4 py-2 font-bold text-white shadow-sm hover:bg-emerald-800 disabled:opacity-60">{updatingOrderId === order.id ? 'Enviando…' : 'NOTIFICAR AL CLIENTE · CONFIRMADO'}</button>
+                            </div>
+                          )}
+                          {order.deliveryPreference === 'ober' && order.externalDeliveryStatus === 'picked_up' && (
+                            <div className="mt-3 rounded-xl border border-indigo-300 bg-indigo-50 p-3 text-xs text-indigo-950">
+                              <p className="font-bold">OBER: el chofer recogió el pedido.</p>
+                              <p className="mt-1">El pedido está listo para salir hacia el cliente.</p>
+                              <button type="button" disabled={updatingOrderId === order.id} onClick={() => void handleOberCustomerStatusNotification(order, 'shipped')} className="mt-2 min-h-[42px] rounded-lg bg-indigo-700 px-4 py-2 font-bold text-white shadow-sm hover:bg-indigo-800 disabled:opacity-60">NOTIFICAR AL CLIENTE · PEDIDO RECOGIDO</button>
                             </div>
                           )}
                           {order.deliveryPreference === 'ober' && order.externalDeliveryStatus === 'at_pickup' && (
                             <div role="status" className="mt-3 rounded-xl border border-sky-300 bg-sky-50 p-3 text-xs text-sky-950">
-                              <p className="font-bold">OBER: el conductor ya llegó al comercio.</p>
-                              <p className="mt-1">Prepara y entrega el pedido al conductor. Cuando lo recoja, OBER actualizará el siguiente tramo.</p>
+                              <p className="font-bold">OBER: el chofer ya llegó al comercio.</p>
+                              <p className="mt-1">Prepara el pedido y entrégaselo al chofer. Cuando lo recoja, OBER actualizará el siguiente estado.</p>
+                              <button type="button" disabled={updatingOrderId === order.id} onClick={() => void handleOberCustomerStatusNotification(order, 'preparing')} className="mt-2 min-h-[42px] rounded-lg bg-sky-700 px-4 py-2 font-bold text-white shadow-sm hover:bg-sky-800 disabled:opacity-60">NOTIFICAR AL CLIENTE · CHOFER EN EL COMERCIO</button>
                             </div>
                           )}
                           {order.deliveryPreference === 'ober' && order.externalDeliveryStatus === 'in_transit' && (
@@ -2549,7 +2550,8 @@ export function MerchantDashboard({
                                     externalDeliveryFeeMinor: result.fee_minor ?? null,
                                     externalDeliveryCurrency: result.currency ?? item.currency,
                                   } : item));
-                                  window.alert('OBER recibió la solicitud. Estado: ' + result.status + '.');
+                                  const statusText = ({ searching: 'Buscando chofer', accepted: 'Recibido por el chofer', at_pickup: 'Chofer llegó al comercio', picked_up: 'Pedido recogido por el chofer', in_transit: 'Pedido en camino al cliente', delivered: 'Entregado', no_driver: 'No hay chofer disponible', cancelled: 'Servicio cancelado' } as Record<string, string>)[result.status] || 'Solicitud recibida';
+                                  window.alert(statusText === 'No hay chofer disponible' ? 'OBER no encontró un chofer disponible. Puedes volver a llamar desde esta tarjeta.' : 'OBER: ' + statusText + '.');
                                 } catch (error) {
                                   window.alert(error instanceof Error ? error.message : 'No se pudo enviar el pedido a OBER.');
                                 } finally {
@@ -2813,6 +2815,15 @@ function OrderPaymentProofCard({
         <span className={`font-bold ${isFinalized ? 'text-red-700' : 'text-[#1B5E3A]'}`}>{isFinalized ? 'FINALIZADO · NO SE PUEDE VOLVER A SOLICITAR OBER' : paymentStatus === 'verified' ? 'Pago confirmado' : paymentStatus === 'rejected' ? 'Comprobante rechazado' : awaitingReview ? 'Comprobante pendiente de validar' : 'Revisar comprobante'}</span>
         {url && <a href={url} download target="_blank" rel="noreferrer" className="font-semibold text-[#1B5E3A] underline">Descargar archivo</a>}
       </div>
+      {deliveryPreference === 'ober' && externalDeliveryStatus && externalDeliveryStatus !== 'not_requested' && (
+        <div className={`border-t p-3 ${externalDeliveryStatus === 'no_driver' || externalDeliveryStatus === 'failed' ? 'border-amber-200 bg-amber-50' : externalDeliveryStatus === 'delivered' ? 'border-red-200 bg-red-50' : externalDeliveryStatus === 'in_transit' ? 'border-blue-200 bg-blue-50' : externalDeliveryStatus === 'at_pickup' ? 'border-sky-200 bg-sky-50' : externalDeliveryStatus === 'accepted' ? 'border-emerald-200 bg-emerald-50' : 'border-slate-200 bg-slate-50'}`}>
+          <p className="text-[11px] font-bold uppercase tracking-wide text-slate-600">Seguimiento del chofer · OBER</p>
+          <span className={`mt-1 inline-flex rounded-full px-3 py-1.5 text-xs font-extrabold ${externalDeliveryStatus === 'no_driver' || externalDeliveryStatus === 'failed' ? 'bg-amber-200 text-amber-950' : externalDeliveryStatus === 'delivered' ? 'bg-red-200 text-red-900' : externalDeliveryStatus === 'in_transit' ? 'bg-blue-200 text-blue-900' : externalDeliveryStatus === 'at_pickup' ? 'bg-sky-200 text-sky-900' : externalDeliveryStatus === 'accepted' ? 'bg-emerald-200 text-emerald-900' : 'bg-slate-200 text-slate-900'}`}>
+            {({ dispatch_pending: 'Preparando solicitud', searching: 'Buscando chofer', assigned: 'Chofer asignado', accepted: 'Recibido por el chofer', at_pickup: 'Chofer llegó al comercio', picked_up: 'Pedido recogido por el chofer', in_transit: 'Pedido en camino', delivered: 'Entregado', no_driver: 'No hay chofer disponible', failed: 'No se pudo completar la solicitud', cancelled: 'Servicio cancelado' } as Record<string, string>)[externalDeliveryStatus] || 'Solicitud enviada'}
+          </span>
+          <p className="mt-2 text-xs text-slate-700">{externalDeliveryStatus === 'no_driver' ? 'No hay chofer disponible en este momento. Puedes volver a llamar desde el botón de reintento del pedido.' : externalDeliveryStatus === 'delivered' ? 'El chofer confirmó que el pedido fue entregado.' : externalDeliveryStatus === 'in_transit' ? 'El chofer lleva el pedido hacia el cliente.' : externalDeliveryStatus === 'at_pickup' ? 'El chofer llegó al comercio para recoger el pedido.' : externalDeliveryStatus === 'accepted' ? 'El chofer recibió y aceptó la solicitud.' : externalDeliveryStatus === 'searching' ? 'OBER está buscando un chofer disponible.' : 'El estado se actualizará automáticamente cuando OBER informe el siguiente movimiento.'}</p>
+        </div>
+      )}
       {awaitingReview && (
         <div className="space-y-2 border-t border-emerald-100 bg-emerald-50 p-3">
           <button
