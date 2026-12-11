@@ -2439,8 +2439,24 @@ export function MerchantDashboard({
                                     deliveryPreference={order.deliveryPreference}
                                     orderStatus={order.status}
                                     externalDeliveryStatus={order.externalDeliveryStatus}
+                                    externalDeliveryId={order.externalDeliveryId}
                                     busy={updatingOrderId === order.id}
                                     onConfirm={() => void handleConfirmPaymentAndDispatch(order)}
+                                    onRequestOber={async () => {
+                                      setUpdatingOrderId(order.id);
+                                      try {
+                                        const result = await requestOberDelivery(order.id);
+                                        setOrders(previous => previous.map(item => item.id === order.id ? {
+                                          ...item, externalDeliveryProvider: 'ober', externalDeliveryId: result.delivery_id,
+                                          externalDeliveryStatus: result.status,
+                                          externalDeliveryFeeMinor: result.fee_minor ?? item.externalDeliveryFeeMinor ?? null,
+                                          externalDeliveryCurrency: result.currency ?? item.currency,
+                                        } : item));
+                                        window.alert('OBER: ' + (({ searching: 'Buscando chofer', accepted: 'Solicitud recibida por el chofer', no_driver: 'No hay chofer disponible' } as Record<string, string>)[result.status] || 'Solicitud procesada') + '.');
+                                      } catch (error) {
+                                        window.alert(error instanceof Error ? error.message : 'No se pudo llamar al chofer de OBER.');
+                                      } finally { setUpdatingOrderId(null); }
+                                    }}
                                     onReject={async () => {
                                       try {
                                         await updateOrderPaymentStatusRecord(order.id, 'rejected');
@@ -2787,10 +2803,10 @@ export function MerchantDashboard({
 }
 
 function OrderPaymentProofCard({
-  path, paymentStatus, deliveryPreference, orderStatus, externalDeliveryStatus, busy, onConfirm, onReject,
+  path, paymentStatus, deliveryPreference, orderStatus, externalDeliveryStatus, externalDeliveryId, busy, onConfirm, onRequestOber, onReject,
 }: {
-  path: string; paymentStatus?: string; deliveryPreference?: string; orderStatus?: string; externalDeliveryStatus?: string; busy: boolean;
-  onConfirm: () => void; onReject: () => void;
+  path: string; paymentStatus?: string; deliveryPreference?: string; orderStatus?: string; externalDeliveryStatus?: string; externalDeliveryId?: string | null; busy: boolean;
+  onConfirm: () => void; onRequestOber: () => void; onReject: () => void;
 }) {
   const [url, setUrl] = useState('');
   const [loadError, setLoadError] = useState('');
@@ -2800,8 +2816,12 @@ function OrderPaymentProofCard({
       .catch(error => { if (active) setLoadError(error instanceof Error ? error.message : 'No se pudo cargar el comprobante.'); });
     return () => { active = false; };
   }, [path]);
-  const isFinalized = orderStatus === 'completed' || externalDeliveryStatus === 'delivered';
+  const deliveryStatus = externalDeliveryStatus || 'not_requested';
+  const isFinalized = orderStatus === 'completed' || deliveryStatus === 'delivered';
   const awaitingReview = paymentStatus === 'submitted' && !isFinalized;
+  const canRequestOber = deliveryPreference === 'ober' && paymentStatus === 'verified'
+    && orderStatus === 'confirmed' && !isFinalized
+    && (!externalDeliveryId || ['no_driver', 'failed', 'cancelled'].includes(deliveryStatus));
   const isPdf = /\\.pdf(?:$|\\?)/i.test(path);
   return (
     <div className={`mt-2 block w-full min-w-0 max-w-none overflow-hidden rounded-xl border sm:max-w-[360px] ${isFinalized ? 'border-red-300 bg-red-50' : 'border-emerald-200 bg-white'}`}>
@@ -2815,16 +2835,24 @@ function OrderPaymentProofCard({
         <span className={`font-bold ${isFinalized ? 'text-red-700' : 'text-[#1B5E3A]'}`}>{isFinalized ? 'FINALIZADO · NO SE PUEDE VOLVER A SOLICITAR OBER' : paymentStatus === 'verified' ? 'Pago confirmado' : paymentStatus === 'rejected' ? 'Comprobante rechazado' : awaitingReview ? 'Comprobante pendiente de validar' : 'Revisar comprobante'}</span>
         {url && <a href={url} download target="_blank" rel="noreferrer" className="font-semibold text-[#1B5E3A] underline">Descargar archivo</a>}
       </div>
-      {deliveryPreference === 'ober' && externalDeliveryStatus && externalDeliveryStatus !== 'not_requested' && (
-        <div className={`border-t p-3 ${externalDeliveryStatus === 'no_driver' || externalDeliveryStatus === 'failed' ? 'border-amber-200 bg-amber-50' : externalDeliveryStatus === 'delivered' ? 'border-red-200 bg-red-50' : externalDeliveryStatus === 'in_transit' ? 'border-blue-200 bg-blue-50' : externalDeliveryStatus === 'at_pickup' ? 'border-sky-200 bg-sky-50' : externalDeliveryStatus === 'accepted' ? 'border-emerald-200 bg-emerald-50' : 'border-slate-200 bg-slate-50'}`}>
+      {deliveryPreference === 'ober' && (
+        <div className={`border-t p-3 ${deliveryStatus === 'no_driver' || deliveryStatus === 'failed' ? 'border-amber-200 bg-amber-50' : deliveryStatus === 'delivered' ? 'border-red-200 bg-red-50' : deliveryStatus === 'in_transit' ? 'border-blue-200 bg-blue-50' : deliveryStatus === 'at_pickup' ? 'border-sky-200 bg-sky-50' : deliveryStatus === 'accepted' ? 'border-emerald-200 bg-emerald-50' : 'border-slate-200 bg-slate-50'}`}>
           <p className="text-[11px] font-bold uppercase tracking-wide text-slate-600">Seguimiento del chofer · OBER</p>
           <div className="mt-1 flex flex-wrap gap-2">
-            <span className={`inline-flex rounded-full px-3 py-1.5 text-xs font-extrabold ${externalDeliveryStatus === 'no_driver' || externalDeliveryStatus === 'failed' ? 'bg-amber-200 text-amber-950' : externalDeliveryStatus === 'delivered' ? 'bg-red-200 text-red-900' : externalDeliveryStatus === 'in_transit' ? 'bg-blue-200 text-blue-900' : externalDeliveryStatus === 'at_pickup' ? 'bg-sky-200 text-sky-900' : externalDeliveryStatus === 'accepted' ? 'bg-emerald-200 text-emerald-900' : 'bg-slate-200 text-slate-900'}`}>
-              {({ dispatch_pending: 'Preparando solicitud', searching: 'Buscando chofer', assigned: 'Chofer asignado', accepted: 'Recibido por el chofer', at_pickup: 'Chofer llegó al comercio', picked_up: 'Pedido recogido por el chofer', in_transit: 'Chofer en camino · pedido en camino', delivered: 'Entregado', no_driver: 'No hay chofer disponible', failed: 'No se pudo completar la solicitud', cancelled: 'Servicio cancelado' } as Record<string, string>)[externalDeliveryStatus] || 'Solicitud enviada'}
+            <span className={`inline-flex rounded-full px-3 py-1.5 text-xs font-extrabold ${deliveryStatus === 'no_driver' || deliveryStatus === 'failed' ? 'bg-amber-200 text-amber-950' : deliveryStatus === 'delivered' ? 'bg-red-200 text-red-900' : deliveryStatus === 'in_transit' ? 'bg-blue-200 text-blue-900' : deliveryStatus === 'at_pickup' ? 'bg-sky-200 text-sky-900' : deliveryStatus === 'accepted' ? 'bg-emerald-200 text-emerald-900' : 'bg-slate-200 text-slate-900'}`}>
+              {({ not_requested: 'Pendiente de solicitud', dispatch_pending: 'Preparando solicitud', searching: 'Buscando chofer', assigned: 'Chofer asignado', accepted: 'Recibido por el chofer', at_pickup: 'Chofer llegó al comercio', picked_up: 'Pedido recogido por el chofer', in_transit: 'Chofer en camino · pedido en camino', delivered: 'Entregado', no_driver: 'No hay chofer disponible', failed: 'No se pudo completar la solicitud', cancelled: 'Servicio cancelado' } as Record<string, string>)[deliveryStatus] || 'Solicitud enviada'}
             </span>
-            {externalDeliveryStatus === 'accepted' && <span className="inline-flex rounded-full bg-blue-200 px-3 py-1.5 text-xs font-extrabold text-blue-900">Chofer en camino al comercio</span>}
+            {deliveryStatus === 'accepted' && <span className="inline-flex rounded-full bg-blue-200 px-3 py-1.5 text-xs font-extrabold text-blue-900">Chofer en camino al comercio</span>}
           </div>
-          <p className="mt-2 text-xs text-slate-700">{externalDeliveryStatus === 'no_driver' ? 'No hay chofer disponible en este momento. Puedes volver a llamar desde el botón de reintento del pedido.' : externalDeliveryStatus === 'delivered' ? 'El chofer confirmó que el pedido fue entregado.' : externalDeliveryStatus === 'in_transit' ? 'El chofer lleva el pedido hacia el cliente.' : externalDeliveryStatus === 'at_pickup' ? 'El chofer llegó al comercio para recoger el pedido.' : externalDeliveryStatus === 'accepted' ? 'El chofer recibió y aceptó la solicitud.' : externalDeliveryStatus === 'searching' ? 'OBER está buscando un chofer disponible.' : 'El estado se actualizará automáticamente cuando OBER informe el siguiente movimiento.'}</p>
+          <p className="mt-2 text-xs text-slate-700">
+            {deliveryStatus === 'not_requested' ? 'El pago debe aprobarse para enviar la solicitud a OBER.' : deliveryStatus === 'no_driver' ? 'OBER no encontró un chofer disponible. Puedes volver a llamar desde aquí.' : deliveryStatus === 'delivered' ? 'El chofer confirmó que el pedido fue entregado.' : deliveryStatus === 'in_transit' ? 'El chofer lleva el pedido hacia el cliente.' : deliveryStatus === 'at_pickup' ? 'El chofer llegó al comercio para recoger el pedido.' : deliveryStatus === 'accepted' ? 'El chofer recibió y aceptó la solicitud.' : deliveryStatus === 'searching' ? 'OBER está buscando un chofer disponible.' : 'El estado se actualizará automáticamente cuando OBER informe el siguiente movimiento.'}
+          </p>
+          {canRequestOber && (
+            <button type="button" disabled={busy} onClick={onRequestOber}
+              className="mt-3 min-h-12 w-full rounded-lg bg-emerald-700 px-4 py-3 text-sm font-extrabold text-white shadow-md hover:bg-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-900 disabled:opacity-60">
+              {busy ? 'LLAMANDO AL CHOFER…' : deliveryStatus === 'no_driver' ? 'VOLVER A LLAMAR AL CHOFER' : 'LLAMAR AL CHOFER OBER'}
+            </button>
+          )}
         </div>
       )}
       {awaitingReview && (
