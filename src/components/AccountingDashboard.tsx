@@ -518,8 +518,7 @@ export function AccountingDashboard({ store, settings, orders, onExit }: Props) 
     setBankImporting(true); setError(''); setNotice('');
     try {
       const raw = await file.text();
-      const firstLine = raw.replace(/^\uFEFF/, '').split(/\r?
-/, 1)[0] || '';
+      const firstLine = raw.replace(/^\uFEFF/, '').split(/\r?\n/, 1)[0] || '';
       const delimiter = [',', ';', '\t'].sort((a, b) => firstLine.split(b).length - firstLine.split(a).length)[0];
       const parseRows = (input: string) => {
         const rows: string[][] = []; let row: string[] = []; let cell = ''; let quoted = false;
@@ -528,10 +527,8 @@ export function AccountingDashboard({ store, settings, orders, onExit }: Props) 
           if (ch === '"' && quoted && input[i + 1] === '"') { cell += '"'; i++; }
           else if (ch === '"') quoted = !quoted;
           else if (ch === delimiter && !quoted) { row.push(cell.trim()); cell = ''; }
-          else if ((ch === '
-' || ch === '\r') && !quoted) {
-            if (ch === '\r' && input[i + 1] === '
-') i++;
+          else if ((ch === '\n' || ch === '\r') && !quoted) {
+            if (ch === '\r' && input[i + 1] === '\n') i++;
             row.push(cell.trim()); if (row.some((value) => value !== '')) rows.push(row);
             row = []; cell = '';
           } else cell += ch;
@@ -642,8 +639,7 @@ export function AccountingDashboard({ store, settings, orders, onExit }: Props) 
   };
 
   const exportCsv = (filename: string, rows: string[][]) => {
-    const csv = '\uFEFF' + rows.map((row) => row.map((value) => '"' + String(value ?? '').replace(/"/g, '""') + '"').join(';')).join('\r
-');
+    const csv = '\uFEFF' + rows.map((row) => row.map((value) => '"' + String(value ?? '').replace(/"/g, '""') + '"').join(';')).join('\r\n');
     const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
     const anchor = document.createElement('a'); anchor.href = url; anchor.download = filename; anchor.click(); URL.revokeObjectURL(url);
   };
