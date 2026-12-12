@@ -5713,3 +5713,149 @@ body {
     color: #f1f7f3;
   }
 }
+
+
+/* FINAL ADMIN THEME CONSISTENCY PASS
+   Applies to every screen rendered inside the merchant and platform admin shells,
+   including nested accounting, inventory, POS, scanner dialogs, and embedded managers.
+   Do not affect public storefronts or customer-facing pages. */
+@layer utilities {
+  /* Dark mode: readable text, muted copy, panels, tables and form controls. */
+  :is(html.dark, body.dark, html[data-theme="dark"], body[data-theme="dark"]) :is(.merchant-dashboard-shell, .platform-admin-shell) {
+    color-scheme: dark;
+    --ink: #f1f7f3;
+    --ink-muted: #c2d2c8;
+    --canvas: #0b1511;
+    --surface: #17271f;
+    --surface-muted: #203329;
+    color: #e8f2ec !important;
+    background-color: #0b1511 !important;
+  }
+
+  :is(html.dark, body.dark, html[data-theme="dark"], body[data-theme="dark"]) :is(.merchant-dashboard-shell, .platform-admin-shell) :is(
+    [class~="text-[#171716]"], [class~="text-[#20251F]"], [class~="text-[#5C5B57]"],
+    [class~="text-black"], [class~="text-gray-900"], [class~="text-gray-800"],
+    [class~="text-slate-900"], [class~="text-slate-800"], [class~="text-neutral-900"],
+    [class~="text-neutral-800"], [class~="text-zinc-900"], [class~="text-zinc-800"],
+    [class~="text-muted-foreground"], [class~="text-card-foreground"], [class~="text-foreground"]
+  ) {
+    color: #e8f2ec !important;
+  }
+
+  :is(html.dark, body.dark, html[data-theme="dark"], body[data-theme="dark"]) :is(.merchant-dashboard-shell, .platform-admin-shell) :is(
+    [class*="text-slate-"], [class*="text-gray-"], [class*="text-neutral-"], [class*="text-zinc-"]
+  ) {
+    color: #c2d2c8 !important;
+  }
+
+  :is(html.dark, body.dark, html[data-theme="dark"], body[data-theme="dark"]) :is(.merchant-dashboard-shell, .platform-admin-shell) :is(
+    [class~="bg-white"], [class~="bg-slate-50"], [class~="bg-gray-50"], [class~="bg-neutral-50"],
+    [class~="bg-[#FAF9F6]"], [class~="bg-[#F2F0EB]"], [class~="bg-card"], [class~="bg-background"]
+  ) {
+    background-color: #17271f !important;
+    color: #e8f2ec !important;
+  }
+
+  :is(html.dark, body.dark, html[data-theme="dark"], body[data-theme="dark"]) :is(.merchant-dashboard-shell, .platform-admin-shell) :is(input, select, textarea, option) {
+    color-scheme: dark;
+    background-color: #0f1d16 !important;
+    color: #f1f7f3 !important;
+    border-color: #66816f !important;
+    caret-color: #f1f7f3;
+  }
+
+  :is(html.dark, body.dark, html[data-theme="dark"], body[data-theme="dark"]) :is(.merchant-dashboard-shell, .platform-admin-shell) :is(input, textarea)::placeholder {
+    color: #b4c8ba !important;
+    opacity: 1 !important;
+  }
+
+  :is(html.dark, body.dark, html[data-theme="dark"], body[data-theme="dark"]) :is(.merchant-dashboard-shell, .platform-admin-shell) option {
+    background: #17271f !important;
+    color: #f1f7f3 !important;
+  }
+
+  :is(html.dark, body.dark, html[data-theme="dark"], body[data-theme="dark"]) :is(.merchant-dashboard-shell, .platform-admin-shell) :is(table, th, td) {
+    border-color: #405849;
+    color: #e8f2ec;
+  }
+
+  :is(html.dark, body.dark, html[data-theme="dark"], body[data-theme="dark"]) :is(.merchant-dashboard-shell, .platform-admin-shell) :is([role="dialog"], [role="alertdialog"], [role="listbox"], [data-radix-popper-content-wrapper] > *) {
+    color: #e8f2ec;
+  }
+
+  /* Light mode: explicitly restore dark copy and white controls/panels. */
+  html:not(.dark):not([data-theme="dark"]) body:not(.dark):not([data-theme="dark"]) :is(.merchant-dashboard-shell, .platform-admin-shell) {
+    color-scheme: light;
+    --ink: #171716;
+    --ink-muted: #5c5b57;
+    --canvas: #faf9f6;
+    --surface: #ffffff;
+    --surface-muted: #f2f0eb;
+    color: #171716 !important;
+    background-color: #faf9f6 !important;
+  }
+
+  html:not(.dark):not([data-theme="dark"]) body:not(.dark):not([data-theme="dark"]) :is(.merchant-dashboard-shell, .platform-admin-shell) :is(
+    [class~="text-[#171716]"], [class~="text-[#20251F]"], [class~="text-black"],
+    [class~="text-gray-900"], [class~="text-gray-800"], [class~="text-slate-900"],
+    [class~="text-slate-800"], [class~="text-neutral-900"], [class~="text-neutral-800"],
+    [class~="text-zinc-900"], [class~="text-zinc-800"], [class~="text-foreground"],
+    [class~="text-card-foreground"]
+  ) {
+    color: #171716 !important;
+  }
+
+  html:not(.dark):not([data-theme="dark"]) body:not(.dark):not([data-theme="dark"]) :is(.merchant-dashboard-shell, .platform-admin-shell) :is(
+    [class*="text-slate-"], [class*="text-gray-"], [class*="text-neutral-"], [class*="text-zinc-"],
+    [class~="text-[#5C5B57]"], [class~="text-muted-foreground"]
+  ) {
+    color: #5c5b57 !important;
+  }
+
+  html:not(.dark):not([data-theme="dark"]) body:not(.dark):not([data-theme="dark"]) :is(.merchant-dashboard-shell, .platform-admin-shell) :is(
+    [class~="bg-white"], [class~="bg-slate-50"], [class~="bg-gray-50"], [class~="bg-neutral-50"],
+    [class~="bg-[#FAF9F6]"], [class~="bg-[#F2F0EB]"], [class~="bg-card"], [class~="bg-background"]
+  ) {
+    background-color: #ffffff !important;
+    color: #171716 !important;
+  }
+
+  html:not(.dark):not([data-theme="dark"]) body:not(.dark):not([data-theme="dark"]) :is(.merchant-dashboard-shell, .platform-admin-shell) :is(input, select, textarea, option) {
+    color-scheme: light;
+    background-color: #ffffff !important;
+    color: #171716 !important;
+    border-color: #b8c4bc !important;
+    caret-color: #171716;
+  }
+
+  html:not(.dark):not([data-theme="dark"]) body:not(.dark):not([data-theme="dark"]) :is(.merchant-dashboard-shell, .platform-admin-shell) :is(input, textarea)::placeholder {
+    color: #68736c !important;
+    opacity: 1 !important;
+  }
+
+  html:not(.dark):not([data-theme="dark"]) body:not(.dark):not([data-theme="dark"]) :is(.merchant-dashboard-shell, .platform-admin-shell) :is(table, th, td) {
+    color: #171716;
+    border-color: #d8ded9;
+  }
+}
+
+/* The scanner uses its own explicit palette instead of depending on optional theme tokens. */
+.whatsapp-barcode-scanner__panel {
+  background: #ffffff;
+  color: #171716;
+  border-color: #d8ded9;
+}
+.whatsapp-barcode-scanner__muted {
+  color: #5c5b57;
+}
+:is(html.dark, body.dark, html[data-theme="dark"], body[data-theme="dark"]) .whatsapp-barcode-scanner__panel {
+  background: #14231c !important;
+  color: #f1f7f3 !important;
+  border-color: #405849 !important;
+}
+:is(html.dark, body.dark, html[data-theme="dark"], body[data-theme="dark"]) .whatsapp-barcode-scanner__muted {
+  color: #c2d2c8 !important;
+}
+.whatsapp-barcode-scanner__panel button {
+  color: inherit;
+}
