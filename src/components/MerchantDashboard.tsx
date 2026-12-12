@@ -466,7 +466,7 @@ export function MerchantDashboard({
       setStoreGpsStatus('GPS detenido: el comercio está fuera de línea.');
       return;
     }
-    if (store.ownerUid !== profile.uid && !isAdmin) {
+    if (store.ownerUid !== profile.uid) {
       setStoreGpsStatus('El GPS en vivo lo transmite el propietario del comercio.');
       return;
     }
@@ -524,7 +524,7 @@ export function MerchantDashboard({
           longitude,
           city: resolvedCity,
           region: resolvedRegion,
-        }, isAdmin);
+        });
         if (disposed) return;
         lastSavedAt = Date.now();
         lastLatitude = latitude;
@@ -595,7 +595,6 @@ export function MerchantDashboard({
     store?.storeCountryCode,
     store?.countryCode,
     profile.uid,
-    isAdmin,
   ]);
 
   useEffect(() => {
