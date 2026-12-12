@@ -102,6 +102,7 @@ import { StoreTeamRolesManager } from './StoreTeamRolesManager';
 import { CategoryWorkspace } from './CategoryWorkspace';
 import { BusinessBranchesManager } from './BusinessBranchesManager';
 import { ActivePromotionBanner } from './ActivePromotionBanner';
+import { RefreshScreenButton } from './RefreshScreenButton';
 
 interface MerchantDashboardProps {
   profile: UserProfile;
@@ -1515,7 +1516,11 @@ export function MerchantDashboard({
 
   if (section === 'editor') {
     return (
-      <StudioEditor
+      <div className="min-h-screen bg-[#FAF9F6]">
+        <div className="sticky top-0 z-40 flex min-h-12 items-center justify-end border-b border-black/10 bg-white px-4 py-2 shadow-sm">
+          <RefreshScreenButton />
+        </div>
+        <StudioEditor
         store={store}
         profile={profile}
         config={config}
@@ -1539,16 +1544,17 @@ export function MerchantDashboard({
         onOpenPublicStore={() => onNavigate(`/tienda/${store.slug}`)}
         onExitStudio={handleExitStudio}
         onSignOut={onSignOut}
-      />
+        />
+      </div>
     );
   }
 
   if (section === 'pos' && store && canAccessModule('pos', 'view')) {
-    return <div className="min-h-screen bg-background px-3 py-5 text-foreground sm:px-6 lg:px-8"><div className="mx-auto max-w-[1500px]"><WhatsShopPOS store={store} onExit={() => setSection('overview')} /></div></div>;
+    return <div className="min-h-screen bg-background px-3 py-5 text-foreground sm:px-6 lg:px-8"><div className="sticky top-0 z-40 -mx-3 -mt-5 mb-4 flex min-h-12 items-center justify-end border-b border-black/10 bg-white px-4 py-2 shadow-sm"><RefreshScreenButton /></div><div className="mx-auto max-w-[1500px]"><WhatsShopPOS store={store} onExit={() => setSection('overview')} /></div></div>;
   }
 
   if (section === 'accounting' && store && canAccessModule('accounting', 'view')) {
-    return <div className="min-h-screen bg-[#FAF9F6] px-4 py-6 text-[#171716] sm:px-6 lg:px-8"><div className="mx-auto max-w-7xl"><AccountingDashboard store={store} settings={settings} orders={orders} onExit={() => setSection('overview')} /></div></div>;
+    return <div className="min-h-screen bg-[#FAF9F6] px-4 py-6 text-[#171716] sm:px-6 lg:px-8"><div className="sticky top-0 z-40 -mx-4 -mt-6 mb-4 flex min-h-12 items-center justify-end border-b border-black/10 bg-white px-4 py-2 shadow-sm"><RefreshScreenButton /></div><div className="mx-auto max-w-7xl"><AccountingDashboard store={store} settings={settings} orders={orders} onExit={() => setSection('overview')} /></div></div>;
   }
 
   const publicUrl = getEffectivePublicUrl(config);
@@ -1619,6 +1625,7 @@ export function MerchantDashboard({
           </div>
 
           <div className="merchant-header-actions flex items-center gap-2 shrink-0">
+            <RefreshScreenButton compact />
             <button
               type="button"
               onClick={onCreateNewStore}
