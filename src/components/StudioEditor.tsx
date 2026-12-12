@@ -165,6 +165,8 @@ export function StudioEditor({
   const [isNewProduct, setIsNewProduct] = useState(Boolean(initialProductDraft?.isNew));
   const [variantsInput, setVariantsInput] = useState(initialProductDraft?.variants || '');
   const [productSearch, setProductSearch] = useState('');
+  const [inventoryPickerVisible, setInventoryPickerVisible] = useState(false);
+  const [inventoryPickerSearch, setInventoryPickerSearch] = useState('');
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [savingProduct, setSavingProduct] = useState(false);
   const [uploadingImage, setUploadingImage] = useState(false);
@@ -247,6 +249,7 @@ export function StudioEditor({
   const discardProductDraft = () => {
     try { window.localStorage.removeItem(productDraftStorageKey); } catch { /* browser storage unavailable */ }
     setEditingProduct(null);
+    setInventoryPickerVisible(false);
     pendingProductUpload.current = null;
     setUploadPreview('');
     setImageUploadError(null);
@@ -269,20 +272,23 @@ export function StudioEditor({
 
   const startNewProduct = () => {
     if (editingProduct) { setEditorVisible(true); return; }
-    if (categories.length === 0) {
-      setShowCategoryManager(true);
-      setFeedback('Primero crea una categoría para organizar tu catálogo. Después podrás subir artículos.');
-      return;
-    }
-    const empty = createEmptyProduct();
-    empty.category = categories[0]?.name ?? '';
+    setInventoryPickerSearch('');
+    setInventoryPickerVisible(true);
     setEditorVisible(true);
-    setEditingProduct(empty);
-    setIsNewProduct(true);
-    setVariantsInput(empty.variants.join(', '));
+    setFeedback(null);
+  };
+
+  const selectInventoryProductForCatalog = (product: CatalogProduct) => {
+    setEditingProduct({ ...product, galleryUrls: [...(product.galleryUrls || [])], categoryData: { ...(product.categoryData || {}) }, isPublic: false });
+    setIsNewProduct(false);
+    setVariantsInput(product.variants?.join(', ') || 'Estándar');
+    setInventoryPickerVisible(false);
+    setEditorVisible(true);
+    setFeedback('Producto cargado desde tu inventario. Solo necesitas agregar la fotografía y ajustar la descripción de la publicación.');
   };
 
   const startEditingProduct = (product: CatalogProduct) => {
+    setInventoryPickerVisible(false);
     if (editingProduct?.id === product.id) { setEditorVisible(true); return; }
     if (editingProduct && editingProduct.id !== product.id) {
       setEditorVisible(true);
@@ -1480,6 +1486,27 @@ export function StudioEditor({
               </div>
             )}
 
+            {activeTab === 'products' && inventoryPickerVisible && editorVisible && (
+              <section className="space-y-4 rounded-xl border border-emerald-900/15 bg-emerald-50/40 p-4">
+                <div>
+                  <h2 className="text-base font-bold text-slate-900">Publicar un producto del inventario</h2>
+                  <p className="mt-1 text-xs leading-relaxed text-slate-600">Busca por nombre, categoría, marca o SKU. Al seleccionarlo, WhatsShop recuperará automáticamente su descripción, precio, costo, IVA y existencias. No se crea otro producto.</p>
+                </div>
+                <input type="search" value={inventoryPickerSearch} onChange={(e) => setInventoryPickerSearch(e.target.value)} placeholder="Buscar producto, marca o SKU…" className="min-h-11 w-full rounded-lg border border-black/15 bg-white px-3 text-sm" />
+                <div className="max-h-80 space-y-2 overflow-y-auto">
+                  {products.filter((p) => !p.isPublic && [p.name,p.category,p.sku,p.categoryData?.brand || ''].some((v) => String(v).toLocaleLowerCase().includes(inventoryPickerSearch.trim().toLocaleLowerCase()))).map((product) => (
+                    <button key={product.id} type="button" onClick={() => selectInventoryProductForCatalog(product)} className="flex w-full items-center gap-3 rounded-lg border border-black/10 bg-white p-3 text-left hover:border-emerald-700 hover:bg-emerald-50">
+                      <div className="h-12 w-12 shrink-0 overflow-hidden rounded-md bg-neutral-100">{product.imageUrl ? <ResilientImage src={product.imageUrl} alt={product.name} className="h-full w-full object-cover" /> : <div className="flex h-full items-center justify-center text-[10px] text-neutral-400">Sin foto</div>}</div>
+                      <span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold text-slate-900">{product.name}</span><span className="block truncate text-xs text-slate-600">{product.categoryData?.brand ? `${product.categoryData.brand} · ` : ''}{product.category} · SKU {product.sku || '—'}</span><span className="block text-xs font-semibold text-emerald-800">{formatPrice(product.price, config.currency)} · {product.stockQuantity ?? 'Existencias sin límite'} disponibles</span></span>
+                      <span className="text-xs font-bold text-emerald-800">Seleccionar</span>
+                    </button>
+                  ))}
+                  {products.filter((p) => !p.isPublic && [p.name,p.category,p.sku,p.categoryData?.brand || ''].some((v) => String(v).toLocaleLowerCase().includes(inventoryPickerSearch.trim().toLocaleLowerCase()))).length === 0 && <p className="rounded-lg bg-white p-4 text-sm text-slate-600">No encontramos productos en el inventario con esa búsqueda. Primero registra el producto en Contabilidad → Inventario; después podrás publicarlo aquí.</p>}
+                </div>
+                <button type="button" onClick={() => setInventoryPickerVisible(false)} className="min-h-10 rounded-lg border border-black/15 bg-white px-4 text-sm font-semibold">Cancelar</button>
+              </section>
+            )}
+
             {/* PRODUCT CREATE / EDIT FORM */}
             {activeTab === 'products' && editingProduct && editorVisible && (
               <div className="space-y-4">
@@ -1502,6 +1529,7 @@ export function StudioEditor({
                   </button>
                 </div>
 
+                <div className="rounded-xl border border-emerald-900/15 bg-emerald-50/50 p-3 text-xs text-slate-700"><p className="font-bold text-slate-900">Datos vinculados al inventario</p><p className="mt-1">{editingProduct.name} · {editingProduct.categoryData?.brand ? `${editingProduct.categoryData.brand} · ` : ''}{editingProduct.category} · SKU {editingProduct.sku || '—'}</p><p className="mt-1">Precio: {formatPrice(editingProduct.price, config.currency)} · Existencias: {editingProduct.stockQuantity ?? 'Sin límite'} · IVA: {Number(editingProduct.taxRate || 0)}%</p><p className="mt-1">La información comercial y las existencias se administran desde Inventario. Aquí puedes cargar la fotografía y editar la descripción que verá el cliente.</p></div>
                 <button type="button" disabled={savingProduct || uploadingImage} onClick={discardProductDraft} className="min-h-11 inline-flex items-center justify-center rounded-lg border-2 border-rose-300 bg-rose-50 px-4 text-sm font-semibold text-rose-800 hover:bg-rose-100">Cancelar y descartar borrador</button>
                 <div className="space-y-3.5">
                   {/* Multi-Photo Upload Section */}
