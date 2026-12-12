@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { FormEvent } from 'react';
 import { supabase } from '../lib/supabase';
+import { MobileBarcodeScanner } from './MobileBarcodeScanner';
 import type { StoreRecord, StoreSettingsRecord, OrderRecord } from '../types/catalog';
 
 type Account = { id: string; account_code: string; name: string; account_type: string; normal_balance: string; is_system: boolean; is_active: boolean; parent_account_id?: string | null };
@@ -377,6 +378,33 @@ export function AccountingDashboard({ store, settings, orders, onExit }: Props) 
     finally { setSaving(false); }
   };
 
+  const handleInventoryCodeScanned = (raw: string) => {
+    const scanned = raw.trim();
+    if (!scanned) return;
+    let code = scanned;
+    try {
+      if (/^https?:\/\//i.test(scanned)) {
+        const url = new URL(scanned);
+        code = url.searchParams.get('sku') || url.searchParams.get('code') || url.searchParams.get('barcode') || url.pathname.split('/').filter(Boolean).pop() || scanned;
+      }
+    } catch { /* Keep the scanned content as the product code. */ }
+    code = code.trim();
+    const normalized = code.replace(/\s+/g, '').toLocaleLowerCase();
+    const existing = inventoryProducts.find((product) =>
+      [product.sku, product.id].some((value) => String(value || '').replace(/\s+/g, '').toLocaleLowerCase() === normalized)
+    );
+    if (existing) {
+      setInventorySearch(existing.name);
+      setNotice('Este código ya pertenece a "' + existing.name + '". No se creará un duplicado; puedes localizarlo en el inventario y editarlo.');
+      setError('');
+      return;
+    }
+    setNewInventoryProduct((current) => ({ ...current, sku: code }));
+    setNotice('Código leído: ' + code + '. Completa los datos del producto en el formulario y pulsa "Crear producto y sincronizar".');
+    setError('');
+    window.setTimeout(() => document.getElementById('whatsshop-new-inventory-product-name')?.focus(), 100);
+  };
+
   const createInventoryProduct = async (event: FormEvent) => {
     event.preventDefault(); setSaving(true); setError(''); setNotice('');
     try {
@@ -715,9 +743,13 @@ export function AccountingDashboard({ store, settings, orders, onExit }: Props) 
         <section className="rounded-xl border border-black/10 bg-white p-4"><h2 className="font-semibold">Directorio de contactos</h2><div className="mt-3 divide-y">{contacts.map((contact) => <div key={contact.id} className="py-3"><p className="text-sm font-semibold">{contact.name}</p><p className="text-xs text-[#5C5B57]">{contact.contact_type} · {contact.email || 'Sin correo'} · {contact.phone || 'Sin teléfono'} · {contact.tax_id || 'Sin identificación fiscal'}</p></div>)}{contacts.length===0 && <p className="py-5 text-sm text-[#5C5B57]">Todavía no tienes contactos.</p>}</div></section>
       </div>}
       {tab === 'inventory' && <div className="space-y-4">
+        <section className="flex flex-col gap-2 rounded-xl border border-emerald-900/10 bg-white p-4 sm:flex-row sm:items-center sm:justify-between">
+          <div><h2 className="font-semibold">Registrar producto escaneando su código</h2><p className="mt-1 text-xs text-[#5C5B57]">Escanea el código de barras, QR o SKU. Si no existe, el código se colocará automáticamente en el formulario para completar y guardar el producto.</p></div>
+          <MobileBarcodeScanner onDetected={handleInventoryCodeScanned}/>
+        </section>
         <form onSubmit={createInventoryProduct} className="grid gap-3 rounded-xl border border-emerald-900/10 bg-white p-4 sm:grid-cols-2 xl:grid-cols-4">
           <h2 className="font-semibold sm:col-span-2 xl:col-span-4">Agregar producto directamente al inventario contable</h2>
-          <label className="text-xs font-medium">Nombre<input required value={newInventoryProduct.name} onChange={(e)=>setNewInventoryProduct({...newInventoryProduct,name:e.target.value})} className="mt-1 min-h-10 w-full rounded-lg border px-3 text-sm"/></label>
+          <label className="text-xs font-medium">Nombre<input id="whatsshop-new-inventory-product-name" required value={newInventoryProduct.name} onChange={(e)=>setNewInventoryProduct({...newInventoryProduct,name:e.target.value})} className="mt-1 min-h-10 w-full rounded-lg border px-3 text-sm"/></label>
           <label className="text-xs font-medium">Marca<input value={newInventoryProduct.brand} onChange={(e)=>setNewInventoryProduct({...newInventoryProduct,brand:e.target.value})} placeholder="Marca del producto" className="mt-1 min-h-10 w-full rounded-lg border px-3 text-sm"/></label>
           <label className="text-xs font-medium">Categoría<select required value={newInventoryProduct.category} onChange={(e)=>setNewInventoryProduct({...newInventoryProduct,category:e.target.value})} className="mt-1 min-h-10 w-full rounded-lg border px-3 text-sm"><option value="">Seleccionar</option>{productCategories.map((category)=><option key={category.id} value={category.name}>{category.name}</option>)}</select></label>
           <label className="text-xs font-medium">SKU<input value={newInventoryProduct.sku} onChange={(e)=>setNewInventoryProduct({...newInventoryProduct,sku:e.target.value})} className="mt-1 min-h-10 w-full rounded-lg border px-3 text-sm"/></label>
