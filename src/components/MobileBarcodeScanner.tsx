@@ -13,6 +13,8 @@ export function MobileBarcodeScanner({ onDetected }: Props) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const busyRef = useRef(false);
+  const onDetectedRef = useRef(onDetected);
+  onDetectedRef.current = onDetected;
 
   const stop = () => {
     if (streamRef.current) {
@@ -63,7 +65,7 @@ export function MobileBarcodeScanner({ onDetected }: Props) {
             const value = results.find(item => item.rawValue?.trim())?.rawValue?.trim();
             if (value) {
               if (interval !== undefined) window.clearInterval(interval);
-              onDetected(value);
+              onDetectedRef.current(value);
               stop();
             }
           } catch {
@@ -86,7 +88,7 @@ export function MobileBarcodeScanner({ onDetected }: Props) {
       streamRef.current?.getTracks().forEach(track => track.stop());
       streamRef.current = null;
     };
-  }, [open, onDetected]);
+  }, [open]);
 
   return <>
     <button type="button" onClick={() => { setError(''); setOpen(true); }} className="inline-flex min-h-12 shrink-0 items-center justify-center gap-2 rounded-xl bg-primary px-4 py-3 text-sm font-bold text-primary-foreground shadow-sm hover:opacity-90">
