@@ -550,7 +550,21 @@ export function MerchantDashboard({
         : 'Esperando señal GPS del dispositivo…');
     };
 
-    setStoreGpsStatus('Solicitando permiso y señal GPS del comercio…');
+    setStoreGpsStatus('Activando ubicación automática del comercio…');
+
+    // Ask for the first fresh fix immediately, then keep a watch running.
+    // This avoids waiting for the browser's first watchPosition callback on
+    // Android devices that delay delivery until the next location movement.
+    const requestFreshPosition = (maximumAge = 5000) => {
+      if (disposed || document.visibilityState === 'hidden') return;
+      navigator.geolocation.getCurrentPosition(
+        (position) => { void persistPosition(position, true); },
+        onPositionError,
+        { enableHighAccuracy: true, maximumAge, timeout: 20000 }
+      );
+    };
+
+    requestFreshPosition(0);
     watchId = navigator.geolocation.watchPosition(
       (position) => { void persistPosition(position); },
       onPositionError,
@@ -558,32 +572,23 @@ export function MerchantDashboard({
     );
 
     // Refresh the heartbeat while stationary. Browsers may throttle this when
-    // the PWA is backgrounded or the phone is locked; on return, the GPS is
-    // reacquired immediately and the previous location is not treated as live.
-    heartbeatId = window.setInterval(() => {
-      navigator.geolocation.getCurrentPosition(
-        (position) => { void persistPosition(position, true); },
-        onPositionError,
-        { enableHighAccuracy: true, maximumAge: 10000, timeout: 20000 }
-      );
-    }, 25000);
+    // backgrounded; the app reacquires a fresh fix as soon as it resumes.
+    heartbeatId = window.setInterval(() => requestFreshPosition(10000), 25000);
 
-    const onVisibilityChange = () => {
-      if (document.visibilityState === 'visible') {
-        navigator.geolocation.getCurrentPosition(
-          (position) => { void persistPosition(position, true); },
-          onPositionError,
-          { enableHighAccuracy: true, maximumAge: 5000, timeout: 20000 }
-        );
-      }
+    const onResume = () => {
+      if (document.visibilityState === 'visible') requestFreshPosition(0);
     };
-    document.addEventListener('visibilitychange', onVisibilityChange);
+    document.addEventListener('visibilitychange', onResume);
+    window.addEventListener('focus', onResume);
+    window.addEventListener('pageshow', onResume);
 
     return () => {
       disposed = true;
       if (watchId !== null) navigator.geolocation.clearWatch(watchId);
       if (heartbeatId !== null) window.clearInterval(heartbeatId);
-      document.removeEventListener('visibilitychange', onVisibilityChange);
+      document.removeEventListener('visibilitychange', onResume);
+      window.removeEventListener('focus', onResume);
+      window.removeEventListener('pageshow', onResume);
     };
   }, [
     store?.id,
