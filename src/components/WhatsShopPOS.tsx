@@ -21,6 +21,8 @@ export function WhatsShopPOS({ store, onExit }: Props) {
   const [products, setProducts] = useState<Product[]>([]);
   const [cart, setCart] = useState<CartLine[]>([]);
   const [liveCartRevision, setLiveCartRevision] = useState(0);
+  const productsRef = useRef<Product[]>([]);
+  productsRef.current = products;
   const scanSectionRef = useRef<HTMLDivElement>(null);
   const invoiceRef = useRef<HTMLElement>(null);
   const [sales, setSales] = useState<Sale[]>([]);
@@ -42,15 +44,16 @@ export function WhatsShopPOS({ store, onExit }: Props) {
   const [notice, setNotice] = useState('');
   const [lastSale, setLastSale] = useState<Sale | null>(null);
 
-  const applyLiveCart = useCallback((raw: unknown, sourceProducts: Product[] = products) => {
+  const applyLiveCart = useCallback((raw: unknown, sourceProducts?: Product[]) => {
     const row = (Array.isArray(raw) ? raw[0] : raw) as LiveCartRow | null;
     if (!row || !Array.isArray(row.items)) return;
     setLiveCartRevision(Number(row.revision || 0));
+    const catalog = sourceProducts ?? productsRef.current;
     setCart(row.items.map(item => {
-      const product = sourceProducts.find(candidate => candidate.id === item.product_id);
+      const product = catalog.find(candidate => candidate.id === item.product_id);
       return product && Number(item.quantity) > 0 ? { product, quantity: Number(item.quantity) } : null;
     }).filter((line): line is CartLine => Boolean(line)));
-  }, [products]);
+  }, []);
 
   const load = useCallback(async () => {
     setLoading(true); setError('');
