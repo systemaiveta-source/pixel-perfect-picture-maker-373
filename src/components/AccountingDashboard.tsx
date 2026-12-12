@@ -383,18 +383,20 @@ export function AccountingDashboard({ store, settings, orders, onExit }: Props) 
       if (!newInventoryProduct.name.trim() || !newInventoryProduct.category) throw new Error('Completa el nombre y la categoría del producto.');
       const cost=Number(newInventoryProduct.cost), price=Number(newInventoryProduct.price), tax=Number(newInventoryProduct.tax), stock=Number(newInventoryProduct.stock);
       if (![cost,price,tax,stock].every(Number.isFinite) || cost<0 || price<0 || tax<0 || tax>100 || stock<0 || !Number.isInteger(stock)) throw new Error('Revisa costo, precio, IVA y existencias.');
-      const {data:auth}=await supabase.auth.getUser();
-      if(!auth.user || auth.user.id!==store.ownerUid) throw new Error('No tienes permiso para crear productos en esta tienda.');
-      const {error:insertError}=await supabase.from('products').insert({
+      const {data:auth,error:authError}=await supabase.auth.getUser();
+      if(authError || !auth.user) throw new Error('Tu sesión no está disponible. Inicia sesión nuevamente para guardar el producto.');
+      // Delegated store administrators are authorized by the products table RLS
+      // policy (inventory.create); they are not required to be the store owner.
+      const {data:createdProduct,error:insertError}=await supabase.from('products').insert({
         id: 'prod-'+crypto.randomUUID(),store_id:store.id,owner_uid:store.ownerUid,is_public:false,
         name:newInventoryProduct.name.trim(),category:newInventoryProduct.category,price,cost_price:cost,
         unit:newInventoryProduct.unit.trim() || 'unidad',tax_rate:tax,price_mode:'fixed',margin_percentage:0,
         sku:newInventoryProduct.sku.trim(),stock_quantity:stock,stock_status:stock===0?'out_of_stock':'in_stock',
         reorder_level:0,description:'',image_url:'',gallery_urls:[],variants:['Estándar'],featured:false,
         consultations_count:0,category_data:{brand:newInventoryProduct.brand.trim()},
-
-      });
+      }).select('id').single();
       if(insertError) throw insertError;
+      if(!createdProduct?.id) throw new Error('La base de datos no confirmó el guardado del producto.');
       setNewInventoryProduct({name:'',brand:'',sku:'',category:productCategories[0]?.name || '',unit:'unidad',cost:'',price:'',tax:'0',stock:'0'});
       setNotice('Producto creado en el inventario contable. También queda disponible en el editor de catálogo y en el POS.');
       await load();
