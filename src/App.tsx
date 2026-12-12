@@ -23,6 +23,11 @@ import type { StoreRecord, UserProfile } from './types/catalog';
 
 const ADMIN_EMAIL = 'systemaiveta@gmail.com';
 
+
+function isCustomerFacingPath(path: string): boolean {
+  return path === '/' || path.startsWith('/tienda/') || path.startsWith('/categoria/') || path.startsWith('/seguimiento/') || path.startsWith('/comprobante/');
+}
+
 function normalizePath(raw: string): string {
   const clean = raw.split('?')[0].replace(/\/+$/, '');
   return clean || '/';
@@ -268,11 +273,11 @@ function AppContent() {
   useEffect(() => {
     // The recovery link signs the user in; they must stay on /restablecer until the new password is saved.
     if (path === '/restablecer') return;
-    if (user && isCloser && !isAdmin && !authLoading && !accountLoading && path !== '/closer') {
+    if (user && isCloser && !isAdmin && !authLoading && !accountLoading && !isCustomerFacingPath(path) && path !== '/closer') {
       navigate('/closer');
       return;
     }
-    if (user && isSalesAgent && !isAdmin && !authLoading && !accountLoading && path !== '/agente' && !(path === '/closer' && isCloser)) {
+    if (user && isSalesAgent && !isAdmin && !authLoading && !accountLoading && !isCustomerFacingPath(path) && path !== '/agente' && !(path === '/closer' && isCloser)) {
       navigate('/agente');
     }
   }, [user, isSalesAgent, isCloser, isAdmin, authLoading, accountLoading, path, navigate]);
@@ -337,7 +342,7 @@ function AppContent() {
     if (!user) return <SalesAgentLogin accessMode="closer" onSuccess={() => window.location.assign('/closer')} onCancel={() => navigate('/')} />;
     if (!isCloser && roleCheckFailed) return roleRetryScreen;
     if (!isCloser) return <div className="min-h-screen flex items-center justify-center p-6"><section className="max-w-md rounded-xl border bg-white p-6 space-y-3"><h1 className="font-semibold">Portal de closers</h1><p className="text-sm text-[#5C5B57]">Este panel solo está disponible para promotores comerciales activos que el administrador general haya agregado como closer. Si acabas de ser habilitado, cierra sesión y vuelve a entrar.</p><button onClick={() => navigate('/')} className="border rounded-lg px-4 py-2 text-sm">Volver</button></section></div>;
-    return <ClosersCRM mode="closer" />;
+    return <ClosersCRM mode="closer" onNavigate={navigate} />;
   }
 
   // Private payment proof view: short public URL, authorized by the order tracking token.
