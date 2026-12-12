@@ -95,9 +95,9 @@ export function MobileBarcodeScanner({ onDetected }: Props) {
       <Camera size={18}/> Escanear con cámara
     </button>
     {open && <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 p-3" role="dialog" aria-modal="true" aria-label="Escanear código de producto">
-      <div className="w-full max-w-lg overflow-hidden rounded-2xl border border-border bg-card text-card-foreground shadow-2xl">
+      <div className="whatsapp-barcode-scanner__panel w-full max-w-lg overflow-hidden rounded-2xl border shadow-2xl">
         <header className="flex items-center justify-between border-b border-border p-4">
-          <div><h3 className="font-bold">Escanear producto</h3><p className="text-xs text-muted-foreground">Enfoca el código de barras o QR con la cámara trasera.</p></div>
+          <div><h3 className="font-bold">Escanear producto</h3><p className="whatsapp-barcode-scanner__muted text-xs">Enfoca el código de barras o QR con la cámara trasera.</p></div>
           <button type="button" onClick={stop} className="rounded-lg p-2 hover:bg-muted" aria-label="Cerrar escáner"><X size={20}/></button>
         </header>
         <div className="relative aspect-[4/3] bg-black">
