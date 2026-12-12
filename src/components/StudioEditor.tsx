@@ -165,6 +165,8 @@ export function StudioEditor({
   const [isNewProduct, setIsNewProduct] = useState(Boolean(initialProductDraft?.isNew));
   const [variantsInput, setVariantsInput] = useState(initialProductDraft?.variants || '');
   const [productSearch, setProductSearch] = useState('');
+  const [inventoryPickerVisible, setInventoryPickerVisible] = useState(false);
+  const [inventoryPickerSearch, setInventoryPickerSearch] = useState('');
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [savingProduct, setSavingProduct] = useState(false);
   const [uploadingImage, setUploadingImage] = useState(false);
@@ -247,6 +249,7 @@ export function StudioEditor({
   const discardProductDraft = () => {
     try { window.localStorage.removeItem(productDraftStorageKey); } catch { /* browser storage unavailable */ }
     setEditingProduct(null);
+    setInventoryPickerVisible(false);
     pendingProductUpload.current = null;
     setUploadPreview('');
     setImageUploadError(null);
@@ -269,20 +272,23 @@ export function StudioEditor({
 
   const startNewProduct = () => {
     if (editingProduct) { setEditorVisible(true); return; }
-    if (categories.length === 0) {
-      setShowCategoryManager(true);
-      setFeedback('Primero crea una categoría para organizar tu catálogo. Después podrás subir artículos.');
-      return;
-    }
-    const empty = createEmptyProduct();
-    empty.category = categories[0]?.name ?? '';
+    setInventoryPickerSearch('');
+    setInventoryPickerVisible(true);
     setEditorVisible(true);
-    setEditingProduct(empty);
-    setIsNewProduct(true);
-    setVariantsInput(empty.variants.join(', '));
+    setFeedback(null);
+  };
+
+  const selectInventoryProductForCatalog = (product: CatalogProduct) => {
+    setEditingProduct({ ...product, galleryUrls: [...(product.galleryUrls || [])], categoryData: { ...(product.categoryData || {}) }, isPublic: false });
+    setIsNewProduct(false);
+    setVariantsInput(product.variants?.join(', ') || 'Estándar');
+    setInventoryPickerVisible(false);
+    setEditorVisible(true);
+    setFeedback('Producto cargado desde tu inventario. Solo necesitas agregar la fotografía y ajustar la descripción de la publicación.');
   };
 
   const startEditingProduct = (product: CatalogProduct) => {
+    setInventoryPickerVisible(false);
     if (editingProduct?.id === product.id) { setEditorVisible(true); return; }
     if (editingProduct && editingProduct.id !== product.id) {
       setEditorVisible(true);
@@ -1312,11 +1318,11 @@ export function StudioEditor({
                     type="button"
                     onClick={startNewProduct}
                     disabled={categories.length === 0}
-                    title={categories.length === 0 ? 'Crea primero una categoría' : 'Agregar artículo al inventario'}
+                    title={categories.length === 0 ? 'Crea primero una categoría' : 'Publicar un producto existente del inventario'}
                     className="min-h-[40px] px-3.5 py-2 inline-flex items-center gap-1.5 text-xs font-medium rounded-lg bg-[#171716] text-white hover:bg-neutral-800 transition-colors cursor-pointer shrink-0"
                   >
                     <Plus className="w-4 h-4" />
-                    <span>Nuevo {categoryExperience.itemLabel}</span>
+                    <span>Publicar desde inventario</span>
                   </button>
                 </div>
 
@@ -1472,12 +1478,33 @@ export function StudioEditor({
                   {filteredProducts.length === 0 && (
                     <li className="p-6 text-center text-xs text-neutral-500">
                       {products.length === 0
-                        ? 'Aún no tienes productos. Haz clic en "Nuevo producto" para subir el primero.'
+                        ? 'Aún no tienes productos. Regístralos primero en Contabilidad → Inventario y luego publícalos desde aquí.'
                         : 'No hay productos que coincidan con tu búsqueda.'}
                     </li>
                   )}
                 </ul>
               </div>
+            )}
+
+            {activeTab === 'products' && inventoryPickerVisible && editorVisible && (
+              <section className="space-y-4 rounded-xl border border-emerald-900/15 bg-emerald-50/40 p-4">
+                <div>
+                  <h2 className="text-base font-bold text-slate-900">Publicar un producto del inventario</h2>
+                  <p className="mt-1 text-xs leading-relaxed text-slate-600">Busca por nombre, categoría, marca o SKU. Al seleccionarlo, WhatsShop recuperará automáticamente su descripción, precio, costo, IVA y existencias. No se crea otro producto.</p>
+                </div>
+                <input type="search" value={inventoryPickerSearch} onChange={(e) => setInventoryPickerSearch(e.target.value)} placeholder="Buscar producto, marca o SKU…" className="min-h-11 w-full rounded-lg border border-black/15 bg-white px-3 text-sm" />
+                <div className="max-h-80 space-y-2 overflow-y-auto">
+                  {products.filter((p) => !p.isPublic && [p.name,p.category,p.sku,p.categoryData?.brand || ''].some((v) => String(v).toLocaleLowerCase().includes(inventoryPickerSearch.trim().toLocaleLowerCase()))).map((product) => (
+                    <button key={product.id} type="button" onClick={() => selectInventoryProductForCatalog(product)} className="flex w-full items-center gap-3 rounded-lg border border-black/10 bg-white p-3 text-left hover:border-emerald-700 hover:bg-emerald-50">
+                      <div className="h-12 w-12 shrink-0 overflow-hidden rounded-md bg-neutral-100">{product.imageUrl ? <ResilientImage src={product.imageUrl} alt={product.name} className="h-full w-full object-cover" /> : <div className="flex h-full items-center justify-center text-[10px] text-neutral-400">Sin foto</div>}</div>
+                      <span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold text-slate-900">{product.name}</span><span className="block truncate text-xs text-slate-600">{product.categoryData?.brand ? `${product.categoryData.brand} · ` : ''}{product.category} · SKU {product.sku || '—'}</span><span className="block text-xs font-semibold text-emerald-800">{formatPrice(product.price, config.currency)} · {product.stockQuantity ?? 'Existencias sin límite'} disponibles</span></span>
+                      <span className="text-xs font-bold text-emerald-800">Seleccionar</span>
+                    </button>
+                  ))}
+                  {products.filter((p) => !p.isPublic && [p.name,p.category,p.sku,p.categoryData?.brand || ''].some((v) => String(v).toLocaleLowerCase().includes(inventoryPickerSearch.trim().toLocaleLowerCase()))).length === 0 && <p className="rounded-lg bg-white p-4 text-sm text-slate-600">No encontramos productos en el inventario con esa búsqueda. Primero registra el producto en Contabilidad → Inventario; después podrás publicarlo aquí.</p>}
+                </div>
+                <button type="button" onClick={() => setInventoryPickerVisible(false)} className="min-h-10 rounded-lg border border-black/15 bg-white px-4 text-sm font-semibold">Cancelar</button>
+              </section>
             )}
 
             {/* PRODUCT CREATE / EDIT FORM */}
@@ -1502,12 +1529,13 @@ export function StudioEditor({
                   </button>
                 </div>
 
+                <div className="rounded-xl border border-emerald-900/15 bg-emerald-50/50 p-3 text-xs text-slate-700"><p className="font-bold text-slate-900">Datos vinculados al inventario</p><p className="mt-1">{editingProduct.name} · {editingProduct.categoryData?.brand ? `${editingProduct.categoryData.brand} · ` : ''}{editingProduct.category} · SKU {editingProduct.sku || '—'}</p><p className="mt-1">Precio: {formatPrice(editingProduct.price, config.currency)} · Existencias: {editingProduct.stockQuantity ?? 'Sin límite'} · IVA: {Number(editingProduct.taxRate || 0)}%</p><p className="mt-1">La información comercial y las existencias se administran desde Inventario. Aquí puedes cargar la fotografía y editar la descripción que verá el cliente.</p></div>
                 <button type="button" disabled={savingProduct || uploadingImage} onClick={discardProductDraft} className="min-h-11 inline-flex items-center justify-center rounded-lg border-2 border-rose-300 bg-rose-50 px-4 text-sm font-semibold text-rose-800 hover:bg-rose-100">Cancelar y descartar borrador</button>
                 <div className="space-y-3.5">
                   {/* Multi-Photo Upload Section */}
                   <div className="space-y-3 pt-2 border-t border-black/10">
                     <div className="flex items-center justify-between">
-                      <div className="min-w-0"><label className="text-sm font-bold text-slate-900">Imagen del producto (opcional)</label><p className="mt-1 text-[11px] text-slate-600">Recomendamos cargarla al registrar el artículo para reutilizarla después al incorporarlo o buscarlo en el inventario. Puedes cambiarla desde este catálogo cuando quieras.</p></div>
+                      <div className="min-w-0"><label className="text-sm font-bold text-slate-900">Imagen del producto (opcional)</label><p className="mt-1 text-[11px] text-slate-600">Sube la fotografía que verán los clientes. Los datos comerciales y las existencias se toman del inventario automáticamente.</p></div>
                       <button
                         type="button"
                         disabled={uploadingImage || savingProduct}
@@ -1649,6 +1677,7 @@ export function StudioEditor({
                     </label>
                     <input
                       type="text"
+                      disabled={!isNewProduct}
                       value={editingProduct.name}
                       onChange={(e) =>
                         setEditingProduct({ ...editingProduct, name: e.target.value })
@@ -1665,6 +1694,7 @@ export function StudioEditor({
                       </label>
                       <select
                         required
+                        disabled={!isNewProduct}
                         value={editingProduct.category}
                         onChange={(e) => setEditingProduct({ ...editingProduct, category: e.target.value })}
                         className="w-full px-3.5 py-2.5 text-sm rounded-lg border border-black/15 bg-white focus:outline-none focus:ring-2 focus:ring-[#171716]"
@@ -1681,6 +1711,7 @@ export function StudioEditor({
                       </label>
                       <input
                         type="text"
+                        disabled={!isNewProduct}
                         value={editingProduct.sku}
                         onChange={(e) =>
                           setEditingProduct({ ...editingProduct, sku: e.target.value })
@@ -1697,14 +1728,14 @@ export function StudioEditor({
                         <label key={field.key} className="block text-xs font-medium text-neutral-700 space-y-1">
                           <span>{field.label}</span>
                           {field.kind === 'select' ? (
-                            <select value={editingProduct.categoryData?.[field.key] || ''} onChange={(e) => setEditingProduct({ ...editingProduct, categoryData: { ...(editingProduct.categoryData || {}), [field.key]: e.target.value } })} className="w-full px-3 py-2.5 text-sm rounded-lg border border-black/15 bg-white focus:outline-none focus:ring-2 focus:ring-[#171716]">
+                            <select disabled={!isNewProduct} value={editingProduct.categoryData?.[field.key] || ''} onChange={(e) => setEditingProduct({ ...editingProduct, categoryData: { ...(editingProduct.categoryData || {}), [field.key]: e.target.value } })} className="w-full px-3 py-2.5 text-sm rounded-lg border border-black/15 bg-white focus:outline-none focus:ring-2 focus:ring-[#171716]">
                               <option value="">{field.placeholder}</option>
                               {(field.options || []).map((option) => <option key={option} value={option}>{option}</option>)}
                             </select>
                           ) : field.kind === 'textarea' ? (
-                            <textarea rows={3} value={editingProduct.categoryData?.[field.key] || ''} onChange={(e) => setEditingProduct({ ...editingProduct, categoryData: { ...(editingProduct.categoryData || {}), [field.key]: e.target.value } })} placeholder={field.placeholder} className="w-full px-3 py-2.5 text-sm rounded-lg border border-black/15 bg-white focus:outline-none focus:ring-2 focus:ring-[#171716]" />
+                            <textarea disabled={!isNewProduct} rows={3} value={editingProduct.categoryData?.[field.key] || ''} onChange={(e) => setEditingProduct({ ...editingProduct, categoryData: { ...(editingProduct.categoryData || {}), [field.key]: e.target.value } })} placeholder={field.placeholder} className="w-full px-3 py-2.5 text-sm rounded-lg border border-black/15 bg-white focus:outline-none focus:ring-2 focus:ring-[#171716]" />
                           ) : (
-                            <input type={field.kind === 'number' ? 'number' : 'text'} value={editingProduct.categoryData?.[field.key] || ''} onChange={(e) => setEditingProduct({ ...editingProduct, categoryData: { ...(editingProduct.categoryData || {}), [field.key]: e.target.value } })} placeholder={field.placeholder} className="w-full px-3 py-2.5 text-sm rounded-lg border border-black/15 bg-white focus:outline-none focus:ring-2 focus:ring-[#171716]" />
+                            <input disabled={!isNewProduct} type={field.kind === 'number' ? 'number' : 'text'} value={editingProduct.categoryData?.[field.key] || ''} onChange={(e) => setEditingProduct({ ...editingProduct, categoryData: { ...(editingProduct.categoryData || {}), [field.key]: e.target.value } })} placeholder={field.placeholder} className="w-full px-3 py-2.5 text-sm rounded-lg border border-black/15 bg-white focus:outline-none focus:ring-2 focus:ring-[#171716]" />
                           )}
                         </label>
                       ))}
@@ -1813,7 +1844,7 @@ export function StudioEditor({
                         type="number"
                         min={0}
                         step="any"
-                        disabled={editingProduct.priceMode === 'margin'}
+                        disabled={!isNewProduct || editingProduct.priceMode === 'margin'}
                         value={editingProduct.price ?? 0}
                         inputMode="decimal"
                         onChange={(e) => {
@@ -1849,6 +1880,7 @@ export function StudioEditor({
                         type="number"
                         min={0}
                         step="any"
+                        disabled={!isNewProduct}
                         value={editingProduct.compareAtPrice ?? ''}
                         onChange={(e) =>
                           setEditingProduct({
@@ -1867,22 +1899,22 @@ export function StudioEditor({
                   <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3 rounded-xl border border-emerald-900/10 bg-emerald-50/40 p-3">
                     <div>
                       <label className="block text-xs font-medium text-neutral-700 mb-1">Costo de compra ({config.currency})</label>
-                      <input type="number" min="0" step="any" value={editingProduct.costPrice ?? 0} onChange={(e) => {
+                      <input disabled={!isNewProduct} type="number" min="0" step="any" value={editingProduct.costPrice ?? 0} onChange={(e) => {
                         const costPrice = Math.max(0, Number(e.target.value) || 0);
                         setEditingProduct(current => current ? ({...current,costPrice,price:current.priceMode === 'margin' ? Number((costPrice*(1+(current.marginPercentage || 0)/100)).toFixed(2)) : current.price}) : current);
                       }} className="w-full rounded-lg border border-black/15 px-3 py-2.5 text-sm tabular-nums"/>
                     </div>
                     <div>
                       <label className="block text-xs font-medium text-neutral-700 mb-1">Unidad de inventario</label>
-                      <input value={editingProduct.unit || 'unidad'} onChange={(e) => setEditingProduct({...editingProduct,unit:e.target.value.slice(0,30)})} placeholder="unidad, kg, litro, caja…" className="w-full rounded-lg border border-black/15 px-3 py-2.5 text-sm"/>
+                      <input disabled={!isNewProduct} value={editingProduct.unit || 'unidad'} onChange={(e) => setEditingProduct({...editingProduct,unit:e.target.value.slice(0,30)})} placeholder="unidad, kg, litro, caja…" className="w-full rounded-lg border border-black/15 px-3 py-2.5 text-sm"/>
                     </div>
                     <div>
                       <label className="block text-xs font-medium text-neutral-700 mb-1">IVA / impuesto (%)</label>
-                      <input type="number" min="0" max="100" step="0.01" value={editingProduct.taxRate ?? 0} onChange={(e) => setEditingProduct({...editingProduct,taxRate:Math.min(100,Math.max(0,Number(e.target.value)||0))})} className="w-full rounded-lg border border-black/15 px-3 py-2.5 text-sm tabular-nums"/>
+                      <input disabled={!isNewProduct} type="number" min="0" max="100" step="0.01" value={editingProduct.taxRate ?? 0} onChange={(e) => setEditingProduct({...editingProduct,taxRate:Math.min(100,Math.max(0,Number(e.target.value)||0))})} className="w-full rounded-lg border border-black/15 px-3 py-2.5 text-sm tabular-nums"/>
                     </div>
                     <div>
                       <label className="block text-xs font-medium text-neutral-700 mb-1">Cálculo del precio de venta</label>
-                      <select value={editingProduct.priceMode || 'fixed'} onChange={(e) => {
+                      <select disabled={!isNewProduct} value={editingProduct.priceMode || 'fixed'} onChange={(e) => {
                         const priceMode = e.target.value as 'fixed' | 'margin';
                         setEditingProduct({...editingProduct,priceMode,price:priceMode === 'margin' ? Number(((editingProduct.costPrice || 0)*(1+(editingProduct.marginPercentage || 0)/100)).toFixed(2)) : editingProduct.price});
                       }} className="w-full rounded-lg border border-black/15 bg-white px-3 py-2.5 text-sm">
@@ -1891,7 +1923,7 @@ export function StudioEditor({
                     </div>
                     {editingProduct.priceMode === 'margin' && <div className="sm:col-span-2">
                       <label className="block text-xs font-medium text-neutral-700 mb-1">Margen sobre costo (%)</label>
-                      <input type="number" min="0" max="10000" step="0.01" value={editingProduct.marginPercentage ?? 0} onChange={(e) => {
+                      <input disabled={!isNewProduct} type="number" min="0" max="10000" step="0.01" value={editingProduct.marginPercentage ?? 0} onChange={(e) => {
                         const marginPercentage = Math.max(0,Number(e.target.value)||0);
                         setEditingProduct({...editingProduct,marginPercentage,price:Number(((editingProduct.costPrice || 0)*(1+marginPercentage/100)).toFixed(2))});
                       }} className="w-full rounded-lg border border-black/15 px-3 py-2.5 text-sm tabular-nums"/>
@@ -1909,6 +1941,7 @@ export function StudioEditor({
                         min="0"
                         step="1"
                         inputMode="numeric"
+                        disabled={!isNewProduct}
                         value={editingProduct.stockQuantity ?? ''}
                         onChange={(e) => {
                           const raw = e.target.value;
@@ -1931,6 +1964,7 @@ export function StudioEditor({
                         Disponibilidad
                       </label>
                       <select
+                        disabled={!isNewProduct}
                         value={editingProduct.stockStatus}
                         onChange={(e) =>
                           setEditingProduct({
