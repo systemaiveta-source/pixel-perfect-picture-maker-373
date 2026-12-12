@@ -411,7 +411,12 @@ export function AccountingDashboard({ store, settings, orders, onExit }: Props) 
       if (!newInventoryProduct.name.trim() || !newInventoryProduct.category) throw new Error('Completa el nombre y la categoría del producto.');
       const cost=Number(newInventoryProduct.cost), price=Number(newInventoryProduct.price), tax=Number(newInventoryProduct.tax), stock=Number(newInventoryProduct.stock);
       if (![cost,price,tax,stock].every(Number.isFinite) || cost<0 || price<0 || tax<0 || tax>100 || stock<0 || !Number.isInteger(stock)) throw new Error('Revisa costo, precio, IVA y existencias.');
-      if (newInventoryProduct.sku.trim()) {\n        const { data: duplicate, error: duplicateError } = await supabase.from('products').select('id,name').eq('store_id', store.id).eq('sku', newInventoryProduct.sku.trim()).maybeSingle();\n        if (duplicateError) throw duplicateError;\n        if (duplicate) throw new Error('Este código ya está registrado en el producto "' + duplicate.name + '". Busca ese producto en el inventario para editarlo y evitar duplicados.');\n      }\n      const {data:auth,error:authError}=await supabase.auth.getUser();
+      if (newInventoryProduct.sku.trim()) {
+        const { data: duplicate, error: duplicateError } = await supabase.from('products').select('id,name').eq('store_id', store.id).eq('sku', newInventoryProduct.sku.trim()).maybeSingle();
+        if (duplicateError) throw duplicateError;
+        if (duplicate) throw new Error('Este código ya está registrado en el producto "' + duplicate.name + '". Busca ese producto en el inventario para editarlo y evitar duplicados.');
+      }
+      const {data:auth,error:authError}=await supabase.auth.getUser();
       if(authError || !auth.user) throw new Error('Tu sesión no está disponible. Inicia sesión nuevamente para guardar el producto.');
       // Delegated store administrators are authorized by the products table RLS
       // policy (inventory.create); they are not required to be the store owner.
@@ -513,7 +518,8 @@ export function AccountingDashboard({ store, settings, orders, onExit }: Props) 
     setBankImporting(true); setError(''); setNotice('');
     try {
       const raw = await file.text();
-      const firstLine = raw.replace(/^\uFEFF/, '').split(/\r?\n/, 1)[0] || '';
+      const firstLine = raw.replace(/^\uFEFF/, '').split(/\r?
+/, 1)[0] || '';
       const delimiter = [',', ';', '\t'].sort((a, b) => firstLine.split(b).length - firstLine.split(a).length)[0];
       const parseRows = (input: string) => {
         const rows: string[][] = []; let row: string[] = []; let cell = ''; let quoted = false;
@@ -522,8 +528,10 @@ export function AccountingDashboard({ store, settings, orders, onExit }: Props) 
           if (ch === '"' && quoted && input[i + 1] === '"') { cell += '"'; i++; }
           else if (ch === '"') quoted = !quoted;
           else if (ch === delimiter && !quoted) { row.push(cell.trim()); cell = ''; }
-          else if ((ch === '\n' || ch === '\r') && !quoted) {
-            if (ch === '\r' && input[i + 1] === '\n') i++;
+          else if ((ch === '
+' || ch === '\r') && !quoted) {
+            if (ch === '\r' && input[i + 1] === '
+') i++;
             row.push(cell.trim()); if (row.some((value) => value !== '')) rows.push(row);
             row = []; cell = '';
           } else cell += ch;
@@ -634,7 +642,8 @@ export function AccountingDashboard({ store, settings, orders, onExit }: Props) 
   };
 
   const exportCsv = (filename: string, rows: string[][]) => {
-    const csv = '\uFEFF' + rows.map((row) => row.map((value) => '"' + String(value ?? '').replace(/"/g, '""') + '"').join(';')).join('\r\n');
+    const csv = '\uFEFF' + rows.map((row) => row.map((value) => '"' + String(value ?? '').replace(/"/g, '""') + '"').join(';')).join('\r
+');
     const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
     const anchor = document.createElement('a'); anchor.href = url; anchor.download = filename; anchor.click(); URL.revokeObjectURL(url);
   };
