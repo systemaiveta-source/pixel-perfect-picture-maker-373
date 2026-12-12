@@ -60,6 +60,7 @@ import {
   uploadValidatedImage,
   upsertProductRecord,
   updateStoreCategory,
+  updateStoreLiveGps,
 } from '../lib/catalogService';
 import type {
   CatalogConfig,
@@ -268,6 +269,7 @@ export function MerchantDashboard({
   const [uploadingHero, setUploadingHero] = useState(false);
 
   const [loading, setLoading] = useState(true);
+  const [storeGpsStatus, setStoreGpsStatus] = useState('GPS inactivo');
   const [saveStatus, setSaveStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
   const [copiedUrl, setCopiedUrl] = useState(false);
   const [copiedTrackingId, setCopiedTrackingId] = useState<string | null>(null);
@@ -453,6 +455,148 @@ export function MerchantDashboard({
   useEffect(() => {
     loadStoreData(selectedSlug);
   }, [selectedSlug, loadStoreData]);
+
+  // While a store is published (online), keep its pickup GPS flowing to
+  // WhatsShop. A heartbeat refreshes the timestamp even when the device is
+  // stationary; the delivery functions reject locations after the heartbeat
+  // expires, so a closed dashboard cannot leave a stale pickup point usable.
+  useEffect(() => {
+    if (!store?.id) return;
+    if (store.status !== 'active' || !store.published) {
+      setStoreGpsStatus('GPS detenido: el comercio está fuera de línea.');
+      return;
+    }
+    if (store.ownerUid !== profile.uid && !isAdmin) {
+      setStoreGpsStatus('El GPS en vivo lo transmite el propietario del comercio.');
+      return;
+    }
+    if (!navigator.geolocation) {
+      setStoreGpsStatus('Este dispositivo no ofrece GPS en el navegador.');
+      return;
+    }
+
+    let disposed = false;
+    let persisting = false;
+    let reverseLookupStarted = false;
+    let resolvedCity = store.city?.trim() || '';
+    let resolvedRegion = store.region?.trim() || '';
+    let lastSavedAt = 0;
+    let lastLatitude: number | null = null;
+    let lastLongitude: number | null = null;
+    let watchId: number | null = null;
+    let heartbeatId: number | null = null;
+
+    const persistPosition = async (position: GeolocationPosition, force = false) => {
+      if (disposed || persisting) return;
+      const latitude = position.coords.latitude;
+      const longitude = position.coords.longitude;
+      const now = Date.now();
+      const movedMeters = lastLatitude == null || lastLongitude == null
+        ? Number.POSITIVE_INFINITY
+        : Math.hypot(
+            (latitude - lastLatitude) * 111320,
+            (longitude - lastLongitude) * 111320 * Math.cos(latitude * Math.PI / 180)
+          );
+      if (!force && now - lastSavedAt < 20000 && movedMeters < 25) return;
+
+      persisting = true;
+      try {
+        if (!resolvedCity && !reverseLookupStarted) {
+          reverseLookupStarted = true;
+          try {
+            const response = await fetch(
+              `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${latitude}&lon=${longitude}&zoom=10&addressdetails=1`,
+              { headers: { Accept: 'application/json' } }
+            );
+            if (response.ok) {
+              const result = await response.json();
+              const address = result.address || {};
+              resolvedCity = address.city || address.town || address.village || address.municipality || address.county || '';
+              resolvedRegion = address.state || address.county || '';
+            }
+          } catch {
+            // Coordinates are still saved; a city can be completed later.
+          }
+        }
+
+        await updateStoreLiveGps(store, {
+          latitude,
+          longitude,
+          city: resolvedCity,
+          region: resolvedRegion,
+        }, isAdmin);
+        if (disposed) return;
+        lastSavedAt = Date.now();
+        lastLatitude = latitude;
+        lastLongitude = longitude;
+        setStoreGpsStatus(
+          `GPS transmitiendo en vivo · precisión ±${Math.round(position.coords.accuracy)} m`
+        );
+      } catch (cause) {
+        if (!disposed) {
+          setStoreGpsStatus(cause instanceof Error
+            ? `No se pudo transmitir el GPS: ${cause.message}`
+            : 'No se pudo transmitir el GPS del comercio.');
+        }
+      } finally {
+        persisting = false;
+      }
+    };
+
+    const onPositionError = (error: GeolocationPositionError) => {
+      if (disposed) return;
+      setStoreGpsStatus(error.code === error.PERMISSION_DENIED
+        ? 'GPS sin permiso. Autoriza la ubicación en el navegador para recibir pedidos de Ober.'
+        : 'Esperando señal GPS del dispositivo…');
+    };
+
+    setStoreGpsStatus('Solicitando permiso y señal GPS del comercio…');
+    watchId = navigator.geolocation.watchPosition(
+      (position) => { void persistPosition(position); },
+      onPositionError,
+      { enableHighAccuracy: true, maximumAge: 5000, timeout: 20000 }
+    );
+
+    // Refresh the heartbeat while stationary. Browsers may throttle this when
+    // the PWA is backgrounded or the phone is locked; on return, the GPS is
+    // reacquired immediately and the previous location is not treated as live.
+    heartbeatId = window.setInterval(() => {
+      navigator.geolocation.getCurrentPosition(
+        (position) => { void persistPosition(position, true); },
+        onPositionError,
+        { enableHighAccuracy: true, maximumAge: 10000, timeout: 20000 }
+      );
+    }, 25000);
+
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        navigator.geolocation.getCurrentPosition(
+          (position) => { void persistPosition(position, true); },
+          onPositionError,
+          { enableHighAccuracy: true, maximumAge: 5000, timeout: 20000 }
+        );
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
+
+    return () => {
+      disposed = true;
+      if (watchId !== null) navigator.geolocation.clearWatch(watchId);
+      if (heartbeatId !== null) window.clearInterval(heartbeatId);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+    };
+  }, [
+    store?.id,
+    store?.status,
+    store?.published,
+    store?.ownerUid,
+    store?.city,
+    store?.region,
+    store?.storeCountryCode,
+    store?.countryCode,
+    profile.uid,
+    isAdmin,
+  ]);
 
   useEffect(() => {
     let active = true;
@@ -2028,6 +2172,8 @@ export function MerchantDashboard({
                     )}
                   </button>
                 </div>
+
+                <p className="text-xs text-emerald-800" role="status" aria-live="polite">{storeGpsStatus}</p>
 
                 <div className="flex items-center gap-2">
                   <input
