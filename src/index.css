@@ -5666,3 +5666,50 @@ body {
     color: inherit;
   }
 }
+
+
+/* Admin forms: explicitly honor the active theme in both root/body theme setups.
+   The former light selector used :is(html:not(.dark), body:not(.dark)), which matched
+   whenever either root was light and could override a dark theme on the other root. */
+@layer utilities {
+  html:not(.dark):not([data-theme="dark"]) body:not(.dark):not([data-theme="dark"]) .merchant-dashboard-shell,
+  html:not(.dark):not([data-theme="dark"]) body:not(.dark):not([data-theme="dark"]) .platform-admin-shell {
+    color-scheme: light;
+    background-color: #faf9f6 !important;
+    color: #171716 !important;
+  }
+
+  html:not(.dark):not([data-theme="dark"]) body:not(.dark):not([data-theme="dark"]) .merchant-dashboard-shell :is(input,select,textarea),
+  html:not(.dark):not([data-theme="dark"]) body:not(.dark):not([data-theme="dark"]) .platform-admin-shell :is(input,select,textarea) {
+    color-scheme: light;
+    background-color: #ffffff !important;
+    color: #171716 !important;
+    border-color: #b8c4bc !important;
+  }
+
+  html:not(.dark):not([data-theme="dark"]) body:not(.dark):not([data-theme="dark"]) .merchant-dashboard-shell :is(input,textarea)::placeholder,
+  html:not(.dark):not([data-theme="dark"]) body:not(.dark):not([data-theme="dark"]) .platform-admin-shell :is(input,textarea)::placeholder {
+    color: #68736c !important;
+    opacity: 1;
+  }
+
+  :is(html.dark, body.dark, html[data-theme="dark"], body[data-theme="dark"]) .merchant-dashboard-shell :is(input,select,textarea),
+  :is(html.dark, body.dark, html[data-theme="dark"], body[data-theme="dark"]) .platform-admin-shell :is(input,select,textarea) {
+    color-scheme: dark;
+    background-color: #0f1d16 !important;
+    color: #f1f7f3 !important;
+    border-color: #66816f !important;
+  }
+
+  :is(html.dark, body.dark, html[data-theme="dark"], body[data-theme="dark"]) .merchant-dashboard-shell :is(input,textarea)::placeholder,
+  :is(html.dark, body.dark, html[data-theme="dark"], body[data-theme="dark"]) .platform-admin-shell :is(input,textarea)::placeholder {
+    color: #b4c8ba !important;
+    opacity: 1;
+  }
+
+  :is(html.dark, body.dark, html[data-theme="dark"], body[data-theme="dark"]) .merchant-dashboard-shell :is(select option),
+  :is(html.dark, body.dark, html[data-theme="dark"], body[data-theme="dark"]) .platform-admin-shell :is(select option) {
+    background-color: #17271f;
+    color: #f1f7f3;
+  }
+}
