@@ -1041,16 +1041,14 @@ export async function updateStorePickupLocation(
  */
 export async function updateStoreLiveGps(
   store: StoreRecord,
-  location: { latitude: number; longitude: number; city?: string; region?: string },
-  isAdmin = false
+  location: { latitude: number; longitude: number; city?: string; region?: string }
 ): Promise<void> {
-  const { data: authData, error: authError } = await supabase.auth.getUser();
-  if (authError || !authData.user) throw new Error('Tu sesión expiró. Inicia sesión nuevamente.');
-  if (authData.user.id !== store.ownerUid) {
-    const { data: adminResult, error: adminError } = await supabase.rpc('is_platform_admin');
-    if (adminError || (!isAdmin && adminResult !== true)) {
-      throw new Error('Solo el propietario o el administrador general puede transmitir el GPS del comercio.');
-    }
+  const { data: authData, error: authError } = await supabase.auth.getSession();
+  const user = authData.session?.user;
+  if (authError || !user) throw new Error('Tu sesión expiró. Inicia sesión nuevamente.');
+  // Never broadcast an administrator's device location as if it were the store.
+  if (user.id !== store.ownerUid) {
+    throw new Error('Solo el propietario del comercio puede transmitir su GPS.');
   }
   if (!Number.isFinite(location.latitude) || Math.abs(location.latitude) > 90 ||
       !Number.isFinite(location.longitude) || Math.abs(location.longitude) > 180) {
