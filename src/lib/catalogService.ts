@@ -1094,12 +1094,24 @@ export async function upsertProductRecord(store: StoreRecord, product: CatalogPr
     featured: payload.featured, consultations_count: isNew ? 0 : payload.consultationsCount,
     category_data: payload.categoryData,
   };
+  // Inventory is the source of truth. Catalog edits must never write stale
+  // stock, price, cost, SKU, tax, brand or category values back over inventory.
+  // Only publication-facing fields are patched for an existing inventory item.
+  const catalogPatch = {
+    is_public: isPublic,
+    description: payload.description,
+    image_url: payload.imageUrl,
+    gallery_urls: payload.galleryUrls,
+    variants: payload.variants,
+    featured: payload.featured,
+    updated_at: payload.updatedAt,
+  };
   const { data: saved, error } = isNew
-    ? await supabase.from('products').insert(row).select('id').single()
-    : await supabase.from('products').update(row).eq('id', id).eq('store_id', store.id).select('id').single();
+    ? await supabase.from('products').insert(row).select('*').single()
+    : await supabase.from('products').update(catalogPatch).eq('id', id).eq('store_id', store.id).eq('owner_uid', store.ownerUid).select('*').single();
   if (error) throw new Error(error.message);
   if (!saved) throw new Error('No se pudo guardar el producto en esta tienda. Tu borrador se conserva.');
-  return payload;
+  return fromSupabaseRow<ProductRecord>(saved);
 }
 
 export async function deleteProductRecord(productId: string): Promise<void> {
