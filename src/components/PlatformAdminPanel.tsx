@@ -79,6 +79,7 @@ import { PlatformCustomersManager } from './PlatformCustomersManager';
 import { BranchPricingAdmin } from './BranchPricingAdmin';
 import { ClosersCRM } from './ClosersCRM';
 import { getProfilePurchaseActivity } from '../utils/customerProfile';
+import { RefreshScreenButton } from './RefreshScreenButton';
 
 interface PlatformAdminPanelProps {
   onNavigate: (path: string) => void;
@@ -638,6 +639,7 @@ export function PlatformAdminPanel({ onNavigate, onSignOut }: PlatformAdminPanel
           </div>
 
           <div className="flex shrink-0 items-center gap-2">
+            <RefreshScreenButton compact />
             <button
               type="button"
               onClick={onSignOut}
