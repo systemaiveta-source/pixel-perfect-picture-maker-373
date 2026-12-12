@@ -42,6 +42,7 @@ function AppContent() {
   const [user, setUser] = useState<AppUser | null>(null);
   const [authLoading, setAuthLoading] = useState(true);
   const [accountLoading, setAccountLoading] = useState(false);
+  const [accountLoadError, setAccountLoadError] = useState(false);
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [stores, setStores] = useState<StoreRecord[]>([]);
   const [isAdmin, setIsAdmin] = useState(false);
@@ -142,17 +143,19 @@ function AppContent() {
       setIsSalesAgent(false);
       setIsCloser(false);
       setRoleCheckFailed(false);
+      setAccountLoadError(false);
       if (blockUi) setAccountLoading(false);
       return;
     }
 
     if (blockUi) setAccountLoading(true);
+    setAccountLoadError(false);
 
     const [adminCheck, agentCheck, closerCheck, accountData] = await Promise.allSettled([
       supabase.rpc('is_platform_admin'),
       supabase.rpc('is_sales_agent'),
       supabase.rpc('is_whatsapp_closer'),
-      Promise.all([getProfile(currentUser.uid), getUserStores(currentUser.uid)]),
+      Promise.allSettled([getProfile(currentUser.uid), getUserStores(currentUser.uid)] as const),
     ]);
     let resolvedAdmin = adminCheck.status === 'fulfilled' && !adminCheck.value.error && adminCheck.value.data === true;
     if (!resolvedAdmin) {
@@ -172,18 +175,21 @@ function AppContent() {
     setRoleCheckFailed(agentFailed || closerFailed);
     try {
       if (accountData.status === 'rejected') throw accountData.reason;
-      const [loadedProfile, userStores] = accountData.value;
-      let prof = loadedProfile;
+      const [profileResult, storesResult] = accountData.value;
+      let prof: UserProfile | null = profileResult.status === 'fulfilled' ? profileResult.value : null;
+      const userStores = storesResult.status === 'fulfilled' ? storesResult.value : null;
+      setAccountLoadError(profileResult.status === 'rejected' || storesResult.status === 'rejected');
       if (prof && currentUser.email && prof.email !== currentUser.email) {
         const { error: emailSyncError } = await supabase.from('profiles')
           .update({ email: currentUser.email, updated_at: new Date().toISOString() }).eq('uid', currentUser.uid);
         if (!emailSyncError) prof = { ...prof, email: currentUser.email };
       }
-      setProfile(prof);
-      setStores(userStores);
+      if (profileResult.status === 'fulfilled') setProfile(prof);
+      if (storesResult.status === 'fulfilled' && userStores) setStores(userStores);
     } catch {
-      setProfile(null);
-      setStores([]);
+      // Keep the last known account data on transient database/network errors.
+      // A failed lookup must never be interpreted as a brand-new merchant account.
+      setAccountLoadError(true);
     } finally {
       if (blockUi) setAccountLoading(false);
     }
@@ -259,7 +265,7 @@ function AppContent() {
     else if (isCloser) navigate('/closer');
     else if (isSalesAgent) navigate('/agente');
     else if (stores.length > 0) navigate('/panel');
-    else if (user.accountType === 'store') navigate('/crear/nueva');
+    else if (user.accountType === 'store') navigate('/panel');
     else navigate('/');
   }, [path, user, authLoading, accountLoading, stores.length, isAdmin, isSalesAgent, isCloser, navigate]);
 
@@ -538,14 +544,16 @@ function AppContent() {
       );
     }
 
-    if (!profile || stores.length === 0) {
+    if (accountLoadError || !profile || stores.length === 0) {
       return (
-        <OnboardingFlow
-          user={user}
-          existingProfile={profile}
-          onComplete={handleOnboardingComplete}
-          onCancel={() => navigate('/')}
-        />
+        <div className="min-h-screen bg-[#FAF9F6] flex items-center justify-center p-6">
+          <section className="max-w-md w-full rounded-xl bg-white border border-black/10 p-6 text-center space-y-3">
+            <h1 className="text-lg font-semibold text-[#171716]">Estamos buscando tu tienda</h1>
+            <p className="text-sm text-[#5C5B57]">Tu cuenta ya inició sesión. No necesitas registrarte ni crear otra tienda. Si tus datos no aparecen todavía, vuelve a intentar cargar tu cuenta.</p>
+            <button type="button" onClick={() => { if (user) void refreshAccount(user); }} className="min-h-11 rounded-lg bg-[#1B5E3A] px-4 py-2 text-sm font-semibold text-white">Volver a cargar mi cuenta</button>
+            <button type="button" onClick={() => navigate('/')} className="min-h-10 px-4 text-sm text-[#1B5E3A] underline">Volver al inicio</button>
+          </section>
+        </div>
       );
     }
 
