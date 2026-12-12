@@ -39,16 +39,14 @@ Deno.serve(async (req: Request) => {
     .select("id,published,status,store_address,city,latitude,longitude,store_country_code,country_code,updated_at")
     .eq("id", storeId).maybeSingle();
   if (storeError || !store || store.published !== true || store.status !== "active") return json({ error: "La tienda no está disponible para cotizar OBER." }, 404);
-  const gpsLastSeen = Date.parse(String(store.updated_at || ""));
-  if (!Number.isFinite(gpsLastSeen) || Date.now() - gpsLastSeen > 90_000) {
-    return json({ error: "No fue posible calcular el envío con Ober en este momento. Intenta nuevamente o elige otra modalidad de entrega." }, 422);
-  }
   if (!validCoord(store.latitude, 90) || !validCoord(store.longitude, 180) || !store.city || !(store.store_country_code || store.country_code)) {
     return json({ error: "No fue posible calcular el envío con Ober en este momento. Intenta nuevamente o elige otra modalidad de entrega." }, 422);
   }
-  const { data: currency, error: currencyError } = await admin.from("currencies")
-    .select("minor_unit").eq("code", currencyCode).maybeSingle();
-  if (currencyError || !currency) return json({ error: "La moneda de esta tienda no está configurada para cotizar OBER." }, 422);
+  // Match OBER's currency contract without querying a currencies table in WhatsShop
+  // (that relation does not exist in the WhatsShop database). NIO uses minor_unit=0.
+  const zeroDecimalCurrencies = new Set(["BIF","CLP","DJF","GNF","ISK","JPY","KMF","KRW","NIO","PYG","RWF","UGX","UYI","VND","VUV","XAF","XOF","XPF"]);
+  const threeDecimalCurrencies = new Set(["BHD","IQD","JOD","KWD","LYD","OMR","TND"]);
+  const currencyExponent = zeroDecimalCurrencies.has(currencyCode) ? 0 : threeDecimalCurrencies.has(currencyCode) ? 3 : 2;
   const { data: vaultPartnerKey, error: vaultError } = await admin.rpc("get_ober_integration_secret", { p_name: "OBER_PARTNER_API_KEY" });
   const partnerKey = Deno.env.get("OBER_PARTNER_API_KEY") || String(vaultPartnerKey || "");
   if (vaultError || partnerKey.length < 32) return json({ error: "La conexión segura con OBER no está configurada." }, 503);
@@ -62,7 +60,7 @@ Deno.serve(async (req: Request) => {
         country_calling_code: store.store_country_code || store.country_code,
         city_name: store.city,
         currency_code: currencyCode,
-        currency_exponent: Number(currency.minor_unit),
+        currency_exponent: currencyExponent,
         pickup_latitude: Number(store.latitude),
         pickup_longitude: Number(store.longitude),
         delivery_latitude: deliveryLat,
@@ -75,5 +73,5 @@ Deno.serve(async (req: Request) => {
   }
   const result = await response.json().catch(() => ({}));
   if (!response.ok || !result.quote) return json({ error: result.error || "No se pudo calcular la tarifa de OBER." }, response.status >= 400 ? response.status : 502);
-  return json({ quote: result.quote, currency: currencyCode, currency_exponent: Number(currency.minor_unit) });
+  return json({ quote: result.quote, currency: currencyCode, currency_exponent: currencyExponent });
 });
