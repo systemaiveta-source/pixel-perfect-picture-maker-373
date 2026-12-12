@@ -155,7 +155,7 @@ function AppContent() {
       supabase.rpc('is_platform_admin'),
       supabase.rpc('is_sales_agent'),
       supabase.rpc('is_whatsapp_closer'),
-      Promise.allSettled([getProfile(currentUser.uid), getUserStores(currentUser.uid)]),
+      Promise.allSettled([getProfile(currentUser.uid), getUserStores(currentUser.uid)] as const),
     ]);
     let resolvedAdmin = adminCheck.status === 'fulfilled' && !adminCheck.value.error && adminCheck.value.data === true;
     if (!resolvedAdmin) {
