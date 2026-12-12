@@ -1,12 +1,26 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 
-const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), {
-  status,
-  headers: { "Content-Type": "application/json", "Cache-Control": "no-store" },
-});
 const validCoord = (v: unknown, limit: number) => typeof v === "number" && Number.isFinite(v) && Math.abs(v) <= limit;
 Deno.serve(async (req: Request) => {
+  const origin = req.headers.get("Origin") || "";
+  const allowedOrigin =
+    origin === "https://whatsshop.app" ||
+    origin === "https://www.whatsshop.app" ||
+    origin === "https://whatsshop.lovable.app" ||
+    /^https:\/\/[a-z0-9-]+\.lovable\.app$/.test(origin);
+  const corsHeaders: Record<string, string> = {
+    "Access-Control-Allow-Origin": allowedOrigin ? origin : "https://whatsshop.app",
+    "Access-Control-Allow-Methods": "POST, OPTIONS",
+    "Access-Control-Allow-Headers": "authorization, apikey, x-client-info, content-type, x-ober-partner-key, idempotency-key",
+    "Access-Control-Max-Age": "86400",
+    "Vary": "Origin",
+  };
+  const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), {
+    status,
+    headers: { "Content-Type": "application/json", "Cache-Control": "no-store", ...corsHeaders },
+  });
+  if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: corsHeaders });
   if (req.method !== "POST") return json({ error: "Method not allowed." }, 405);
   const url = Deno.env.get("SUPABASE_URL");
   const service = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
