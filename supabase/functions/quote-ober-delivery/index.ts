@@ -22,11 +22,15 @@ Deno.serve(async (req: Request) => {
   }
   const admin = createClient(url, service, { auth: { persistSession: false, autoRefreshToken: false } });
   const { data: store, error: storeError } = await admin.from("stores")
-    .select("id,published,status,store_address,city,latitude,longitude,store_country_code,country_code")
+    .select("id,published,status,store_address,city,latitude,longitude,store_country_code,country_code,updated_at")
     .eq("id", storeId).maybeSingle();
   if (storeError || !store || store.published !== true || store.status !== "active") return json({ error: "La tienda no está disponible para cotizar OBER." }, 404);
-  if (!validCoord(store.latitude, 90) || !validCoord(store.longitude, 180) || !store.city || !store.store_country_code) {
-    return json({ error: "La tienda debe configurar su punto GPS, ciudad y país antes de cotizar OBER." }, 422);
+  const gpsLastSeen = Date.parse(String(store.updated_at || ""));
+  if (!Number.isFinite(gpsLastSeen) || Date.now() - gpsLastSeen > 90_000) {
+    return json({ error: "El comercio aparece en línea, pero su GPS no está transmitiendo. Abre WhatsShop en el comercio y habilita el permiso de ubicación." }, 422);
+  }
+  if (!validCoord(store.latitude, 90) || !validCoord(store.longitude, 180) || !store.city || !(store.store_country_code || store.country_code)) {
+    return json({ error: "El comercio debe transmitir su GPS y tener ciudad y país configurados antes de cotizar Ober." }, 422);
   }
   const { data: currency, error: currencyError } = await admin.from("currencies")
     .select("minor_unit").eq("code", currencyCode).maybeSingle();
@@ -41,7 +45,7 @@ Deno.serve(async (req: Request) => {
       method: "POST",
       headers: { "Content-Type": "application/json", "x-ober-partner-key": partnerKey },
       body: JSON.stringify({
-        country_calling_code: store.store_country_code,
+        country_calling_code: store.store_country_code || store.country_code,
         city_name: store.city,
         currency_code: currencyCode,
         currency_exponent: Number(currency.minor_unit),

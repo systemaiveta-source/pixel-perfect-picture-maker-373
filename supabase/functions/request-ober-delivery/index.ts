@@ -52,9 +52,11 @@ Deno.serve(async(req:Request)=>{
  // leave customer_address empty; never block dispatch when valid coordinates exist.
  const deliveryAddress=String(order.customer_address||body.delivery_address||"").trim() ||
   `Ubicación GPS del cliente (${Number(order.delivery_latitude).toFixed(6)}, ${Number(order.delivery_longitude).toFixed(6)})`;
- const {data:store,error:storeError}=await admin.from("stores").select("id,owner_uid,store_name,store_address,city,latitude,longitude,store_country_code,country_code").eq("id",order.store_id).maybeSingle();
+ const {data:store,error:storeError}=await admin.from("stores").select("id,owner_uid,store_name,store_address,city,latitude,longitude,store_country_code,country_code,updated_at").eq("id",order.store_id).maybeSingle();
  if(storeError||!store)return respond({error:"Store pickup information unavailable."},422);
- if(!validCoord(store.latitude,90)||!validCoord(store.longitude,180))return respond({error:"The store must configure its pickup location on the map."},422);
+ const gpsLastSeen=Date.parse(String(store.updated_at||""));
+ if(!Number.isFinite(gpsLastSeen)||Date.now()-gpsLastSeen>90_000)return respond({error:"El comercio aparece en línea, pero su GPS dejó de transmitir. Abre WhatsShop y habilita el permiso de ubicación antes de solicitar Ober."},422);
+ if(!validCoord(store.latitude,90)||!validCoord(store.longitude,180)||!store.city||!(store.store_country_code||store.country_code))return respond({error:"El comercio debe transmitir su GPS y tener ciudad y país configurados antes de solicitar Ober."},422);
  // Keep the partner payload independent of optional catalog columns such as variant.
  // The order item table is the source of truth; an unavailable optional column must
  // never prevent a paid and confirmed delivery request from being dispatched.

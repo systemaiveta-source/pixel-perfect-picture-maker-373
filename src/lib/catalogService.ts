@@ -1026,9 +1026,48 @@ export async function updateStorePickupLocation(
   const { data, error } = await supabase.from('stores').update({
     store_address: address, city, region,
     latitude: location.latitude, longitude: location.longitude,
+    store_country_code: store.storeCountryCode || store.countryCode,
+    updated_at: new Date().toISOString(),
   }).eq('id', store.id).eq('owner_uid', store.ownerUid).select('id').maybeSingle();
   if (error) throw new Error(error.message);
   if (!data) throw new Error('No se pudo guardar la ubicación. Verifica los permisos de tu tienda.');
+}
+
+
+/**
+ * Publishes the merchant's live pickup GPS while the store is online.
+ * The store row's updated_at is used as a heartbeat so delivery quotation
+ * can reject coordinates after the merchant dashboard stops transmitting.
+ */
+export async function updateStoreLiveGps(
+  store: StoreRecord,
+  location: { latitude: number; longitude: number; city?: string; region?: string }
+): Promise<void> {
+  const { data: authData, error: authError } = await supabase.auth.getSession();
+  const user = authData.session?.user;
+  if (authError || !user) throw new Error('Tu sesión expiró. Inicia sesión nuevamente.');
+  // Never broadcast an administrator's device location as if it were the store.
+  if (user.id !== store.ownerUid) {
+    throw new Error('Solo el propietario del comercio puede transmitir su GPS.');
+  }
+  if (!Number.isFinite(location.latitude) || Math.abs(location.latitude) > 90 ||
+      !Number.isFinite(location.longitude) || Math.abs(location.longitude) > 180) {
+    throw new Error('El dispositivo no entregó coordenadas GPS válidas.');
+  }
+  const patch: Record<string, unknown> = {
+    latitude: location.latitude,
+    longitude: location.longitude,
+    store_country_code: store.storeCountryCode || store.countryCode,
+    updated_at: new Date().toISOString(),
+  };
+  if (!store.city?.trim() && location.city?.trim()) {
+    patch.city = location.city.trim().slice(0, 100);
+    patch.region = (location.region || '').trim().slice(0, 100);
+  }
+  const { data, error } = await supabase.from('stores').update(patch)
+    .eq('id', store.id).eq('owner_uid', store.ownerUid).select('id').maybeSingle();
+  if (error) throw new Error(error.message);
+  if (!data) throw new Error('No se pudo transmitir la ubicación GPS del comercio. Verifica los permisos de la tienda.');
 }
 
 export async function saveStoreCheckoutOptions(
