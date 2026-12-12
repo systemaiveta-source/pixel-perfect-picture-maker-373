@@ -1813,6 +1813,7 @@ export function StudioEditor({
                         type="number"
                         min={0}
                         step="any"
+                        disabled={editingProduct.priceMode === 'margin'}
                         value={editingProduct.price ?? 0}
                         inputMode="decimal"
                         onChange={(e) => {
