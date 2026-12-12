@@ -1318,11 +1318,11 @@ export function StudioEditor({
                     type="button"
                     onClick={startNewProduct}
                     disabled={categories.length === 0}
-                    title={categories.length === 0 ? 'Crea primero una categoría' : 'Agregar artículo al inventario'}
+                    title={categories.length === 0 ? 'Crea primero una categoría' : 'Publicar un producto existente del inventario'}
                     className="min-h-[40px] px-3.5 py-2 inline-flex items-center gap-1.5 text-xs font-medium rounded-lg bg-[#171716] text-white hover:bg-neutral-800 transition-colors cursor-pointer shrink-0"
                   >
                     <Plus className="w-4 h-4" />
-                    <span>Nuevo {categoryExperience.itemLabel}</span>
+                    <span>Publicar desde inventario</span>
                   </button>
                 </div>
 
@@ -1478,7 +1478,7 @@ export function StudioEditor({
                   {filteredProducts.length === 0 && (
                     <li className="p-6 text-center text-xs text-neutral-500">
                       {products.length === 0
-                        ? 'Aún no tienes productos. Haz clic en "Nuevo producto" para subir el primero.'
+                        ? 'Aún no tienes productos. Regístralos primero en Contabilidad → Inventario y luego publícalos desde aquí.'
                         : 'No hay productos que coincidan con tu búsqueda.'}
                     </li>
                   )}
@@ -1535,7 +1535,7 @@ export function StudioEditor({
                   {/* Multi-Photo Upload Section */}
                   <div className="space-y-3 pt-2 border-t border-black/10">
                     <div className="flex items-center justify-between">
-                      <div className="min-w-0"><label className="text-sm font-bold text-slate-900">Imagen del producto (opcional)</label><p className="mt-1 text-[11px] text-slate-600">Recomendamos cargarla al registrar el artículo para reutilizarla después al incorporarlo o buscarlo en el inventario. Puedes cambiarla desde este catálogo cuando quieras.</p></div>
+                      <div className="min-w-0"><label className="text-sm font-bold text-slate-900">Imagen del producto (opcional)</label><p className="mt-1 text-[11px] text-slate-600">Sube la fotografía que verán los clientes. Los datos comerciales y las existencias se toman del inventario automáticamente.</p></div>
                       <button
                         type="button"
                         disabled={uploadingImage || savingProduct}
