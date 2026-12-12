@@ -1677,6 +1677,7 @@ export function StudioEditor({
                     </label>
                     <input
                       type="text"
+                      disabled={!isNewProduct}
                       value={editingProduct.name}
                       onChange={(e) =>
                         setEditingProduct({ ...editingProduct, name: e.target.value })
@@ -1693,6 +1694,7 @@ export function StudioEditor({
                       </label>
                       <select
                         required
+                        disabled={!isNewProduct}
                         value={editingProduct.category}
                         onChange={(e) => setEditingProduct({ ...editingProduct, category: e.target.value })}
                         className="w-full px-3.5 py-2.5 text-sm rounded-lg border border-black/15 bg-white focus:outline-none focus:ring-2 focus:ring-[#171716]"
@@ -1709,6 +1711,7 @@ export function StudioEditor({
                       </label>
                       <input
                         type="text"
+                        disabled={!isNewProduct}
                         value={editingProduct.sku}
                         onChange={(e) =>
                           setEditingProduct({ ...editingProduct, sku: e.target.value })
@@ -1725,14 +1728,14 @@ export function StudioEditor({
                         <label key={field.key} className="block text-xs font-medium text-neutral-700 space-y-1">
                           <span>{field.label}</span>
                           {field.kind === 'select' ? (
-                            <select value={editingProduct.categoryData?.[field.key] || ''} onChange={(e) => setEditingProduct({ ...editingProduct, categoryData: { ...(editingProduct.categoryData || {}), [field.key]: e.target.value } })} className="w-full px-3 py-2.5 text-sm rounded-lg border border-black/15 bg-white focus:outline-none focus:ring-2 focus:ring-[#171716]">
+                            <select disabled={!isNewProduct} value={editingProduct.categoryData?.[field.key] || ''} onChange={(e) => setEditingProduct({ ...editingProduct, categoryData: { ...(editingProduct.categoryData || {}), [field.key]: e.target.value } })} className="w-full px-3 py-2.5 text-sm rounded-lg border border-black/15 bg-white focus:outline-none focus:ring-2 focus:ring-[#171716]">
                               <option value="">{field.placeholder}</option>
                               {(field.options || []).map((option) => <option key={option} value={option}>{option}</option>)}
                             </select>
                           ) : field.kind === 'textarea' ? (
-                            <textarea rows={3} value={editingProduct.categoryData?.[field.key] || ''} onChange={(e) => setEditingProduct({ ...editingProduct, categoryData: { ...(editingProduct.categoryData || {}), [field.key]: e.target.value } })} placeholder={field.placeholder} className="w-full px-3 py-2.5 text-sm rounded-lg border border-black/15 bg-white focus:outline-none focus:ring-2 focus:ring-[#171716]" />
+                            <textarea disabled={!isNewProduct} rows={3} value={editingProduct.categoryData?.[field.key] || ''} onChange={(e) => setEditingProduct({ ...editingProduct, categoryData: { ...(editingProduct.categoryData || {}), [field.key]: e.target.value } })} placeholder={field.placeholder} className="w-full px-3 py-2.5 text-sm rounded-lg border border-black/15 bg-white focus:outline-none focus:ring-2 focus:ring-[#171716]" />
                           ) : (
-                            <input type={field.kind === 'number' ? 'number' : 'text'} value={editingProduct.categoryData?.[field.key] || ''} onChange={(e) => setEditingProduct({ ...editingProduct, categoryData: { ...(editingProduct.categoryData || {}), [field.key]: e.target.value } })} placeholder={field.placeholder} className="w-full px-3 py-2.5 text-sm rounded-lg border border-black/15 bg-white focus:outline-none focus:ring-2 focus:ring-[#171716]" />
+                            <input disabled={!isNewProduct} type={field.kind === 'number' ? 'number' : 'text'} value={editingProduct.categoryData?.[field.key] || ''} onChange={(e) => setEditingProduct({ ...editingProduct, categoryData: { ...(editingProduct.categoryData || {}), [field.key]: e.target.value } })} placeholder={field.placeholder} className="w-full px-3 py-2.5 text-sm rounded-lg border border-black/15 bg-white focus:outline-none focus:ring-2 focus:ring-[#171716]" />
                           )}
                         </label>
                       ))}
@@ -1841,7 +1844,7 @@ export function StudioEditor({
                         type="number"
                         min={0}
                         step="any"
-                        disabled={editingProduct.priceMode === 'margin'}
+                        disabled={!isNewProduct || editingProduct.priceMode === 'margin'}
                         value={editingProduct.price ?? 0}
                         inputMode="decimal"
                         onChange={(e) => {
@@ -1877,6 +1880,7 @@ export function StudioEditor({
                         type="number"
                         min={0}
                         step="any"
+                        disabled={!isNewProduct}
                         value={editingProduct.compareAtPrice ?? ''}
                         onChange={(e) =>
                           setEditingProduct({
@@ -1895,22 +1899,22 @@ export function StudioEditor({
                   <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3 rounded-xl border border-emerald-900/10 bg-emerald-50/40 p-3">
                     <div>
                       <label className="block text-xs font-medium text-neutral-700 mb-1">Costo de compra ({config.currency})</label>
-                      <input type="number" min="0" step="any" value={editingProduct.costPrice ?? 0} onChange={(e) => {
+                      <input disabled={!isNewProduct} type="number" min="0" step="any" value={editingProduct.costPrice ?? 0} onChange={(e) => {
                         const costPrice = Math.max(0, Number(e.target.value) || 0);
                         setEditingProduct(current => current ? ({...current,costPrice,price:current.priceMode === 'margin' ? Number((costPrice*(1+(current.marginPercentage || 0)/100)).toFixed(2)) : current.price}) : current);
                       }} className="w-full rounded-lg border border-black/15 px-3 py-2.5 text-sm tabular-nums"/>
                     </div>
                     <div>
                       <label className="block text-xs font-medium text-neutral-700 mb-1">Unidad de inventario</label>
-                      <input value={editingProduct.unit || 'unidad'} onChange={(e) => setEditingProduct({...editingProduct,unit:e.target.value.slice(0,30)})} placeholder="unidad, kg, litro, caja…" className="w-full rounded-lg border border-black/15 px-3 py-2.5 text-sm"/>
+                      <input disabled={!isNewProduct} value={editingProduct.unit || 'unidad'} onChange={(e) => setEditingProduct({...editingProduct,unit:e.target.value.slice(0,30)})} placeholder="unidad, kg, litro, caja…" className="w-full rounded-lg border border-black/15 px-3 py-2.5 text-sm"/>
                     </div>
                     <div>
                       <label className="block text-xs font-medium text-neutral-700 mb-1">IVA / impuesto (%)</label>
-                      <input type="number" min="0" max="100" step="0.01" value={editingProduct.taxRate ?? 0} onChange={(e) => setEditingProduct({...editingProduct,taxRate:Math.min(100,Math.max(0,Number(e.target.value)||0))})} className="w-full rounded-lg border border-black/15 px-3 py-2.5 text-sm tabular-nums"/>
+                      <input disabled={!isNewProduct} type="number" min="0" max="100" step="0.01" value={editingProduct.taxRate ?? 0} onChange={(e) => setEditingProduct({...editingProduct,taxRate:Math.min(100,Math.max(0,Number(e.target.value)||0))})} className="w-full rounded-lg border border-black/15 px-3 py-2.5 text-sm tabular-nums"/>
                     </div>
                     <div>
                       <label className="block text-xs font-medium text-neutral-700 mb-1">Cálculo del precio de venta</label>
-                      <select value={editingProduct.priceMode || 'fixed'} onChange={(e) => {
+                      <select disabled={!isNewProduct} value={editingProduct.priceMode || 'fixed'} onChange={(e) => {
                         const priceMode = e.target.value as 'fixed' | 'margin';
                         setEditingProduct({...editingProduct,priceMode,price:priceMode === 'margin' ? Number(((editingProduct.costPrice || 0)*(1+(editingProduct.marginPercentage || 0)/100)).toFixed(2)) : editingProduct.price});
                       }} className="w-full rounded-lg border border-black/15 bg-white px-3 py-2.5 text-sm">
@@ -1919,7 +1923,7 @@ export function StudioEditor({
                     </div>
                     {editingProduct.priceMode === 'margin' && <div className="sm:col-span-2">
                       <label className="block text-xs font-medium text-neutral-700 mb-1">Margen sobre costo (%)</label>
-                      <input type="number" min="0" max="10000" step="0.01" value={editingProduct.marginPercentage ?? 0} onChange={(e) => {
+                      <input disabled={!isNewProduct} type="number" min="0" max="10000" step="0.01" value={editingProduct.marginPercentage ?? 0} onChange={(e) => {
                         const marginPercentage = Math.max(0,Number(e.target.value)||0);
                         setEditingProduct({...editingProduct,marginPercentage,price:Number(((editingProduct.costPrice || 0)*(1+marginPercentage/100)).toFixed(2))});
                       }} className="w-full rounded-lg border border-black/15 px-3 py-2.5 text-sm tabular-nums"/>
@@ -1937,6 +1941,7 @@ export function StudioEditor({
                         min="0"
                         step="1"
                         inputMode="numeric"
+                        disabled={!isNewProduct}
                         value={editingProduct.stockQuantity ?? ''}
                         onChange={(e) => {
                           const raw = e.target.value;
@@ -1959,6 +1964,7 @@ export function StudioEditor({
                         Disponibilidad
                       </label>
                       <select
+                        disabled={!isNewProduct}
                         value={editingProduct.stockStatus}
                         onChange={(e) =>
                           setEditingProduct({
