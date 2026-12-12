@@ -246,6 +246,29 @@ export function StudioEditor({
     );
   }, [products, productSearch]);
 
+  // The picker is an inventory browser, not a "hidden products only" list.
+  // Include already-published and unpublished items so owners can find/edit
+  // old products as well as publish newly-created inventory items.
+  const filteredInventoryPickerProducts = useMemo(() => {
+    const normalize = (value: unknown) => String(value || '')
+      .normalize('NFD')
+      .replace(/[\\u0300-\\u036f]/g, '')
+      .toLocaleLowerCase();
+    const query = normalize(inventoryPickerSearch.trim());
+    return products.filter((product) => {
+      if (!query) return true;
+      return [
+        product.name,
+        product.sku,
+        product.id,
+        product.category,
+        product.description,
+        product.categoryData?.brand,
+        product.unit,
+      ].some((value) => normalize(value).includes(query));
+    });
+  }, [products, inventoryPickerSearch]);
+
   const discardProductDraft = () => {
     try { window.localStorage.removeItem(productDraftStorageKey); } catch { /* browser storage unavailable */ }
     setEditingProduct(null);
@@ -279,7 +302,7 @@ export function StudioEditor({
   };
 
   const selectInventoryProductForCatalog = (product: CatalogProduct) => {
-    setEditingProduct({ ...product, galleryUrls: [...(product.galleryUrls || [])], categoryData: { ...(product.categoryData || {}) }, isPublic: false });
+    setEditingProduct({ ...product, galleryUrls: [...(product.galleryUrls || [])], categoryData: { ...(product.categoryData || {}) }, isPublic: product.isPublic === true });
     setIsNewProduct(false);
     setVariantsInput(product.variants?.join(', ') || 'Estándar');
     setInventoryPickerVisible(false);
@@ -1494,14 +1517,14 @@ export function StudioEditor({
                 </div>
                 <input type="search" value={inventoryPickerSearch} onChange={(e) => setInventoryPickerSearch(e.target.value)} placeholder="Buscar producto, marca o SKU…" className="min-h-11 w-full rounded-lg border border-black/15 bg-white px-3 text-sm" />
                 <div className="max-h-80 space-y-2 overflow-y-auto">
-                  {products.filter((p) => !p.isPublic && [p.name,p.category,p.sku,p.categoryData?.brand || ''].some((v) => String(v).toLocaleLowerCase().includes(inventoryPickerSearch.trim().toLocaleLowerCase()))).map((product) => (
+                  {filteredInventoryPickerProducts.map((product) => (
                     <button key={product.id} type="button" onClick={() => selectInventoryProductForCatalog(product)} className="flex w-full items-center gap-3 rounded-lg border border-black/10 bg-white p-3 text-left hover:border-emerald-700 hover:bg-emerald-50">
                       <div className="h-12 w-12 shrink-0 overflow-hidden rounded-md bg-neutral-100">{product.imageUrl ? <ResilientImage src={product.imageUrl} alt={product.name} className="h-full w-full object-cover" /> : <div className="flex h-full items-center justify-center text-[10px] text-neutral-400">Sin foto</div>}</div>
-                      <span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold text-slate-900">{product.name}</span><span className="block truncate text-xs text-slate-600">{product.categoryData?.brand ? `${product.categoryData.brand} · ` : ''}{product.category} · SKU {product.sku || '—'}</span><span className="block text-xs font-semibold text-emerald-800">{formatPrice(product.price, config.currency)} · {product.stockQuantity ?? 'Existencias sin límite'} disponibles</span></span>
+                      <span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold text-slate-900">{product.name}</span><span className="block truncate text-xs text-slate-600">{product.categoryData?.brand ? `${product.categoryData.brand} · ` : ''}{product.category} · SKU {product.sku || '—'}</span><span className="block text-xs font-semibold text-emerald-800">{formatPrice(product.price, config.currency)} · {product.stockQuantity ?? 'Existencias sin límite'} disponibles</span><span className="mt-0.5 block text-[10px] font-medium ${product.isPublic ? 'text-emerald-700' : 'text-slate-500'}">{product.isPublic ? 'Ya publicado · puedes editarlo' : 'Inventario · listo para publicar'}</span></span>
                       <span className="text-xs font-bold text-emerald-800">Seleccionar</span>
                     </button>
                   ))}
-                  {products.filter((p) => !p.isPublic && [p.name,p.category,p.sku,p.categoryData?.brand || ''].some((v) => String(v).toLocaleLowerCase().includes(inventoryPickerSearch.trim().toLocaleLowerCase()))).length === 0 && <p className="rounded-lg bg-white p-4 text-sm text-slate-600">No encontramos productos en el inventario con esa búsqueda. Primero registra el producto en Contabilidad → Inventario; después podrás publicarlo aquí.</p>}
+                  {filteredInventoryPickerProducts.length === 0 && <p className="rounded-lg bg-white p-4 text-sm text-slate-600">{products.length === 0 ? 'Todavía no hay productos en el inventario de esta tienda. Registra uno en Contabilidad → Inventario y aparecerá aquí automáticamente.' : 'No encontramos productos con esa búsqueda. Prueba con el nombre, SKU, código o marca.'}</p>}
                 </div>
                 <button type="button" onClick={() => setInventoryPickerVisible(false)} className="min-h-10 rounded-lg border border-black/15 bg-white px-4 text-sm font-semibold">Cancelar</button>
               </section>
