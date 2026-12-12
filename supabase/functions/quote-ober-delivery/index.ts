@@ -41,7 +41,7 @@ Deno.serve(async (req: Request) => {
   if (storeError || !store || store.published !== true || store.status !== "active") return json({ error: "La tienda no está disponible para cotizar OBER." }, 404);
   const gpsLastSeen = Date.parse(String(store.updated_at || ""));
   if (!Number.isFinite(gpsLastSeen) || Date.now() - gpsLastSeen > 90_000) {
-    return json({ error: "El comercio aparece en línea, pero su GPS no está transmitiendo. Abre WhatsShop en el comercio y habilita el permiso de ubicación." }, 422);
+    return json({ error: "No se pudo obtener la ubicación de recogida del comercio. Intenta nuevamente o elige otra opción de entrega." }, 422);
   }
   if (!validCoord(store.latitude, 90) || !validCoord(store.longitude, 180) || !store.city || !(store.store_country_code || store.country_code)) {
     return json({ error: "El comercio debe transmitir su GPS y tener ciudad y país configurados antes de cotizar Ober." }, 422);
