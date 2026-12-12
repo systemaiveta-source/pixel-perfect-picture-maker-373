@@ -4,7 +4,7 @@ import { supabase } from '../lib/supabase';
 import type { StoreRecord } from '../types/catalog';
 import { POSDeviceIntegrations } from './POSDeviceIntegrations';
 
-type Product = { id: string; name: string; sku: string; price: number; image_url: string; stock_quantity: number | null; stock_status: string; category: string };
+type Product = { id: string; name: string; sku: string; price: number; tax_rate: number; image_url: string; stock_quantity: number | null; stock_status: string; category: string };
 type CartLine = { product: Product; quantity: number };
 type Sale = { id: string; sale_number: string; customer_name: string; payment_method: string; currency: string; subtotal: number; discount: number; tax_total: number; total: number; created_at: string; status: string };
 type Props = { store: StoreRecord; onExit: () => void };
@@ -30,6 +30,7 @@ export function WhatsShopPOS({ store, onExit }: Props) {
   const [notes, setNotes] = useState('');
   const [currency, setCurrency] = useState('NIO');
   const [taxRate, setTaxRate] = useState(0);
+  const [taxInclusive, setTaxInclusive] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -39,13 +40,13 @@ export function WhatsShopPOS({ store, onExit }: Props) {
   const load = useCallback(async () => {
     setLoading(true); setError('');
     const [productResult, settingResult, salesResult] = await Promise.all([
-      supabase.from('products').select('id,name,sku,price,image_url,stock_quantity,stock_status,category').eq('store_id', store.id).order('name'),
-      supabase.from('accounting_settings').select('currency,tax_rate').eq('store_id', store.id).maybeSingle(),
+      supabase.from('products').select('id,name,sku,price,tax_rate,image_url,stock_quantity,stock_status,category').eq('store_id', store.id).order('name'),
+      supabase.from('accounting_settings').select('currency,tax_rate,tax_inclusive').eq('store_id', store.id).maybeSingle(),
       supabase.from('pos_sales').select('id,sale_number,customer_name,payment_method,currency,subtotal,discount,tax_total,total,created_at,status').eq('store_id', store.id).order('created_at', { ascending: false }).limit(100),
     ]);
     if (productResult.error) setError(productResult.error.message);
     else setProducts((productResult.data || []) as Product[]);
-    if (settingResult.data) { setCurrency(settingResult.data.currency || 'NIO'); setTaxRate(Number(settingResult.data.tax_rate || 0)); }
+    if (settingResult.data) { setCurrency(settingResult.data.currency || 'NIO'); setTaxRate(Number(settingResult.data.tax_rate || 0)); setTaxInclusive(Boolean(settingResult.data.tax_inclusive)); }
     if (!salesResult.error) setSales((salesResult.data || []) as Sale[]);
     setLoading(false);
   }, [store.id]);
@@ -56,8 +57,14 @@ export function WhatsShopPOS({ store, onExit }: Props) {
   const filtered = useMemo(() => products.filter(p => (category === 'Todos' || p.category === category) && (!search || [p.name,p.sku,p.category].join(' ').toLowerCase().includes(search.toLowerCase())) && p.stock_status !== 'out_of_stock'), [products, category, search]);
   const subtotal = cart.reduce((sum, line) => sum + Number(line.product.price) * line.quantity, 0);
   const discountAmount = Math.min(Math.max(Number(discount) || 0, 0), subtotal);
-  const tax = Math.round(Math.max(subtotal - discountAmount, 0) * taxRate) / 100;
-  const total = Math.max(subtotal - discountAmount, 0) + tax;
+  const tax = cart.reduce((sum,line) => {
+    const lineGross=Number(line.product.price)*line.quantity;
+    const lineDiscount=subtotal>0 ? discountAmount*lineGross/subtotal : 0;
+    const rate=Number(line.product.tax_rate ?? taxRate);
+    const taxable=Math.max(lineGross-lineDiscount,0);
+    return sum + (taxInclusive ? taxable*rate/(100+rate) : taxable*rate/100);
+  },0);
+  const total = taxInclusive ? Math.max(subtotal-discountAmount,0) : Math.max(subtotal-discountAmount,0)+tax;
   const todayTotal = sales.filter(s => new Date(s.created_at).toDateString() === new Date().toDateString() && s.status === 'completed').reduce((n,s) => n + Number(s.total), 0);
 
   const add = (product: Product) => {

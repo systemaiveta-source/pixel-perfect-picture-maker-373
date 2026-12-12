@@ -26,6 +26,13 @@ export interface CatalogProduct {
   name: string;
   category: string;
   price: number;
+  /** Purchase cost used by accounting and cost-of-goods calculations. */
+  costPrice?: number;
+  /** Inventory unit label, e.g. unidad, kg, litro, caja. */
+  unit?: string;
+  taxRate?: number;
+  priceMode?: 'fixed' | 'margin';
+  marginPercentage?: number;
   compareAtPrice?: number;
   description: string;
   imageUrl: string;
@@ -286,6 +293,10 @@ export interface ProductRecord {
   categoryData?: Record<string, string>;
   stockQuantity?: number | null;
   costPrice?: number;
+  unit?: string;
+  taxRate?: number;
+  priceMode?: 'fixed' | 'margin';
+  marginPercentage?: number;
   reorderLevel?: number;
   createdAt?: unknown;
   updatedAt?: unknown;

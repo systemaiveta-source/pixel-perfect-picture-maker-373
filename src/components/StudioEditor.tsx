@@ -97,6 +97,11 @@ function createEmptyProduct(): CatalogProduct {
     name: '',
     category: '',
     price: 0,
+    costPrice: 0,
+    unit: 'unidad',
+    taxRate: 0,
+    priceMode: 'fixed',
+    marginPercentage: 0,
     description: '',
     imageUrl: '',
     galleryUrls: [],
@@ -1808,6 +1813,7 @@ export function StudioEditor({
                         type="number"
                         min={0}
                         step="any"
+                        disabled={editingProduct.priceMode === 'margin'}
                         value={editingProduct.price ?? 0}
                         inputMode="decimal"
                         onChange={(e) => {
@@ -1856,6 +1862,41 @@ export function StudioEditor({
                         className="w-full px-3.5 py-2.5 text-sm tabular-nums rounded-lg border border-black/15 focus:outline-none focus:ring-2 focus:ring-[#171716]"
                       />
                     </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3 rounded-xl border border-emerald-900/10 bg-emerald-50/40 p-3">
+                    <div>
+                      <label className="block text-xs font-medium text-neutral-700 mb-1">Costo de compra ({config.currency})</label>
+                      <input type="number" min="0" step="any" value={editingProduct.costPrice ?? 0} onChange={(e) => {
+                        const costPrice = Math.max(0, Number(e.target.value) || 0);
+                        setEditingProduct(current => current ? ({...current,costPrice,price:current.priceMode === 'margin' ? Number((costPrice*(1+(current.marginPercentage || 0)/100)).toFixed(2)) : current.price}) : current);
+                      }} className="w-full rounded-lg border border-black/15 px-3 py-2.5 text-sm tabular-nums"/>
+                    </div>
+                    <div>
+                      <label className="block text-xs font-medium text-neutral-700 mb-1">Unidad de inventario</label>
+                      <input value={editingProduct.unit || 'unidad'} onChange={(e) => setEditingProduct({...editingProduct,unit:e.target.value.slice(0,30)})} placeholder="unidad, kg, litro, caja…" className="w-full rounded-lg border border-black/15 px-3 py-2.5 text-sm"/>
+                    </div>
+                    <div>
+                      <label className="block text-xs font-medium text-neutral-700 mb-1">IVA / impuesto (%)</label>
+                      <input type="number" min="0" max="100" step="0.01" value={editingProduct.taxRate ?? 0} onChange={(e) => setEditingProduct({...editingProduct,taxRate:Math.min(100,Math.max(0,Number(e.target.value)||0))})} className="w-full rounded-lg border border-black/15 px-3 py-2.5 text-sm tabular-nums"/>
+                    </div>
+                    <div>
+                      <label className="block text-xs font-medium text-neutral-700 mb-1">Cálculo del precio de venta</label>
+                      <select value={editingProduct.priceMode || 'fixed'} onChange={(e) => {
+                        const priceMode = e.target.value as 'fixed' | 'margin';
+                        setEditingProduct({...editingProduct,priceMode,price:priceMode === 'margin' ? Number(((editingProduct.costPrice || 0)*(1+(editingProduct.marginPercentage || 0)/100)).toFixed(2)) : editingProduct.price});
+                      }} className="w-full rounded-lg border border-black/15 bg-white px-3 py-2.5 text-sm">
+                        <option value="fixed">Precio manual</option><option value="margin">Porcentaje sobre costo</option>
+                      </select>
+                    </div>
+                    {editingProduct.priceMode === 'margin' && <div className="sm:col-span-2">
+                      <label className="block text-xs font-medium text-neutral-700 mb-1">Margen sobre costo (%)</label>
+                      <input type="number" min="0" max="10000" step="0.01" value={editingProduct.marginPercentage ?? 0} onChange={(e) => {
+                        const marginPercentage = Math.max(0,Number(e.target.value)||0);
+                        setEditingProduct({...editingProduct,marginPercentage,price:Number(((editingProduct.costPrice || 0)*(1+marginPercentage/100)).toFixed(2))});
+                      }} className="w-full rounded-lg border border-black/15 px-3 py-2.5 text-sm tabular-nums"/>
+                      <p className="mt-1 text-[10px] text-neutral-500">El precio de venta se calcula automáticamente a partir del costo y el margen.</p>
+                    </div>}
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-end">
