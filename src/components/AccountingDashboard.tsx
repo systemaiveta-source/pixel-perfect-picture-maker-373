@@ -6,7 +6,7 @@ import { PayrollDashboard } from './PayrollDashboard';
 import type { StoreRecord, StoreSettingsRecord, OrderRecord } from '../types/catalog';
 
 type Account = { id: string; account_code: string; name: string; account_type: string; normal_balance: string; is_system: boolean; is_active: boolean; parent_account_id?: string | null };
-type Journal = { id: string; journal_date: string; description: string; reference: string; source_type: string; source_id: string | null; status: string; currency: string; total_debit: number; total_credit: number };
+type Journal = { id: string; journal_date: string; created_at?: string; posted_at?: string | null; description: string; reference: string; source_type: string; source_id: string | null; status: string; currency: string; total_debit: number; total_credit: number };
 type JournalLine = { id: string; journal_id: string; account_id: string; debit: number; credit: number; description: string };
 type Expense = { id: string; expense_date: string; vendor_name: string; description: string; amount: number; currency: string; reference: string; payment_method: string };
 // Includes the contact and document metadata rendered on printable accounting documents.
@@ -73,6 +73,7 @@ export function AccountingDashboard({ store, settings, orders, rolePermissions, 
   const [loading, setLoading] = useState(true);
   const [canViewInventory, setCanViewInventory] = useState(true);
   const [canViewPayroll, setCanViewPayroll] = useState(false);
+  const [canClosePeriod, setCanClosePeriod] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
@@ -93,6 +94,7 @@ export function AccountingDashboard({ store, settings, orders, rolePermissions, 
       if (!auth.user) throw new Error('Inicia sesión para acceder a la contabilidad.');
       const isOwner = auth.user.id === store.ownerUid;
       setCanViewPayroll(isOwner || (rolePermissions.payroll || []).includes('view'));
+      setCanClosePeriod(isOwner || (rolePermissions.accounting || []).includes('create'));
       if (!isOwner && !(rolePermissions.accounting || []).includes('view')) throw new Error('Tu rol no tiene permiso para consultar la contabilidad.');
       setCanViewInventory(isOwner || (rolePermissions.inventory || []).includes('view'));
       if (isOwner) {
@@ -104,7 +106,7 @@ export function AccountingDashboard({ store, settings, orders, rolePermissions, 
       const [settingsResult, accountResult, journalResult, expenseResult, documentResult, contactResult, productResult, categoryResult, movementResult, bankRecResult, bankLineResult, closureResult] = await Promise.all([
         supabase.from('accounting_settings').select('*').eq('store_id', store.id).single(),
         supabase.from('accounting_accounts').select('*').eq('store_id', store.id).order('account_code'),
-        supabase.from('accounting_journals').select('*').eq('store_id', store.id).order('journal_date', { ascending: false }).limit(2000),
+        supabase.from('accounting_journals').select('*').eq('store_id', store.id).order('journal_date', { ascending: false }).order('created_at', { ascending: false }).limit(2000),
         supabase.from('accounting_expenses').select('*').eq('store_id', store.id).order('expense_date', { ascending: false }).limit(500),
         supabase.from('accounting_documents').select('*').eq('store_id', store.id).order('issue_date', { ascending: false }).limit(500),
         supabase.from('accounting_contacts').select('*').eq('store_id', store.id).order('name'),
@@ -178,10 +180,17 @@ export function AccountingDashboard({ store, settings, orders, rolePermissions, 
       .on('postgres_changes', { event: '*', schema: 'public', table: 'accounting_journals', filter: 'store_id=eq.' + store.id }, () => { void load(); })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'accounting_journal_lines', filter: 'store_id=eq.' + store.id }, () => { void load(); })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'accounting_inventory_movements', filter: 'store_id=eq.' + store.id }, () => { void load(); })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'accounting_period_closures', filter: 'store_id=eq.' + store.id }, () => { void load(); })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'products', filter: 'store_id=eq.' + store.id }, () => { void load(); })
       .subscribe();
     return () => { void supabase.removeChannel(channel); };
   }, [store.id, load]);
+
+  const recentJournals = useMemo(() => [...journals].sort((left, right) =>
+    right.journal_date.localeCompare(left.journal_date)
+    || String(right.created_at || right.posted_at || '').localeCompare(String(left.created_at || left.posted_at || ''))
+    || right.id.localeCompare(left.id)
+  ), [journals]);
 
   const filteredJournals = useMemo(() => {
     if (period === 'all') return journals;
@@ -944,7 +953,7 @@ export function AccountingDashboard({ store, settings, orders, rolePermissions, 
           ].map(([label,value]) => <section key={label} className="rounded-xl border border-black/10 bg-white p-4"><p className="text-xs text-[#5C5B57]">{label}</p><p className="mt-2 text-xl font-semibold tabular-nums">{value}</p></section>)}
         </div>
         <div className="grid gap-4 lg:grid-cols-2">
-          <section className="rounded-xl border border-black/10 bg-white p-4"><h2 className="font-semibold">Últimos movimientos</h2><div className="mt-3 divide-y divide-black/10">{journals.slice(0,6).map((entry) => <div key={entry.id} className="flex justify-between gap-3 py-3 text-sm"><div className="min-w-0"><p className="font-medium">{entry.description}</p><p className="text-xs text-[#5C5B57]">{dateLabel(entry.journal_date)} · {entry.reference || entry.source_type}</p></div><strong className="shrink-0 tabular-nums">{money(entry.total_debit,entry.currency)}</strong></div>)}{journals.length === 0 && <p className="py-5 text-sm text-[#5C5B57]">Todavía no hay movimientos contabilizados.</p>}</div></section>
+          <section className="rounded-xl border border-black/10 bg-white p-4"><h2 className="font-semibold">Últimos movimientos</h2><div className="mt-3 divide-y divide-black/10">{recentJournals.slice(0,6).map((entry) => <div key={entry.id} className="flex justify-between gap-3 py-3 text-sm"><div className="min-w-0"><p className="font-medium">{entry.description}</p><p className="text-xs text-[#5C5B57]">{dateLabel(entry.journal_date)} · {entry.reference || entry.source_type}</p></div><strong className="shrink-0 tabular-nums">{money(entry.total_debit,entry.currency)}</strong></div>)}{journals.length === 0 && <p className="py-5 text-sm text-[#5C5B57]">Todavía no hay movimientos contabilizados.</p>}</div></section>
           <section className="rounded-xl border border-black/10 bg-white p-4"><h2 className="font-semibold">Estado contable</h2><dl className="mt-3 space-y-3 text-sm">{[['Activos',totals.assets],['Pasivos',totals.liabilities],['Patrimonio',totals.equity],['Débitos del período',totals.debit],['Créditos del período',totals.credit]].map(([label,value]) => <div key={String(label)} className="flex justify-between gap-3"><dt className="text-[#5C5B57]">{label}</dt><dd className="font-semibold tabular-nums">{money(Number(value),currentCurrency)}</dd></div>)}</dl></section>
         </div>
       </>}
@@ -1065,6 +1074,45 @@ export function AccountingDashboard({ store, settings, orders, rolePermissions, 
         <section className="overflow-hidden rounded-xl border border-black/10 bg-white"><div className="overflow-x-auto"><table className="w-full min-w-[560px] text-left text-xs"><thead className="bg-neutral-50"><tr>{['Código','Cuenta','Tipo','Saldo normal','Clase'].map((h) => <th key={h} className="px-3 py-3">{h}</th>)}</tr></thead><tbody>{accounts.map((account) => <tr key={account.id} className="border-t"><td className="px-3 py-3 font-mono">{account.account_code}</td><td className="px-3 py-3 font-medium">{account.parent_account_id ? '↳ ' : ''}{account.name}</td><td className="px-3 py-3">{account.account_type}</td><td className="px-3 py-3">{account.normal_balance}</td><td className="px-3 py-3">{account.is_system ? 'Sistema' : <button type="button" onClick={async()=>{const name=window.prompt('Nuevo nombre de la cuenta',account.name);if(!name?.trim())return;setSaving(true);setError('');try{const {error}=await supabase.from('accounting_accounts').update({name:name.trim()}).eq('id',account.id).eq('store_id',store.id);if(error)throw error;setNotice('Subcuenta actualizada.');await load();}catch(cause){setError(cause instanceof Error?cause.message:'No se pudo actualizar la cuenta.');}finally{setSaving(false);}}} className="rounded-md border px-2 py-1">Editar</button>}</td></tr>)}</tbody></table></div></section>
       </div>}
       {tab === 'receivables' && <section className="overflow-hidden rounded-xl border border-black/10 bg-white"><div className="border-b p-4"><h2 className="font-semibold">Pedidos pendientes de cobro</h2><p className="text-xs text-[#5C5B57]">Pedidos no cancelados ni entregados que todavía no figuran como pago verificado.</p></div><div className="divide-y">{pendingOrders.map((order) => <div key={order.id} className="flex flex-wrap items-center justify-between gap-3 p-4 text-sm"><div><p className="font-medium">Pedido #{order.id.slice(-8).toUpperCase()} · {order.customerName}</p><p className="text-xs text-[#5C5B57]">{dateLabel(String(order.createdAt || '').slice(0,10))} · {order.paymentMethod || 'Pago por coordinar'} · {order.paymentStatus || 'Pendiente'}</p></div><strong>{money(order.totalAmount,order.currency)}</strong></div>)}{pendingOrders.length === 0 && <p className="p-5 text-sm text-[#5C5B57]">No hay pedidos pendientes de cobro.</p>}</div></section>}
+      {tab === 'closing' && <div className="space-y-4">
+        <section className="rounded-xl border border-black/10 bg-white p-4 sm:p-5">
+          <div className="mb-4">
+            <h2 className="text-lg font-semibold">Cierres de períodos contables</h2>
+            <p className="mt-1 text-sm text-[#5C5B57]">Consulta los períodos cerrados y realiza nuevos cierres. Al cerrar un período se genera el asiento de resultados y se bloquean nuevos movimientos dentro de esas fechas.</p>
+          </div>
+          {canClosePeriod ? <form onSubmit={closePeriod} className="grid gap-3 rounded-xl border border-black/10 bg-neutral-50 p-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
+            <label className="block text-xs font-medium">Desde
+              <input required type="date" value={periodForm.start} max={periodForm.end} onChange={(event) => setPeriodForm((current) => ({...current,start:event.target.value}))} className="mt-1 min-h-10 w-full rounded-lg border border-black/15 bg-white px-3 text-sm text-[#171716]" />
+            </label>
+            <label className="block text-xs font-medium">Hasta
+              <input required type="date" value={periodForm.end} min={periodForm.start} max={today()} onChange={(event) => setPeriodForm((current) => ({...current,end:event.target.value}))} className="mt-1 min-h-10 w-full rounded-lg border border-black/15 bg-white px-3 text-sm text-[#171716]" />
+            </label>
+            <button type="submit" disabled={saving || !periodForm.start || !periodForm.end || periodForm.end < periodForm.start || periodForm.end > today()} className="min-h-10 rounded-lg bg-[#1B5E3A] px-4 py-2 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50">{saving ? 'Procesando cierre…' : 'Cerrar período'}</button>
+          </form> : <p className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">Tu rol puede consultar los cierres, pero necesita el permiso «Crear» en Contabilidad para ejecutar un cierre.</p>}
+        </section>
+        <section className="overflow-hidden rounded-xl border border-black/10 bg-white">
+          <div className="border-b border-black/10 p-4">
+            <h3 className="font-semibold">Historial de cierres</h3>
+            <p className="mt-1 text-xs text-[#5C5B57]">{periodClosures.length} período(s) cerrado(s)</p>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[620px] text-left text-sm">
+              <thead className="bg-neutral-50"><tr>
+                {['Período desde','Período hasta','Fecha de cierre','Estado'].map((heading) => <th key={heading} className="px-4 py-3 text-xs font-semibold">{heading}</th>)}
+              </tr></thead>
+              <tbody>
+                {periodClosures.map((closure) => <tr key={closure.id} className="border-t border-black/10">
+                  <td className="px-4 py-3 tabular-nums">{dateLabel(closure.period_start)}</td>
+                  <td className="px-4 py-3 tabular-nums">{dateLabel(closure.period_end)}</td>
+                  <td className="px-4 py-3">{closure.closed_at ? new Date(closure.closed_at).toLocaleString() : '—'}</td>
+                  <td className="px-4 py-3"><span className="inline-flex rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-semibold text-emerald-800">Cerrado</span></td>
+                </tr>)}
+                {periodClosures.length === 0 && <tr><td colSpan={4} className="p-6 text-center text-sm text-[#5C5B57]">Todavía no hay períodos cerrados para esta tienda.</td></tr>}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </div>}
       {tab === 'reports' && <div className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="font-semibold">Informes financieros</h2><div className="flex flex-wrap gap-2"><button type="button" onClick={exportJournal} className="min-h-10 rounded-lg border px-3 text-xs font-semibold">Exportar libro diario CSV</button><button type="button" onClick={exportTrialBalance} className="min-h-10 rounded-lg border px-3 text-xs font-semibold">Exportar balance de comprobación</button><button type="button" onClick={exportFinancialSummary} className="min-h-10 rounded-lg border px-3 text-xs font-semibold">Exportar resumen financiero</button><select value={period} onChange={(e) => setPeriod(e.target.value as typeof period)} className="min-h-10 rounded-lg border bg-white px-3 text-sm"><option value="month">Mes actual</option><option value="quarter">Trimestre actual</option><option value="year">Año actual</option><option value="custom">Rango personalizado</option><option value="all">Todo el historial</option></select></div></div>
         <div className="grid gap-3 rounded-xl border border-emerald-900/10 bg-white p-4 sm:grid-cols-3">
