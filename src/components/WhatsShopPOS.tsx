@@ -120,7 +120,7 @@ export function WhatsShopPOS({ store, onExit }: Props) {
 
   const handleBarcodeScan = async (raw: string) => {
     const scanned = raw.trim();
-    if (!scanned) return;
+    if (!scanned) return false;
     let code = scanned;
     try {
       if (scanned.startsWith('http://') || scanned.startsWith('https://')) {
@@ -133,11 +133,12 @@ export function WhatsShopPOS({ store, onExit }: Props) {
     if (!match) {
       setError('Código no encontrado. Registra el código de barras o QR en el campo SKU del producto.');
       setScanCode('');
-      return;
+      return false;
     }
     const added = await add(match);
     setScanCode('');
     if (added) setNotice(match.name + ' agregado · ' + money(Number(match.price), currency));
+    return added;
   };
 
   const executeInvoice = () => {
