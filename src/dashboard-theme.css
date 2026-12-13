@@ -165,3 +165,48 @@
 .dark .whats-shop-pos :is(.text-red-800,.text-red-900,.text-emerald-800,.text-emerald-900,.text-amber-950) {
   color: var(--dash-text) !important;
 }
+
+
+/* Store editor and standalone merchant modules share the dashboard theme. */
+.dark .merchant-dashboard-shell :is(
+  [class*="bg-[#F5F5F4]"], [class*="bg-neutral-100"], [class*="bg-neutral-200"],
+  [class*="bg-slate-100"], [class*="bg-gray-100"], [class*="bg-stone-100"]
+) {
+  background-color: var(--dash-surface-raised) !important;
+  color: var(--dash-text) !important;
+}
+.dark .merchant-dashboard-shell :is(
+  [class*="text-neutral-"], [class*="text-slate-"], [class*="text-gray--"],
+  [class*="text-stone-"], [class*="text-[#171716]"], [class*="text-[#20251F]"]
+) {
+  color: var(--dash-text) !important;
+}
+.dark .merchant-dashboard-shell :is(input, select, textarea):disabled {
+  background-color: var(--dash-surface-raised) !important;
+  color: var(--dash-muted) !important;
+  opacity: 1;
+}
+.dark .studio-editor-shell .studio-editor-tabs {
+  background-color: var(--dash-surface-raised) !important;
+  border-color: var(--dash-border) !important;
+}
+.dark .studio-editor-shell .studio-editor-tab:not([class*="bg-emerald-800"]) {
+  background-color: var(--dash-surface) !important;
+  color: var(--dash-text) !important;
+  border-color: var(--dash-border) !important;
+}
+.dark .studio-editor-shell :is(.bg-neutral-200\/70, .bg-neutral-100, .bg-slate-100) {
+  background-color: var(--dash-surface-raised) !important;
+}
+.dark .studio-editor-shell :is(input, select, textarea) {
+  background-color: var(--dash-input) !important;
+  color: var(--dash-input-text) !important;
+  border-color: var(--dash-border) !important;
+}
+.dark .studio-editor-shell :is(input, select, textarea)::placeholder {
+  color: var(--dash-muted) !important;
+  opacity: 1;
+}
+.dark .studio-editor-shell :is(button, a):not([class*="bg-emerald-800"]):not([class*="bg-neutral-900"]) {
+  color: var(--dash-text);
+}
