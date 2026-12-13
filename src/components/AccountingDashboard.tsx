@@ -487,7 +487,7 @@ export function AccountingDashboard({ store, settings, orders, rolePermissions, 
         if(!Number.isFinite(n)||n<0) throw new Error('Hay un precio, costo o impuesto no válido.');
         return n;
       };
-      const stockValue = (v:string, fallback:number|null) => { if(!v.trim()) return fallback; const n=Number(v); if(!Number.isInteger(n)||n<0) throw new Error('Las existencias deben ser un entero igual o mayor que cero.'); return n; };
+      const stockValue = (v:string, fallback:number|null) => { if(!v.trim()) return fallback; const n=Number(v.replace(/[\s,]/g,'')); if(!Number.isInteger(n)||n<0) throw new Error('Las existencias deben ser un entero igual o mayor que cero.'); return n; };
       const skuList=Array.from(new Set(parsed.slice(1).map(cells=>indexes.sku<0?'':(cells[indexes.sku]||'').trim().toLowerCase()).filter(Boolean)));
       const existingBySku = new Map<string, InventoryProduct>();
       for(let offset=0;offset<skuList.length;offset+=300){
