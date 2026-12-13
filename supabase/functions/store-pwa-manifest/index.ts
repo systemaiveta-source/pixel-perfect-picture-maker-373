@@ -1,4 +1,3 @@
-import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { Image } from "jsr:@matmen/imagescript@4.0.1";
 
 const SUPABASE_URL = (Deno.env.get("SUPABASE_URL") ?? "https://uozukxwezkqpfhjlzwjz.supabase.co").replace(/\/+$/, "");
@@ -202,7 +201,7 @@ Deno.serve(async (request: Request) => {
       const purpose = url.searchParams.get("purpose") === "maskable" ? "maskable" : "any";
       if (!size) return new Response("Tamaño de icono no válido", { status: 400, headers: responseHeaders(origin, "text/plain; charset=utf-8") });
       const png = await renderStorePng(store, size, purpose);
-      return new Response(png, {
+      return new Response(png as BodyInit, {
         status: 200,
         headers: {
           ...responseHeaders(origin, "image/png", "no-store"),
