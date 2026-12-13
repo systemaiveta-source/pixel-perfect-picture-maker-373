@@ -764,6 +764,96 @@ export function AccountingDashboard({ store, settings, orders, onExit }: Props) 
     exportCsv('balance-comprobacion-whatsapp.csv',rows);
   };
 
+  const importAccountingCsv = async (event: React.ChangeEvent<HTMLInputElement>, mode: 'journal' | 'trial_balance' | 'financial_summary') => {
+    const file=event.target.files?.[0]; event.target.value='';
+    if(!file) return;
+    setAccountingImporting(true); setError(''); setNotice('');
+    try {
+      if(file.size>5*1024*1024) throw new Error('El archivo supera el límite de 5 MB.');
+      const raw=(await file.text()).replace(/^\uFEFF/,'');
+      const firstLine=raw.split(/\r?\n/,1)[0] || '';
+      const delimiter=[',',';','\t'].sort((a,b)=>firstLine.split(b).length-firstLine.split(a).length)[0];
+      const parsed:string[][]=[]; let row:string[]=[]; let cell=''; let quoted=false;
+      for(let i=0;i<raw.length;i++){
+        const ch=raw[i];
+        if(ch==='"' && quoted && raw[i+1]==='"'){cell+='"';i++;}
+        else if(ch==='"') quoted=!quoted;
+        else if(ch===delimiter && !quoted){row.push(cell.trim());cell='';}
+        else if((ch==='\n'||ch==='\r')&&!quoted){if(ch==='\r'&&raw[i+1]==='\n')i++;row.push(cell.trim());if(row.some(v=>v!==''))parsed.push(row);row=[];cell='';}
+        else cell+=ch;
+      }
+      row.push(cell.trim());if(row.some(v=>v!==''))parsed.push(row);
+      if(parsed.length<2) throw new Error('El archivo no contiene movimientos para importar.');
+      if(parsed.length>5001) throw new Error('Importa un máximo de 5,000 líneas por archivo.');
+      const norm=(v:string)=>v.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
+      const headers=parsed[0].map(norm);
+      const col=(...aliases:string[])=>headers.findIndex(h=>aliases.includes(h));
+      const ix={
+        date:col('date','fecha','journaldate','fechacontable'),
+        journal:col('journal','journalid','entry','entryid','asiento','numeroasiento','comprobante'),
+        description:col('description','descripcion','concepto','detalle','memo'),
+        reference:col('reference','referencia','ref','documento'),
+        code:col('accountcode','code','codigo','codigocuenta','cuentacodigo','cuenta'),
+        accountName:col('accountname','nombrecuenta','cuenta'),
+        debit:col('debit','debito','debitos','debitamount','debitbalance'),
+        credit:col('credit','credito','creditos','creditamount','creditbalance'),
+        currency:col('currency','moneda')
+      };
+      if(ix.code<0 || ix.debit<0 || ix.credit<0) throw new Error('Formato no reconocido. Usa columnas Código de cuenta, Débito y Crédito. El libro diario también debe incluir Fecha, Descripción y Asiento / Referencia.');
+      const parseAmount=(value:string)=>{
+        let clean=value.replace(/[^0-9,.-]/g,'').trim();if(!clean)return 0;
+        if(clean.includes(',')&&clean.includes('.')) clean=clean.lastIndexOf(',')>clean.lastIndexOf('.')?clean.replace(/\./g,'').replace(',','.'):clean.replace(/,/g,'');
+        else if(clean.includes(',')) clean=/,\d{1,2}$/.test(clean)?clean.replace(',','.'):clean.replace(/,/g,'');
+        const n=Number(clean);if(!Number.isFinite(n)||n<0)throw new Error('El archivo contiene un débito o crédito no válido.');return Math.round(n*100)/100;
+      };
+      const parseDate=(value:string)=>{
+        const v=value.trim();let m=/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})$/.exec(v);
+        if(m)return m[1]+'-'+m[2].padStart(2,'0')+'-'+m[3].padStart(2,'0');
+        m=/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})$/.exec(v);
+        if(m)return m[3]+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0');
+        return '';
+      };
+      type ImportGroup={date:string;description:string;reference:string;lines:Array<{account_id:string;description:string;debit:number;credit:number}>};
+      const groups=new Map<string,ImportGroup>();
+      for(let i=1;i<parsed.length;i++){
+        const cells=parsed[i];const value=(index:number)=>index<0?'':(cells[index]||'').trim();
+        const rawCode=value(ix.code);const code=(/^[A-Za-z0-9._-]+/.exec(rawCode)||[])[0]||rawCode;
+        const account=accounts.find(a=>a.account_code.toLowerCase()===code.toLowerCase()) ||
+          (ix.accountName>=0?accounts.find(a=>a.name.toLowerCase()===value(ix.accountName).toLowerCase()):undefined);
+        if(!account) throw new Error('Fila '+(i+1)+': no existe la cuenta contable "'+rawCode+'". Importa primero el plan de cuentas o corrige el código.');
+        const debit=parseAmount(value(ix.debit));const credit=parseAmount(value(ix.credit));
+        if((debit>0)===(credit>0)) throw new Error('Fila '+(i+1)+': cada línea debe tener un débito o un crédito, nunca ambos.');
+        const date=parseDate(value(ix.date)) || today();
+        const description=value(ix.description) || (mode==='trial_balance'?'Saldos iniciales importados':'Resumen financiero importado');
+        const reference=value(ix.reference);
+        const journalKey=mode==='journal'?(value(ix.journal)||reference||date+'|'+description):'single-import';
+        if(!groups.has(journalKey)) groups.set(journalKey,{date,description,reference,lines:[]});
+        const group=groups.get(journalKey)!;
+        if(group.date!==date && mode==='journal') throw new Error('El asiento '+journalKey+' contiene fechas diferentes.');
+        group.lines.push({account_id:account.id,description:value(ix.description)||account.name,debit,credit});
+      }
+      if(!groups.size) throw new Error('No hay líneas válidas para importar.');
+      for(const [key,group] of groups){
+        const debit=group.lines.reduce((sum,line)=>sum+line.debit,0);
+        const credit=group.lines.reduce((sum,line)=>sum+line.credit,0);
+        if(group.lines.length<2 || debit<=0 || Math.round(debit*100)!==Math.round(credit*100))
+          throw new Error('El asiento "'+key+'" no cuadra. Débitos: '+debit.toFixed(2)+'; créditos: '+credit.toFixed(2)+'. No se importó ese asiento.');
+      }
+      for(const [key,group] of groups){
+        const {error:rpcError}=await supabase.rpc('create_accounting_journal',{
+          p_store_id:store.id,p_journal_date:group.date,
+          p_description:group.description || (mode==='journal'?'Asiento importado':'Saldos contables importados'),
+          p_reference:('IMPORT-'+(group.reference||key)).slice(0,120),
+          p_lines:group.lines
+        });
+        if(rpcError) throw new Error('No se pudo guardar el asiento '+key+': '+rpcError.message);
+      }
+      setNotice('Importación completada: '+groups.size+' asiento(s) balanceado(s) incorporado(s) al libro diario. Los registros originales no se modificaron.');
+      await load();
+    } catch(cause){setError(cause instanceof Error?cause.message:'No se pudo importar el archivo contable.');}
+    finally{setAccountingImporting(false);}
+  };
+
   const exportInventory = () => {
     const rows = [['Nombre','SKU','Categoría','Descripción','Precio','Costo','Existencias','Unidad','Impuesto','Stock mínimo','Marca','Imagen']];
     for (const product of inventoryProducts) rows.push([
@@ -923,6 +1013,12 @@ export function AccountingDashboard({ store, settings, orders, onExit }: Props) 
       {tab === 'receivables' && <section className="overflow-hidden rounded-xl border border-black/10 bg-white"><div className="border-b p-4"><h2 className="font-semibold">Pedidos pendientes de cobro</h2><p className="text-xs text-[#5C5B57]">Pedidos no cancelados ni entregados que todavía no figuran como pago verificado.</p></div><div className="divide-y">{pendingOrders.map((order) => <div key={order.id} className="flex flex-wrap items-center justify-between gap-3 p-4 text-sm"><div><p className="font-medium">Pedido #{order.id.slice(-8).toUpperCase()} · {order.customerName}</p><p className="text-xs text-[#5C5B57]">{dateLabel(String(order.createdAt || '').slice(0,10))} · {order.paymentMethod || 'Pago por coordinar'} · {order.paymentStatus || 'Pendiente'}</p></div><strong>{money(order.totalAmount,order.currency)}</strong></div>)}{pendingOrders.length === 0 && <p className="p-5 text-sm text-[#5C5B57]">No hay pedidos pendientes de cobro.</p>}</div></section>}
       {tab === 'reports' && <div className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="font-semibold">Informes financieros</h2><div className="flex flex-wrap gap-2"><button type="button" onClick={exportJournal} className="min-h-10 rounded-lg border px-3 text-xs font-semibold">Exportar libro diario CSV</button><button type="button" onClick={exportTrialBalance} className="min-h-10 rounded-lg border px-3 text-xs font-semibold">Exportar balance de comprobación</button><button type="button" onClick={exportFinancialSummary} className="min-h-10 rounded-lg border px-3 text-xs font-semibold">Exportar resumen financiero</button><select value={period} onChange={(e) => setPeriod(e.target.value as typeof period)} className="min-h-10 rounded-lg border bg-white px-3 text-sm"><option value="month">Mes actual</option><option value="quarter">Trimestre actual</option><option value="year">Año actual</option><option value="custom">Rango personalizado</option><option value="all">Todo el historial</option></select></div></div>
+        <div className="grid gap-3 rounded-xl border border-emerald-900/10 bg-white p-4 sm:grid-cols-3">
+          <label className="block text-xs font-semibold">Importar libro diario CSV<input type="file" accept=".csv,text/csv" disabled={accountingImporting} onChange={e=>void importAccountingCsv(e,'journal')} className="mt-2 block w-full text-xs font-normal"/></label>
+          <label className="block text-xs font-semibold">Importar balance de comprobación CSV<input type="file" accept=".csv,text/csv" disabled={accountingImporting} onChange={e=>void importAccountingCsv(e,'trial_balance')} className="mt-2 block w-full text-xs font-normal"/></label>
+          <label className="block text-xs font-semibold">Importar resumen financiero CSV<input type="file" accept=".csv,text/csv" disabled={accountingImporting} onChange={e=>void importAccountingCsv(e,'financial_summary')} className="mt-2 block w-full text-xs font-normal"/></label>
+          <p className="text-xs text-[#5C5B57] sm:col-span-3">{accountingImporting?'Validando e importando asientos…':'Los tres formatos requieren código de cuenta, débito y crédito. Los importes deben estar balanceados y las cuentas deben existir en el plan contable.'} Para un resumen financiero agregado, distribuye los importes por cuenta antes de importarlo.</p>
+        </div>
         {period === 'custom' && <div className="grid gap-2 rounded-lg border bg-white p-3 sm:grid-cols-2"><label className="text-xs font-medium">Desde<input type="date" value={reportRange.start} onChange={(e) => setReportRange({...reportRange,start:e.target.value})} className="mt-1 min-h-10 w-full rounded-lg border px-3 text-sm"/></label><label className="text-xs font-medium">Hasta<input type="date" value={reportRange.end} onChange={(e) => setReportRange({...reportRange,end:e.target.value})} className="mt-1 min-h-10 w-full rounded-lg border px-3 text-sm"/></label></div>}
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">{[['Ingresos',totals.income],['Costo de ventas',totals.costs],['Gastos operativos',totals.expenses],['Utilidad neta',totals.profit]].map(([label,value]) => <div key={String(label)} className="rounded-xl border bg-white p-4"><p className="text-xs text-[#5C5B57]">{label}</p><p className="mt-2 text-lg font-semibold">{money(Number(value),currentCurrency)}</p></div>)}</div>
         <section className="rounded-xl border bg-white p-4"><h3 className="font-semibold">Estado de resultados</h3><dl className="mt-3 space-y-3 text-sm">{[['Ingresos operativos',totals.income],['(-) Costo de ventas',-totals.costs],['(-) Gastos operativos',-totals.expenses],['Utilidad / pérdida neta',totals.profit]].map(([label,value]) => <div key={String(label)} className="flex justify-between gap-3 border-b pb-2"><dt>{label}</dt><dd className="font-semibold tabular-nums">{money(Number(value),currentCurrency)}</dd></div>)}</dl></section>
