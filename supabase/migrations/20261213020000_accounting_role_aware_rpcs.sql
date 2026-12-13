@@ -192,7 +192,7 @@ declare
  v_subtotal numeric(16,2); v_tax numeric(16,2); v_total numeric(16,2); v_cost numeric(16,2);
  v_currency text:=upper(coalesce(nullif(p_currency,''),'USD')); v_new_stock numeric(16,3); v_tax_inclusive boolean:=false; v_inventory_unit_cost numeric(16,2);
 begin
- if v_uid is null or not (private.owns_store(p_store_id) or (private.has_store_permission(p_store_id, 'accounting', 'create') and private.has_store_permission(p_store_id, 'inventory', 'edit'))) then raise exception 'No tienes permiso para registrar facturas en esta tienda.'; end if;
+ if v_uid is null or not (private.owns_store(p_store_id) or (private.has_store_permission(p_store_id, 'accounting', 'create') and private.has_store_permission(p_store_id, 'inventory', 'view') and private.has_store_permission(p_store_id, 'inventory', 'edit'))) then raise exception 'No tienes permiso para registrar facturas en esta tienda.'; end if;
  if p_document_type not in ('sales_invoice','purchase_bill') then raise exception 'Tipo de factura no válido.'; end if;
  if length(trim(coalesce(p_document_number,'')))=0 then raise exception 'El número de factura es obligatorio.'; end if;
  if p_quantity is null or p_quantity<=0 or p_quantity<>trunc(p_quantity) or p_unit_price is null or p_unit_price<0 then raise exception 'Cantidad o precio no válidos; la cantidad debe ser un entero positivo.'; end if;
@@ -291,7 +291,7 @@ declare
  v_owner_uid uuid := (select owner_uid from public.stores where id=p_store_id); v_product public.products%rowtype; v_inventory_account uuid; v_offset public.accounting_accounts%rowtype;
  v_journal uuid; v_movement uuid; v_new_stock numeric; v_total numeric;
 begin
- if v_uid is null or not (private.owns_store(p_store_id) or (private.has_store_permission(p_store_id, 'accounting', 'create') and private.has_store_permission(p_store_id, 'inventory', 'edit'))) then raise exception 'No tienes permiso para cambiar el inventario de esta tienda.'; end if;
+ if v_uid is null or not (private.owns_store(p_store_id) or (private.has_store_permission(p_store_id, 'accounting', 'create') and private.has_store_permission(p_store_id, 'inventory', 'view') and private.has_store_permission(p_store_id, 'inventory', 'edit'))) then raise exception 'No tienes permiso para cambiar el inventario de esta tienda.'; end if;
  if p_movement_type not in ('purchase','adjustment_in','adjustment_out') then raise exception 'Tipo de movimiento no válido.'; end if;
  if p_quantity is null or p_quantity<=0 or p_quantity<>trunc(p_quantity) or p_unit_cost is null or p_unit_cost<0 then raise exception 'La cantidad debe ser un entero positivo y el costo no puede ser negativo.'; end if;
  if exists(select 1 from public.accounting_period_closures c where c.store_id=p_store_id and coalesce(p_movement_date,current_date) between c.period_start and c.period_end) then raise exception 'El período contable está cerrado.'; end if;
