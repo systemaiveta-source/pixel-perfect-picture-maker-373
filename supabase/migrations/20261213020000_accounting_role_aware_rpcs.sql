@@ -423,7 +423,10 @@ begin
   if v_uid is null or not (private.owns_store(p_store_id) or private.has_store_permission(p_store_id, 'accounting', 'create')) then
     raise exception 'No tienes permiso para importar asientos en esta tienda.';
   end if;
-  if jsonb_typeof(p_journals)<>'array' or jsonb_array_length(p_journals)<1 or jsonb_array_length(p_journals)>1000 then
+  if p_journals is null or jsonb_typeof(p_journals)<>'array' then
+    raise exception 'El archivo debe contener una lista de asientos.';
+  end if;
+  if jsonb_array_length(p_journals)<1 or jsonb_array_length(p_journals)>1000 then
     raise exception 'El archivo debe contener entre 1 y 1,000 asientos.';
   end if;
 
@@ -436,7 +439,10 @@ begin
     if exists(select 1 from public.accounting_period_closures c where c.store_id=p_store_id and v_date between c.period_start and c.period_end) then
       raise exception 'El asiento % corresponde a un período contable cerrado.',coalesce(v_reference,v_description);
     end if;
-    if jsonb_typeof(v_lines)<>'array' or jsonb_array_length(v_lines)<2 then
+    if v_lines is null or jsonb_typeof(v_lines)<>'array' then
+      raise exception 'Cada asiento debe contener una lista de líneas.';
+    end if;
+    if jsonb_array_length(v_lines)<2 then
       raise exception 'Cada asiento debe contener al menos dos líneas.';
     end if;
     select count(*),coalesce(sum(x.debit),0),coalesce(sum(x.credit),0)
