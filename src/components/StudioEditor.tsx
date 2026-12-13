@@ -1700,7 +1700,6 @@ export function StudioEditor({
                     </label>
                     <input
                       type="text"
-                      disabled={!isNewProduct}
                       value={editingProduct.name}
                       onChange={(e) =>
                         setEditingProduct({ ...editingProduct, name: e.target.value })
@@ -1717,7 +1716,6 @@ export function StudioEditor({
                       </label>
                       <select
                         required
-                        disabled={!isNewProduct}
                         value={editingProduct.category}
                         onChange={(e) => setEditingProduct({ ...editingProduct, category: e.target.value })}
                         className="w-full px-3.5 py-2.5 text-sm rounded-lg border border-black/15 bg-white focus:outline-none focus:ring-2 focus:ring-[#171716]"
@@ -1734,7 +1732,6 @@ export function StudioEditor({
                       </label>
                       <input
                         type="text"
-                        disabled={!isNewProduct}
                         value={editingProduct.sku}
                         onChange={(e) =>
                           setEditingProduct({ ...editingProduct, sku: e.target.value })
@@ -1751,14 +1748,14 @@ export function StudioEditor({
                         <label key={field.key} className="block text-xs font-medium text-neutral-700 space-y-1">
                           <span>{field.label}</span>
                           {field.kind === 'select' ? (
-                            <select disabled={!isNewProduct} value={editingProduct.categoryData?.[field.key] || ''} onChange={(e) => setEditingProduct({ ...editingProduct, categoryData: { ...(editingProduct.categoryData || {}), [field.key]: e.target.value } })} className="w-full px-3 py-2.5 text-sm rounded-lg border border-black/15 bg-white focus:outline-none focus:ring-2 focus:ring-[#171716]">
+                            <select value={editingProduct.categoryData?.[field.key] || '' onChange={(e) => setEditingProduct({ ...editingProduct, categoryData: { ...(editingProduct.categoryData || {}), [field.key]: e.target.value } })} className="w-full px-3 py-2.5 text-sm rounded-lg border border-black/15 bg-white focus:outline-none focus:ring-2 focus:ring-[#171716]">
                               <option value="">{field.placeholder}</option>
                               {(field.options || []).map((option) => <option key={option} value={option}>{option}</option>)}
                             </select>
                           ) : field.kind === 'textarea' ? (
-                            <textarea disabled={!isNewProduct} rows={3} value={editingProduct.categoryData?.[field.key] || ''} onChange={(e) => setEditingProduct({ ...editingProduct, categoryData: { ...(editingProduct.categoryData || {}), [field.key]: e.target.value } })} placeholder={field.placeholder} className="w-full px-3 py-2.5 text-sm rounded-lg border border-black/15 bg-white focus:outline-none focus:ring-2 focus:ring-[#171716]" />
+                            <textarea rows={3} value={editingProduct.categoryData?.[field.key] || '' onChange={(e) => setEditingProduct({ ...editingProduct, categoryData: { ...(editingProduct.categoryData || {}), [field.key]: e.target.value } })} placeholder={field.placeholder} className="w-full px-3 py-2.5 text-sm rounded-lg border border-black/15 bg-white focus:outline-none focus:ring-2 focus:ring-[#171716]" />
                           ) : (
-                            <input disabled={!isNewProduct} type={field.kind === 'number' ? 'number' : 'text'} value={editingProduct.categoryData?.[field.key] || ''} onChange={(e) => setEditingProduct({ ...editingProduct, categoryData: { ...(editingProduct.categoryData || {}), [field.key]: e.target.value } })} placeholder={field.placeholder} className="w-full px-3 py-2.5 text-sm rounded-lg border border-black/15 bg-white focus:outline-none focus:ring-2 focus:ring-[#171716]" />
+                            <input type={field.kind === 'number' ? 'number' : 'text'} value={editingProduct.categoryData?.[field.key] || '' onChange={(e) => setEditingProduct({ ...editingProduct, categoryData: { ...(editingProduct.categoryData || {}), [field.key]: e.target.value } })} placeholder={field.placeholder} className="w-full px-3 py-2.5 text-sm rounded-lg border border-black/15 bg-white focus:outline-none focus:ring-2 focus:ring-[#171716]" />
                           )}
                         </label>
                       ))}
@@ -1867,7 +1864,7 @@ export function StudioEditor({
                         type="number"
                         min={0}
                         step="any"
-                        disabled={!isNewProduct || editingProduct.priceMode === 'margin'}
+                        disabled={editingProduct.priceMode === 'margin'}
                         value={editingProduct.price ?? 0}
                         inputMode="decimal"
                         onChange={(e) => {
@@ -1903,7 +1900,6 @@ export function StudioEditor({
                         type="number"
                         min={0}
                         step="any"
-                        disabled={!isNewProduct}
                         value={editingProduct.compareAtPrice ?? ''}
                         onChange={(e) =>
                           setEditingProduct({
