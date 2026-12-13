@@ -1109,9 +1109,11 @@ export function StudioEditor({
                       <input
                         id="custom-accent-picker"
                         type="color"
+                        aria-label="Elegir color de acento de la tienda"
+                        title="Elegir color de acento de la tienda"
                         value={config.customAccent || THEME_PALETTES[config.themePreset].accent}
-                        onChange={(e) => onUpdateConfig({ customAccent: e.target.value })}
-                        className="w-9 h-9 rounded-md border border-black/15 cursor-pointer bg-transparent p-0.5"
+                        onChange={(e) => onUpdateConfig({ customAccent: e.currentTarget.value })}
+                        className="store-design-color-picker h-11 w-11 min-h-11 min-w-11 rounded-lg border border-black/20 cursor-pointer bg-transparent p-1 touch-manipulation"
                       />
                     </div>
                   </div>
