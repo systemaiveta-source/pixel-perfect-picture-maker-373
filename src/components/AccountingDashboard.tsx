@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import type { FormEvent } from 'react';
+import type { FormEvent, ChangeEvent } from 'react';
 import { supabase } from '../lib/supabase';
 import { MobileBarcodeScanner } from './MobileBarcodeScanner';
 import type { StoreRecord, StoreSettingsRecord, OrderRecord } from '../types/catalog';
@@ -516,7 +516,7 @@ export function AccountingDashboard({ store, settings, orders, onExit }: Props) 
     finally { setSaving(false); }
   };
 
-  const importBankStatementCsv = async (event: React.ChangeEvent<HTMLInputElement>) => {
+  const importBankStatementCsv = async (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     event.target.value = '';
     if (!file) return;
@@ -697,7 +697,7 @@ export function AccountingDashboard({ store, settings, orders, onExit }: Props) 
   const importTrialBalanceFile = async (event:React.ChangeEvent<HTMLInputElement>) => {
     const file=event.target.files?.[0];event.target.value='';if(!file)return;setSaving(true);setError('');setNotice('');
     try{const rows=await readCsv(file);const linesToPost:{account_id:string;description:string;debit:number;credit:number}[]=[];
-      for(const row of rows){const code=getCsv(row,'codigo','codigo de cuenta','account_code'),account=accounts.find(a=>a.account_code===code);if(!account)throw new Error('No existe la cuenta contable '+code+'.');const dRaw=getCsv(row,'debito','debitos','debit'),cRaw=getCsv(row,'credito','creditos','credit'),saldo=getCsv(row,'saldo','balance');let debit=dRaw===''?0:Number(dRaw),credit=cRaw===''?0:Number(cRaw);if(dRaw===''&&cRaw===''&&saldo!==''){const n=Number(saldo);if(!Number.isFinite(n))throw new Error('Saldo inválido en '+code);debit=Math.max(n,0);credit=Math.max(-n,0);}if(!Number.isFinite(debit)||!Number.isFinite(credit)||debit<0||credit<0||(debit>0&&credit>0))throw new Error('Débito o crédito inválido para '+code+'.');if(debit||credit)linesToPost.push({account_id:account.id,description:'Saldo importado '+code,debit,credit});}
+      for(const row of rows){const code=getCsv(row,'codigo','codigo de cuenta','account_code'),account=accounts.find(a=>a.account_code===code);if(!account)throw new Error('No existe la cuenta contable '+code+'.');const dRaw=getCsv(row,'debito','debitos','debit'),cRaw=getCsv(row,'credito','creditos','credit'),saldo=getCsv(row,'saldo','balance');let debit=0,credit=0;if(saldo!==''){const n=Number(saldo);if(!Number.isFinite(n))throw new Error('Saldo inválido en '+code);debit=Math.max(n,0);credit=Math.max(-n,0);}else{debit=dRaw===''?0:Number(dRaw);credit=cRaw===''?0:Number(cRaw);}if(!Number.isFinite(debit)||!Number.isFinite(credit)||debit<0||credit<0||(debit>0&&credit>0))throw new Error('Débito o crédito inválido para '+code+'.');if(debit||credit)linesToPost.push({account_id:account.id,description:'Saldo importado '+code,debit,credit});}
       const d=linesToPost.reduce((s,l)=>s+l.debit,0),cr=linesToPost.reduce((s,l)=>s+l.credit,0);if(!linesToPost.length||Math.round(d*100)!==Math.round(cr*100))throw new Error('El balance debe cuadrar antes de importarse. No se modificó la contabilidad.');
       const {error:e}=await supabase.rpc('create_accounting_journal',{p_store_id:store.id,p_journal_date:today(),p_description:'Importación de balance de comprobación',p_reference:file.name,p_lines:linesToPost});if(e)throw e;setNotice('Balance de comprobación importado como asiento de apertura.');await load();
     }catch(e){setError(e instanceof Error?e.message:'No se pudo importar el balance.');}finally{setSaving(false);}
