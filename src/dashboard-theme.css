@@ -165,3 +165,184 @@
 .dark .whats-shop-pos :is(.text-red-800,.text-red-900,.text-emerald-800,.text-emerald-900,.text-amber-950) {
   color: var(--dash-text) !important;
 }
+
+
+/* --------------------------------------------------------------------------
+   App-wide theme coverage: authentication, onboarding, accounting, editor,
+   customer profile and order proof screens. Keep storefront design tokens
+   owned by each merchant; do not flatten StorefrontView's custom palette.
+   -------------------------------------------------------------------------- */
+:root {
+  color-scheme: light;
+  --app-light-canvas: #f7f8f6;
+  --app-light-surface: #ffffff;
+  --app-light-text: #171b18;
+  --app-light-muted: #59645d;
+}
+html.dark {
+  color-scheme: dark;
+  --canvas: #101714;
+  --surface: #18221c;
+  --surface-muted: #202d25;
+  --ink: #f1f5f2;
+  --ink-muted: #bdc9c0;
+  --hairline: rgba(224, 238, 228, .16);
+}
+html:not(.dark) body {
+  color-scheme: light;
+}
+
+/* These screens previously used fixed cream/white backgrounds and fixed dark
+   text without a matching dark variant. Normalize their entire surface tree. */
+html.dark body :is(
+  .onboarding-shell,
+  .studio-editor-shell,
+  main.min-h-screen[class*="bg-[#FAF9F6]"],
+  main.min-h-screen[class*="bg-[#F5F7F3]"]
+) {
+  background-color: var(--dash-canvas) !important;
+  color: var(--dash-text) !important;
+  color-scheme: dark;
+}
+html.dark body :is(
+  .onboarding-shell,
+  .studio-editor-shell,
+  main.min-h-screen[class*="bg-[#FAF9F6]"],
+  main.min-h-screen[class*="bg-[#F5F7F3]"]
+) :is(
+  [class~="bg-white"], [class*="bg-white/"],
+  [class*="bg-[#FAF9F6]"], [class*="bg-[#F5F5F4]"],
+  [class*="bg-[#F5F7F3]"], [class*="bg-neutral-50"],
+  [class*="bg-gray-50"], [class*="bg-slate-50"],
+  [class*="bg-stone-50"]
+) {
+  background-color: var(--dash-surface) !important;
+  color: var(--dash-text);
+}
+html.dark body :is(
+  .onboarding-shell,
+  .studio-editor-shell,
+  main.min-h-screen[class*="bg-[#FAF9F6]"],
+  main.min-h-screen[class*="bg-[#F5F7F3]"]
+) :is(
+  [class*="text-[#171716]"], [class*="text-[#243128]"],
+  [class*="text-[#20251F]"], [class*="text-[#202820]"],
+  [class*="text-[#5C5B57]"], [class*="text-[#66645F]"],
+  [class*="text-neutral-"], [class*="text-gray-"],
+  [class*="text-slate-"], [class*="text-stone-"]
+) {
+  color: var(--dash-text) !important;
+}
+html.dark body :is(
+  .onboarding-shell,
+  .studio-editor-shell,
+  main.min-h-screen[class*="bg-[#FAF9F6]"],
+  main.min-h-screen[class*="bg-[#F5F7F3]"]
+) :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea) {
+  background-color: var(--dash-input) !important;
+  color: var(--dash-input-text) !important;
+  border-color: var(--dash-border) !important;
+  color-scheme: dark;
+}
+html.dark body :is(
+  .onboarding-shell,
+  .studio-editor-shell,
+  main.min-h-screen[class*="bg-[#FAF9F6]"],
+  main.min-h-screen[class*="bg-[#F5F7F3]"]
+) :is(input, select, textarea)::placeholder {
+  color: var(--dash-muted) !important;
+  opacity: 1;
+}
+
+/* Keep accounting and nested merchant tools aligned with the same tokens. */
+html.dark .merchant-dashboard-shell :is(
+  [class*="bg-[#F5F5F4]"], [class*="bg-[#F7F7F5]"],
+  [class*="bg-[#F5F7F3]"], [class*="bg-[#EAF2E7]"],
+  [class*="bg-[#EEF4EB]"], [class*="bg-[#F2F5F0]"]
+) {
+  background-color: var(--dash-surface-raised) !important;
+}
+html.dark .merchant-dashboard-shell :is(
+  [class*="text-[#171716]"], [class*="text-[#5C5B57]"],
+  [class*="text-[#66645F]"], [class*="text-[#243128]"],
+  [class*="text-neutral-"], [class*="text-gray-"],
+  [class*="text-slate-"], [class*="text-stone-"]
+) {
+  color: var(--dash-text) !important;
+}
+
+/* Preserve meaning and contrast for accounting success, warning and error
+   labels instead of turning every semantic status into generic white text. */
+html.dark :is(.merchant-dashboard-shell, .platform-admin-shell, .whats-shop-pos) :is(
+  .text-red-600, .text-red-700, .text-red-800, .text-red-900
+) { color: #fca5a5 !important; }
+html.dark :is(.merchant-dashboard-shell, .platform-admin-shell, .whats-shop-pos) :is(
+  .text-green-600, .text-green-700, .text-green-800, .text-green-900,
+  .text-emerald-600, .text-emerald-700, .text-emerald-800, .text-emerald-900
+) { color: #86efac !important; }
+html.dark :is(.merchant-dashboard-shell, .platform-admin-shell, .whats-shop-pos) :is(
+  .text-amber-600, .text-amber-700, .text-amber-800, .text-amber-900,
+  .text-yellow-600, .text-yellow-700, .text-yellow-800, .text-yellow-900
+) { color: #fcd34d !important; }
+html.dark :is(.merchant-dashboard-shell, .platform-admin-shell, .whats-shop-pos) :is(
+  .bg-red-50, .bg-emerald-50, .bg-green-50, .bg-amber-50, .bg-yellow-50
+) {
+  background-color: var(--dash-surface-raised) !important;
+}
+
+/* Dialogs, menus, popovers, calendars and select portals are rendered outside
+   their page panels; theme them independently so detached layers stay legible. */
+html.dark body :is(
+  [role="dialog"], [role="alertdialog"], [role="menu"],
+  [role="listbox"], [data-radix-popper-content-wrapper] > *,
+  [data-radix-dialog-content], [data-radix-select-content],
+  [data-radix-dropdown-menu-content], [data-radix-popover-content],
+  [data-sonner-toaster] [data-sonner-toast]
+) {
+  color: var(--dash-text);
+  border-color: var(--dash-border);
+}
+html.dark body :is(
+  [role="dialog"], [role="alertdialog"], [role="menu"],
+  [role="listbox"], [data-radix-dialog-content],
+  [data-radix-select-content], [data-radix-dropdown-menu-content],
+  [data-radix-popover-content]
+) :is(
+  [class~="bg-white"], [class*="bg-white/"],
+  [class*="bg-neutral-50"], [class*="bg-gray-50"],
+  [class*="bg-slate-50"], [class*="bg-stone-50"]
+) {
+  background-color: var(--dash-surface) !important;
+  color: var(--dash-text);
+}
+html.dark body :is(
+  [role="dialog"], [role="alertdialog"], [role="menu"],
+  [role="listbox"], [data-radix-dialog-content],
+  [data-radix-select-content], [data-radix-dropdown-menu-content],
+  [data-radix-popover-content]
+) :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea) {
+  background-color: var(--dash-input) !important;
+  color: var(--dash-input-text) !important;
+  border-color: var(--dash-border) !important;
+}
+
+/* Native controls and autofill must follow the selected appearance. */
+html.dark body :is(input, select, textarea, option) {
+  color-scheme: dark;
+}
+html:not(.dark) body :is(input, select, textarea, option) {
+  color-scheme: light;
+}
+html.dark body :is(button, a, input, select, textarea):focus-visible {
+  outline-color: #86efac;
+}
+
+/* The profile page uses a separate palette and must remain readable too. */
+html.dark .merchant-dashboard-shell,
+html.dark .platform-admin-shell,
+html.dark .sales-agent-dashboard,
+html.dark .studio-editor-shell,
+html.dark .onboarding-shell {
+  background-color: var(--dash-canvas);
+  color: var(--dash-text);
+}
