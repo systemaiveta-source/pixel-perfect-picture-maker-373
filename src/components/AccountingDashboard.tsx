@@ -34,9 +34,10 @@ interface Props {
   settings: StoreSettingsRecord | null;
   orders: OrderRecord[];
   onExit: () => void;
+  isPlatformAdmin?: boolean;
 }
 
-export function AccountingDashboard({ store, settings, orders, onExit }: Props) {
+export function AccountingDashboard({ store, settings, orders, onExit, isPlatformAdmin = false }: Props) {
   const [tab, setTab] = useState<'overview' | 'expenses' | 'documents' | 'contacts' | 'inventory' | 'bank' | 'journal' | 'accounts' | 'reports' | 'receivables' | 'closing'>('overview');
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [journals, setJournals] = useState<Journal[]>([]);
@@ -92,7 +93,7 @@ export function AccountingDashboard({ store, settings, orders, onExit }: Props) 
     setError('');
     try {
       const { data: auth } = await supabase.auth.getUser();
-      if (!auth.user || auth.user.id !== store.ownerUid) throw new Error('No tienes permiso para acceder a la contabilidad de esta tienda.');
+      if (!auth.user || (!isPlatformAdmin && auth.user.id !== store.ownerUid)) throw new Error('No tienes permiso para acceder a la contabilidad de esta tienda.');
       const { error: setupError } = await supabase.from('accounting_settings').upsert({
         store_id: store.id, owner_uid: store.ownerUid, currency: settings?.currency || currency || 'USD',
       }, { onConflict: 'store_id', ignoreDuplicates: true });
@@ -174,7 +175,7 @@ export function AccountingDashboard({ store, settings, orders, onExit }: Props) 
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'No se pudo cargar la contabilidad.');
     } finally { setLoading(false); }
-  }, [store.id, store.ownerUid, settings?.currency, currency]);
+  }, [store.id, store.ownerUid, settings?.currency, currency, isPlatformAdmin]);
 
   useEffect(() => { void load(); }, [load]);
   useEffect(() => {
