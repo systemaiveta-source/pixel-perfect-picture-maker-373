@@ -55,3 +55,9 @@ use the editor.
 - Dish complements are stored only as product IDs in `category_data.linkedExtraProductIds` and resolved through `src/utils/linkedComplements.ts`; price and availability are always read from the linked product, never copied into the link.
 - Editing an existing product merges catalog-owned `category_data` over the stored row with `mergeCatalogCategoryData`; inventory-owned keys (brand) keep the stored value.
 - Run complement regressions with `bun test src/test/linked-complements.test.ts`.
+
+## Category deletion
+
+- Delete a store category only through `deleteStoreCategory` in `src/utils/categoryDeletion.ts`: products link to categories by name, so they are moved to the empty category first and restored if the delete fails; products are never deleted with a category.
+- Scope every statement by store id and treat zero affected rows as a refusal, because the database access rules ignore a forbidden delete without raising an error.
+- Run category deletion regressions with `bun test src/test/category-deletion.test.ts`.

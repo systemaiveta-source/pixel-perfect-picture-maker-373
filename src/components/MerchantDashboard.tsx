@@ -1151,8 +1151,12 @@ export function MerchantDashboard({
   };
 
   const handleDeleteCategory = async (categoryId: string) => {
-    await deleteCategoryRecord(categoryId);
+    if (!store) throw new Error('La tienda aún no está cargada. Inténtalo de nuevo.');
+    const result = await deleteCategoryRecord(store, categoryId);
+    const moved = new Set(result.reassignedProductIds);
     setCategories((prev) => prev.filter((c) => c.id !== categoryId));
+    // Products are kept; the ones that used the category become "Sin categoría".
+    if (moved.size) setProductRecords((prev) => prev.map((p) => (moved.has(p.id) ? { ...p, category: '' } : p)));
   };
 
   const handleStorageAdded = (addedBytes: number) => {

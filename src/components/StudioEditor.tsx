@@ -23,6 +23,7 @@ import {
   Upload,
   X,
 } from 'lucide-react';
+import { productsInCategory, UNCATEGORIZED_LABEL } from '../utils/categoryDeletion';
 import { useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react';
 import { CURRENCY_OPTIONS } from '../data/currencies';
 import {
@@ -180,6 +181,9 @@ export function StudioEditor({
 
   const [newCategoryName, setNewCategoryName] = useState('');
   const [showCategoryManager, setShowCategoryManager] = useState(false);
+  const [categoryToDelete, setCategoryToDelete] = useState<CategoryRecord | null>(null);
+  const [deletingCategory, setDeletingCategory] = useState(false);
+  const [categoryDeleteError, setCategoryDeleteError] = useState<string | null>(null);
 
   const [bulkText, setBulkText] = useState('');
   const [feedback, setFeedback] = useState<string | null>(null);
@@ -731,6 +735,35 @@ export function StudioEditor({
       setFeedback('Categoría actualizada correctamente.');
     } catch (err) {
       setFeedback(err instanceof Error ? err.message : 'No se pudo editar la categoría.');
+    }
+  };
+
+  const requestDeleteCategory = (category: CategoryRecord) => {
+    setCategoryDeleteError(null);
+    setCategoryToDelete(category);
+  };
+
+  const closeDeleteCategory = () => {
+    if (deletingCategory) return;
+    setCategoryToDelete(null);
+    setCategoryDeleteError(null);
+  };
+
+  const confirmDeleteCategory = async () => {
+    if (!categoryToDelete || deletingCategory) return;
+    const moved = productsInCategory(products, categoryToDelete.name).length;
+    setDeletingCategory(true);
+    setCategoryDeleteError(null);
+    try {
+      await onDeleteCategory(categoryToDelete.id);
+      setFeedback(moved
+        ? `Categoría «${categoryToDelete.name}» eliminada. ${moved} ${moved === 1 ? 'artículo quedó' : 'artículos quedaron'} en «${UNCATEGORIZED_LABEL}».`
+        : `Categoría «${categoryToDelete.name}» eliminada.`);
+      setCategoryToDelete(null);
+    } catch (err) {
+      setCategoryDeleteError(err instanceof Error ? err.message : 'No se pudo eliminar la categoría.');
+    } finally {
+      setDeletingCategory(false);
     }
   };
 
@@ -1398,10 +1431,13 @@ export function StudioEditor({
                             key={cat.id}
                             className="px-3 py-2 flex items-center justify-between text-xs"
                           >
-                            <span className="font-medium truncate">{cat.name}</span>
-                            <span className="flex items-center gap-1">
+                            <span className="min-w-0">
+                              <span className="block font-medium truncate">{cat.name}</span>
+                              <span className="block text-[11px] text-neutral-500">{(() => { const count = productsInCategory(products, cat.name).length; return count === 1 ? '1 artículo' : `${count} artículos`; })()}</span>
+                            </span>
+                            <span className="flex shrink-0 items-center gap-1">
                               <button type="button" onClick={() => void handleEditCategory(cat)} aria-label={`Editar categoría ${cat.name}`} className="p-1 text-neutral-500 hover:text-[#1B5E3A] cursor-pointer"><Pencil className="w-3.5 h-3.5" /></button>
-                              <button type="button" onClick={() => onDeleteCategory(cat.id)} aria-label={`Eliminar categoría ${cat.name}`} className="p-1 text-neutral-500 hover:text-red-600 cursor-pointer"><Trash2 className="w-3.5 h-3.5" /></button>
+                              <button type="button" onClick={() => requestDeleteCategory(cat)} aria-label={`Eliminar categoría ${cat.name}`} className="inline-flex min-h-[32px] items-center gap-1 rounded-md px-2 py-1 text-[11px] font-semibold text-red-700 hover:bg-red-50 cursor-pointer"><Trash2 className="w-3.5 h-3.5" /><span>Eliminar</span></button>
                             </span>
                           </li>
                         ))}
@@ -1439,7 +1475,7 @@ export function StudioEditor({
                       <div className="flex-1 min-w-0">
                         <p className="text-xs font-semibold truncate">{product.name}</p>
                         <p className="text-[11px] text-neutral-500 truncate">
-                          {product.category} · {getStockLabel(product.stockStatus)}
+                          {categories.some((cat) => cat.name.trim().toLocaleLowerCase() === product.category.trim().toLocaleLowerCase()) ? product.category : UNCATEGORIZED_LABEL} · {getStockLabel(product.stockStatus)}
                         </p>
                         <p className="text-xs font-medium tabular-nums mt-0.5">
                           {formatPrice(product.price, config.currency)}
@@ -2485,6 +2521,27 @@ export function StudioEditor({
           </div>
         </section>
       </div>
+      {categoryToDelete && (() => {
+        const affected = productsInCategory(products, categoryToDelete.name).length;
+        return (
+          <div className="fixed inset-0 z-[80] flex items-end justify-center bg-black/50 p-3 sm:items-center" onClick={closeDeleteCategory}>
+            <div role="alertdialog" aria-modal="true" aria-labelledby="delete-category-title" aria-describedby="delete-category-description" onClick={(e) => e.stopPropagation()} className="w-full max-w-sm rounded-2xl bg-white p-5 text-neutral-900 shadow-xl">
+              <h2 id="delete-category-title" className="text-base font-bold">Eliminar categoría</h2>
+              <div id="delete-category-description" className="mt-2 space-y-2 text-sm text-neutral-700">
+                <p>¿Seguro que quieres eliminar «{categoryToDelete.name}» de {store.storeName}?</p>
+                {affected > 0
+                  ? <p>{affected === 1 ? 'Tiene 1 artículo, que no se borrará. Conservará sus fotos, precio y existencias y quedará' : `Tiene ${affected} artículos, que no se borrarán. Conservarán sus fotos, precio y existencias y quedarán`} en «{UNCATEGORIZED_LABEL}» hasta que elijas otra categoría.</p>
+                  : <p>No tiene artículos asignados.</p>}
+              </div>
+              {categoryDeleteError && <p role="alert" className="mt-3 rounded-lg border border-red-200 bg-red-50 p-2.5 text-xs font-medium text-red-800">{categoryDeleteError}</p>}
+              <div className="mt-4 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+                <button type="button" onClick={closeDeleteCategory} disabled={deletingCategory} className="min-h-[44px] rounded-lg border border-black/15 px-4 text-sm font-semibold text-neutral-800 hover:bg-neutral-50 disabled:opacity-50 cursor-pointer">Cancelar</button>
+                <button type="button" onClick={() => void confirmDeleteCategory()} disabled={deletingCategory} className="min-h-[44px] rounded-lg bg-red-700 px-4 text-sm font-bold text-white hover:bg-red-800 disabled:opacity-60 cursor-pointer">{deletingCategory ? 'Eliminando…' : categoryDeleteError ? 'Reintentar' : 'Eliminar categoría'}</button>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
     </div>
   );
 }

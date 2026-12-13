@@ -1,6 +1,7 @@
 import { DEFAULT_CATALOG_STATE } from '../data/defaultCatalog';
 import { buildStarterCatalog } from '../data/starterCatalog';
 import { mergeCatalogCategoryData } from '../utils/linkedComplements';
+import { deleteStoreCategory, type CategoryDeletionGateway, type CategoryDeletionResult } from '../utils/categoryDeletion';
 import { isStoreCategory } from '../data/storeCategories';
 import type {
   AccountStatus,
@@ -1191,15 +1192,45 @@ export async function saveCategoryRecord(store: StoreRecord, name: string, sortO
   return { id, storeId:store.id, ownerUid:store.ownerUid, isPublic, name:row.name, sortOrder };
 }
 
-export async function deleteCategoryRecord(categoryId: string): Promise<void> {
-  const { data: category, error: categoryError } = await supabase.from('categories').select('store_id,name').eq('id', categoryId).maybeSingle();
-  if (categoryError) throw new Error(categoryError.message);
-  if (!category) return;
-  const { count, error: productsError } = await supabase.from('products').select('id', { count: 'exact', head: true }).eq('store_id', category.store_id).eq('category', category.name);
-  if (productsError) throw new Error(productsError.message);
-  if ((count || 0) > 0) throw new Error('No puedes eliminar esta categoría porque tiene artículos. Edita la categoría o mueve primero esos artículos a otra.');
-  const { error } = await supabase.from('categories').delete().eq('id', categoryId);
-  if (error) throw new Error(error.message);
+/**
+ * Deletes one category of `store`. Products are never deleted: the ones that
+ * used the category are moved to "Sin categoría" first (see categoryDeletion.ts).
+ * Every statement is filtered by the store id, so another store's rows are
+ * never touched; the access rules in the database still have the last word.
+ */
+export async function deleteCategoryRecord(store: StoreRecord, categoryId: string): Promise<CategoryDeletionResult> {
+  const gateway: CategoryDeletionGateway = {
+    async findCategory(storeId, id) {
+      const { data, error } = await supabase.from('categories').select('*').eq('id', id).eq('store_id', storeId).maybeSingle();
+      if (error) throw error;
+      if (!data) return null;
+      return { id: String(data.id), storeId: String(data.store_id), name: String(data.name || ''), primaryCategoryId: (data as { primary_category_id?: string | null }).primary_category_id || null };
+    },
+    async listProducts(storeId) {
+      const rows: Array<{ id: string; category: string }> = [];
+      for (let from = 0; ; from += 1000) {
+        const { data, error } = await supabase.from('products').select('id,category').eq('store_id', storeId).order('id').range(from, from + 999);
+        if (error) throw error;
+        rows.push(...(data || []).map((row) => ({ id: String(row.id), category: String(row.category || '') })));
+        if (!data || data.length < 1000) return rows;
+      }
+    },
+    async setProductsCategory(storeId, productIds, category) {
+      let updated = 0;
+      for (let index = 0; index < productIds.length; index += 100) {
+        const { data, error } = await supabase.from('products').update({ category }).eq('store_id', storeId).in('id', productIds.slice(index, index + 100)).select('id');
+        if (error) throw error;
+        updated += (data || []).length;
+      }
+      return updated;
+    },
+    async deleteCategory(storeId, id) {
+      const { data, error } = await supabase.from('categories').delete().eq('id', id).eq('store_id', storeId).select('id');
+      if (error) throw error;
+      return (data || []).length;
+    },
+  };
+  return deleteStoreCategory(gateway, store.id, categoryId);
 }
 
 export async function submitPublicOrder(store: StoreRecord, currency: CurrencyCode, cartItems: CartItem[], products: CatalogProduct[], customer: OrderCustomerDetails, customOrderId?: string): Promise<string> {
