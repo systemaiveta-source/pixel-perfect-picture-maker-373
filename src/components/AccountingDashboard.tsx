@@ -29,10 +29,11 @@ interface Props {
   store: StoreRecord;
   settings: StoreSettingsRecord | null;
   orders: OrderRecord[];
+  rolePermissions: Record<string, string[]>;
   onExit: () => void;
 }
 
-export function AccountingDashboard({ store, settings, orders, onExit }: Props) {
+export function AccountingDashboard({ store, settings, orders, rolePermissions, onExit }: Props) {
   const [tab, setTab] = useState<'overview' | 'expenses' | 'documents' | 'contacts' | 'inventory' | 'bank' | 'journal' | 'accounts' | 'reports' | 'receivables' | 'closing'>('overview');
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [journals, setJournals] = useState<Journal[]>([]);
@@ -89,23 +90,7 @@ export function AccountingDashboard({ store, settings, orders, onExit }: Props) 
       const { data: auth } = await supabase.auth.getUser();
       if (!auth.user) throw new Error('Inicia sesión para acceder a la contabilidad.');
       const isOwner = auth.user.id === store.ownerUid;
-      let rolePermissions: Record<string, string[]> = {};
-      if (!isOwner) {
-        const { data: assignments, error: assignmentError } = await supabase.from('store_user_role_assignments')
-          .select('role_id').eq('store_id', store.id).eq('user_id', auth.user.id).eq('is_active', true);
-        if (assignmentError) throw assignmentError;
-        if (!assignments?.length) throw new Error('No tienes un rol asignado para esta tienda.');
-        const { data: assignedRoles, error: rolesError } = await supabase.from('store_access_roles')
-          .select('permissions,is_active').in('id', assignments.map(item => item.role_id));
-        if (rolesError) throw rolesError;
-        for (const role of assignedRoles || []) {
-          if (!role.is_active) continue;
-          for (const [module, actions] of Object.entries((role.permissions || {}) as Record<string, string[]>)) {
-            rolePermissions[module] = Array.from(new Set([...(rolePermissions[module] || []), ...(Array.isArray(actions) ? actions : [])]));
-          }
-        }
-        if (!(rolePermissions.accounting || []).includes('view')) throw new Error('Tu rol no tiene permiso para consultar la contabilidad.');
-      }
+      if (!isOwner && !(rolePermissions.accounting || []).includes('view')) throw new Error('Tu rol no tiene permiso para consultar la contabilidad.');
       setCanViewInventory(isOwner || (rolePermissions.inventory || []).includes('view'));
       if (isOwner) {
         const { error: setupError } = await supabase.from('accounting_settings').upsert({
@@ -182,7 +167,7 @@ export function AccountingDashboard({ store, settings, orders, onExit }: Props) 
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'No se pudo cargar la contabilidad.');
     } finally { setLoading(false); }
-  }, [store.id, store.ownerUid, settings?.currency, currency]);
+  }, [store.id, store.ownerUid, settings?.currency, currency, rolePermissions]);
 
   useEffect(() => { void load(); }, [load]);
   useEffect(() => {
