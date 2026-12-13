@@ -1081,10 +1081,8 @@ export function MerchantDashboard({
     if (willPublish && (!store.published || store.status !== 'active')) {
       throw new Error('Primero activa y publica la tienda. El artículo seguirá guardado en tu inventario y disponible en el POS.');
     }
-    const publicCount = productRecords.filter((item) => item.isPublic).length;
-    if (willPublish && publicCount >= planLimits.maxProducts) {
-      throw new Error(`Tu plan permite ${planLimits.maxProducts} productos publicados. Oculta otro artículo o mejora tu plan para publicar más. Tu inventario interno y POS no tienen este límite.`);
-    }
+    // Product and inventory quantity is unlimited on every membership.
+    // Plan entitlements apply to image publication, storage, agents and other benefits.
     await handleSaveProduct({ ...product, isPublic: willPublish }, false);
   };
 
@@ -2131,7 +2129,7 @@ export function MerchantDashboard({
               <div className="p-5 rounded-xl bg-white border border-black/10 space-y-1.5">
                 <p className="text-xs text-[#5C5B57]">Productos publicados</p>
                 <p className="text-2xl font-semibold tabular-nums">
-                  {productRecords.filter((product) => product.isPublic).length} / {planLimits.maxProducts}
+                  {productRecords.filter((product) => product.isPublic).length} · Ilimitados
                 </p>
                 <p className="text-[11px] text-[#5C5B57]">Inventario interno: {productRecords.length} · Plan {store.plan.toUpperCase()}</p>
               </div>

@@ -1663,32 +1663,16 @@ export function PlatformAdminPanel({ onNavigate, onSignOut }: PlatformAdminPanel
             className="p-6 rounded-xl bg-white border border-black/10 space-y-5 max-w-3xl"
           >
             <div>
-              <h2 className="text-base font-semibold">Límites y cuotas por plan</h2>
+              <h2 className="text-base font-semibold">Almacenamiento y beneficios por plan</h2>
               <p className="text-xs text-[#5C5B57]">
-                Edita los límites de productos y almacenamiento por nivel. Los nombres, precios mensuales, beneficios y descuento anual se administran abajo.
+                El inventario y la cantidad de productos publicados son ilimitados en todos los planes. Aquí se configura el almacenamiento; las fotos por producto y los demás beneficios siguen sujetos a cada membresía.
               </p>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
               <div className="p-4 rounded-lg border border-black/10 bg-[#FAF9F6] space-y-3">
                 <h3 className="text-xs font-semibold">Mes de prueba ($1) / Plan Inicial ($5 al mes)</h3>
-                <div>
-                  <label className="block text-[11px] text-[#5C5B57] mb-1">
-                    Máx. productos
-                  </label>
-                  <input
-                    type="number"
-                    min={1}
-                    value={plans.freeMaxProducts}
-                    onChange={(e) =>
-                      setPlans({
-                        ...plans,
-                        freeMaxProducts: Number.parseInt(e.target.value, 10) || 1,
-                      })
-                    }
-                    className="w-full px-3 py-2 text-xs rounded border border-black/15 bg-white tabular-nums"
-                  />
-                </div>
+                <div><p className="mb-1 text-[11px] text-[#5C5B57]">Productos e inventario</p><p className="text-sm font-semibold text-emerald-800">Ilimitados</p></div>
                 <div>
                   <label className="block text-[11px] text-[#5C5B57] mb-1">
                     Almacenamiento (MB)
@@ -1710,23 +1694,7 @@ export function PlatformAdminPanel({ onNavigate, onSignOut }: PlatformAdminPanel
 
               <div className="p-4 rounded-lg border border-black/10 bg-[#FAF9F6] space-y-3">
                 <h3 className="text-xs font-semibold">Plan Pro ($10 al mes)</h3>
-                <div>
-                  <label className="block text-[11px] text-[#5C5B57] mb-1">
-                    Máx. productos
-                  </label>
-                  <input
-                    type="number"
-                    min={1}
-                    value={plans.proMaxProducts}
-                    onChange={(e) =>
-                      setPlans({
-                        ...plans,
-                        proMaxProducts: Number.parseInt(e.target.value, 10) || 1,
-                      })
-                    }
-                    className="w-full px-3 py-2 text-xs rounded border border-black/15 bg-white tabular-nums"
-                  />
-                </div>
+                <div><p className="mb-1 text-[11px] text-[#5C5B57]">Productos e inventario</p><p className="text-sm font-semibold text-emerald-800">Ilimitados</p></div>
                 <div>
                   <label className="block text-[11px] text-[#5C5B57] mb-1">
                     Almacenamiento (MB)
@@ -1748,23 +1716,7 @@ export function PlatformAdminPanel({ onNavigate, onSignOut }: PlatformAdminPanel
 
               <div className="p-4 rounded-lg border border-black/10 bg-[#FAF9F6] space-y-3">
                 <h3 className="text-xs font-semibold">Plan Empresarial ($20 al mes)</h3>
-                <div>
-                  <label className="block text-[11px] text-[#5C5B57] mb-1">
-                    Máx. productos
-                  </label>
-                  <input
-                    type="number"
-                    min={1}
-                    value={plans.businessMaxProducts}
-                    onChange={(e) =>
-                      setPlans({
-                        ...plans,
-                        businessMaxProducts: Number.parseInt(e.target.value, 10) || 1,
-                      })
-                    }
-                    className="w-full px-3 py-2 text-xs rounded border border-black/15 bg-white tabular-nums"
-                  />
-                </div>
+                <div><p className="mb-1 text-[11px] text-[#5C5B57]">Productos e inventario</p><p className="text-sm font-semibold text-emerald-800">Ilimitados</p></div>
                 <div>
                   <label className="block text-[11px] text-[#5C5B57] mb-1">
                     Almacenamiento (MB)
@@ -1785,16 +1737,7 @@ export function PlatformAdminPanel({ onNavigate, onSignOut }: PlatformAdminPanel
               </div>
               <div className="p-4 rounded-lg border border-black/10 bg-[#FAF9F6] space-y-3">
                 <h3 className="text-xs font-semibold">Plan Corporativo ($30 al mes) · 10 agentes</h3>
-                <div>
-                  <label className="block text-[11px] text-[#5C5B57] mb-1">Máx. productos</label>
-                  <input
-                    type="number"
-                    min={1}
-                    value={plans.enterpriseMaxProducts ?? 5000}
-                    onChange={(e) => setPlans({ ...plans, enterpriseMaxProducts: Number.parseInt(e.target.value, 10) || 1 })}
-                    className="w-full px-3 py-2 text-xs rounded border border-black/15 bg-white tabular-nums"
-                  />
-                </div>
+                <div><p className="mb-1 text-[11px] text-[#5C5B57]">Productos e inventario</p><p className="text-sm font-semibold text-emerald-800">Ilimitados</p></div>
                 <div>
                   <label className="block text-[11px] text-[#5C5B57] mb-1">Almacenamiento (MB)</label>
                   <input
