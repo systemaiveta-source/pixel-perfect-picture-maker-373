@@ -1364,7 +1364,7 @@ export function StudioEditor({
                 <div className="flex items-center justify-between gap-3">
                   <div>
                     <h2 className="text-sm font-semibold">
-                      Inventario ({products.length}) · Publicados ({publishedProductCount}/{planLimits.maxProducts})
+                      Inventario ({products.length}) · Publicados ({publishedProductCount}) · Sin límite de productos
                     </h2>
                     <p className="text-[11px] text-neutral-500 tabular-nums">
                       Plan {store.plan.toUpperCase()} · Almacenamiento{' '}
