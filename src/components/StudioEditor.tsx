@@ -54,6 +54,7 @@ import {
   parseBulkWhatsAppCatalogText,
 } from '../utils/catalogHelpers';
 import { ResilientImage } from './ResilientImage';
+import { DishComplementsPicker } from './DishComplementsPicker';
 import { StorefrontView } from './StorefrontView';
 import { WhatsAppPublishPanel } from './WhatsAppPublishPanel';
 import { getCategoryExperience } from '../data/categoryExperiences';
@@ -179,7 +180,6 @@ export function StudioEditor({
 
   const [newCategoryName, setNewCategoryName] = useState('');
   const [showCategoryManager, setShowCategoryManager] = useState(false);
-  const [linkedExtraCategory, setLinkedExtraCategory] = useState('Todas');
 
   const [bulkText, setBulkText] = useState('');
   const [feedback, setFeedback] = useState<string | null>(null);
@@ -1789,31 +1789,14 @@ export function StudioEditor({
                   )}
 
                   {store.storeCategory === 'restaurante' && (
-                    <section className="rounded-xl border-2 border-orange-300 bg-white p-4 sm:p-5 space-y-4 shadow-sm">
-                      <div className="space-y-1.5"><h3 className="text-base font-bold text-neutral-950">Complementos del plato desde tu catálogo</h3><p className="text-sm leading-relaxed text-neutral-800">Primero crea cada bebida, extra o postre como artículo con su propio precio. Aquí solo los vinculas; el cliente los podrá agregar y el sistema tomará el precio de ese artículo.</p></div>
-                      <label className="block space-y-1 text-sm font-semibold text-neutral-900">Filtrar por categoría
-                      <select value={linkedExtraCategory} onChange={e => setLinkedExtraCategory(e.target.value)} aria-label="Filtrar complementos por categoría" className="w-full min-h-11 rounded-lg border-2 border-neutral-400 bg-white px-3 py-2.5 text-sm font-medium text-neutral-950 focus:outline-none focus:ring-2 focus:ring-orange-600">
-                        <option value="Todas">Todas las categorías</option>
-                        {Array.from(new Set(products.filter(p => p.id !== editingProduct.id && p.stockStatus !== 'out_of_stock').map(p => p.category))).sort().map(category => <option key={category} value={category}>{category}</option>)}
-                      </select></label>
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        {products.filter(p => p.id !== editingProduct.id && p.stockStatus !== 'out_of_stock' && p.price >= 0 && (linkedExtraCategory === 'Todas' || p.category === linkedExtraCategory)).map(extra => {
-                          const linked = (() => { try { return JSON.parse(editingProduct.categoryData?.linkedExtraProductIds || '[]') as string[]; } catch { return []; } })();
-                          const checked = linked.includes(extra.id);
-                          return <label key={extra.id} className="flex min-w-0 min-h-[58px] items-center gap-3 rounded-lg border border-neutral-300 bg-white p-3 text-sm text-neutral-950 shadow-sm cursor-pointer hover:border-orange-500 focus-within:ring-2 focus-within:ring-orange-500">
-                            <input type="checkbox" checked={checked} onChange={e => {
-                              const current = (() => { try { return JSON.parse(editingProduct.categoryData?.linkedExtraProductIds || '[]') as string[]; } catch { return []; } })();
-                              const next = e.target.checked ? [...current, extra.id] : current.filter(id => id !== extra.id);
-                              setEditingProduct({...editingProduct,categoryData:{...(editingProduct.categoryData || {}),linkedExtraProductIds:JSON.stringify(next)}});
-                            }} className="h-5 w-5 shrink-0 accent-orange-700"/>
-                            <span className="min-w-0 flex-1"><span className="block truncate text-sm font-bold text-neutral-950">{extra.name}</span><span className="block text-xs font-medium text-neutral-700">{extra.category}</span></span>
-                            <span className="shrink-0 text-sm font-bold text-orange-800">{formatPrice(extra.price,config.currency)}</span>
-                          </label>;
-                        })}
-                      </div>
-                      {products.filter(p => p.id !== editingProduct.id && p.stockStatus !== 'out_of_stock').length === 0 && <p className="rounded-lg bg-white p-3 text-xs text-neutral-600">Crea primero productos como bebidas, postres o complementos. Aparecerán aquí para vincularlos.</p>}
-                      <p className="text-[10px] text-orange-900">El precio y la disponibilidad se leen del producto original. Si el administrador cambia su precio, el complemento usa el precio actualizado.</p>
-                    </section>
+                    <DishComplementsPicker
+                      products={products}
+                      categories={categories}
+                      dishId={editingProduct.id}
+                      currency={config.currency}
+                      value={editingProduct.categoryData?.linkedExtraProductIds}
+                      onChange={(linkedExtraProductIds) => setEditingProduct({ ...editingProduct, categoryData: { ...(editingProduct.categoryData || {}), linkedExtraProductIds } })}
+                    />
                   )}
                   {store.storeCategory === 'restaurante' && (
                     <section className="rounded-xl border border-orange-900/15 bg-orange-50/60 p-4 space-y-2.5">

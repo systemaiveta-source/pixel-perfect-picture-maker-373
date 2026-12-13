@@ -1,5 +1,6 @@
 import { DEFAULT_CATALOG_STATE } from '../data/defaultCatalog';
 import { buildStarterCatalog } from '../data/starterCatalog';
+import { mergeCatalogCategoryData } from '../utils/linkedComplements';
 import { isStoreCategory } from '../data/storeCategories';
 import type {
   AccountStatus,
@@ -1145,9 +1146,19 @@ export async function upsertProductRecord(store: StoreRecord, product: CatalogPr
     featured: payload.featured,
     updated_at: payload.updatedAt,
   };
+  // Dish details (options, notes and linked complements) are edited in the
+  // catalog, so they are merged over the stored row; inventory-owned keys
+  // such as the brand always keep the stored value.
+  let categoryDataPatch: Record<string, string> | null = null;
+  if (!isNew) {
+    const { data: current, error: currentError } = await supabase.from('products').select('category_data').eq('id', id).eq('store_id', store.id).maybeSingle();
+    if (currentError) throw new Error(currentError.message);
+    if (!current) throw new Error('No se pudo guardar el producto en esta tienda. Tu borrador se conserva.');
+    categoryDataPatch = mergeCatalogCategoryData(current.category_data, payload.categoryData);
+  }
   const { data: saved, error } = isNew
     ? await supabase.from('products').insert(row).select('*').single()
-    : await supabase.from('products').update(catalogPatch).eq('id', id).eq('store_id', store.id).eq('owner_uid', store.ownerUid).select('*').single();
+    : await supabase.from('products').update({ ...catalogPatch, category_data: categoryDataPatch }).eq('id', id).eq('store_id', store.id).eq('owner_uid', store.ownerUid).select('*').single();
   if (error) throw new Error(error.message);
   if (!saved) throw new Error('No se pudo guardar el producto en esta tienda. Tu borrador se conserva.');
   return fromSupabaseRow<ProductRecord>(saved);

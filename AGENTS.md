@@ -49,3 +49,9 @@ use the editor.
 - Build every auth redirect (password recovery, device link) from `APP_ORIGIN` in `src/utils/authAccess.ts`, never from `window.location.origin`; only the official domain is in the Auth redirect allowlist.
 - End a session only on a confirmed permission refusal (`classifyAccessError` → `denied`); a failed role RPC keeps the session and shows a retry, so temporary errors never lock promoters out.
 - Run auth access regressions with `bun test src/test/auth-access.test.ts`.
+
+## Dish complements
+
+- Dish complements are stored only as product IDs in `category_data.linkedExtraProductIds` and resolved through `src/utils/linkedComplements.ts`; price and availability are always read from the linked product, never copied into the link.
+- Editing an existing product merges catalog-owned `category_data` over the stored row with `mergeCatalogCategoryData`; inventory-owned keys (brand) keep the stored value.
+- Run complement regressions with `bun test src/test/linked-complements.test.ts`.

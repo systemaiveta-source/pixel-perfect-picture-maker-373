@@ -1,3 +1,4 @@
+import { isComplementAvailable, parseLinkedComplementIds } from '../utils/linkedComplements';
 import { MessageCircle, Minus, Plus, ShoppingBag, X } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import type { CatalogConfig, CatalogProduct } from '../types/catalog';
@@ -69,8 +70,8 @@ export function ProductModal({
   const categoryFields = getCategoryExperience(config.storeCategory).fields;
   const isOutOfStock = product.stockStatus === 'out_of_stock';
   const restaurantExtras = config.storeCategory === 'restaurante' ? parseRestaurantExtras(product.categoryData?.extras) : [];
-  const linkedExtraIds = (() => { try { return JSON.parse(product.categoryData?.linkedExtraProductIds || '[]') as string[]; } catch { return []; } })();
-  const linkedExtras = linkedExtraIds.map(id => products.find(p => p.id === id)).filter((p): p is CatalogProduct => Boolean(p && p.stockStatus !== 'out_of_stock'));
+  const linkedExtraIds = parseLinkedComplementIds(product.categoryData?.linkedExtraProductIds).filter(id => id !== product.id);
+  const linkedExtras = linkedExtraIds.map(id => products.find(p => p.id === id)).filter((p): p is CatalogProduct => Boolean(p && isComplementAvailable(p)));
   const restaurantOptionGroups = config.storeCategory === 'restaurante' ? parseRestaurantOptionGroups(product.categoryData?.optionGroups) : [];
   const selectedOptionKeys = selectedExtras.filter((value) => value.startsWith('restaurant-option::')).map((value) => value.slice('restaurant-option::'.length));
   const selectedUnitBasePrice = getRestaurantUnitBasePrice(product?.price || 0, product?.categoryData?.optionGroups, selectedExtras);
