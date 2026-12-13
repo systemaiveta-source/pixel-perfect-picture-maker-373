@@ -400,3 +400,73 @@ begin
  from public.accounting_journal_lines where journal_id=v_original.id and store_id=p_store_id;
  return v_reversal;
 end $function$;
+
+CREATE OR REPLACE FUNCTION public.import_accounting_journals(p_store_id text, p_journals jsonb)
+RETURNS integer
+LANGUAGE plpgsql
+SET search_path TO 'public'
+AS $function$
+declare
+  v_uid uuid := auth.uid();
+  v_owner_uid uuid := (select owner_uid from public.stores where id=p_store_id);
+  v_item jsonb;
+  v_lines jsonb;
+  v_date date;
+  v_description text;
+  v_reference text;
+  v_line_count integer;
+  v_debit numeric(16,2);
+  v_credit numeric(16,2);
+  v_journal uuid;
+  v_imported integer := 0;
+begin
+  if v_uid is null or not (private.owns_store(p_store_id) or private.has_store_permission(p_store_id, 'accounting', 'create')) then
+    raise exception 'No tienes permiso para importar asientos en esta tienda.';
+  end if;
+  if jsonb_typeof(p_journals)<>'array' or jsonb_array_length(p_journals)<1 or jsonb_array_length(p_journals)>1000 then
+    raise exception 'El archivo debe contener entre 1 y 1,000 asientos.';
+  end if;
+
+  for v_item in select value from jsonb_array_elements(p_journals) as entries(value) loop
+    v_date := nullif(v_item->>'journal_date','')::date;
+    v_description := trim(coalesce(v_item->>'description',''));
+    v_reference := left(coalesce(v_item->>'reference',''),120);
+    v_lines := v_item->'lines';
+    if v_date is null or v_description='' then raise exception 'Cada asiento debe tener fecha y descripción.'; end if;
+    if exists(select 1 from public.accounting_period_closures c where c.store_id=p_store_id and v_date between c.period_start and c.period_end) then
+      raise exception 'El asiento % corresponde a un período contable cerrado.',coalesce(v_reference,v_description);
+    end if;
+    if jsonb_typeof(v_lines)<>'array' or jsonb_array_length(v_lines)<2 then
+      raise exception 'Cada asiento debe contener al menos dos líneas.';
+    end if;
+    select count(*),coalesce(sum(x.debit),0),coalesce(sum(x.credit),0)
+      into v_line_count,v_debit,v_credit
+    from jsonb_to_recordset(v_lines) as x(account_id uuid,description text,debit numeric,credit numeric);
+    if v_line_count<2 or v_debit<=0 or round(v_debit,2)<>round(v_credit,2) then
+      raise exception 'El asiento % no cuadra: débitos % y créditos %.',coalesce(v_reference,v_description),v_debit,v_credit;
+    end if;
+    if exists(
+      select 1
+      from jsonb_to_recordset(v_lines) as x(account_id uuid,description text,debit numeric,credit numeric)
+      left join public.accounting_accounts a on a.id=x.account_id and a.store_id=p_store_id and a.owner_uid=v_owner_uid and a.is_active=true
+      where a.id is null or coalesce(x.debit,0)<0 or coalesce(x.credit,0)<0
+        or not ((coalesce(x.debit,0)>0 and coalesce(x.credit,0)=0) or (coalesce(x.credit,0)>0 and coalesce(x.debit,0)=0))
+    ) then raise exception 'Una o más líneas usan cuentas inactivas o importes no válidos.'; end if;
+
+    insert into public.accounting_journals(store_id,owner_uid,journal_date,description,reference,source_type,status,currency,total_debit,total_credit,created_by,posted_at)
+    values(p_store_id,v_owner_uid,v_date,v_description,v_reference,'manual','posted',
+      coalesce((select currency from public.accounting_settings where store_id=p_store_id),'USD'),
+      v_debit,v_credit,v_uid,now())
+    returning id into v_journal;
+
+    insert into public.accounting_journal_lines(journal_id,store_id,owner_uid,account_id,description,debit,credit)
+    select v_journal,p_store_id,v_owner_uid,x.account_id,coalesce(x.description,''),coalesce(x.debit,0),coalesce(x.credit,0)
+    from jsonb_to_recordset(v_lines) as x(account_id uuid,description text,debit numeric,credit numeric);
+    v_imported := v_imported + 1;
+  end loop;
+  return v_imported;
+end;
+$function$;
+
+REVOKE ALL ON FUNCTION public.import_accounting_journals(text,jsonb) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.import_accounting_journals(text,jsonb) TO authenticated;
