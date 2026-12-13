@@ -21,12 +21,13 @@ export function PayrollDashboard({store,rolePermissions}:{store:StoreRecord;role
  const [employees,setEmployees]=useState<Employee[]>([]);
  const [components,setComponents]=useState<Component[]>([]);
  const [tab,setTab]=useState<'settings'|'employees'|'components'|'runs'>('settings');
- const [loading,setLoading]=useState(true);const [saving,setSaving]=useState(false);const [error,setError]=useState('');const [notice,setNotice]=useState('');
+ const [isOwner,setIsOwner]=useState(false);const [loading,setLoading]=useState(true);const [saving,setSaving]=useState(false);const [error,setError]=useState('');const [notice,setNotice]=useState('');
  const [employee,setEmployee]=useState({employee_number:'',first_name:'',last_name:'',email:'',phone:'',hire_date:new Date().toISOString().slice(0,10),department:'',job_title:'',pay_frequency:'monthly',currency:'USD',base_salary:'0',salary_basis:'monthly'});
  const [component,setComponent]=useState({code:'',name:'',component_type:'earning',calculation_type:'manual',default_amount:'0',percentage:'0',taxable:false,subject_to_social_security:false,is_recurring:false,effective_from:new Date().toISOString().slice(0,10)});
- const canEdit=rolePermissions.payroll?.includes('edit')??false;
+ const canEdit=isOwner||(rolePermissions.payroll?.includes('edit')??false);
  const load=useCallback(async()=>{
   setLoading(true);setError('');
+  const {data:auth}=await supabase.auth.getUser();setIsOwner(Boolean(auth.user&&auth.user.id===store.ownerUid));
   const [s,e,c]=await Promise.all([
    supabase.from('payroll_settings').select('*').eq('store_id',store.id).maybeSingle(),
    supabase.from('payroll_employees').select('*').eq('store_id',store.id).order('last_name'),
