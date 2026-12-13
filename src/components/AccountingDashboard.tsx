@@ -166,6 +166,7 @@ export function AccountingDashboard({ store, settings, orders, onExit }: Props) 
     const channel = supabase.channel('accounting-live-' + store.id)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'accounting_journals', filter: 'store_id=eq.' + store.id }, () => { void load(); })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'accounting_journal_lines', filter: 'store_id=eq.' + store.id }, () => { void load(); })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'accounting_period_closures', filter: 'store_id=eq.' + store.id }, () => { void load(); })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'accounting_inventory_movements', filter: 'store_id=eq.' + store.id }, () => { void load(); })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'products', filter: 'store_id=eq.' + store.id }, () => { void load(); })
       .subscribe();
@@ -833,6 +834,33 @@ export function AccountingDashboard({ store, settings, orders, onExit }: Props) 
         <section className="overflow-hidden rounded-xl border border-black/10 bg-white"><div className="overflow-x-auto"><table className="w-full min-w-[560px] text-left text-xs"><thead className="bg-neutral-50"><tr>{['Código','Cuenta','Tipo','Saldo normal','Clase'].map((h) => <th key={h} className="px-3 py-3">{h}</th>)}</tr></thead><tbody>{accounts.map((account) => <tr key={account.id} className="border-t"><td className="px-3 py-3 font-mono">{account.account_code}</td><td className="px-3 py-3 font-medium">{account.parent_account_id ? '↳ ' : ''}{account.name}</td><td className="px-3 py-3">{account.account_type}</td><td className="px-3 py-3">{account.normal_balance}</td><td className="px-3 py-3">{account.is_system ? 'Sistema' : <button type="button" onClick={async()=>{const name=window.prompt('Nuevo nombre de la cuenta',account.name);if(!name?.trim())return;setSaving(true);setError('');try{const {error}=await supabase.from('accounting_accounts').update({name:name.trim()}).eq('id',account.id).eq('store_id',store.id);if(error)throw error;setNotice('Subcuenta actualizada.');await load();}catch(cause){setError(cause instanceof Error?cause.message:'No se pudo actualizar la cuenta.');}finally{setSaving(false);}}} className="rounded-md border px-2 py-1">Editar</button>}</td></tr>)}</tbody></table></div></section>
       </div>}
       {tab === 'receivables' && <section className="overflow-hidden rounded-xl border border-black/10 bg-white"><div className="border-b p-4"><h2 className="font-semibold">Pedidos pendientes de cobro</h2><p className="text-xs text-[#5C5B57]">Pedidos no cancelados ni entregados que todavía no figuran como pago verificado.</p></div><div className="divide-y">{pendingOrders.map((order) => <div key={order.id} className="flex flex-wrap items-center justify-between gap-3 p-4 text-sm"><div><p className="font-medium">Pedido #{order.id.slice(-8).toUpperCase()} · {order.customerName}</p><p className="text-xs text-[#5C5B57]">{dateLabel(String(order.createdAt || '').slice(0,10))} · {order.paymentMethod || 'Pago por coordinar'} · {order.paymentStatus || 'Pendiente'}</p></div><strong>{money(order.totalAmount,order.currency)}</strong></div>)}{pendingOrders.length === 0 && <p className="p-5 text-sm text-[#5C5B57]">No hay pedidos pendientes de cobro.</p>}</div></section>}
+      {tab === 'closing' && <div className="space-y-4">
+        <section className="rounded-xl border border-black/10 bg-white p-4">
+          <h2 className="font-semibold">Cerrar período contable</h2>
+          <p className="mt-1 text-xs text-[#5C5B57]">Registra el cierre del rango seleccionado. El sistema genera el asiento de cierre y bloquea nuevos movimientos dentro del período.</p>
+          <form onSubmit={closePeriod} className="mt-4 grid gap-3 sm:grid-cols-2">
+            <label className="text-xs font-medium">Desde
+              <input type="date" required value={periodForm.start} max={periodForm.end} onChange={(e) => setPeriodForm((current) => ({...current,start:e.target.value}))} className="mt-1 min-h-10 w-full rounded-lg border px-3 text-sm"/>
+            </label>
+            <label className="text-xs font-medium">Hasta
+              <input type="date" required value={periodForm.end} min={periodForm.start} max={today()} onChange={(e) => setPeriodForm((current) => ({...current,end:e.target.value}))} className="mt-1 min-h-10 w-full rounded-lg border px-3 text-sm"/>
+            </label>
+            <button type="submit" disabled={saving || !periodForm.start || !periodForm.end || periodForm.start > periodForm.end || periodForm.end > today()} className="min-h-10 rounded-lg bg-[#1B5E3A] px-4 text-sm font-semibold text-white disabled:opacity-50 sm:col-span-2">{saving ? 'Procesando cierre…' : 'Ejecutar cierre del período'}</button>
+          </form>
+        </section>
+        <section className="overflow-hidden rounded-xl border border-black/10 bg-white">
+          <div className="border-b p-4"><h2 className="font-semibold">Historial de cierres contables</h2><p className="mt-1 text-xs text-[#5C5B57]">Cierres registrados para esta tienda, del más reciente al más antiguo.</p></div>
+          {periodClosures.length > 0 ? <div className="overflow-x-auto"><table className="w-full min-w-[620px] text-left text-xs">
+            <thead className="bg-neutral-50"><tr>{['Período desde','Período hasta','Fecha de cierre','Estado'].map((heading) => <th key={heading} className="px-3 py-3 font-semibold">{heading}</th>)}</tr></thead>
+            <tbody>{periodClosures.slice().sort((a,b) => b.closed_at.localeCompare(a.closed_at) || b.id.localeCompare(a.id)).map((closure) => <tr key={closure.id} className="border-t">
+              <td className="px-3 py-3">{dateLabel(closure.period_start)}</td>
+              <td className="px-3 py-3">{dateLabel(closure.period_end)}</td>
+              <td className="px-3 py-3">{closure.closed_at ? new Date(closure.closed_at).toLocaleString() : '—'}</td>
+              <td className="px-3 py-3"><span className="rounded-full bg-emerald-50 px-2 py-1 font-semibold text-emerald-800">Cerrado</span></td>
+            </tr>)}</tbody>
+          </table></div> : <div className="p-6 text-center"><p className="text-sm font-medium">Todavía no hay cierres contables registrados.</p><p className="mt-1 text-xs text-[#5C5B57]">Cuando ejecutes el primer cierre, aparecerá aquí con su período y fecha de registro.</p></div>}
+        </section>
+      </div>}
       {tab === 'reports' && <div className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="font-semibold">Informes financieros</h2><div className="flex flex-wrap gap-2"><button type="button" onClick={exportJournal} className="min-h-10 rounded-lg border px-3 text-xs font-semibold">Exportar libro diario CSV</button><button type="button" onClick={exportTrialBalance} className="min-h-10 rounded-lg border px-3 text-xs font-semibold">Exportar balance de comprobación</button><button type="button" onClick={exportFinancialSummary} className="min-h-10 rounded-lg border px-3 text-xs font-semibold">Exportar resumen financiero</button><select value={period} onChange={(e) => setPeriod(e.target.value as typeof period)} className="min-h-10 rounded-lg border bg-white px-3 text-sm"><option value="month">Mes actual</option><option value="quarter">Trimestre actual</option><option value="year">Año actual</option><option value="custom">Rango personalizado</option><option value="all">Todo el historial</option></select></div></div>
         {period === 'custom' && <div className="grid gap-2 rounded-lg border bg-white p-3 sm:grid-cols-2"><label className="text-xs font-medium">Desde<input type="date" value={reportRange.start} onChange={(e) => setReportRange({...reportRange,start:e.target.value})} className="mt-1 min-h-10 w-full rounded-lg border px-3 text-sm"/></label><label className="text-xs font-medium">Hasta<input type="date" value={reportRange.end} onChange={(e) => setReportRange({...reportRange,end:e.target.value})} className="mt-1 min-h-10 w-full rounded-lg border px-3 text-sm"/></label></div>}
