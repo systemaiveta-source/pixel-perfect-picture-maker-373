@@ -69,6 +69,7 @@ export function AccountingDashboard({ store, settings, orders, onExit }: Props) 
   const [contactForm, setContactForm] = useState({ type: 'both', name: '', email: '', phone: '', taxId: '' });
   const [paymentForm, setPaymentForm] = useState({ date: today(), method: 'cash', cashAccount: '', amount: '', reference: '', notes: '' });
   const [loading, setLoading] = useState(true);
+  const [canViewInventory, setCanViewInventory] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
@@ -86,11 +87,32 @@ export function AccountingDashboard({ store, settings, orders, onExit }: Props) 
     setError('');
     try {
       const { data: auth } = await supabase.auth.getUser();
-      if (!auth.user || auth.user.id !== store.ownerUid) throw new Error('No tienes permiso para acceder a la contabilidad de esta tienda.');
-      const { error: setupError } = await supabase.from('accounting_settings').upsert({
-        store_id: store.id, owner_uid: store.ownerUid, currency: settings?.currency || currency || 'USD',
-      }, { onConflict: 'store_id', ignoreDuplicates: true });
-      if (setupError) throw setupError;
+      if (!auth.user) throw new Error('Inicia sesión para acceder a la contabilidad.');
+      const isOwner = auth.user.id === store.ownerUid;
+      let rolePermissions: Record<string, string[]> = {};
+      if (!isOwner) {
+        const { data: assignments, error: assignmentError } = await supabase.from('store_user_role_assignments')
+          .select('role_id').eq('store_id', store.id).eq('user_id', auth.user.id).eq('is_active', true);
+        if (assignmentError) throw assignmentError;
+        if (!assignments?.length) throw new Error('No tienes un rol asignado para esta tienda.');
+        const { data: assignedRoles, error: rolesError } = await supabase.from('store_access_roles')
+          .select('permissions,is_active').in('id', assignments.map(item => item.role_id));
+        if (rolesError) throw rolesError;
+        for (const role of assignedRoles || []) {
+          if (!role.is_active) continue;
+          for (const [module, actions] of Object.entries((role.permissions || {}) as Record<string, string[]>)) {
+            rolePermissions[module] = Array.from(new Set([...(rolePermissions[module] || []), ...(Array.isArray(actions) ? actions : [])]));
+          }
+        }
+        if (!(rolePermissions.accounting || []).includes('view')) throw new Error('Tu rol no tiene permiso para consultar la contabilidad.');
+      }
+      setCanViewInventory(isOwner || (rolePermissions.inventory || []).includes('view'));
+      if (isOwner) {
+        const { error: setupError } = await supabase.from('accounting_settings').upsert({
+          store_id: store.id, owner_uid: store.ownerUid, currency: settings?.currency || currency || 'USD',
+        }, { onConflict: 'store_id', ignoreDuplicates: true });
+        if (setupError) throw setupError;
+      }
       const [settingsResult, accountResult, journalResult, expenseResult, documentResult, contactResult, productResult, categoryResult, movementResult, bankRecResult, bankLineResult, closureResult] = await Promise.all([
         supabase.from('accounting_settings').select('*').eq('store_id', store.id).single(),
         supabase.from('accounting_accounts').select('*').eq('store_id', store.id).order('account_code'),
@@ -882,9 +904,9 @@ export function AccountingDashboard({ store, settings, orders, onExit }: Props) 
     exportCsv('inventario-whatsshop.csv',rows);
   };
 
-  const nav = [
+  const nav = ([
     ['overview','Resumen'],['expenses','Gastos'],['documents','Facturas y compras'],['contacts','Contactos'],['inventory','Inventario'],['bank','Flujo de caja'],['journal','Libro diario'],['accounts','Plan de cuentas'],['receivables','Por cobrar'],['closing','Cierres'],['reports','Informes'],
-  ] as const;
+  ] as const).filter(([key]) => key !== 'inventory' || canViewInventory);
 
   return <div className="space-y-5">
     <div className="flex flex-wrap items-center justify-between gap-3">
