@@ -76,7 +76,8 @@ export function MobileBarcodeScanner({ onDetected, onExecuteInvoice }: Props) {
               lastValueRef.current = value;
               lastReadAtRef.current = now;
               setLastRead(value);
-              await onDetectedRef.current(value);
+              const added = await onDetectedRef.current(value);
+              if (added === false) setError('El código se leyó, pero no se pudo agregar. Revisa el aviso de la factura y vuelve a intentarlo.');
             }
           } catch {
             setError('No se pudo leer el código. Acerca o aleja un poco el producto y vuelve a intentar.');
