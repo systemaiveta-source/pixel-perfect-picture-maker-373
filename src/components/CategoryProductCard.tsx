@@ -165,14 +165,14 @@ export function CategoryProductCard({ product, config, categoryId, layout, radiu
           </dl>
         )}
 
-        <div className="mt-auto pt-3 border-t border-[var(--hairline)] flex items-center justify-between gap-2">
-          {config.showPrices ? <div className="min-w-0">
+        <div className="category-product-card__footer mt-auto pt-3 border-t border-[var(--hairline)] flex flex-col items-stretch gap-2">
+          {config.showPrices ? <div className="category-product-card__price min-w-0 w-full text-left">
             <span className="text-base font-semibold tabular-nums text-[var(--ink)]">{formatPrice(product.price, config.currency)}</span>
             {discounted && product.compareAtPrice && <span className="ml-2 text-xs line-through text-[var(--ink-muted)]">{formatPrice(product.compareAtPrice, config.currency)}</span>}
-          </div> : <span className="text-xs text-[var(--ink-muted)]">Consultar precio</span>}
-          <div className="flex items-center gap-1.5 shrink-0">
-            <button type="button" onClick={() => onShare(product)} aria-label={`Compartir ${product.name}`} className={`min-h-[40px] min-w-[40px] inline-flex items-center justify-center border border-[var(--hairline)] text-[var(--ink)] ${radius}`}><Share2 className="w-4 h-4" /></button>
-            <button type="button" disabled={isOut} onClick={() => requestOnly ? onOpen(product) : onQuickAdd(product)} className={`min-h-[40px] px-3 py-2 text-xs font-medium whitespace-nowrap disabled:opacity-45 ${radius} bg-[var(--accent)] text-[var(--accent-ink)]`}>{action}</button>
+          </div> : <span className="category-product-card__price text-xs text-[var(--ink-muted)]">Consultar precio</span>}
+          <div className="category-product-card__actions flex w-full min-w-0 items-stretch gap-2">
+            <button type="button" onClick={() => onShare(product)} aria-label={`Compartir ${product.name}`} className={`min-h-[42px] min-w-[42px] shrink-0 inline-flex items-center justify-center border border-[var(--hairline)] text-[var(--ink)] ${radius}`}><Share2 className="w-4 h-4" /></button>
+            <button type="button" disabled={isOut} onClick={() => requestOnly ? onOpen(product) : onQuickAdd(product)} className={`category-product-card__add-button min-h-[42px] min-w-0 flex-1 inline-flex items-center justify-center text-center px-2 py-2 text-xs leading-tight font-semibold whitespace-normal break-words disabled:opacity-45 ${radius} bg-[var(--accent)] text-[var(--accent-ink)]`}>{action}</button>
           </div>
         </div>
         {isService && <p className="text-[10px] text-[var(--ink-muted)]">Atención bajo consulta · Contacta para coordinar</p>}
