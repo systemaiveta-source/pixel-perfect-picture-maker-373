@@ -350,7 +350,7 @@ export function ProductModal({
                       if (selectionError) { window.alert(selectionError); return; }
                       const encodedOptions = selectedOptionKeys.map((key) => 'restaurant-option::' + key);
                       const linkedProductExtras = selectedExtras.filter(value => value.startsWith('linked-product-extra::'));
-                      const legacyExtras = selectedExtras.filter((value) => !value.startsWith('restaurant-option::'));
+                      const legacyExtras = selectedExtras.filter((value) => !value.startsWith('restaurant-option::') && !value.startsWith('linked-product-extra::'));
                       onAddToCart(product, selectedVariant, quantity, [...legacyExtras, ...encodedOptions, ...linkedProductExtras]);
                       onClose();
                     }}

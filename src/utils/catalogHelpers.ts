@@ -252,7 +252,7 @@ export function buildOrderSummaryText(
     if (!product) continue;
     const selectedExtras = parseRestaurantExtras(product.categoryData?.extras).filter((extra) => (item.selectedExtras || []).includes(extra.name));
     const configuredOptions = getRestaurantSelectedOptions(product.categoryData?.optionGroups, item.selectedExtras || []);
-    const linkedProductExtras = (item.selectedExtras || []).filter(value => value.startsWith('linked-product-extra::'))
+    const linkedProductExtras = Array.from(new Set((item.selectedExtras || []).filter(value => value.startsWith('linked-product-extra::'))))
       .map(value => products.find(extra => extra.id === value.slice('linked-product-extra::'.length)))
       .filter((extra): extra is CatalogProduct => Boolean(extra));
     const optionKeys = (item.selectedExtras || []).filter(value => value.startsWith('restaurant-option::')).map(value => value.slice('restaurant-option::'.length));
