@@ -34,6 +34,7 @@ import {
   type OrderCustomerDetails,
 } from '../utils/catalogHelpers';
 import { supabase } from './supabase';
+import { buildProductIdentityPatch } from '../utils/inventoryProductEdit';
 import { trackPlatformEvent } from './platformAnalytics';
 import { normalizeCustomerProfileContact } from '../utils/customerProfile';
 // Supabase rows use snake_case; the original UI models use camelCase.
@@ -1138,6 +1139,8 @@ export async function upsertProductRecord(store: StoreRecord, product: CatalogPr
   };
   // Persist inventory fields edited explicitly in the product editor.
   const catalogPatch = {
+    // Name and offer price are editable from the full editor (catalog and inventory).
+    ...buildProductIdentityPatch(payload),
     is_public: isPublic,
     description: payload.description,
     image_url: payload.imageUrl,
@@ -1171,6 +1174,13 @@ export async function upsertProductRecord(store: StoreRecord, product: CatalogPr
   if (error) throw new Error(error.message);
   if (!saved) throw new Error('No se pudo guardar el producto en esta tienda. Tu borrador se conserva.');
   return fromSupabaseRow<ProductRecord>(saved);
+}
+
+/** Reads the stored product of this store, so an editor never starts from a stale copy. */
+export async function getProductRecord(store: StoreRecord, productId: string): Promise<ProductRecord | null> {
+  const { data, error } = await supabase.from('products').select('*').eq('id', productId).eq('store_id', store.id).maybeSingle();
+  if (error) throw new Error(error.message);
+  return data ? fromSupabaseRow<ProductRecord>(data) : null;
 }
 
 export async function deleteProductRecord(productId: string): Promise<void> {

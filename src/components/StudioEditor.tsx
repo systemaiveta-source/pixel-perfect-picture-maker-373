@@ -61,6 +61,7 @@ import { WhatsAppPublishPanel } from './WhatsAppPublishPanel';
 import { getCategoryExperience } from '../data/categoryExperiences';
 import { RESTAURANT_OPTIONS_EXAMPLE, readRestaurantOptionDraft, validateRestaurantOptionDraft } from '../utils/restaurantOptions';
 import { productDraftKey, readPendingImages, writePendingImages } from '../utils/productDraft';
+import { getPublicationBlockers, getPublicationHints, promoteGalleryImage, removePrimaryImage } from '../utils/inventoryProductEdit';
 
 export type StudioTab = 'design' | 'hero' | 'carousel' | 'products' | 'whatsapp' | 'import' | 'brand';
 
@@ -91,6 +92,10 @@ interface StudioEditorProps {
   onOpenPublicStore: () => void;
   onExitStudio?: () => void;
   onSignOut?: () => Promise<void>;
+  /** Opens the editor on this single product (edit from Inventory) instead of the whole studio. */
+  focusProductId?: string;
+  /** Called after the focused product was really saved. */
+  onFocusSaved?: (product: CatalogProduct, published: boolean) => void;
 }
 
 function createEmptyProduct(): CatalogProduct {
@@ -139,6 +144,8 @@ export function StudioEditor({
   onOpenPublicStore,
   onExitStudio,
   onSignOut,
+  focusProductId,
+  onFocusSaved,
 }: StudioEditorProps) {
   const [activeTab, setActiveTab] = useState<StudioTab>(initialTab);
   const [previewViewport, setPreviewViewport] = useState<'desktop' | 'mobile'>('desktop');
@@ -332,9 +339,53 @@ export function StudioEditor({
     setVariantsInput(product.variants.join(', '));
   };
 
-  const handleSaveProductSubmit = async () => {
+  // Edit from Inventory: the editor shows one product and returns to the inventory when done.
+  const focusMode = Boolean(focusProductId);
+  const focusProduct = focusProductId ? products.find((product) => product.id === focusProductId) : undefined;
+  const focusConflict = focusMode && Boolean(editingProduct) && editingProduct?.id !== focusProductId;
+  const [focusSaveError, setFocusSaveError] = useState<string | null>(null);
+  const openFocusProduct = () => {
+    if (!focusProduct) return;
+    try { window.localStorage.removeItem(productDraftStorageKey); } catch { /* browser storage unavailable */ }
+    pendingProductUpload.current = null;
+    setUploadPreview('');
+    setImageUploadError(null);
+    void writePendingImages(productDraftStorageKey, null).catch(() => {});
+    setEditingProduct({ ...focusProduct, galleryUrls: [...(focusProduct.galleryUrls || [])], categoryData: { ...(focusProduct.categoryData || {}) }, isPublic: focusProduct.isPublic === true });
+    setIsNewProduct(false);
+    setVariantsInput(focusProduct.variants?.join(', ') || 'Estándar');
+    setInventoryPickerVisible(false);
+    setEditorVisible(true);
+    setFeedback(null);
+  };
+  const focusOpened = useRef(false);
+  useEffect(() => {
+    if (!focusProductId || focusOpened.current) return;
+    focusOpened.current = true;
+    setActiveTab('products');
+    setEditorVisible(true);
+    setInventoryPickerVisible(false);
+    if (!editingProduct) openFocusProduct();
+    else if (editingProduct.id === focusProductId) setFeedback('Recuperamos los cambios que no habías guardado de este producto.');
+    // Runs once per opened product; later renders must not reset the form.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [focusProductId]);
+  const publicationBlockers = editingProduct ? getPublicationBlockers(editingProduct, {
+    storePublished: store.published === true,
+    storeActive: store.status === 'active',
+    categoryNames: categories.map((category) => category.name),
+  }) : [];
+  const publicationHints = editingProduct ? getPublicationHints(editingProduct) : [];
+
+  const handleSaveProductSubmit = async (publishIntent?: unknown) => {
     if (!editingProduct || !editingProduct.name.trim() || productSaveLock.current || uploadingImage) return;
-    
+    // true = show in the store, false = keep only in inventory, undefined = keep as it is.
+    const intent = typeof publishIntent === 'boolean' ? publishIntent : undefined;
+    setFocusSaveError(null);
+    if (intent === true && publicationBlockers.length) {
+      setFocusSaveError(`Todavía no se puede publicar. ${publicationBlockers.join(' ')}`);
+      return;
+    }
     const optionsError = isRestaurantStore ? validateRestaurantOptionDraft(editingProduct.categoryData?.optionGroups) : null;
     if (optionsError) { setFeedback(optionsError); return; }
     const selectedCategory = categories.find((category) => category.name.trim().toLocaleLowerCase() === editingProduct.category.trim().toLocaleLowerCase());
@@ -364,15 +415,17 @@ export function StudioEditor({
             : undefined,
         galleryUrls: (editingProduct.galleryUrls || []).slice(0, maxGallerySlots),
         variants: parsedVariants.length > 0 ? parsedVariants : ['Estándar'],
+        ...(intent === undefined ? {} : { isPublic: intent }),
       };
 
       await onSaveProduct(normalized, isNewProduct);
       discardProductDraft();
       setIsNewProduct(false);
+      if (focusMode) onFocusSaved?.(normalized, normalized.isPublic === true);
     } catch (err) {
-      setFeedback(
-        err instanceof Error ? err.message : 'No se pudo guardar el producto.'
-      );
+      const message = err instanceof Error ? err.message : 'No se pudo guardar el producto.';
+      setFeedback(message);
+      if (focusMode) setFocusSaveError(`${message} Tus cambios siguen en pantalla: puedes intentarlo de nuevo.`);
     } finally {
       productSaveLock.current = false;
       setSavingProduct(false);
@@ -791,13 +844,13 @@ export function StudioEditor({
               className="min-h-[40px] px-3.5 py-2 inline-flex items-center gap-2 text-xs font-medium rounded-lg border border-black/10 hover:bg-black/5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               <ArrowLeft className="w-4 h-4" />
-              <span>Panel</span>
+              <span>{focusMode ? 'Inventario' : 'Panel'}</span>
             </button>
           )}
           <div className="hidden sm:block h-5 w-px bg-black/10" />
           <div className="min-w-0">
             <h1 className="text-sm font-semibold truncate">
-              Editor · {config.storeName}
+              {focusMode ? 'Editar producto' : 'Editor'} · {config.storeName}
             </h1>
             <p className="text-xs text-neutral-500 truncate">
               {saveStatus === 'saving'
@@ -887,7 +940,7 @@ export function StudioEditor({
           }`}
         >
           {/* Tab Strip */}
-          <div className="studio-editor-tabs px-3 sm:px-4 pt-3 pb-3 border-b border-neutral-200 grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-7 gap-2 bg-slate-100">
+          <div style={focusMode ? { display: 'none' } : undefined} className="studio-editor-tabs px-3 sm:px-4 pt-3 pb-3 border-b border-neutral-200 grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-7 gap-2 bg-slate-100">
             {[
               { id: 'products' as StudioTab, label: 'Productos', icon: Store },
               { id: 'design' as StudioTab, label: 'Diseño', icon: Palette },
@@ -1359,7 +1412,17 @@ export function StudioEditor({
             )}
 
             {/* TAB 2: PRODUCTS & CATEGORIES */}
-            {activeTab === 'products' && (!editingProduct || !editorVisible) && (
+            {focusMode && activeTab === 'products' && (!editingProduct || !editorVisible) && (
+              <div className="space-y-3 rounded-xl border border-black/10 bg-white p-4">
+                <h2 className="text-base font-bold text-slate-900">{focusProduct ? focusProduct.name : 'Producto no disponible'}</h2>
+                <p className="text-sm text-slate-600">{focusProduct ? 'El formulario de este producto está cerrado.' : 'Este producto ya no existe en el inventario de esta tienda.'}</p>
+                <div className="flex flex-wrap gap-2">
+                  {focusProduct && <button type="button" onClick={openFocusProduct} className="min-h-11 rounded-lg bg-emerald-700 px-4 text-sm font-bold text-white hover:bg-emerald-800">Editar producto</button>}
+                  <button type="button" onClick={() => onExitStudio?.()} className="min-h-11 rounded-lg border border-black/15 bg-white px-4 text-sm font-semibold">Volver a Inventario</button>
+                </div>
+              </div>
+            )}
+            {!focusMode && activeTab === 'products' && (!editingProduct || !editorVisible) && (
               <div className="space-y-4">
                 <div className="flex items-center justify-between gap-3">
                   <div>
@@ -1547,7 +1610,7 @@ export function StudioEditor({
               </div>
             )}
 
-            {activeTab === 'products' && inventoryPickerVisible && editorVisible && (
+            {!focusMode && activeTab === 'products' && inventoryPickerVisible && editorVisible && (
               <section className="space-y-4 rounded-xl border border-emerald-900/15 bg-emerald-50/40 p-4">
                 <div>
                   <h2 className="text-base font-bold text-slate-900">Publicar un producto del inventario</h2>
@@ -1570,18 +1633,19 @@ export function StudioEditor({
 
             {/* PRODUCT CREATE / EDIT FORM */}
             {activeTab === 'products' && editingProduct && editorVisible && (
-              <div className="space-y-4">
+              <div className={focusMode ? 'space-y-4 pb-40 lg:pb-0' : 'space-y-4'}>
                 <div className="flex items-center justify-between">
                   <button
                     type="button"
-                    onClick={() => setEditorVisible(false)}
-                    className="inline-flex items-center gap-1.5 text-xs font-medium text-neutral-600 hover:text-neutral-900 cursor-pointer"
+                    onClick={() => { if (focusMode) onExitStudio?.(); else setEditorVisible(false); }}
+                    className="inline-flex min-h-10 items-center gap-1.5 text-xs font-medium text-neutral-600 hover:text-neutral-900 cursor-pointer"
                   >
                     <ArrowLeft className="w-3.5 h-3.5" />
-                    <span>Volver a la lista</span>
+                    <span>{focusMode ? 'Volver a Inventario (tus cambios se conservan)' : 'Volver a la lista'}</span>
                   </button>
                   <button
                     type="button"
+                    style={focusMode ? { display: 'none' } : undefined}
                     onClick={handleSaveProductSubmit}
                     disabled={!editingProduct.name.trim() || (isNewProduct && !categories.some((category) => category.name.trim().toLocaleLowerCase() === editingProduct.category.trim().toLocaleLowerCase())) || savingProduct || uploadingImage || Boolean(imageUploadError)}
                     className="min-h-12 px-5 py-2.5 text-sm font-bold rounded-xl bg-emerald-700 text-white hover:bg-emerald-800 shadow-sm disabled:opacity-50 cursor-pointer"
@@ -1590,8 +1654,23 @@ export function StudioEditor({
                   </button>
                 </div>
 
-                <div className="rounded-xl border border-emerald-900/15 bg-emerald-50/50 p-3 text-xs text-slate-700"><p className="font-bold text-slate-900">Datos vinculados al inventario</p><p className="mt-1">{editingProduct.name} · {editingProduct.categoryData?.brand ? `${editingProduct.categoryData.brand} · ` : ''}{editingProduct.category} · SKU {editingProduct.sku || '—'}</p><p className="mt-1">Precio: {formatPrice(editingProduct.price, config.currency)} · Existencias: {editingProduct.stockQuantity ?? 'Sin límite'} · IVA: {Number(editingProduct.taxRate || 0)}%</p><p className="mt-1">La información comercial y las existencias se administran desde Inventario. Aquí puedes cargar la fotografía y editar la descripción que verá el cliente.</p></div>
-                <button type="button" disabled={savingProduct || uploadingImage} onClick={discardProductDraft} className="min-h-11 inline-flex items-center justify-center rounded-lg border-2 border-rose-300 bg-rose-50 px-4 text-sm font-semibold text-rose-800 hover:bg-rose-100">Cancelar y descartar borrador</button>
+                {focusConflict && (
+                  <div role="alert" className="space-y-2 rounded-xl border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900">
+                    <p className="font-bold">Tienes cambios sin guardar de otro producto: «{editingProduct.name || 'sin nombre'}».</p>
+                    <p>Guárdalo aquí abajo, o descártalo para editar «{focusProduct?.name || 'el producto elegido'}».</p>
+                    {focusProduct && <button type="button" disabled={savingProduct || uploadingImage} onClick={openFocusProduct} className="min-h-10 rounded-lg border border-amber-400 bg-white px-3 font-semibold">Descartar ese borrador y editar «{focusProduct.name}»</button>}
+                  </div>
+                )}
+                {focusMode ? (
+                  <div className="rounded-xl border border-emerald-900/15 bg-emerald-50/50 p-3 text-xs text-slate-700">
+                    <p className="font-bold text-slate-900">{editingProduct.isPublic === true ? 'Publicado en tu tienda' : 'Solo en inventario / POS (no publicado)'}</p>
+                    <p className="mt-1">{editingProduct.isPublic === true ? 'Al guardar se actualiza este mismo producto en la tienda; no se crea una copia.' : 'Completa los datos y elige «Guardar y publicar» cuando quieras mostrarlo en la tienda.'}</p>
+                    <p className="mt-1">SKU {editingProduct.sku || '—'}{editingProduct.categoryData?.brand ? ` · Marca ${editingProduct.categoryData.brand}` : ''} · Sin límite de productos en el inventario.</p>
+                  </div>
+                ) : (
+                  <div className="rounded-xl border border-emerald-900/15 bg-emerald-50/50 p-3 text-xs text-slate-700"><p className="font-bold text-slate-900">Datos vinculados al inventario</p><p className="mt-1">{editingProduct.name} · {editingProduct.categoryData?.brand ? `${editingProduct.categoryData.brand} · ` : ''}{editingProduct.category} · SKU {editingProduct.sku || '—'}</p><p className="mt-1">Precio: {formatPrice(editingProduct.price, config.currency)} · Existencias: {editingProduct.stockQuantity ?? 'Sin límite'} · IVA: {Number(editingProduct.taxRate || 0)}%</p><p className="mt-1">La información comercial y las existencias se administran desde Inventario. Aquí puedes cargar la fotografía y editar la descripción que verá el cliente.</p></div>
+                )}
+                <button type="button" disabled={savingProduct || uploadingImage} onClick={() => { discardProductDraft(); if (focusMode) onExitStudio?.(); }} className="min-h-11 inline-flex items-center justify-center rounded-lg border-2 border-rose-300 bg-rose-50 px-4 text-sm font-semibold text-rose-800 hover:bg-rose-100">{focusMode ? 'Cancelar sin guardar' : 'Cancelar y descartar borrador'}</button>
                 <div className="space-y-3.5">
                   {/* Multi-Photo Upload Section */}
                   <div className="space-y-3 pt-2 border-t border-black/10">
@@ -1638,6 +1717,7 @@ export function StudioEditor({
                           aria-label="URL alternativa de la imagen principal"
                           className="w-full min-w-0 min-h-11 px-3 py-2.5 text-sm rounded-lg border-2 border-slate-300 bg-white text-slate-900 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-700"
                         />
+                        {editingProduct.imageUrl && <button type="button" disabled={uploadingImage || savingProduct} onClick={() => setEditingProduct({ ...editingProduct, ...removePrimaryImage(editingProduct.galleryUrls || []) })} className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-rose-200 bg-white px-3 text-xs font-semibold text-rose-700 hover:bg-rose-50 disabled:opacity-50"><X className="h-3.5 w-3.5" />Quitar imagen principal</button>}
                         <p className="text-[11px] text-slate-600">Selecciona JPG, PNG o WebP desde tu teléfono o computadora. Los PDF se pueden adjuntar como documentos, pero no pueden mostrarse como imagen principal.</p>
                       </div>
                     </div>
@@ -1683,9 +1763,9 @@ export function StudioEditor({
                           {galleryList.length > 0 && (
                             <div className="flex flex-wrap gap-2">
                               {galleryList.map((url, idx) => (
+                                <div key={`${url}-${idx}`} className="flex w-20 flex-col gap-1">
                                 <div
-                                  key={`${url}-${idx}`}
-                                  className="relative w-16 h-16 rounded-md overflow-hidden border border-black/15 bg-neutral-100"
+                                  className="relative w-20 h-20 rounded-md overflow-hidden border border-black/15 bg-neutral-100"
                                 >
                                   <ResilientImage
                                     src={url}
@@ -1701,10 +1781,12 @@ export function StudioEditor({
                                         galleryUrls: galleryList.filter((_, i) => i !== idx),
                                       })
                                     }
-                                    className="absolute top-0.5 right-0.5 w-5 h-5 rounded-full bg-black/70 text-white flex items-center justify-center cursor-pointer"
+                                    className="absolute top-0.5 right-0.5 w-6 h-6 rounded-full bg-black/70 text-white flex items-center justify-center cursor-pointer"
                                   >
                                     <X className="w-3 h-3" />
                                   </button>
+                                </div>
+                                <button type="button" aria-label={`Usar la foto ${idx + 1} como principal`} disabled={uploadingImage || savingProduct} onClick={() => setEditingProduct({ ...editingProduct, ...promoteGalleryImage(editingProduct.imageUrl, galleryList, idx) })} className="min-h-8 rounded border border-black/15 bg-white px-1 text-[10px] font-semibold text-neutral-800 hover:bg-neutral-50 disabled:opacity-50">Principal</button>
                                 </div>
                               ))}
                             </div>
@@ -2066,6 +2148,21 @@ export function StudioEditor({
 
 
                 </div>
+                {focusMode && (
+                  <div className="fixed inset-x-0 bottom-0 z-30 space-y-2 border-t border-black/10 bg-white px-4 py-3 shadow-[0_-6px_16px_rgba(0,0,0,0.08)] lg:sticky lg:-mx-5 lg:-mb-5 lg:px-5">
+                    {focusSaveError && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 p-2 text-xs font-medium text-red-800">{focusSaveError}</p>}
+                    {!focusSaveError && publicationBlockers.length > 0 && <p className="text-[11px] text-amber-800">Para publicar falta: {publicationBlockers.join(' ')}</p>}
+                    {!focusSaveError && publicationBlockers.length === 0 && publicationHints.length > 0 && <p className="text-[11px] text-slate-600">Sugerencias (opcionales): {publicationHints.join(' ')}</p>}
+                    <div className="grid gap-2 sm:grid-cols-2">
+                      <button type="button" onClick={() => void handleSaveProductSubmit(false)} disabled={!editingProduct.name.trim() || savingProduct || uploadingImage || Boolean(imageUploadError)} className="min-h-12 rounded-xl border-2 border-slate-300 bg-white px-3 text-sm font-bold text-slate-900 hover:bg-slate-50 disabled:opacity-50">
+                        {savingProduct ? 'Guardando…' : editingProduct.isPublic === true ? 'Guardar y quitar de la tienda' : 'Guardar como borrador'}
+                      </button>
+                      <button type="button" onClick={() => void handleSaveProductSubmit(true)} disabled={!editingProduct.name.trim() || publicationBlockers.length > 0 || savingProduct || uploadingImage || Boolean(imageUploadError)} className="min-h-12 rounded-xl bg-emerald-700 px-3 text-sm font-bold text-white shadow-sm hover:bg-emerald-800 disabled:opacity-50">
+                        {savingProduct ? 'Guardando…' : uploadingImage ? 'Subiendo imagen…' : editingProduct.isPublic === true ? 'Guardar y actualizar la tienda' : 'Guardar y publicar en la tienda'}
+                      </button>
+                    </div>
+                  </div>
+                )}
               </div>
             )}
 

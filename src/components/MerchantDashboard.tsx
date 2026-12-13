@@ -34,6 +34,7 @@ import {
   getPlatformSettings,
   getPlanLimits,
   getStoreBundle,
+  getProductRecord,
   getStoreAgents,
   createStoreAgent,
   getStoreOrdersAndAnalytics,
@@ -183,6 +184,9 @@ export function MerchantDashboard({
     }
   }, [dashboardSectionKey, section]);
   const [editorInitialTab, setEditorInitialTab] = useState<StudioTab>('products');
+  // Edit from Inventory: the editor opens on one product and returns to the inventory.
+  const [inventoryEditProductId, setInventoryEditProductId] = useState('');
+  const [accountingEntry, setAccountingEntry] = useState<{ tab: 'overview' | 'inventory'; notice: string }>({ tab: 'overview', notice: '' });
 
   const [store, setStore] = useState<StoreRecord | null>(null);
   const [settings, setSettings] = useState<StoreSettingsRecord | null>(null);
@@ -804,6 +808,25 @@ export function MerchantDashboard({
       return;
     }
     setSection('overview');
+  };
+
+  const handleEditProductFromInventory = async (productId: string) => {
+    if (!store) throw new Error('La tienda no está disponible.');
+    // Inventory edits (price, stock, SKU) are saved outside this screen: read the stored product first.
+    const fresh = await getProductRecord(store, productId);
+    if (!fresh) throw new Error('Este producto ya no existe en el inventario de esta tienda.');
+    setProductRecords((current) => current.some((item) => item.id === fresh.id)
+      ? current.map((item) => item.id === fresh.id ? fresh : item)
+      : [fresh, ...current]);
+    setInventoryEditProductId(productId);
+    setEditorInitialTab('products');
+    setSection('editor');
+  };
+
+  const returnToInventory = (notice = '') => {
+    setInventoryEditProductId('');
+    setAccountingEntry({ tab: 'inventory', notice });
+    setSection('accounting');
   };
 
   const handleTogglePublish = async () => {
@@ -1563,8 +1586,10 @@ export function MerchantDashboard({
         onExportStoreJson={handleExportStoreJson}
         onImportStoreJson={handleImportStoreJson}
         onOpenPublicStore={() => onNavigate(`/tienda/${store.slug}`)}
-        onExitStudio={handleExitStudio}
+        onExitStudio={inventoryEditProductId ? () => returnToInventory() : handleExitStudio}
         onSignOut={onSignOut}
+        focusProductId={inventoryEditProductId || undefined}
+        onFocusSaved={(product, published) => returnToInventory(`«${product.name}» se guardó correctamente. ${published ? 'Está publicado en la tienda con los datos actualizados.' : 'Queda solo en inventario / POS, sin publicar en la tienda.'}`)}
         />
       </div>
     );
@@ -1575,7 +1600,7 @@ export function MerchantDashboard({
   }
 
   if (section === 'accounting' && store && canAccessModule('accounting', 'view')) {
-    return <div className="merchant-dashboard-shell min-h-screen bg-[#FAF9F6] px-4 py-6 text-[#171716] sm:px-6 lg:px-8"><div className="sticky top-0 z-40 -mx-4 -mt-6 mb-4 flex min-h-12 items-center justify-end border-b border-black/10 bg-white px-4 py-2 shadow-sm"><RefreshScreenButton /></div><div className="mx-auto max-w-7xl"><AccountingDashboard store={store} settings={settings} orders={orders} isPlatformAdmin={isAdmin} onExit={() => setSection('overview')} /></div></div>;
+    return <div className="merchant-dashboard-shell min-h-screen bg-[#FAF9F6] px-4 py-6 text-[#171716] sm:px-6 lg:px-8"><div className="sticky top-0 z-40 -mx-4 -mt-6 mb-4 flex min-h-12 items-center justify-end border-b border-black/10 bg-white px-4 py-2 shadow-sm"><RefreshScreenButton /></div><div className="mx-auto max-w-7xl"><AccountingDashboard store={store} settings={settings} orders={orders} isPlatformAdmin={isAdmin} initialTab={accountingEntry.tab} initialNotice={accountingEntry.notice} onEditProduct={canAccessModule('inventory', 'edit') ? handleEditProductFromInventory : undefined} onExit={() => { setAccountingEntry({ tab: 'overview', notice: '' }); setSection('overview'); }} /></div></div>;
   }
 
   const publicUrl = getEffectivePublicUrl(config);
