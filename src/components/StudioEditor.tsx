@@ -747,7 +747,7 @@ export function StudioEditor({
   const whatsappCatalogUrl = buildWhatsAppCatalogUrl(config);
 
   return (
-    <div className="studio-editor-shell min-h-screen flex flex-col bg-[#F5F5F4] text-[#171716]">
+    <div className="studio-editor-shell merchant-dashboard-shell min-h-screen flex flex-col bg-[#F5F5F4] text-[#171716]">
       {/* Studio Top Toolbar */}
       <div className="studio-editor-toolbar min-h-16 px-4 sm:px-6 bg-white border-b border-black/10 flex items-center justify-between gap-4 shrink-0">
         <div className="flex items-center gap-3 min-w-0">
