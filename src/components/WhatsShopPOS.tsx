@@ -16,6 +16,7 @@ const money = (n: number, currency: string) => {
   catch { return `${currency} ${n.toFixed(2)}`; }
 };
 const paymentLabels: Record<string, string> = { cash: 'Efectivo', transfer: 'Transferencia', card: 'Tarjeta', other: 'Otro' };
+const HISTORY_PAGE_SIZE = 10;
 
 export function WhatsShopPOS({ store, onExit }: Props) {
   const [products, setProducts] = useState<Product[]>([]);
@@ -26,6 +27,7 @@ export function WhatsShopPOS({ store, onExit }: Props) {
   const scanSectionRef = useRef<HTMLDivElement>(null);
   const invoiceRef = useRef<HTMLElement>(null);
   const [sales, setSales] = useState<Sale[]>([]);
+  const [historyPage, setHistoryPage] = useState(0);
   const [tab, setTab] = useState<'sale' | 'history' | 'devices'>('sale');
   const [search, setSearch] = useState('');
   const [scanCode, setScanCode] = useState('');
@@ -104,6 +106,8 @@ export function WhatsShopPOS({ store, onExit }: Props) {
   },0);
   const total = taxInclusive ? Math.max(subtotal-discountAmount,0) : Math.max(subtotal-discountAmount,0)+tax;
   const todayTotal = sales.filter(s => new Date(s.created_at).toDateString() === new Date().toDateString() && s.status === 'completed').reduce((n,s) => n + Number(s.total), 0);
+  const historyPageCount = Math.max(1, Math.ceil(sales.length / HISTORY_PAGE_SIZE));
+  const paginatedSales = sales.slice(historyPage * HISTORY_PAGE_SIZE, (historyPage + 1) * HISTORY_PAGE_SIZE);
 
   const add = async (product: Product) => {
     const { data, error: rpcError } = await supabase.rpc('pos_change_live_cart_item', { p_store_id: store.id, p_product_id: product.id, p_delta: 1 });
@@ -200,7 +204,7 @@ export function WhatsShopPOS({ store, onExit }: Props) {
       const { data: clearedCart, error: clearError } = await supabase.rpc('pos_clear_live_cart', { p_store_id: store.id, p_expected_revision: checkoutRevision });
       if (clearError) setError('Venta cobrada, pero no se pudo limpiar la factura compartida: ' + clearError.message);
       else applyLiveCart(clearedCart);
-      setCustomer('Cliente general'); setPhone(''); setDiscount('0'); setNotes(''); setTab('history');
+      setCustomer('Cliente general'); setPhone(''); setDiscount('0'); setNotes(''); setHistoryPage(0); setTab('sale');
       await load();
     } catch (cause) {
       if (whatsappWindow && !whatsappWindow.closed) whatsappWindow.close();
@@ -239,7 +243,7 @@ export function WhatsShopPOS({ store, onExit }: Props) {
         <div className="space-y-2 border-t border-border pt-3 text-sm"><div className="flex justify-between text-muted-foreground"><span>Subtotal</span><span>{money(subtotal,currency)}</span></div><div className="flex justify-between text-muted-foreground"><span>Descuento</span><span>-{money(discountAmount,currency)}</span></div><div className="flex justify-between text-muted-foreground"><span>Impuestos ({taxRate}%)</span><span>{money(tax,currency)}</span></div><div className="flex justify-between border-t border-border pt-2 text-lg font-bold"><span>Total</span><span>{money(total,currency)}</span></div></div>
         <button disabled={!cart.length||saving} onClick={()=>void checkout()} className={`flex min-h-12 w-full items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-extrabold transition-all duration-200 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-emerald-500/30 disabled:cursor-not-allowed ${cart.length && !saving ? "bg-emerald-600 text-white shadow-lg shadow-emerald-600/25 ring-2 ring-emerald-500/40 hover:bg-emerald-700 active:scale-[0.99]" : "bg-slate-200 text-slate-500 shadow-none dark:bg-slate-800 dark:text-slate-400"}`}>{saving?<><span className="animate-spin">◌</span>Procesando venta…</>:<><Wallet size={18}/>Cobrar {money(total,currency)}</>}</button><p className="text-center text-[11px] text-muted-foreground">La venta se guarda en la contabilidad y descuenta existencias.</p>
       </aside>
-    </div> : <div className="overflow-hidden rounded-2xl border border-border bg-card"><div className="border-b border-border p-4"><h2 className="font-bold">Historial de ventas</h2><p className="text-xs text-muted-foreground">Últimas 100 facturas presenciales</p></div>{sales.length?<div className="divide-y divide-border">{sales.map(s=><div key={s.id} className="flex flex-wrap items-center justify-between gap-3 p-4"><div className="min-w-0"><p className="font-semibold">{s.sale_number}</p><p className="text-xs text-muted-foreground">{s.customer_name} · {new Date(s.created_at).toLocaleString('es-NI')} · {paymentLabels[s.payment_method]||s.payment_method}</p></div><div className="flex items-center gap-3"><span className="font-bold">{money(Number(s.total),s.currency)}</span><button onClick={()=>printReceipt(s)} className="rounded-lg border border-border p-2 hover:bg-muted" aria-label="Imprimir recibo"><Printer size={17}/></button></div></div>)}</div>:<div className="p-12 text-center text-sm text-muted-foreground">Todavía no hay ventas presenciales.</div>}</div>}
+    </div> : <div className="overflow-hidden rounded-2xl border border-border bg-card"><div className="border-b border-border p-4"><h2 className="font-bold">Historial de ventas</h2><p className="text-xs text-muted-foreground">Historial de facturación · 10 facturas por bloque</p></div>{sales.length?<div className="divide-y divide-border">{paginatedSales.map(s=><div key={s.id} className="flex flex-wrap items-center justify-between gap-3 p-4"><div className="min-w-0"><p className="font-semibold">{s.sale_number}</p><p className="text-xs text-muted-foreground">{s.customer_name} · {new Date(s.created_at).toLocaleString('es-NI')} · {paymentLabels[s.payment_method]||s.payment_method}</p></div><div className="flex items-center gap-3"><span className="font-bold">{money(Number(s.total),s.currency)}</span><button onClick={()=>printReceipt(s)} className="rounded-lg border border-border p-2 hover:bg-muted" aria-label="Imprimir recibo"><Printer size={17}/></button></div></div>)}</div>:<div className="p-12 text-center text-sm text-muted-foreground">Todavía no hay ventas presenciales.</div>}{sales.length > HISTORY_PAGE_SIZE && <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border p-3"><p className="text-xs text-muted-foreground">Mostrando {historyPage * HISTORY_PAGE_SIZE + 1}–{Math.min((historyPage + 1) * HISTORY_PAGE_SIZE, sales.length)} de {sales.length} facturas</p><div className="flex items-center gap-2"><button type="button" disabled={historyPage === 0} onClick={() => setHistoryPage(page => Math.max(0, page - 1))} className="rounded-lg border border-border px-3 py-2 text-xs font-semibold disabled:opacity-40">Anterior</button><span className="text-xs tabular-nums">{historyPage + 1} / {historyPageCount}</span><button type="button" disabled={historyPage >= historyPageCount - 1} onClick={() => setHistoryPage(page => Math.min(historyPageCount - 1, page + 1))} className="rounded-lg border border-border px-3 py-2 text-xs font-semibold disabled:opacity-40">Siguiente</button></div></div>}</div>}
     {lastSale && <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-emerald-300 bg-emerald-50 p-4 dark:bg-emerald-950/20"><div><p className="font-semibold text-emerald-900 dark:text-emerald-200">Venta completada · {lastSale.sale_number}</p><p className="text-sm text-emerald-800 dark:text-emerald-300">Total: {money(Number(lastSale.total),lastSale.currency)}</p></div><div className="flex flex-wrap gap-2">{whatsAppUrl && <button onClick={()=>window.open(whatsAppUrl, '_blank')} className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-3 py-2 text-sm font-semibold text-white">Abrir WhatsApp</button>}<button onClick={()=>printReceipt(lastSale)} className="inline-flex items-center gap-2 rounded-xl border border-emerald-700/30 px-3 py-2 text-sm font-semibold text-emerald-900 dark:text-emerald-200"><Printer size={16}/>Imprimir recibo</button><button onClick={()=>setLastSale(null)} className="rounded-xl p-2 text-emerald-900 dark:text-emerald-200" aria-label="Cerrar"><X size={17}/></button></div></div>}
   </section>;
 }
