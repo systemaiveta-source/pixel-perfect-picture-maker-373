@@ -2,6 +2,8 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { FormEvent, ChangeEvent } from 'react';
 import { supabase } from '../lib/supabase';
 import { MobileBarcodeScanner } from './MobileBarcodeScanner';
+import { compressImageFile } from '../utils/catalogHelpers';
+import { makeId } from '../lib/catalogService';
 import type { StoreRecord, StoreSettingsRecord, OrderRecord } from '../types/catalog';
 
 type Account = { id: string; account_code: string; name: string; account_type: string; normal_balance: string; is_system: boolean; is_active: boolean; parent_account_id?: string | null };
@@ -44,6 +46,9 @@ export function AccountingDashboard({ store, settings, orders, onExit }: Props) 
   const [contacts, setContacts] = useState<Contact[]>([]);
   const [inventoryProducts, setInventoryProducts] = useState<InventoryProduct[]>([]);
   const [productCategories, setProductCategories] = useState<StoreCategory[]>([]);
+  const [newProductCategoryName, setNewProductCategoryName] = useState('');
+  const [creatingProductCategory, setCreatingProductCategory] = useState(false);
+  const [uploadingProductImage, setUploadingProductImage] = useState(false);
   const [newInventoryProduct, setNewInventoryProduct] = useState({name:'',brand:'',sku:'',category:'',unit:'unidad',cost:'',price:'',tax:'0',stock:'0',description:'',imageUrl:''});
   const [inventorySearch, setInventorySearch] = useState('');
   const [inventoryDate, setInventoryDate] = useState('');
@@ -416,6 +421,60 @@ export function AccountingDashboard({ store, settings, orders, onExit }: Props) 
     setNotice('Código leído: ' + code + '. Completa los datos del producto en el formulario y pulsa "Crear producto y sincronizar".');
     setError('');
     window.setTimeout(() => document.getElementById('whatsshop-new-inventory-product-name')?.focus(), 100);
+  };
+
+  const createInventoryCategory = async () => {
+    const name = newProductCategoryName.trim().slice(0, 60);
+    if (!name) { setError('Escribe el nombre de la categoría.'); return; }
+    if (productCategories.some((category) => category.name.toLocaleLowerCase() === name.toLocaleLowerCase())) {
+      setNewInventoryProduct((current) => ({ ...current, category: productCategories.find((category) => category.name.toLocaleLowerCase() === name.toLocaleLowerCase())!.name }));
+      setNewProductCategoryName('');
+      return;
+    }
+    setCreatingProductCategory(true); setError(''); setNotice('');
+    try {
+      const { data: auth } = await supabase.auth.getSession();
+      if (!auth.session?.user) throw new Error('Inicia sesión nuevamente para crear la categoría.');
+      const { error: insertError } = await supabase.from('categories').insert({
+        id: makeId('cat'), store_id: store.id, owner_uid: store.ownerUid, is_public: false,
+        name, sort_order: productCategories.length,
+      });
+      if (insertError) throw insertError;
+      const { data, error: loadError } = await supabase.from('categories').select('id,name').eq('store_id', store.id).order('sort_order');
+      if (loadError) throw loadError;
+      const next = (data || []) as StoreCategory[];
+      setProductCategories(next);
+      setNewInventoryProduct((current) => ({ ...current, category: next.find((category) => category.name.toLocaleLowerCase() === name.toLocaleLowerCase())?.name || name }));
+      setNewProductCategoryName('');
+      setNotice('Categoría creada y disponible también en el editor de productos.');
+    } catch (cause) { setError(cause instanceof Error ? cause.message : 'No se pudo crear la categoría.'); }
+    finally { setCreatingProductCategory(false); }
+  };
+
+  const handleInventoryProductImage = async (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0]; event.target.value = '';
+    if (!file) return;
+    if (!file.type.startsWith('image/')) { setError('Selecciona una imagen JPG, PNG o WebP.'); return; }
+    if (file.size > 8 * 1024 * 1024) { setError('La imagen debe pesar 8 MB o menos.'); return; }
+    setUploadingProductImage(true); setError(''); setNotice('');
+    try {
+      const dataUrl = await compressImageFile(file, 960);
+      const match = dataUrl.match(/^data:(image\\/(?:jpeg|png|webp));base64,([\\s\\S]+)$/);
+      if (!match) throw new Error('Formato de imagen no válido. Usa JPG, PNG o WebP.');
+      const binary = atob(match[2]);
+      const bytes = new Uint8Array(binary.length);
+      for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
+      const { data: session } = await supabase.auth.getSession();
+      if (!session.session?.user) throw new Error('Tu sesión no está disponible. Vuelve a iniciar sesión.');
+      const extension = match[1] === 'image/jpeg' ? 'jpg' : match[1].split('/')[1];
+      const filePath = `${session.session.user.id}/${makeId('image')}.${extension}`;
+      const { error: uploadError } = await supabase.storage.from('catalog-media').upload(filePath, new Blob([bytes], { type: match[1] }), { contentType: match[1], cacheControl: '3600', upsert: false });
+      if (uploadError) throw uploadError;
+      const { data } = supabase.storage.from('catalog-media').getPublicUrl(filePath);
+      setNewInventoryProduct((current) => ({ ...current, imageUrl: data.publicUrl }));
+      setNotice('Fotografía cargada desde el dispositivo.');
+    } catch (cause) { setError(cause instanceof Error ? cause.message : 'No se pudo subir la fotografía.'); }
+    finally { setUploadingProductImage(false); }
   };
 
   const createInventoryProduct = async (event: FormEvent) => {
@@ -836,10 +895,10 @@ export function AccountingDashboard({ store, settings, orders, onExit }: Props) 
           <h2 className="font-semibold sm:col-span-2 xl:col-span-4">Agregar producto directamente al inventario contable</h2>
           <label className="text-xs font-medium">Nombre<input id="whatsshop-new-inventory-product-name" required value={newInventoryProduct.name} onChange={(e)=>setNewInventoryProduct({...newInventoryProduct,name:e.target.value})} className="mt-1 min-h-10 w-full rounded-lg border px-3 text-sm"/></label>
           <label className="text-xs font-medium">Marca<input value={newInventoryProduct.brand} onChange={(e)=>setNewInventoryProduct({...newInventoryProduct,brand:e.target.value})} placeholder="Marca del producto" className="mt-1 min-h-10 w-full rounded-lg border px-3 text-sm"/></label>
-          <label className="text-xs font-medium">Categoría<select required value={newInventoryProduct.category} onChange={(e)=>setNewInventoryProduct({...newInventoryProduct,category:e.target.value})} className="mt-1 min-h-10 w-full rounded-lg border px-3 text-sm"><option value="">Seleccionar</option>{productCategories.map((category)=><option key={category.id} value={category.name}>{category.name}</option>)}</select></label>
+          <div className="text-xs font-medium">Categoría<select required value={newInventoryProduct.category} onChange={(e)=>setNewInventoryProduct({...newInventoryProduct,category:e.target.value})} className="mt-1 min-h-10 w-full rounded-lg border px-3 text-sm"><option value="">Seleccionar categoría</option>{productCategories.map((category)=><option key={category.id} value={category.name}>{category.name}</option>)}</select><div className="mt-2 flex gap-2"><input value={newProductCategoryName} onChange={(e)=>setNewProductCategoryName(e.target.value)} placeholder="Nueva categoría" className="min-h-9 min-w-0 flex-1 rounded-lg border px-2 text-sm"/><button type="button" disabled={creatingProductCategory || !newProductCategoryName.trim()} onClick={()=>void createInventoryCategory()} className="rounded-lg bg-emerald-700 px-3 text-xs font-semibold text-white disabled:opacity-50">{creatingProductCategory?'Creando…':'Crear'}</button></div></div>
           <label className="text-xs font-medium">Código SKU / barras (manual)<input type="text" inputMode="text" autoComplete="off" autoCapitalize="none" spellCheck={false} value={newInventoryProduct.sku} onChange={(e)=>setNewInventoryProduct({...newInventoryProduct,sku:e.target.value})} placeholder="Escribe o pega el SKU" className="mt-1 min-h-11 w-full rounded-lg border border-input bg-background px-3 text-base text-foreground placeholder:text-muted-foreground"/></label>
           <label className="text-xs font-medium sm:col-span-2">Descripción<input value={newInventoryProduct.description} onChange={(e)=>setNewInventoryProduct({...newInventoryProduct,description:e.target.value})} placeholder="Detalles del producto" className="mt-1 min-h-10 w-full rounded-lg border px-3 text-sm"/></label>
-          <label className="text-xs font-medium sm:col-span-2">URL de fotografía (opcional)<input type="url" value={newInventoryProduct.imageUrl} onChange={(e)=>setNewInventoryProduct({...newInventoryProduct,imageUrl:e.target.value})} placeholder="https://…" className="mt-1 min-h-10 w-full rounded-lg border px-3 text-sm"/></label>
+          <label className="text-xs font-medium sm:col-span-2">Fotografía del producto<input type="file" accept="image/jpeg,image/png,image/webp" disabled={uploadingProductImage} onChange={handleInventoryProductImage} className="mt-1 block min-h-10 w-full rounded-lg border px-3 py-2 text-sm file:mr-3 file:rounded-md file:border-0 file:bg-emerald-700 file:px-3 file:py-2 file:text-white"/>{uploadingProductImage ? <span className="mt-1 block text-emerald-700">Subiendo fotografía…</span> : newInventoryProduct.imageUrl ? <span className="mt-1 block text-emerald-700">Fotografía cargada correctamente.</span> : <span className="mt-1 block text-muted-foreground">Selecciona una imagen desde tu dispositivo (opcional).</span>}</label>
           <label className="text-xs font-medium">Unidad<input value={newInventoryProduct.unit} onChange={(e)=>setNewInventoryProduct({...newInventoryProduct,unit:e.target.value})} placeholder="unidad, kg, litro…" className="mt-1 min-h-10 w-full rounded-lg border px-3 text-sm"/></label>
           <label className="text-xs font-medium">Costo de compra<input required type="number" min="0" step="0.01" value={newInventoryProduct.cost} onChange={(e)=>setNewInventoryProduct({...newInventoryProduct,cost:e.target.value})} className="mt-1 min-h-10 w-full rounded-lg border px-3 text-sm"/></label>
           <label className="text-xs font-medium">Precio de venta<input required type="number" min="0" step="0.01" value={newInventoryProduct.price} onChange={(e)=>setNewInventoryProduct({...newInventoryProduct,price:e.target.value})} className="mt-1 min-h-10 w-full rounded-lg border px-3 text-sm"/></label>
