@@ -54,6 +54,7 @@ export function AccountingDashboard({ store, settings, orders, onExit }: Props) 
   const [bankRecForm, setBankRecForm] = useState({ accountId: '', start: new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString().slice(0,10), end: today(), opening: '', closing: '' });
   const [bankLineForm, setBankLineForm] = useState({ date: today(), description: '', reference: '', debit: '', credit: '' });
   const [bankImporting, setBankImporting] = useState(false);
+  const [accountingImporting, setAccountingImporting] = useState(false);
   const [fiscalCountry, setFiscalCountry] = useState('');
   const [legalName, setLegalName] = useState('');
   const [businessTaxId, setBusinessTaxId] = useState('');
@@ -436,6 +437,83 @@ export function AccountingDashboard({ store, settings, orders, onExit }: Props) 
     finally { setSaving(false); }
   };
 
+  const importInventoryCsv = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0]; event.target.value = '';
+    if (!file) return;
+    setSaving(true); setError(''); setNotice('');
+    try {
+      if (file.size > 5 * 1024 * 1024) throw new Error('El archivo supera el límite de 5 MB.');
+      const raw = (await file.text()).replace(/^\uFEFF/, '');
+      const firstLine = raw.split(/\r?\n/, 1)[0] || '';
+      const delimiter = [',', ';', '\t'].sort((a,b) => firstLine.split(b).length - firstLine.split(a).length)[0];
+      const parsed: string[][] = []; let row: string[] = []; let cell = ''; let quoted = false;
+      for (let i=0;i<raw.length;i++) {
+        const ch=raw[i];
+        if (ch === '"' && quoted && raw[i+1] === '"') { cell += '"'; i++; }
+        else if (ch === '"') quoted = !quoted;
+        else if (ch === delimiter && !quoted) { row.push(cell.trim()); cell=''; }
+        else if ((ch === '\n' || ch === '\r') && !quoted) { if (ch === '\r' && raw[i+1] === '\n') i++; row.push(cell.trim()); if(row.some(v=>v!=='')) parsed.push(row); row=[]; cell=''; }
+        else cell += ch;
+      }
+      row.push(cell.trim()); if(row.some(v=>v!=='')) parsed.push(row);
+      if (parsed.length < 2) throw new Error('El CSV no contiene productos.');
+      if (parsed.length > 5001) throw new Error('Importa un máximo de 5,000 productos por archivo.');
+      const normalize = (v:string) => v.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
+      const headers = parsed[0].map(normalize);
+      const col = (...names:string[]) => headers.findIndex(h=>names.includes(h));
+      const indexes = {
+        name:col('name','nombre','producto','product'), sku:col('sku','codigo','codigobarras','barcode','referencia'),
+        category:col('category','categoria','rubro'), description:col('description','descripcion','detalle'),
+        price:col('price','precio','precioventa','saleprice'), cost:col('cost','costprice','costo','costocompra','preciocompra'),
+        stock:col('stock','stockquantity','existencia','existencias','cantidad','inventario'),
+        unit:col('unit','unidad','medida'), tax:col('tax','taxrate','iva','impuesto','tasaimpuesto'),
+        reorder:col('reorder','reorderlevel','minimo','stockminimo'), brand:col('brand','marca'),
+        image:col('image','imageurl','imagen','fotografia')
+      };
+      if (indexes.name < 0) throw new Error('Falta la columna obligatoria Nombre / Name.');
+      const amount = (v:string, fallback:number) => { if (!v.trim()) return fallback; const n=Number(v.replace(/\s/g,'').replace(',','.')); if(!Number.isFinite(n)||n<0) throw new Error('Hay un precio, costo o impuesto no válido.'); return n; };
+      const stockValue = (v:string, fallback:number|null) => { if(!v.trim()) return fallback; const n=Number(v); if(!Number.isInteger(n)||n<0) throw new Error('Las existencias deben ser un entero igual o mayor que cero.'); return n; };
+      const existingBySku = new Map(inventoryProducts.filter(p=>p.sku?.trim()).map(p=>[p.sku.trim().toLowerCase(),p]));
+      const seen = new Set<string>();
+      const payloads = parsed.slice(1).map((cells,index) => {
+        const value=(i:number, fallback='')=>i<0?fallback:(cells[i]??fallback).trim();
+        const name=value(indexes.name);
+        if(!name) throw new Error('Fila '+(index+2)+': falta el nombre del producto.');
+        const sku=value(indexes.sku);
+        const normalizedSku=sku.toLowerCase();
+        if(normalizedSku && seen.has(normalizedSku)) throw new Error('Fila '+(index+2)+': el SKU '+sku+' está repetido en el archivo.');
+        if(normalizedSku) seen.add(normalizedSku);
+        const existing=normalizedSku?existingBySku.get(normalizedSku):undefined;
+        const stock=stockValue(value(indexes.stock),existing?.stock_quantity ?? null);
+        const price=amount(value(indexes.price),Number(existing?.price ?? 0));
+        const cost=amount(value(indexes.cost),Number(existing?.cost_price ?? 0));
+        const tax=amount(value(indexes.tax),Number(existing?.tax_rate ?? 0));
+        const reorder=amount(value(indexes.reorder),Number(existing?.reorder_level ?? 0));
+        if(tax>100 || !Number.isInteger(reorder)) throw new Error('Fila '+(index+2)+': IVA o stock mínimo fuera de rango.');
+        return {
+          id:existing?.id || crypto.randomUUID(), store_id:store.id, owner_uid:store.ownerUid,
+          is_public:existing?.is_public ?? false, name, category:value(indexes.category,existing?.category || 'General'),
+          description:value(indexes.description,existing?.description || ''), sku,
+          price, cost_price:cost, stock_quantity:stock, stock_status:stock===0?'out_of_stock':'in_stock',
+          unit:value(indexes.unit,existing?.unit || 'unidad'), tax_rate:tax, reorder_level:reorder,
+          image_url:value(indexes.image,existing?.image_url || ''), gallery_urls:existing?.gallery_urls || [],
+          variants:existing?.variants || ['Estándar'], price_mode:existing?.price_mode || 'fixed',
+          margin_percentage:existing?.margin_percentage || 0, featured:existing?.featured || false,
+          consultations_count:existing?.consultations_count || 0, category_data:{...(existing?.category_data || {}),brand:value(indexes.brand,existing?.category_data?.brand || '')},
+          restaurant_extras:existing?.restaurant_extras || [], primary_product_id:existing?.primary_product_id || null,
+          created_at:existing?.created_at || new Date().toISOString(), updated_at:new Date().toISOString()
+        };
+      });
+      const {error:importError}=await supabase.from('products').upsert(payloads,{onConflict:'id'});
+      if(importError) throw importError;
+      const updated=payloads.filter(p=>existingBySku.has(String(p.sku||'').trim().toLowerCase())).length;
+      const added=payloads.length-updated;
+      setNotice('Importación completada: '+added+' productos agregados y '+updated+' actualizados. No se eliminó ningún producto.');
+      await load();
+    } catch(cause) { setError(cause instanceof Error?cause.message:'No se pudo importar el inventario.'); }
+    finally { setSaving(false); }
+  };
+
   const saveProductCost = async (productId: string) => {
     setSaving(true); setError(''); setNotice('');
     try {
@@ -686,6 +764,16 @@ export function AccountingDashboard({ store, settings, orders, onExit }: Props) 
     exportCsv('balance-comprobacion-whatsapp.csv',rows);
   };
 
+  const exportInventory = () => {
+    const rows = [['Nombre','SKU','Categoría','Descripción','Precio','Costo','Existencias','Unidad','Impuesto','Stock mínimo','Marca','Imagen']];
+    for (const product of inventoryProducts) rows.push([
+      product.name,product.sku,product.category || '',(product as InventoryProduct & {description?:string}).description || '',
+      String(product.price),String(product.cost_price),product.stock_quantity === null ? '' : String(product.stock_quantity),
+      product.unit, String(product.tax_rate),String(product.reorder_level),product.category_data?.brand || '',product.image_url || ''
+    ]);
+    exportCsv('inventario-whatsshop.csv',rows);
+  };
+
   const nav = [
     ['overview','Resumen'],['expenses','Gastos'],['documents','Facturas y compras'],['contacts','Contactos'],['inventory','Inventario'],['bank','Flujo de caja'],['journal','Libro diario'],['accounts','Plan de cuentas'],['receivables','Por cobrar'],['closing','Cierres'],['reports','Informes'],
   ] as const;
@@ -756,7 +844,7 @@ export function AccountingDashboard({ store, settings, orders, onExit }: Props) 
       {tab === 'inventory' && <div className="space-y-4">
         <section className="flex flex-col gap-2 rounded-xl border border-emerald-900/10 bg-white p-4 sm:flex-row sm:items-center sm:justify-between">
           <div><h2 className="font-semibold">Registrar producto escaneando su código</h2><p className="mt-1 text-xs text-[#5C5B57]">Escanea el código de barras, QR o SKU. Si no existe, el código se colocará automáticamente en el formulario para completar y guardar el producto.</p></div>
-          <MobileBarcodeScanner onDetected={handleInventoryCodeScanned}/>
+          <div className="flex flex-wrap items-center gap-2"><label className="inline-flex min-h-10 cursor-pointer items-center rounded-lg border border-emerald-900/20 px-3 text-xs font-semibold">Importar inventario CSV<input type="file" accept=".csv,text/csv" className="sr-only" onChange={importInventoryCsv}/></label><button type="button" onClick={exportInventory} className="min-h-10 rounded-lg border border-emerald-900/20 px-3 text-xs font-semibold">Exportar inventario CSV</button><MobileBarcodeScanner onDetected={handleInventoryCodeScanned}/></div>
         </section>
         <form onSubmit={createInventoryProduct} className="grid gap-3 rounded-xl border border-emerald-900/10 bg-white p-4 sm:grid-cols-2 xl:grid-cols-4">
           <h2 className="font-semibold sm:col-span-2 xl:col-span-4">Agregar producto directamente al inventario contable</h2>
