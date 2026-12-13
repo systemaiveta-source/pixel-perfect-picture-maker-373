@@ -459,7 +459,7 @@ export function AccountingDashboard({ store, settings, orders, onExit }: Props) 
     setUploadingProductImage(true); setError(''); setNotice('');
     try {
       const dataUrl = await compressImageFile(file, 960);
-      const match = dataUrl.match(/^data:(image\\/(?:jpeg|png|webp));base64,([\\s\\S]+)$/);
+      const match = dataUrl.match(/^data:(image\/(?:jpeg|png|webp));base64,([\s\S]+)$/);
       if (!match) throw new Error('Formato de imagen no válido. Usa JPG, PNG o WebP.');
       const binary = atob(match[2]);
       const bytes = new Uint8Array(binary.length);
@@ -519,8 +519,8 @@ export function AccountingDashboard({ store, settings, orders, onExit }: Props) 
       if (!Number.isFinite(cost) || cost < 0 || !Number.isInteger(reorder) || reorder < 0) throw new Error('Costo o nivel mínimo no válido.');
       const current = inventoryProducts.find((product) => product.id === productId);
       if (sku) {
-        const normalizedSku = sku.replace(/\\s+/g, '').toLocaleLowerCase();
-        const duplicate = inventoryProducts.find((product) => product.id !== productId && String(product.sku || '').replace(/\\s+/g, '').toLocaleLowerCase() === normalizedSku);
+        const normalizedSku = sku.replace(/\s+/g, '').toLocaleLowerCase();
+        const duplicate = inventoryProducts.find((product) => product.id !== productId && String(product.sku || '').replace(/\s+/g, '').toLocaleLowerCase() === normalizedSku);
         if (duplicate) throw new Error('El SKU "' + sku + '" ya pertenece al producto "' + duplicate.name + '". Usa un código diferente.');
       }
       const { error: updateError } = await supabase.from('products').update({ sku, cost_price: cost, reorder_level: reorder, category_data: { ...(current?.category_data || {}), brand }, updated_at: new Date().toISOString() }).eq('id', productId).eq('store_id', store.id).eq('owner_uid', store.ownerUid);
