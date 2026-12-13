@@ -126,8 +126,16 @@ export function AccountingDashboard({ store, settings, orders, onExit }: Props) 
       setDocuments((documentResult.data || []) as AccountingDocument[]);
       setContacts((contactResult.data || []) as Contact[]);
       const nextProducts = (productResult.data || []) as InventoryProduct[];
-      setProductCategories((categoryResult.data || []) as StoreCategory[]);
-      setNewInventoryProduct((current) => ({...current,category:current.category || categoryResult.data?.[0]?.name || ''}));
+      const nextCategories = (categoryResult.data || []) as StoreCategory[];
+      setProductCategories(nextCategories);
+      // Keep the inventory form synchronized with the categories maintained in the catalog editor.
+      // If its previous selection was removed or renamed, select a currently valid store category.
+      setNewInventoryProduct((current) => ({
+        ...current,
+        category: nextCategories.some((category) => category.name === current.category)
+          ? current.category
+          : nextCategories[0]?.name || '',
+      }));
       setInventoryProducts(nextProducts);
       setCostDrafts(Object.fromEntries(nextProducts.map((product) => [product.id, { cost: String(product.cost_price ?? 0), reorder: String(product.reorder_level ?? 0), brand: String(product.category_data?.brand || ''), sku: String(product.sku || '') }])));
       setInventoryMovements((movementResult.data || []) as InventoryMovement[]);
@@ -171,6 +179,8 @@ export function AccountingDashboard({ store, settings, orders, onExit }: Props) 
       .on('postgres_changes', { event: '*', schema: 'public', table: 'accounting_period_closures', filter: 'store_id=eq.' + store.id }, () => { void load(); })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'accounting_inventory_movements', filter: 'store_id=eq.' + store.id }, () => { void load(); })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'products', filter: 'store_id=eq.' + store.id }, () => { void load(); })
+      // Categories are edited in the catalog editor; refresh inventory choices immediately when they change.
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'categories', filter: 'store_id=eq.' + store.id }, () => { void load(); })
       .subscribe();
     return () => { void supabase.removeChannel(channel); };
   }, [store.id, load]);
