@@ -740,16 +740,24 @@ export function AccountingDashboard({ store, settings, orders, onExit }: Props) 
   };
 
   const exportFinancialSummary = () => {
-    exportCsv('resumen-financiero-whatsapp.csv', [
-      ['Informe','Concepto','Importe','Moneda'],
-      ['Estado de resultados','Ingresos',totals.income.toFixed(2),currentCurrency],
-      ['Estado de resultados','Costo de ventas',totals.costs.toFixed(2),currentCurrency],
-      ['Estado de resultados','Gastos operativos',totals.expenses.toFixed(2),currentCurrency],
-      ['Estado de resultados','Utilidad neta',totals.profit.toFixed(2),currentCurrency],
-      ['Balance general','Activos',totals.assets.toFixed(2),currentCurrency],
-      ['Balance general','Pasivos',totals.liabilities.toFixed(2),currentCurrency],
-      ['Balance general','Patrimonio',totals.equity.toFixed(2),currentCurrency],
-    ]);
+    const rows = [
+      ['Informe','Concepto','Importe','Moneda','Código de cuenta','Cuenta','Débito','Crédito','Fecha','Descripción'],
+      ['Estado de resultados','Ingresos',totals.income.toFixed(2),currentCurrency,'','','','','',''],
+      ['Estado de resultados','Costo de ventas',totals.costs.toFixed(2),currentCurrency,'','','','','',''],
+      ['Estado de resultados','Gastos operativos',totals.expenses.toFixed(2),currentCurrency,'','','','','',''],
+      ['Estado de resultados','Utilidad neta',totals.profit.toFixed(2),currentCurrency,'','','','','',''],
+      ['Balance general','Activos',totals.assets.toFixed(2),currentCurrency,'','','','','',''],
+      ['Balance general','Pasivos',totals.liabilities.toFixed(2),currentCurrency,'','','','','',''],
+      ['Balance general','Patrimonio',totals.equity.toFixed(2),currentCurrency,'','','','','',''],
+    ];
+    const journalIds = new Set(journals.filter(item=>item.currency===currentCurrency && item.status==='posted').map(item=>item.id));
+    for(const account of accounts){
+      const accountLines=lines.filter(line=>line.account_id===account.id && journalIds.has(line.journal_id));
+      const debit=accountLines.reduce((sum,line)=>sum+Number(line.debit),0);
+      const credit=accountLines.reduce((sum,line)=>sum+Number(line.credit),0);
+      if(debit || credit) rows.push(['Detalle por cuenta',account.name,'',currentCurrency,account.account_code,account.name,debit.toFixed(2),credit.toFixed(2),today(),'Importación de resumen financiero']);
+    }
+    exportCsv('resumen-financiero-whatsapp.csv',rows);
   };
 
   const exportTrialBalance = () => {
@@ -793,7 +801,7 @@ export function AccountingDashboard({ store, settings, orders, onExit }: Props) 
         journal:col('journal','journalid','entry','entryid','asiento','numeroasiento','comprobante'),
         description:col('description','descripcion','concepto','detalle','memo'),
         reference:col('reference','referencia','ref','documento'),
-        code:col('accountcode','code','codigo','codigocuenta','cuentacodigo','cuenta'),
+        code:col('accountcode','code','codigo','codigocuenta','codigodecuenta','cuentacodigo','cuenta'),
         accountName:col('accountname','nombrecuenta','cuenta'),
         debit:col('debit','debito','debitos','debitamount','debitbalance'),
         credit:col('credit','credito','creditos','creditamount','creditbalance'),
@@ -817,11 +825,13 @@ export function AccountingDashboard({ store, settings, orders, onExit }: Props) 
       const groups=new Map<string,ImportGroup>();
       for(let i=1;i<parsed.length;i++){
         const cells=parsed[i];const value=(index:number)=>index<0?'':(cells[index]||'').trim();
-        const rawCode=value(ix.code);const code=(/^[A-Za-z0-9._-]+/.exec(rawCode)||[])[0]||rawCode;
+        const rawCode=value(ix.code);const debitRaw=value(ix.debit);const creditRaw=value(ix.credit);
+        if(!rawCode && !debitRaw && !creditRaw) continue;
+        const code=(/^[A-Za-z0-9._-]+/.exec(rawCode)||[])[0]||rawCode;
         const account=accounts.find(a=>a.account_code.toLowerCase()===code.toLowerCase()) ||
           (ix.accountName>=0?accounts.find(a=>a.name.toLowerCase()===value(ix.accountName).toLowerCase()):undefined);
         if(!account) throw new Error('Fila '+(i+1)+': no existe la cuenta contable "'+rawCode+'". Importa primero el plan de cuentas o corrige el código.');
-        const debit=parseAmount(value(ix.debit));const credit=parseAmount(value(ix.credit));
+        const debit=parseAmount(debitRaw);const credit=parseAmount(creditRaw);
         if((debit>0)===(credit>0)) throw new Error('Fila '+(i+1)+': cada línea debe tener un débito o un crédito, nunca ambos.');
         const date=parseDate(value(ix.date)) || today();
         const description=value(ix.description) || (mode==='trial_balance'?'Saldos iniciales importados':'Resumen financiero importado');
