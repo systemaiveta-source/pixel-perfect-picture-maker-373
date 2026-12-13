@@ -95,3 +95,16 @@ export async function deleteStoreCategory(gateway: CategoryDeletionGateway, stor
     throw failure;
   }
 }
+
+/**
+ * Category to store when a product is saved. A new product needs one of the
+ * store's categories. An existing product may stay without one (for example
+ * after its category was deleted): `null` means "keep what is stored".
+ */
+export function resolveProductCategory(requested: string, storeCategoryNames: string[], isNew: boolean): string | null {
+  const key = normalize(requested);
+  const match = key ? storeCategoryNames.find((name) => normalize(name) === key) : undefined;
+  if (match !== undefined) return String(match).trim();
+  if (isNew) throw new Error('Primero crea la categoría del artículo en Administrar categorías.');
+  return null;
+}

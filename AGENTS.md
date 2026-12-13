@@ -61,3 +61,4 @@ use the editor.
 - Delete a store category only through `deleteStoreCategory` in `src/utils/categoryDeletion.ts`: products link to categories by name, so they are moved to the empty category first and restored if the delete fails; products are never deleted with a category.
 - Scope every statement by store id and treat zero affected rows as a refusal, because the database access rules ignore a forbidden delete without raising an error.
 - Run category deletion regressions with `bun test src/test/category-deletion.test.ts`.
+- Resolve a saved product's category with `resolveProductCategory`: a new product needs a store category, an existing one may stay uncategorized and is moved only when a real store category is chosen, so products left without category stay editable.

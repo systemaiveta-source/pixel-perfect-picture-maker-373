@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import {
-  CategoryDeletionError, deleteStoreCategory, describeCategoryDeletionError, productsInCategory, UNCATEGORIZED,
+  CategoryDeletionError, deleteStoreCategory, describeCategoryDeletionError, productsInCategory, resolveProductCategory, UNCATEGORIZED,
   type CategoryDeletionGateway,
 } from '../utils/categoryDeletion';
 
@@ -141,5 +141,15 @@ describe('store category deletion', () => {
     expect(productsInCategory([{ category: 'Bebidas' }, { category: 'BEBIDAS ' }, { category: '' }], 'bebidas').length).toBe(2);
     expect(productsInCategory([{ category: '' }], '').length).toBe(0);
     expect(describeCategoryDeletionError({ message: 'permission denied for table categories' }).reason).toBe('denied');
+  });
+
+  test('a product left without category can still be saved and can be moved to another category', () => {
+    const names = ['Postres', 'Combos'];
+    expect(resolveProductCategory('', names, false)).toBe(null);
+    expect(resolveProductCategory('Otros', names, false)).toBe(null);
+    expect(resolveProductCategory(' combos ', names, false)).toBe('Combos');
+    expect(resolveProductCategory('Postres', names, true)).toBe('Postres');
+    expect(() => resolveProductCategory('', names, true)).toThrow('Primero crea la categoría');
+    expect(() => resolveProductCategory('Bebidas', names, true)).toThrow('Primero crea la categoría');
   });
 });

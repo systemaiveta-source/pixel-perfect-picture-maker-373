@@ -1,7 +1,7 @@
 import { DEFAULT_CATALOG_STATE } from '../data/defaultCatalog';
 import { buildStarterCatalog } from '../data/starterCatalog';
 import { mergeCatalogCategoryData } from '../utils/linkedComplements';
-import { deleteStoreCategory, type CategoryDeletionGateway, type CategoryDeletionResult } from '../utils/categoryDeletion';
+import { deleteStoreCategory, resolveProductCategory, type CategoryDeletionGateway, type CategoryDeletionResult } from '../utils/categoryDeletion';
 import { isStoreCategory } from '../data/storeCategories';
 import type {
   AccountStatus,
@@ -1096,13 +1096,14 @@ export async function upsertProductRecord(store: StoreRecord, product: CatalogPr
   const requestedCategory = product.category.trim();
   const { data: storeCategories, error: categoriesError } = await supabase.from('categories').select('name').eq('store_id', store.id);
   if (categoriesError) throw new Error(categoriesError.message);
-  const canonicalCategory = (storeCategories || []).find((item) => String(item.name || '').trim().toLocaleLowerCase() === requestedCategory.toLocaleLowerCase());
-  if (!canonicalCategory) throw new Error('Primero crea la categoría del artículo en Administrar categorías.');
+  // An existing product may have lost its category (deleted by the owner): it can
+  // still be saved, and it is moved only when a real store category was chosen.
+  const chosenCategory = resolveProductCategory(requestedCategory, (storeCategories || []).map((item) => String(item.name || '')), isNew);
   const id = sanitizeId(product.id || makeId('prod'));
   const isPublic = store.published && store.status === 'active' && product.isPublic === true;
   const payload: ProductRecord = {
     id, storeId: store.id, ownerUid: store.ownerUid, isPublic,
-    name: product.name.trim().slice(0,120), category: String(canonicalCategory.name).trim().slice(0,60),
+    name: product.name.trim().slice(0,120), category: (chosenCategory ?? '').slice(0,60),
     price: Number.isFinite(product.price) ? Math.max(0,product.price) : 0,
     compareAtPrice: product.compareAtPrice && product.compareAtPrice > 0 ? product.compareAtPrice : 0,
     description: product.description.trim().slice(0,1200), imageUrl: product.imageUrl.slice(0,500),
@@ -1159,7 +1160,7 @@ export async function upsertProductRecord(store: StoreRecord, product: CatalogPr
   }
   const { data: saved, error } = isNew
     ? await supabase.from('products').insert(row).select('*').single()
-    : await supabase.from('products').update({ ...catalogPatch, category_data: categoryDataPatch }).eq('id', id).eq('store_id', store.id).eq('owner_uid', store.ownerUid).select('*').single();
+    : await supabase.from('products').update({ ...catalogPatch, ...(chosenCategory ? { category: payload.category } : {}), category_data: categoryDataPatch }).eq('id', id).eq('store_id', store.id).eq('owner_uid', store.ownerUid).select('*').single();
   if (error) throw new Error(error.message);
   if (!saved) throw new Error('No se pudo guardar el producto en esta tienda. Tu borrador se conserva.');
   return fromSupabaseRow<ProductRecord>(saved);
@@ -1204,7 +1205,14 @@ export async function deleteCategoryRecord(store: StoreRecord, categoryId: strin
       const { data, error } = await supabase.from('categories').select('*').eq('id', id).eq('store_id', storeId).maybeSingle();
       if (error) throw error;
       if (!data) return null;
-      return { id: String(data.id), storeId: String(data.store_id), name: String(data.name || ''), primaryCategoryId: (data as { primary_category_id?: string | null }).primary_category_id || null };
+      let primaryCategoryId = (data as { primary_category_id?: string | null }).primary_category_id || null;
+      if (primaryCategoryId) {
+        // A mirrored category is protected only while the main store still has the original.
+        const { data: primary, error: primaryError } = await supabase.from('categories').select('id').eq('id', primaryCategoryId).maybeSingle();
+        if (primaryError) throw primaryError;
+        if (!primary) primaryCategoryId = null;
+      }
+      return { id: String(data.id), storeId: String(data.store_id), name: String(data.name || ''), primaryCategoryId };
     },
     async listProducts(storeId) {
       const rows: Array<{ id: string; category: string }> = [];

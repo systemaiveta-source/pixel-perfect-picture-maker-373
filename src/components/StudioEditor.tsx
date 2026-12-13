@@ -338,7 +338,7 @@ export function StudioEditor({
     const optionsError = isRestaurantStore ? validateRestaurantOptionDraft(editingProduct.categoryData?.optionGroups) : null;
     if (optionsError) { setFeedback(optionsError); return; }
     const selectedCategory = categories.find((category) => category.name.trim().toLocaleLowerCase() === editingProduct.category.trim().toLocaleLowerCase());
-    if (!selectedCategory) {
+    if (!selectedCategory && isNewProduct) {
       setFeedback('Selecciona una categoría existente antes de guardar el artículo.');
       return;
     }
@@ -354,7 +354,7 @@ export function StudioEditor({
       const normalized: CatalogProduct = {
         ...editingProduct,
         name: editingProduct.name.trim(),
-        category: selectedCategory.name,
+        category: selectedCategory ? selectedCategory.name : editingProduct.category,
         price: Number.isFinite(editingProduct.price)
           ? Math.max(0, editingProduct.price)
           : 0,
@@ -1583,7 +1583,7 @@ export function StudioEditor({
                   <button
                     type="button"
                     onClick={handleSaveProductSubmit}
-                    disabled={!editingProduct.name.trim() || !categories.some((category) => category.name.trim().toLocaleLowerCase() === editingProduct.category.trim().toLocaleLowerCase()) || savingProduct || uploadingImage || Boolean(imageUploadError)}
+                    disabled={!editingProduct.name.trim() || (isNewProduct && !categories.some((category) => category.name.trim().toLocaleLowerCase() === editingProduct.category.trim().toLocaleLowerCase())) || savingProduct || uploadingImage || Boolean(imageUploadError)}
                     className="min-h-12 px-5 py-2.5 text-sm font-bold rounded-xl bg-emerald-700 text-white hover:bg-emerald-800 shadow-sm disabled:opacity-50 cursor-pointer"
                   >
                     {savingProduct ? 'Guardando...' : 'Guardar producto'}
@@ -1753,8 +1753,8 @@ export function StudioEditor({
                         Categoría
                       </label>
                       <select
-                        required
-                        value={editingProduct.category}
+                        required={isNewProduct}
+                        value={categories.find((category) => category.name.trim().toLocaleLowerCase() === editingProduct.category.trim().toLocaleLowerCase())?.name ?? ''}
                         onChange={(e) => setEditingProduct({ ...editingProduct, category: e.target.value })}
                         className="w-full px-3.5 py-2.5 text-sm rounded-lg border border-black/15 bg-white focus:outline-none focus:ring-2 focus:ring-[#171716]"
                       >
@@ -1762,6 +1762,7 @@ export function StudioEditor({
                         {categories.map((category) => <option key={category.id} value={category.name}>{category.name}</option>)}
                       </select>
                       {categories.length === 0 && <p className="mt-1 text-[10px] text-red-600">Crea una categoría antes de subir artículos.</p>}
+                      {!isNewProduct && categories.length > 0 && !categories.some((category) => category.name.trim().toLocaleLowerCase() === editingProduct.category.trim().toLocaleLowerCase()) && <p className="mt-1 text-[10px] text-amber-700">Este artículo está en «{UNCATEGORIZED_LABEL}». Elige una categoría para organizarlo.</p>}
                     </div>
 
                     <div>
