@@ -3,13 +3,14 @@ import { UserPlus, Save, ShieldCheck, RefreshCw, UserMinus, Pencil } from 'lucid
 import { supabase } from '../lib/supabase';
 
 type Action = 'view' | 'create' | 'edit' | 'delete';
-type Module = 'accounting' | 'sales' | 'inventory' | 'settings';
+type Module = 'accounting' | 'sales' | 'inventory' | 'settings' | 'payroll';
 type Role = { id: string; name: string; description: string; permissions: Record<string, Action[]>; is_active: boolean; store_id: string };
 type Assignment = { id: string; user_id: string; role_id: string; user_email: string | null; user_display_name: string | null; is_active: boolean; assigned_at: string };
 type Member = { user_id: string; email: string; display_name: string };
 
 const MODULES: Array<{ key: Module; label: string }> = [
   { key: 'accounting', label: 'Contabilidad' },
+  { key: 'payroll', label: 'Nóminas y planillas' },
   { key: 'sales', label: 'Ventas y pedidos' },
   { key: 'inventory', label: 'Productos e inventario' },
   { key: 'settings', label: 'Configuración de tienda' },
