@@ -471,7 +471,15 @@ export function AccountingDashboard({ store, settings, orders, onExit }: Props) 
         image:col('image','imageurl','imagen','fotografia')
       };
       if (indexes.name < 0) throw new Error('Falta la columna obligatoria Nombre / Name.');
-      const amount = (v:string, fallback:number) => { if (!v.trim()) return fallback; const n=Number(v.replace(/\s/g,'').replace(',','.')); if(!Number.isFinite(n)||n<0) throw new Error('Hay un precio, costo o impuesto no válido.'); return n; };
+      const amount = (v:string, fallback:number) => {
+        if (!v.trim()) return fallback;
+        let clean=v.replace(/[^0-9,.-]/g,'').trim();
+        if(clean.includes(',')&&clean.includes('.')) clean=clean.lastIndexOf(',')>clean.lastIndexOf('.')?clean.replace(/\./g,'').replace(',','.'):clean.replace(/,/g,'');
+        else if(clean.includes(',')) clean=/,\d{1,2}$/.test(clean)?clean.replace(',','.'):clean.replace(/,/g,'');
+        const n=Number(clean);
+        if(!Number.isFinite(n)||n<0) throw new Error('Hay un precio, costo o impuesto no válido.');
+        return n;
+      };
       const stockValue = (v:string, fallback:number|null) => { if(!v.trim()) return fallback; const n=Number(v); if(!Number.isInteger(n)||n<0) throw new Error('Las existencias deben ser un entero igual o mayor que cero.'); return n; };
       const existingBySku = new Map(inventoryProducts.filter(p=>p.sku?.trim()).map(p=>[p.sku.trim().toLowerCase(),p]));
       const seen = new Set<string>();
