@@ -524,7 +524,7 @@ export function AccountingDashboard({ store, settings, orders, onExit }: Props) 
           ...(existing || {}), id:existing?.id || crypto.randomUUID(), store_id:store.id, owner_uid:store.ownerUid,
           is_public:existing?.is_public ?? false, name, category:value(indexes.category,existing?.category || 'General'),
           description:value(indexes.description,existing?.description || ''), sku,
-          price, cost_price:cost, stock_quantity:stock, stock_status:stock===0?'out_of_stock':'in_stock',
+          price, cost_price:cost, stock_quantity:stock, stock_status:stock===null?(existing?.stock_status || 'in_stock'):stock===0?'out_of_stock':'in_stock',
           unit:value(indexes.unit,existing?.unit || 'unidad'), tax_rate:tax, reorder_level:reorder,
           image_url:value(indexes.image,existing?.image_url || ''), gallery_urls:existing?.gallery_urls || [],
           variants:existing?.variants || ['Estándar'], price_mode:existing?.price_mode || 'fixed',
@@ -857,6 +857,8 @@ export function AccountingDashboard({ store, settings, orders, onExit }: Props) 
         const cells=parsed[i];const value=(index:number)=>index<0?'':(cells[index]||'').trim();
         const rawCode=value(ix.code);const debitRaw=value(ix.debit);const creditRaw=value(ix.credit);
         if(!rawCode && !debitRaw && !creditRaw) continue;
+        const importedCurrency=value(ix.currency).toUpperCase();
+        if(importedCurrency && importedCurrency!==currentCurrency.toUpperCase()) throw new Error('Fila '+(i+1)+': la moneda '+importedCurrency+' no coincide con la moneda contable '+currentCurrency+'. No se realiza conversión automática.');
         const code=(/^[A-Za-z0-9._-]+/.exec(rawCode)||[])[0]||rawCode;
         const account=accounts.find(a=>a.account_code.toLowerCase()===code.toLowerCase()) ||
           (ix.accountName>=0?accounts.find(a=>a.name.toLowerCase()===value(ix.accountName).toLowerCase()):undefined);
@@ -874,6 +876,7 @@ export function AccountingDashboard({ store, settings, orders, onExit }: Props) 
       }
       if(!groups.size) throw new Error('No hay líneas válidas para importar.');
       for(const [key,group] of groups){
+        if(periodClosures.some(period=>group.date>=period.period_start && group.date<=period.period_end)) throw new Error('El asiento '+key+' corresponde a un período contable cerrado.');
         const debit=group.lines.reduce((sum,line)=>sum+line.debit,0);
         const credit=group.lines.reduce((sum,line)=>sum+line.credit,0);
         if(group.lines.length<2 || debit<=0 || Math.round(debit*100)!==Math.round(credit*100))
