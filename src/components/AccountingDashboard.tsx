@@ -882,16 +882,15 @@ export function AccountingDashboard({ store, settings, orders, onExit }: Props) 
         if(group.lines.length<2 || debit<=0 || Math.round(debit*100)!==Math.round(credit*100))
           throw new Error('El asiento "'+key+'" no cuadra. Débitos: '+debit.toFixed(2)+'; créditos: '+credit.toFixed(2)+'. No se importó ese asiento.');
       }
-      for(const [key,group] of groups){
-        const {error:rpcError}=await supabase.rpc('create_accounting_journal',{
-          p_store_id:store.id,p_journal_date:group.date,
-          p_description:group.description || (mode==='journal'?'Asiento importado':'Saldos contables importados'),
-          p_reference:('IMPORT-'+(group.reference||key)).slice(0,120),
-          p_lines:group.lines
-        });
-        if(rpcError) throw new Error('No se pudo guardar el asiento '+key+': '+rpcError.message);
-      }
-      setNotice('Importación completada: '+groups.size+' asiento(s) balanceado(s) incorporado(s) al libro diario. Los registros originales no se modificaron.');
+      const importPayload=Array.from(groups.entries()).map(([key,group])=>({
+        journal_date:group.date,
+        description:group.description || (mode==='journal'?'Asiento importado':'Saldos contables importados'),
+        reference:('IMPORT-'+(group.reference||key)).slice(0,120),
+        lines:group.lines
+      }));
+      const {error:rpcError}=await supabase.rpc('import_accounting_journals',{p_store_id:store.id,p_journals:importPayload});
+      if(rpcError) throw new Error('No se importó ningún asiento: '+rpcError.message);
+      setNotice('Importación completada: '+groups.size+' asiento(s) balanceado(s) incorporado(s) al libro diario en una sola operación. Los registros originales no se modificaron.');
       await load();
     } catch(cause){setError(cause instanceof Error?cause.message:'No se pudo importar el archivo contable.');}
     finally{setAccountingImporting(false);}
