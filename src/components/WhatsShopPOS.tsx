@@ -8,7 +8,7 @@ import { MobileBarcodeScanner } from './MobileBarcodeScanner';
 type Product = { id: string; name: string; sku: string; price: number; tax_rate: number; image_url: string; stock_quantity: number | null; stock_status: string; category: string };
 type CartLine = { product: Product; quantity: number };
 type LiveCartRow = { store_id: string; items: Array<{ product_id: string; quantity: number }>; revision: number; updated_at: string };
-type Sale = { id: string; sale_number: string; customer_name: string; payment_method: string; currency: string; subtotal: number; discount: number; tax_total: number; total: number; created_at: string; status: string };
+type Sale = { id: string; sale_number: string; customer_name: string; customer_phone: string; payment_method: string; currency: string; subtotal: number; discount: number; tax_total: number; total: number; created_at: string; status: string };
 type Props = { store: StoreRecord; onExit: () => void };
 
 const money = (n: number, currency: string) => {
@@ -43,6 +43,7 @@ export function WhatsShopPOS({ store, onExit }: Props) {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [lastSale, setLastSale] = useState<Sale | null>(null);
+  const [whatsAppUrl, setWhatsAppUrl] = useState('');
 
   const applyLiveCart = useCallback((raw: unknown, sourceProducts?: Product[]) => {
     const row = (Array.isArray(raw) ? raw[0] : raw) as LiveCartRow | null;
@@ -60,7 +61,7 @@ export function WhatsShopPOS({ store, onExit }: Props) {
     const [productResult, settingResult, salesResult] = await Promise.all([
       supabase.from('products').select('id,name,sku,price,tax_rate,image_url,stock_quantity,stock_status,category').eq('store_id', store.id).order('name'),
       supabase.from('accounting_settings').select('currency,tax_rate,tax_inclusive').eq('store_id', store.id).maybeSingle(),
-      supabase.from('pos_sales').select('id,sale_number,customer_name,payment_method,currency,subtotal,discount,tax_total,total,created_at,status').eq('store_id', store.id).order('created_at', { ascending: false }).limit(100),
+      supabase.from('pos_sales').select('id,sale_number,customer_name,customer_phone,payment_method,currency,subtotal,discount,tax_total,total,created_at,status').eq('store_id', store.id).order('created_at', { ascending: false }).limit(100),
     ]);
     const loadedProducts = (productResult.data || []) as Product[];
     if (productResult.error) setError(productResult.error.message);
@@ -143,8 +144,16 @@ export function WhatsShopPOS({ store, onExit }: Props) {
   const checkout = async () => {
     if (!cart.length || saving) return;
     if (payment === 'card') { setError('El cobro con tarjeta requiere un datáfono compatible y la integración autorizada de tu banco. Registra el equipo en Dispositivos; hasta recibir aprobación bancaria real, WhatsShop no marcará esta venta como pagada.'); return; }
+    const checkoutPhone = phone.trim();
+    const whatsappDigits = checkoutPhone.replace(/\D/g, '');
+    if (checkoutPhone && (whatsappDigits.length < 8 || whatsappDigits.length > 15)) {
+      setError('El número de WhatsApp debe incluir el código de país y tener entre 8 y 15 dígitos.');
+      return;
+    }
+    // Reserve a tab from the payment click; browsers may block a new tab after the async sale RPC.
+    const whatsappWindow = checkoutPhone ? window.open('about:blank', '_blank') : null;
     const checkoutRevision = liveCartRevision;
-    setSaving(true); setError(''); setNotice('');
+    setSaving(true); setError(''); setNotice(''); setWhatsAppUrl('');
     try {
       const { data, error: rpcError } = await supabase.rpc('create_pos_sale', {
         p_store_id: store.id,
@@ -157,14 +166,40 @@ export function WhatsShopPOS({ store, onExit }: Props) {
       });
       if (rpcError) throw rpcError;
       const result = data as { sale_id: string; sale_number: string; subtotal: number; discount: number; tax_total: number; total: number; currency: string };
-      const completed: Sale = { id: result.sale_id, sale_number: result.sale_number, customer_name: customer || 'Cliente general', payment_method: payment, currency: result.currency || currency, subtotal: result.subtotal, discount: result.discount, tax_total: result.tax_total, total: result.total, created_at: new Date().toISOString(), status: 'completed' };
+      const completed: Sale = { id: result.sale_id, sale_number: result.sale_number, customer_name: customer || 'Cliente general', customer_phone: checkoutPhone, payment_method: payment, currency: result.currency || currency, subtotal: result.subtotal, discount: result.discount, tax_total: result.tax_total, total: result.total, created_at: new Date().toISOString(), status: 'completed' };
       setLastSale(completed); setSales(current => [completed, ...current]); setNotice('¡Venta registrada! El inventario y la contabilidad se actualizaron.');
+      if (checkoutPhone) {
+        const itemLines = cart.map(line => '• ' + line.product.name + ' × ' + line.quantity + ': ' + money(Number(line.product.price) * line.quantity, completed.currency)).join('\n');
+        const receiptMessage = [
+          '*' + store.storeName + '*',
+          '*Comprobante de compra*',
+          'Factura: ' + completed.sale_number,
+          'Fecha: ' + new Date(completed.created_at).toLocaleString('es-NI'),
+          'Cliente: ' + completed.customer_name,
+          '',
+          itemLines,
+          '',
+          'Subtotal: ' + money(Number(completed.subtotal), completed.currency),
+          'Descuento: -' + money(Number(completed.discount), completed.currency),
+          'Impuestos: ' + money(Number(completed.tax_total), completed.currency),
+          '*TOTAL: ' + money(Number(completed.total), completed.currency) + '*',
+          'Pago: ' + (paymentLabels[completed.payment_method] || completed.payment_method),
+          '',
+          '¡Gracias por su compra!'
+        ].join('\n');
+        const url = 'https://wa.me/' + whatsappDigits + '?text=' + encodeURIComponent(receiptMessage);
+        if (whatsappWindow && !whatsappWindow.closed) whatsappWindow.location.href = url;
+        else setWhatsAppUrl(url);
+      }
       const { data: clearedCart, error: clearError } = await supabase.rpc('pos_clear_live_cart', { p_store_id: store.id, p_expected_revision: checkoutRevision });
       if (clearError) setError('Venta cobrada, pero no se pudo limpiar la factura compartida: ' + clearError.message);
       else applyLiveCart(clearedCart);
       setCustomer('Cliente general'); setPhone(''); setDiscount('0'); setNotes(''); setTab('history');
       await load();
-    } catch (cause) { setError(cause instanceof Error ? cause.message : 'No se pudo completar la venta.'); }
+    } catch (cause) {
+      if (whatsappWindow && !whatsappWindow.closed) whatsappWindow.close();
+      setError(cause instanceof Error ? cause.message : 'No se pudo completar la venta.');
+    }
     finally { setSaving(false); }
   };
 
@@ -194,11 +229,11 @@ export function WhatsShopPOS({ store, onExit }: Props) {
       </div>
       <aside ref={invoiceRef} className="order-3 space-y-4 rounded-2xl border border-border bg-card p-4 xl:order-2 xl:col-start-2 xl:row-start-1 xl:row-span-2 xl:sticky xl:top-24"><div className="flex items-center justify-between"><h2 className="text-lg font-bold">Factura en vivo</h2><button type="button" onClick={() => scanSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })} className="rounded-lg border border-primary/30 px-3 py-2 text-xs font-semibold text-primary">Seguir escaneando</button><span className="rounded-full bg-muted px-2.5 py-1 text-xs">{cart.reduce((n,x)=>n+x.quantity,0)} artículos</span></div>
         <div className="max-h-64 space-y-3 overflow-y-auto">{cart.length ? cart.map(x=><div key={x.product.id} className="flex items-center gap-2"><div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold">{x.product.name}</p><p className="text-xs text-muted-foreground">{money(Number(x.product.price),currency)}</p></div><div className="flex items-center gap-1"><button onClick={()=>void changeQty(x.product.id,-1)} className="rounded-lg border border-border p-1.5"><Minus size={13}/></button><span className="w-6 text-center text-sm font-semibold">{x.quantity}</span><button onClick={()=>void add(x.product)} className="rounded-lg border border-border p-1.5"><Plus size={13}/></button></div><button onClick={()=>void changeQty(x.product.id,-x.quantity)} className="p-1.5 text-muted-foreground hover:text-red-600" aria-label="Quitar"><Trash2 size={15}/></button></div>) : <p className="py-8 text-center text-sm text-muted-foreground">Selecciona productos para comenzar.</p>}</div>
-        <div className="space-y-2 border-t border-border pt-3"><label className="block text-xs font-medium">Nombre del cliente<input value={customer} onChange={e=>setCustomer(e.target.value)} className="mt-1 h-10 w-full rounded-lg border border-input bg-background px-3 text-sm"/></label><label className="block text-xs font-medium">Teléfono (opcional)<input value={phone} onChange={e=>setPhone(e.target.value)} className="mt-1 h-10 w-full rounded-lg border border-input bg-background px-3 text-sm" placeholder="Número de contacto"/></label><div className="grid grid-cols-2 gap-2"><label className="block text-xs font-medium">Descuento<input type="number" min="0" max={subtotal} value={discount} onChange={e=>setDiscount(e.target.value)} className="mt-1 h-10 w-full rounded-lg border border-input bg-background px-3 text-sm"/></label><label className="block text-xs font-medium">Forma de pago<select value={payment} onChange={e=>setPayment(e.target.value)} className="mt-1 h-10 w-full rounded-lg border border-input bg-background px-2 text-sm"><option value="cash">Efectivo</option><option value="transfer">Transferencia</option><option value="card">Tarjeta</option><option value="other">Otro</option></select></label></div><label className="block text-xs font-medium">Notas<input value={notes} onChange={e=>setNotes(e.target.value)} className="mt-1 h-10 w-full rounded-lg border border-input bg-background px-3 text-sm" placeholder="Opcional"/></label></div>
+        <div className="space-y-2 border-t border-border pt-3"><label className="block text-xs font-medium">Nombre del cliente<input value={customer} onChange={e=>setCustomer(e.target.value)} className="mt-1 h-10 w-full rounded-lg border border-input bg-background px-3 text-sm"/></label><label className="block text-xs font-medium">WhatsApp del cliente (opcional)<input type="tel" inputMode="tel" autoComplete="tel" value={phone} onChange={e=>setPhone(e.target.value)} className="mt-1 h-10 w-full rounded-lg border border-input bg-background px-3 text-sm" placeholder="+505 8888 8888"/><span className="mt-1 block text-[10px] text-muted-foreground">Incluye el código de país. Al cobrar, se abrirá WhatsApp con el comprobante preparado.</span></label><div className="grid grid-cols-2 gap-2"><label className="block text-xs font-medium">Descuento<input type="number" min="0" max={subtotal} value={discount} onChange={e=>setDiscount(e.target.value)} className="mt-1 h-10 w-full rounded-lg border border-input bg-background px-3 text-sm"/></label><label className="block text-xs font-medium">Forma de pago<select value={payment} onChange={e=>setPayment(e.target.value)} className="mt-1 h-10 w-full rounded-lg border border-input bg-background px-2 text-sm"><option value="cash">Efectivo</option><option value="transfer">Transferencia</option><option value="card">Tarjeta</option><option value="other">Otro</option></select></label></div><label className="block text-xs font-medium">Notas<input value={notes} onChange={e=>setNotes(e.target.value)} className="mt-1 h-10 w-full rounded-lg border border-input bg-background px-3 text-sm" placeholder="Opcional"/></label></div>
         <div className="space-y-2 border-t border-border pt-3 text-sm"><div className="flex justify-between text-muted-foreground"><span>Subtotal</span><span>{money(subtotal,currency)}</span></div><div className="flex justify-between text-muted-foreground"><span>Descuento</span><span>-{money(discountAmount,currency)}</span></div><div className="flex justify-between text-muted-foreground"><span>Impuestos ({taxRate}%)</span><span>{money(tax,currency)}</span></div><div className="flex justify-between border-t border-border pt-2 text-lg font-bold"><span>Total</span><span>{money(total,currency)}</span></div></div>
         <button disabled={!cart.length||saving} onClick={()=>void checkout()} className={`flex min-h-12 w-full items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-extrabold transition-all duration-200 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-emerald-500/30 disabled:cursor-not-allowed ${cart.length && !saving ? "bg-emerald-600 text-white shadow-lg shadow-emerald-600/25 ring-2 ring-emerald-500/40 hover:bg-emerald-700 active:scale-[0.99]" : "bg-slate-200 text-slate-500 shadow-none dark:bg-slate-800 dark:text-slate-400"}`}>{saving?<><span className="animate-spin">◌</span>Procesando venta…</>:<><Wallet size={18}/>Cobrar {money(total,currency)}</>}</button><p className="text-center text-[11px] text-muted-foreground">La venta se guarda en la contabilidad y descuenta existencias.</p>
       </aside>
     </div> : <div className="overflow-hidden rounded-2xl border border-border bg-card"><div className="border-b border-border p-4"><h2 className="font-bold">Historial de ventas</h2><p className="text-xs text-muted-foreground">Últimas 100 facturas presenciales</p></div>{sales.length?<div className="divide-y divide-border">{sales.map(s=><div key={s.id} className="flex flex-wrap items-center justify-between gap-3 p-4"><div className="min-w-0"><p className="font-semibold">{s.sale_number}</p><p className="text-xs text-muted-foreground">{s.customer_name} · {new Date(s.created_at).toLocaleString('es-NI')} · {paymentLabels[s.payment_method]||s.payment_method}</p></div><div className="flex items-center gap-3"><span className="font-bold">{money(Number(s.total),s.currency)}</span><button onClick={()=>printReceipt(s)} className="rounded-lg border border-border p-2 hover:bg-muted" aria-label="Imprimir recibo"><Printer size={17}/></button></div></div>)}</div>:<div className="p-12 text-center text-sm text-muted-foreground">Todavía no hay ventas presenciales.</div>}</div>}
-    {lastSale && <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-emerald-300 bg-emerald-50 p-4 dark:bg-emerald-950/20"><div><p className="font-semibold text-emerald-900 dark:text-emerald-200">Venta completada · {lastSale.sale_number}</p><p className="text-sm text-emerald-800 dark:text-emerald-300">Total: {money(Number(lastSale.total),lastSale.currency)}</p></div><div className="flex gap-2"><button onClick={()=>printReceipt(lastSale)} className="inline-flex items-center gap-2 rounded-xl border border-emerald-700/30 px-3 py-2 text-sm font-semibold text-emerald-900 dark:text-emerald-200"><Printer size={16}/>Imprimir recibo</button><button onClick={()=>setLastSale(null)} className="rounded-xl p-2 text-emerald-900 dark:text-emerald-200" aria-label="Cerrar"><X size={17}/></button></div></div>}
+    {lastSale && <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-emerald-300 bg-emerald-50 p-4 dark:bg-emerald-950/20"><div><p className="font-semibold text-emerald-900 dark:text-emerald-200">Venta completada · {lastSale.sale_number}</p><p className="text-sm text-emerald-800 dark:text-emerald-300">Total: {money(Number(lastSale.total),lastSale.currency)}</p></div><div className="flex flex-wrap gap-2">{whatsAppUrl && <button onClick={()=>window.open(whatsAppUrl, '_blank')} className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-3 py-2 text-sm font-semibold text-white">Abrir WhatsApp</button>}<button onClick={()=>printReceipt(lastSale)} className="inline-flex items-center gap-2 rounded-xl border border-emerald-700/30 px-3 py-2 text-sm font-semibold text-emerald-900 dark:text-emerald-200"><Printer size={16}/>Imprimir recibo</button><button onClick={()=>setLastSale(null)} className="rounded-xl p-2 text-emerald-900 dark:text-emerald-200" aria-label="Cerrar"><X size={17}/></button></div></div>}
   </section>;
 }
