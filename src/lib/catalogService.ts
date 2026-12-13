@@ -67,7 +67,7 @@ export const PLAN_CATALOG: Record<
     maxAgents: 1,
     description: 'Ideal para emprender con tu primer catálogo y recibir pedidos por WhatsApp.',
     features: [
-      'Hasta 50 productos',
+      'Productos e inventario ilimitados',
       'Hasta 2 fotos por producto',
       'Soporte técnico incluido durante 2 meses',
       'Publicidad en redes sociales: 1 imagen al mes',
@@ -85,7 +85,7 @@ export const PLAN_CATALOG: Record<
     maxAgents: 2,
     description: 'Para comercios en crecimiento con mayor inventario y múltiples catálogos.',
     features: [
-      'Hasta 250 productos',
+      'Productos e inventario ilimitados',
       'Hasta 3 fotos por producto',
       'Soporte técnico incluido durante 3 meses',
       'Publicidad en redes sociales: 2 imágenes al mes',
@@ -103,7 +103,7 @@ export const PLAN_CATALOG: Record<
     maxAgents: 5,
     description: 'Para distribuidoras y marcas con catálogos extensos y exportación Meta.',
     features: [
-      'Hasta 1,000 productos',
+      'Productos e inventario ilimitados',
       'Hasta 5 fotos por producto',
       'Soporte técnico incluido durante 6 meses',
       'Publicidad en redes sociales: 3 imágenes al mes, una cada semana',
@@ -121,7 +121,7 @@ export const PLAN_CATALOG: Record<
     maxAgents: 10,
     description: 'Para operaciones con varios vendedores y un inventario centralizado.',
     features: [
-      'Hasta 5,000 productos',
+      'Productos e inventario ilimitados',
       'Hasta 8 fotos por producto',
       'Soporte técnico incluido durante 6 meses',
       'Publicidad en redes sociales: 4 imágenes al mes, una cada semana',
@@ -136,16 +136,16 @@ export const PLAN_CATALOG: Record<
 
 export const DEFAULT_PLATFORM_PLANS: PlatformSettingsRecord = {
   id: 'plans',
-  freeMaxProducts: 50,
+  freeMaxProducts: 2147483647,
   freeMaxStorageMb: 20,
-  proMaxProducts: 250,
+  proMaxProducts: 2147483647,
   proMaxStorageMb: 250,
-  businessMaxProducts: 1000,
+  businessMaxProducts: 2147483647,
   businessMaxStorageMb: 1024,
-  enterpriseMaxProducts: 5000,
+  enterpriseMaxProducts: 2147483647,
   enterpriseMaxStorageMb: 2048,
   subscriptionPlans: [
-    { id: 'trial-month', label: 'Mes de prueba', durationMonths: 1, priceUsd: 1, annualDiscountPercent: 0, description: 'Primer mes de prueba por $1', features: ['Acceso durante 30 días', 'Hasta 50 productos', 'Catálogo digital y pedidos por WhatsApp', 'Soporte: únicamente asistencia de instalación; no incluye soporte técnico', 'Publicidad en redes sociales: no incluida'], plan: 'free', enabled: true },
+    { id: 'trial-month', label: 'Mes de prueba', durationMonths: 1, priceUsd: 1, annualDiscountPercent: 0, description: 'Primer mes de prueba por $1', features: ['Acceso durante 30 días', 'Productos e inventario ilimitados', 'Catálogo digital y pedidos por WhatsApp', 'Soporte: únicamente asistencia de instalación; no incluye soporte técnico', 'Publicidad en redes sociales: no incluida'], plan: 'free', enabled: true },
     { id: 'initial', label: 'Inicial', durationMonths: 1, priceUsd: 5, annualDiscountPercent: 20, description: 'Para comenzar a vender con tu propio catálogo.', features: PLAN_CATALOG.free.features, plan: 'free', enabled: true },
     { id: 'gold', label: 'Pro', durationMonths: 1, priceUsd: 10, annualDiscountPercent: 20, description: 'Para comercios en crecimiento.', features: PLAN_CATALOG.pro.features, plan: 'pro', enabled: true },
     { id: 'pro-plus', label: 'Plan US$15', durationMonths: 1, priceUsd: 15, annualDiscountPercent: 20, description: 'Plan de US$15 con hasta 5 sucursales incluidas.', features: PLAN_CATALOG.pro.features, plan: 'pro', enabled: true },
@@ -286,21 +286,21 @@ export function getPlanLimits(
   switch (plan) {
     case 'enterprise':
       return {
-        maxProducts: settings.enterpriseMaxProducts ?? 5000,
+        maxProducts: 2147483647,
         maxStorageMb: settings.enterpriseMaxStorageMb ?? 2048,
         maxImagesPerProduct: PLAN_CATALOG.enterprise.maxImagesPerProduct,
         maxAgents: PLAN_CATALOG.enterprise.maxAgents,
       };
     case 'business':
       return {
-        maxProducts: settings.businessMaxProducts,
+        maxProducts: 2147483647,
         maxStorageMb: settings.businessMaxStorageMb,
         maxImagesPerProduct: PLAN_CATALOG.business.maxImagesPerProduct,
         maxAgents: PLAN_CATALOG.business.maxAgents,
       };
     case 'pro':
       return {
-        maxProducts: settings.proMaxProducts,
+        maxProducts: 2147483647,
         maxStorageMb: settings.proMaxStorageMb,
         maxImagesPerProduct: PLAN_CATALOG.pro.maxImagesPerProduct,
         maxAgents: PLAN_CATALOG.pro.maxAgents,
@@ -308,7 +308,7 @@ export function getPlanLimits(
     case 'free':
     default:
       return {
-        maxProducts: settings.freeMaxProducts,
+        maxProducts: 2147483647,
         maxStorageMb: settings.freeMaxStorageMb,
         maxImagesPerProduct: PLAN_CATALOG.free.maxImagesPerProduct,
         maxAgents: PLAN_CATALOG.free.maxAgents,
