@@ -439,3 +439,28 @@
     grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)) !important;
   }
 }
+
+
+/* Native color controls remain tappable in the store design editor on mobile. */
+.studio-editor-shell .store-design-color-picker {
+  display: block !important;
+  appearance: auto !important;
+  -webkit-appearance: color-swatch !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+  pointer-events: auto !important;
+  touch-action: manipulation !important;
+  position: relative !important;
+  z-index: 2 !important;
+  background: transparent !important;
+}
+.studio-editor-shell .store-design-color-picker::-webkit-color-swatch-wrapper {
+  padding: 2px !important;
+}
+.studio-editor-shell .store-design-color-picker::-webkit-color-swatch {
+  border: 1px solid rgba(0,0,0,.18) !important;
+  border-radius: 6px !important;
+}
+.studio-editor-shell [id="custom-accent-picker"] {
+  flex: 0 0 44px !important;
+}
