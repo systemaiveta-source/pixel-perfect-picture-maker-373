@@ -1136,9 +1136,7 @@ export async function upsertProductRecord(store: StoreRecord, product: CatalogPr
     featured: payload.featured, consultations_count: isNew ? 0 : payload.consultationsCount,
     category_data: payload.categoryData,
   };
-  // Inventory is the source of truth. Catalog edits must never write stale
-  // stock, price, cost, SKU, tax, brand or category values back over inventory.
-  // Only publication-facing fields are patched for an existing inventory item.
+  // Persist inventory fields edited explicitly in the product editor.
   const catalogPatch = {
     is_public: isPublic,
     description: payload.description,
@@ -1146,6 +1144,15 @@ export async function upsertProductRecord(store: StoreRecord, product: CatalogPr
     gallery_urls: payload.galleryUrls,
     variants: payload.variants,
     featured: payload.featured,
+    price: payload.price,
+    cost_price: payload.costPrice,
+    unit: payload.unit,
+    tax_rate: payload.taxRate,
+    price_mode: payload.priceMode,
+    margin_percentage: payload.marginPercentage,
+    stock_quantity: payload.stockQuantity,
+    stock_status: payload.stockStatus === 'available' ? 'in_stock' : payload.stockStatus,
+    sku: payload.sku,
     updated_at: payload.updatedAt,
   };
   // Dish details (options, notes and linked complements) are edited in the
