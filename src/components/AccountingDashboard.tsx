@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { FormEvent } from 'react';
 import { supabase } from '../lib/supabase';
 import { MobileBarcodeScanner } from './MobileBarcodeScanner';
+import { PayrollDashboard } from './PayrollDashboard';
 import type { StoreRecord, StoreSettingsRecord, OrderRecord } from '../types/catalog';
 
 type Account = { id: string; account_code: string; name: string; account_type: string; normal_balance: string; is_system: boolean; is_active: boolean; parent_account_id?: string | null };
@@ -34,7 +35,7 @@ interface Props {
 }
 
 export function AccountingDashboard({ store, settings, orders, rolePermissions, onExit }: Props) {
-  const [tab, setTab] = useState<'overview' | 'expenses' | 'documents' | 'contacts' | 'inventory' | 'bank' | 'journal' | 'accounts' | 'reports' | 'receivables' | 'closing'>('overview');
+  const [tab, setTab] = useState<'overview' | 'expenses' | 'documents' | 'contacts' | 'inventory' | 'bank' | 'journal' | 'accounts' | 'reports' | 'receivables' | 'closing' | 'payroll'>('overview');
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [journals, setJournals] = useState<Journal[]>([]);
   const [lines, setLines] = useState<JournalLine[]>([]);
@@ -71,6 +72,7 @@ export function AccountingDashboard({ store, settings, orders, rolePermissions, 
   const [paymentForm, setPaymentForm] = useState({ date: today(), method: 'cash', cashAccount: '', amount: '', reference: '', notes: '' });
   const [loading, setLoading] = useState(true);
   const [canViewInventory, setCanViewInventory] = useState(true);
+  const [canViewPayroll, setCanViewPayroll] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
@@ -90,6 +92,7 @@ export function AccountingDashboard({ store, settings, orders, rolePermissions, 
       const { data: auth } = await supabase.auth.getUser();
       if (!auth.user) throw new Error('Inicia sesión para acceder a la contabilidad.');
       const isOwner = auth.user.id === store.ownerUid;
+      setCanViewPayroll(isOwner || (rolePermissions.payroll || []).includes('view'));
       if (!isOwner && !(rolePermissions.accounting || []).includes('view')) throw new Error('Tu rol no tiene permiso para consultar la contabilidad.');
       setCanViewInventory(isOwner || (rolePermissions.inventory || []).includes('view'));
       if (isOwner) {
@@ -915,8 +918,8 @@ export function AccountingDashboard({ store, settings, orders, rolePermissions, 
   };
 
   const nav = ([
-    ['overview','Resumen'],['expenses','Gastos'],['documents','Facturas y compras'],['contacts','Contactos'],['inventory','Inventario'],['bank','Flujo de caja'],['journal','Libro diario'],['accounts','Plan de cuentas'],['receivables','Por cobrar'],['closing','Cierres'],['reports','Informes'],
-  ] as const).filter(([key]) => key !== 'inventory' || canViewInventory);
+    ['overview','Resumen'],['expenses','Gastos'],['documents','Facturas y compras'],['contacts','Contactos'],['inventory','Inventario'],['bank','Flujo de caja'],['journal','Libro diario'],['accounts','Plan de cuentas'],['receivables','Por cobrar'],['closing','Cierres'],['reports','Informes'],['payroll','Nóminas y planillas'],
+  ] as const).filter(([key]) => key === 'inventory' ? canViewInventory : key !== 'payroll' || canViewPayroll);
 
   return <div className="space-y-5">
     <div className="flex flex-wrap items-center justify-between gap-3">
@@ -930,6 +933,7 @@ export function AccountingDashboard({ store, settings, orders, rolePermissions, 
     {error && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">{error}</p>}
     {notice && <p role="status" className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">{notice}</p>}
     {loading ? <div className="rounded-xl border bg-white p-8 text-center text-sm text-[#5C5B57]">Cargando libros y movimientos…</div> : <>
+      {tab === 'payroll' && <PayrollDashboard store={store} rolePermissions={rolePermissions} />}
       {tab === 'overview' && <>
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
           {[
