@@ -1139,6 +1139,9 @@ export function MerchantDashboard({
 
   const handleSaveCategory = async (name: string, existingId?: string) => {
     if (!store) return;
+    const previousCategory = existingId
+      ? categories.find((category) => category.id === existingId)
+      : undefined;
     const saved = await saveCategoryRecord(
       store,
       name,
@@ -1148,6 +1151,17 @@ export function MerchantDashboard({
     setCategories((prev) =>
       existingId ? prev.map((c) => (c.id === existingId ? saved : c)) : [...prev, saved]
     );
+
+    // saveCategoryRecord also renames linked product rows in Supabase.
+    // Keep the in-memory catalog in sync immediately so the editor does not
+    // show the old category or overwrite the renamed category on the next save.
+    if (previousCategory && previousCategory.name !== saved.name) {
+      setProductRecords((prev) => prev.map((product) =>
+        product.category === previousCategory.name
+          ? { ...product, category: saved.name }
+          : product
+      ));
+    }
   };
 
   const handleDeleteCategory = async (categoryId: string) => {
