@@ -1233,6 +1233,11 @@ export function MerchantDashboard({
 
   const handleConfirmPaymentAndDispatch = async (order: OrderRecord) => {
     if (updatingOrderId === order.id) return;
+    const currentConfig = config;
+    if (!currentConfig) {
+      window.alert('La configuración de la tienda todavía no está disponible. Espera a que termine de cargar y vuelve a intentarlo.');
+      return;
+    }
     // A completed order or a delivery already marked delivered is terminal:
     // reopening its voucher must never roll it back or request another driver.
     if (order.status === 'completed' || order.externalDeliveryStatus === 'delivered') {
@@ -1269,7 +1274,7 @@ export function MerchantDashboard({
         : item));
       setStatusReadyToSend(previous => ({ ...previous, [order.id]: true }));
       if (phone) {
-        const trackingUrl = buildOrderTrackingUrl(config, order.trackingCode || '', store?.slug);
+        const trackingUrl = buildOrderTrackingUrl(currentConfig, order.trackingCode || '', store?.slug);
         const message = [
           `Hola ${order.customerName}, confirmamos tu pago y tu pedido #${order.id.slice(-6).toUpperCase()} en ${store?.storeName || config?.storeName || 'WhatsShop'} está CONFIRMADO.`,
           oberDispatch ? `OBER recibió la solicitud de entrega. Estado: ${oberDispatch.status}.` : 'El comercio está preparando tu pedido.',

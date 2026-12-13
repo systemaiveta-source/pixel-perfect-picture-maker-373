@@ -6,7 +6,7 @@ type Detector = { detect: (source: HTMLVideoElement) => Promise<ScanResult[]> };
 type DetectorConstructor = new (options?: { formats?: string[] }) => Detector;
 type Props = {
   onDetected: (value: string) => Promise<unknown> | unknown;
-  onExecuteInvoice: () => void;
+  onExecuteInvoice?: () => void;
 };
 
 export function MobileBarcodeScanner({ onDetected, onExecuteInvoice }: Props) {
@@ -103,7 +103,7 @@ export function MobileBarcodeScanner({ onDetected, onExecuteInvoice }: Props) {
 
   const finishScanning = () => {
     stop();
-    onExecuteInvoice();
+    onExecuteInvoice?.();
   };
 
   return <>
@@ -125,8 +125,8 @@ export function MobileBarcodeScanner({ onDetected, onExecuteInvoice }: Props) {
         {lastRead && <p className="mx-4 mt-3 rounded-xl border border-emerald-300 bg-emerald-50 p-2 text-xs text-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-200">Último código leído: <strong className="break-all">{lastRead}</strong>. Puedes presentar el siguiente producto.</p>}
         {error && <p role="alert" className="m-4 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-950/30 dark:text-amber-100">{error}</p>}
         <footer className="flex flex-col gap-2 p-4 sm:flex-row sm:justify-end">
-          <button type="button" onClick={stop} className="rounded-xl border border-border px-4 py-3 text-sm font-semibold">Cerrar sin facturar</button>
-          <button type="button" onClick={finishScanning} className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-3 text-sm font-bold text-white hover:bg-emerald-700"><FileCheck2 size={18}/> Ejecutar factura</button>
+          <button type="button" onClick={stop} className="rounded-xl border border-border px-4 py-3 text-sm font-semibold">{onExecuteInvoice ? 'Cerrar sin facturar' : 'Cerrar escáner'}</button>
+          {onExecuteInvoice && <button type="button" onClick={finishScanning} className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-3 text-sm font-bold text-white hover:bg-emerald-700"><FileCheck2 size={18}/> Ejecutar factura</button>}
         </footer>
       </div>
     </div>}
