@@ -12,7 +12,7 @@ type Expense = { id: string; expense_date: string; vendor_name: string; descript
 type Contact = { id: string; contact_type: string; name: string; email: string; phone: string; tax_id: string; address: string; notes: string };
 type AccountingDocument = { id: string; document_type: string; document_number: string; issue_date: string; due_date: string | null; currency: string; subtotal: number; tax_total: number; total: number; amount_paid: number; status: string; contact_id: string | null; notes: string };
 type StoreCategory = { id: string; name: string };
-type InventoryProduct = { id: string; name: string; sku: string; image_url: string; created_at: string; stock_quantity: number | null; cost_price: number; price: number; unit: string; tax_rate: number; reorder_level: number; stock_status: string; category: string; description: string; category_data?: Record<string, string> };
+type InventoryProduct = { id: string; name: string; sku: string; image_url: string; created_at: string; stock_quantity: number | null; cost_price: number; price: number; unit: string; tax_rate: number; reorder_level: number; stock_status: string; category: string; description: string; is_public: boolean; category_data?: Record<string, string>; gallery_urls?: unknown[]; variants?: unknown[]; price_mode?: string; margin_percentage?: number; featured?: boolean; consultations_count?: number; restaurant_extras?: unknown[]; primary_product_id?: string | null; [key: string]: unknown };
 type InventoryMovement = { id: string; product_id: string; movement_type: string; movement_date: string; quantity: number; unit_cost: number; total_cost: number; reference: string; notes: string };
 type BankReconciliation = { id: string; account_id: string; period_start: string; period_end: string; opening_balance: number; closing_balance: number; status: string };
 type BankStatementLine = { id: string; reconciliation_id: string; transaction_date: string; description: string; reference: string; debit: number; credit: number; matched_journal_line_id: string | null };
@@ -98,7 +98,7 @@ export function AccountingDashboard({ store, settings, orders, onExit }: Props) 
         supabase.from('accounting_expenses').select('*').eq('store_id', store.id).order('expense_date', { ascending: false }).limit(500),
         supabase.from('accounting_documents').select('*').eq('store_id', store.id).order('issue_date', { ascending: false }).limit(500),
         supabase.from('accounting_contacts').select('*').eq('store_id', store.id).order('name'),
-        supabase.from('products').select('id,name,sku,image_url,created_at,stock_quantity,cost_price,price,unit,tax_rate,reorder_level,stock_status,category,description,category_data').eq('store_id', store.id).order('name'),
+        supabase.from('products').select('*').eq('store_id', store.id).order('name'),
         supabase.from('categories').select('id,name').eq('store_id', store.id).order('sort_order'),
         supabase.from('accounting_inventory_movements').select('*').eq('store_id', store.id).order('movement_date', { ascending: false }).limit(500),
         supabase.from('accounting_bank_reconciliations').select('*').eq('store_id', store.id).order('period_end', { ascending: false }),
@@ -491,7 +491,7 @@ export function AccountingDashboard({ store, settings, orders, onExit }: Props) 
         const reorder=amount(value(indexes.reorder),Number(existing?.reorder_level ?? 0));
         if(tax>100 || !Number.isInteger(reorder)) throw new Error('Fila '+(index+2)+': IVA o stock mínimo fuera de rango.');
         return {
-          id:existing?.id || crypto.randomUUID(), store_id:store.id, owner_uid:store.ownerUid,
+          ...(existing || {}), id:existing?.id || crypto.randomUUID(), store_id:store.id, owner_uid:store.ownerUid,
           is_public:existing?.is_public ?? false, name, category:value(indexes.category,existing?.category || 'General'),
           description:value(indexes.description,existing?.description || ''), sku,
           price, cost_price:cost, stock_quantity:stock, stock_status:stock===0?'out_of_stock':'in_stock',
