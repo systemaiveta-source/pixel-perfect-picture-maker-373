@@ -111,7 +111,6 @@ export function WhatsShopPOS({ store, onExit }: Props) {
     applyLiveCart(data);
     setError('');
     setTab('sale');
-    requestAnimationFrame(() => invoiceRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
     return true;
   };
   const changeQty = async (id: string, delta: number) => {
@@ -121,7 +120,7 @@ export function WhatsShopPOS({ store, onExit }: Props) {
 
   const handleBarcodeScan = async (raw: string) => {
     const scanned = raw.trim();
-    if (!scanned) return;
+    if (!scanned) return false;
     let code = scanned;
     try {
       if (scanned.startsWith('http://') || scanned.startsWith('https://')) {
@@ -134,11 +133,18 @@ export function WhatsShopPOS({ store, onExit }: Props) {
     if (!match) {
       setError('Código no encontrado. Registra el código de barras o QR en el campo SKU del producto.');
       setScanCode('');
-      return;
+      return false;
     }
     const added = await add(match);
     setScanCode('');
     if (added) setNotice(match.name + ' agregado · ' + money(Number(match.price), currency));
+    return added;
+  };
+
+  const executeInvoice = () => {
+    setTab('sale');
+    setNotice('Escaneo finalizado. Revisa los productos y el total de la factura antes de cobrar.');
+    requestAnimationFrame(() => invoiceRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
   };
 
   const checkout = async () => {
@@ -223,7 +229,7 @@ export function WhatsShopPOS({ store, onExit }: Props) {
         <div className="flex items-center justify-between gap-3"><div className="min-w-0"><p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Total de la venta</p><p className="text-2xl font-extrabold tabular-nums text-primary">{money(total,currency)}</p></div><div className="shrink-0 rounded-xl bg-primary/10 px-3 py-2 text-right"><p className="text-lg font-bold tabular-nums">{cart.reduce((n,x)=>n+x.quantity,0)}</p><p className="text-[10px] text-muted-foreground">artículos</p></div></div>
         <div className="mt-2 flex flex-wrap gap-1.5">{cart.length ? cart.map(x=><span key={x.product.id} className="inline-flex max-w-full items-center gap-1 rounded-full border border-primary/30 bg-primary/10 px-2.5 py-1 text-xs font-semibold text-foreground"><CheckCircle2 size={13} className="shrink-0 text-primary"/><span className="max-w-[150px] truncate">{x.product.name}</span><span className="text-primary">×{x.quantity}</span></span>) : <span className="text-xs text-muted-foreground">Aún no has agregado productos. Los seleccionados aparecerán aquí.</span>}</div>
       </div>
-      <div className="min-w-0 order-2 space-y-4 xl:order-1 xl:col-start-1"><div ref={scanSectionRef} className="rounded-2xl border border-primary/30 bg-primary/5 p-3"><label className="mb-2 flex items-center gap-2 text-sm font-semibold"><Barcode size={18}/>Escanear código de barras o QR</label><div className="flex flex-col gap-2 sm:flex-row"><input type="text" inputMode="text" autoCapitalize="none" spellCheck={false} value={scanCode} onChange={e=>setScanCode(e.target.value)} onKeyDown={e=>{if(e.key==="Enter"){e.preventDefault();void handleBarcodeScan(scanCode);}}} placeholder="Escribe o escanea el SKU / código…" autoComplete="off" aria-label="Código SKU o código de barras" className="h-12 min-w-0 flex-1 rounded-xl border border-input bg-background px-4 text-base text-foreground placeholder:text-muted-foreground outline-none focus:ring-2 focus:ring-ring"/><button type="button" disabled={!scanCode.trim()} onClick={()=>void handleBarcodeScan(scanCode)} className="min-h-12 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground disabled:cursor-not-allowed disabled:opacity-50">Agregar código</button><MobileBarcodeScanner onDetected={handleBarcodeScan}/></div><p className="mt-1 text-[11px] text-muted-foreground">Usa la cámara trasera del teléfono para leer códigos de barras y QR, o conecta un lector USB/Bluetooth. El código debe estar registrado en el SKU o código del producto.</p></div></div><div className="min-w-0 order-4 space-y-4 xl:order-3 xl:col-start-1"><div className="relative"><Search className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" size={18}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Buscar por nombre, código o categoría…" className="h-12 w-full rounded-xl border border-input bg-background pl-10 pr-4 text-sm outline-none focus:ring-2 focus:ring-ring"/></div>
+      <div className="min-w-0 order-2 space-y-4 xl:order-1 xl:col-start-1"><div ref={scanSectionRef} className="rounded-2xl border border-primary/30 bg-primary/5 p-3"><label className="mb-2 flex items-center gap-2 text-sm font-semibold"><Barcode size={18}/>Escanear código de barras o QR</label><div className="flex flex-col gap-2 sm:flex-row"><input type="text" inputMode="text" autoCapitalize="none" spellCheck={false} value={scanCode} onChange={e=>setScanCode(e.target.value)} onKeyDown={e=>{if(e.key==="Enter"){e.preventDefault();void handleBarcodeScan(scanCode);}}} placeholder="Escribe o escanea el SKU / código…" autoComplete="off" aria-label="Código SKU o código de barras" className="h-12 min-w-0 flex-1 rounded-xl border border-input bg-background px-4 text-base text-foreground placeholder:text-muted-foreground outline-none focus:ring-2 focus:ring-ring"/><button type="button" disabled={!scanCode.trim()} onClick={()=>void handleBarcodeScan(scanCode)} className="min-h-12 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground disabled:cursor-not-allowed disabled:opacity-50">Agregar código</button><MobileBarcodeScanner onDetected={handleBarcodeScan} onExecuteInvoice={executeInvoice}/></div><p className="mt-1 text-[11px] text-muted-foreground">Usa la cámara trasera del teléfono para leer códigos de barras y QR, o conecta un lector USB/Bluetooth. El código debe estar registrado en el SKU o código del producto.</p></div></div><div className="min-w-0 order-4 space-y-4 xl:order-3 xl:col-start-1"><div className="relative"><Search className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" size={18}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Buscar por nombre, código o categoría…" className="h-12 w-full rounded-xl border border-input bg-background pl-10 pr-4 text-sm outline-none focus:ring-2 focus:ring-ring"/></div>
         <div className="flex gap-2 overflow-x-auto pb-1">{categories.map(c=><button key={c} onClick={()=>setCategory(c)} className={`shrink-0 rounded-full px-4 py-2 text-xs font-semibold ${category===c?'bg-primary text-primary-foreground':'border border-border hover:bg-muted'}`}>{c}</button>)}</div>
         {loading ? <div className="rounded-2xl border border-border p-10 text-center text-sm text-muted-foreground">Cargando catálogo…</div> : filtered.length ? <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">{filtered.map(p=><button key={p.id} onClick={()=>void add(p)} aria-pressed={cart.some(x=>x.product.id===p.id)} className={`group relative overflow-hidden rounded-2xl border text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 ${cart.some(x=>x.product.id===p.id) ? "border-primary bg-primary/10 ring-2 ring-primary/40 shadow-md" : "border-border bg-card hover:-translate-y-0.5 hover:border-primary/50 hover:shadow-md"}`}><div className="relative aspect-square bg-muted">{cart.some(x=>x.product.id===p.id) && <div className="absolute right-2 top-2 z-10 flex items-center gap-1 rounded-full bg-primary px-2.5 py-1 text-xs font-bold text-primary-foreground shadow-lg"><CheckCircle2 size={14}/><span>Agregado · ×{cart.find(x=>x.product.id===p.id)?.quantity || 0}</span></div>}{p.image_url?<img src={p.image_url} alt="" loading="lazy" className="h-full w-full object-cover"/>:<div className="flex h-full items-center justify-center text-muted-foreground"><Barcode size={32}/></div>}</div><div className="p-3"><p className="line-clamp-2 min-h-10 text-sm font-semibold">{p.name}</p><p className="mt-1 text-sm font-bold text-primary">{money(Number(p.price),currency)}</p><p className="mt-1 text-[11px] text-muted-foreground">{p.stock_quantity === null ? 'Sin control de stock' : `Existencia: ${p.stock_quantity}`}</p><span className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-primary">{cart.some(x=>x.product.id===p.id) ? <><CheckCircle2 size={14}/>Seleccionado · agregar otra unidad</> : <><Plus size={14}/>Agregar</>}</span></div></button>)}</div> : <div className="rounded-2xl border border-dashed border-border p-10 text-center text-sm text-muted-foreground">No encontramos productos. Revisa tu búsqueda o agrega productos al catálogo.</div>}
       </div>
