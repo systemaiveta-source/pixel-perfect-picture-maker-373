@@ -503,7 +503,17 @@ export function AccountingDashboard({ store, settings, orders, onExit }: Props) 
         return n;
       };
       const stockValue = (v:string, fallback:number|null) => { if(!v.trim()) return fallback; const n=Number(v); if(!Number.isInteger(n)||n<0) throw new Error('Las existencias deben ser un entero igual o mayor que cero.'); return n; };
-      const existingBySku = new Map(inventoryProducts.filter(p=>p.sku?.trim()).map(p=>[p.sku.trim().toLowerCase(),p]));
+      const skuList=Array.from(new Set(parsed.slice(1).map(cells=>indexes.sku<0?'':(cells[indexes.sku]||'').trim().toLowerCase()).filter(Boolean)));
+      const existingBySku = new Map<string, InventoryProduct>();
+      for(let offset=0;offset<skuList.length;offset+=300){
+        const {data:existingRows,error:lookupError}=await supabase.from('products').select('*').eq('store_id',store.id).in('sku',skuList.slice(offset,offset+300));
+        if(lookupError) throw lookupError;
+        for(const item of (existingRows||[]) as InventoryProduct[]){
+          const key=String(item.sku||'').trim().toLowerCase();
+          if(existingBySku.has(key)) throw new Error('Hay SKU duplicados en el inventario actual ('+item.sku+'). Corrige esos duplicados antes de importar para evitar actualizar un producto incorrecto.');
+          if(key) existingBySku.set(key,item);
+        }
+      }
       const seen = new Set<string>();
       const payloads = parsed.slice(1).map((cells,index) => {
         const value=(i:number, fallback='')=>i<0?fallback:(cells[i]??fallback).trim();
