@@ -906,14 +906,27 @@ export function AccountingDashboard({ store, settings, orders, onExit }: Props) 
     finally{setAccountingImporting(false);}
   };
 
-  const exportInventory = () => {
-    const rows = [['Nombre','SKU','Categoría','Descripción','Precio','Costo','Existencias','Unidad','Impuesto','Stock mínimo','Marca','Imagen']];
-    for (const product of inventoryProducts) rows.push([
-      product.name,product.sku,product.category || '',product.description || '',
-      String(product.price),String(product.cost_price),product.stock_quantity === null ? '' : String(product.stock_quantity),
-      product.unit, String(product.tax_rate),String(product.reorder_level),product.category_data?.brand || '',product.image_url || ''
-    ]);
-    exportCsv('inventario-whatsshop.csv',rows);
+  const exportInventory = async () => {
+    setSaving(true); setError('');
+    try {
+      const allProducts: InventoryProduct[]=[];
+      for(let from=0;;from+=1000){
+        const {data,error:exportError}=await supabase.from('products').select('*').eq('store_id',store.id).order('name').range(from,from+999);
+        if(exportError) throw exportError;
+        const batch=(data||[]) as InventoryProduct[];
+        allProducts.push(...batch);
+        if(batch.length<1000) break;
+      }
+      const rows = [['Nombre','SKU','Categoría','Descripción','Precio','Costo','Existencias','Unidad','Impuesto','Stock mínimo','Marca','Imagen']];
+      for (const product of allProducts) rows.push([
+        product.name,product.sku,product.category || '',product.description || '',
+        String(product.price),String(product.cost_price),product.stock_quantity === null ? '' : String(product.stock_quantity),
+        product.unit, String(product.tax_rate),String(product.reorder_level),product.category_data?.brand || '',product.image_url || ''
+      ]);
+      exportCsv('inventario-whatsshop.csv',rows);
+      setNotice('Inventario exportado: '+allProducts.length+' productos.');
+    } catch(cause){setError(cause instanceof Error?cause.message:'No se pudo exportar el inventario.');}
+    finally{setSaving(false);}
   };
 
   const nav = ([
