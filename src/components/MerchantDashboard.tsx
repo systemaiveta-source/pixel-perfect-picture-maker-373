@@ -1563,7 +1563,7 @@ export function MerchantDashboard({
   }
 
   if (section === 'accounting' && store && canAccessModule('accounting', 'view')) {
-    return <div className="merchant-dashboard-shell min-h-screen bg-[#FAF9F6] px-4 py-6 text-[#171716] sm:px-6 lg:px-8"><div className="sticky top-0 z-40 -mx-4 -mt-6 mb-4 flex min-h-12 items-center justify-end border-b border-black/10 bg-white px-4 py-2 shadow-sm"><RefreshScreenButton /></div><div className="mx-auto max-w-7xl"><AccountingDashboard store={store} settings={settings} orders={orders} onExit={() => setSection('overview')} /></div></div>;
+    return <div className="merchant-dashboard-shell min-h-screen bg-[#FAF9F6] px-4 py-6 text-[#171716] sm:px-6 lg:px-8"><div className="sticky top-0 z-40 -mx-4 -mt-6 mb-4 flex min-h-12 items-center justify-end border-b border-black/10 bg-white px-4 py-2 shadow-sm"><RefreshScreenButton /></div><div className="mx-auto max-w-7xl"><AccountingDashboard store={store} settings={settings} orders={orders} isPlatformAdmin={isAdmin} onExit={() => setSection('overview')} /></div></div>;
   }
 
   const publicUrl = getEffectivePublicUrl(config);
