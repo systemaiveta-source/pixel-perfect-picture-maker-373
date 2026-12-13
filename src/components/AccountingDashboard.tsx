@@ -106,7 +106,7 @@ export function AccountingDashboard({ store, settings, orders, rolePermissions, 
       const [settingsResult, accountResult, journalResult, expenseResult, documentResult, contactResult, productResult, categoryResult, movementResult, bankRecResult, bankLineResult, closureResult] = await Promise.all([
         supabase.from('accounting_settings').select('*').eq('store_id', store.id).single(),
         supabase.from('accounting_accounts').select('*').eq('store_id', store.id).order('account_code'),
-        supabase.from('accounting_journals').select('*').eq('store_id', store.id).order('journal_date', { ascending: false }).order('created_at', { ascending: false }).limit(2000),
+        supabase.from('accounting_journals').select('*').eq('store_id', store.id).order('created_at', { ascending: false }).order('journal_date', { ascending: false }).limit(2000),
         supabase.from('accounting_expenses').select('*').eq('store_id', store.id).order('expense_date', { ascending: false }).limit(500),
         supabase.from('accounting_documents').select('*').eq('store_id', store.id).order('issue_date', { ascending: false }).limit(500),
         supabase.from('accounting_contacts').select('*').eq('store_id', store.id).order('name'),
@@ -187,8 +187,8 @@ export function AccountingDashboard({ store, settings, orders, rolePermissions, 
   }, [store.id, load]);
 
   const recentJournals = useMemo(() => [...journals].sort((left, right) =>
-    right.journal_date.localeCompare(left.journal_date)
-    || String(right.created_at || right.posted_at || '').localeCompare(String(left.created_at || left.posted_at || ''))
+    String(right.created_at || right.posted_at || right.journal_date).localeCompare(String(left.created_at || left.posted_at || left.journal_date))
+    || right.journal_date.localeCompare(left.journal_date)
     || right.id.localeCompare(left.id)
   ), [journals]);
 
