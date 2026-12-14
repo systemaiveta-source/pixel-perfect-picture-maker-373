@@ -7,7 +7,6 @@ import { STORE_CATEGORIES } from '../data/storeCategories';
 
 type Tab = 'inicio' | 'academia' | 'asistente' | 'demo' | 'crm';
 type Lesson = { title: string; body: string; practice: string };
-type DemoProduct = { id: string; name: string; price: string; detail: string; published: boolean };
 type Module = { title: string; summary: string; lessons: Lesson[]; quiz: string; answer: string };
 
 const modules: Module[] = [
@@ -103,10 +102,6 @@ export function CloserWorkspace({ onNavigate, adminView = false }: { onNavigate:
   const [quizFeedback, setQuizFeedback] = useState('');
   const [search, setSearch] = useState('');
   const [copied, setCopied] = useState(false);
-  const [demoProducts, setDemoProducts] = useState<DemoProduct[]>(categories[0].products.map((item,index)=>({id:String(index),...item,published:index<2})));
-  const [newDemoName, setNewDemoName] = useState('');
-  const [newDemoPrice, setNewDemoPrice] = useState('');
-  const [demoCart, setDemoCart] = useState<string[]>([]);
 
   const category = categories.find(item => item.id === categoryId) || categories[0];
   const progress = Math.round((completed.length / modules.length) * 100);
