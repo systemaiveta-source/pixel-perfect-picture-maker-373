@@ -280,7 +280,7 @@ function AppContent() {
   useEffect(() => {
     // The recovery link signs the user in; they must stay on /restablecer until the new password is saved.
     if (path === '/restablecer') return;
-    if (user && isCloser && !isAdmin && !authLoading && !accountLoading && !isCustomerFacingPath(path) && path !== '/closer') {
+    if (user && isCloser && !isAdmin && !authLoading && !accountLoading && !isCustomerFacingPath(path) && path !== '/closer' && path !== '/admin/tienda/whatshop') {
       navigate('/closer');
       return;
     }
