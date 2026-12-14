@@ -903,7 +903,7 @@ export function MerchantDashboard({
     try {
       if (!file.type.startsWith('image/')) throw new Error('Adjunta un comprobante JPG, PNG o WebP.');
       const compressed = await compressImageFile(file, 1400);
-      const uploaded = await uploadValidatedImage(compressed, profile.storageUsedBytes, Math.max(20, planLimits.maxStorageMb));
+      const uploaded = await uploadValidatedImage(compressed, profile.storageUsedBytes, Math.max(20, planLimits.maxStorageMb), 'subscription_receipt');
       setSubscriptionReceiptUrl(uploaded.url); handleStorageAdded(uploaded.bytes);
       setSubscriptionMessage('Comprobante cargado correctamente.');
     } catch (err) { setSubscriptionMessage(err instanceof Error ? err.message : 'No se pudo cargar el comprobante.'); }
