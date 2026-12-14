@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Store, GraduationCap, ClipboardCheck, Users, Copy, CheckCircle2, ChevronRight, Search, Package, ShoppingBag, CreditCard, BarChart3, Share2, HelpCircle } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { ClosersCRM } from './ClosersCRM';
+import { STORE_CATEGORIES } from '../data/storeCategories';
 
 type Tab = 'inicio' | 'academia' | 'asistente' | 'demo' | 'crm';
 type Lesson = { title: string; body: string; practice: string };
@@ -47,23 +48,34 @@ const modules: Module[] = [
   ], quiz: '¿Cuál es el objetivo después de vender una membresía?', answer: 'Acompañar al cliente para que complete correctamente el registro y ponga su tienda en funcionamiento.' },
 ];
 
-const categories = [
-  { id: 'farmacia', name: 'Farmacia', intro: 'Medicamentos, cuidado personal y productos de salud.', products: [{name:'Vitamina C',price:'C$180',detail:'Frasco · ejemplo'},{name:'Alcohol 70%',price:'C$65',detail:'Botella · ejemplo'},{name:'Jabón antibacterial',price:'C$48',detail:'Unidad · ejemplo'}], groups:['Medicamentos','Cuidado personal','Primeros auxilios'] },
-  { id: 'ferreteria', name: 'Ferretería', intro: 'Herramientas, materiales y suministros para construcción.', products: [{name:'Martillo',price:'C$250',detail:'Unidad · ejemplo'},{name:'Pintura blanca',price:'C$620',detail:'Galón · ejemplo'},{name:'Tornillos',price:'C$35',detail:'Paquete · ejemplo'}], groups:['Herramientas','Pinturas','Materiales'] },
-  { id: 'restaurante', name: 'Restaurante', intro: 'Menú de comidas, bebidas y complementos.', products: [{name:'Hamburguesa clásica',price:'C$190',detail:'Platillo · ejemplo'},{name:'Limonada',price:'C$55',detail:'Bebida · ejemplo'},{name:'Papas fritas',price:'C$75',detail:'Complemento · ejemplo'}], groups:['Comidas','Bebidas','Complementos'] },
-  { id: 'ropa', name: 'Tienda de ropa', intro: 'Prendas, tallas, colores y colecciones.', products: [{name:'Camiseta básica',price:'C$280',detail:'Tallas S–XL · ejemplo'},{name:'Jeans',price:'C$650',detail:'Varios tamaños · ejemplo'},{name:'Vestido casual',price:'C$520',detail:'Varios colores · ejemplo'}], groups:['Camisas','Pantalones','Vestidos'] },
-  { id: 'abarrotes', name: 'Abarrotes', intro: 'Alimentos, bebidas y artículos de uso diario.', products: [{name:'Arroz',price:'C$42',detail:'Libra · ejemplo'},{name:'Aceite',price:'C$95',detail:'Botella · ejemplo'},{name:'Frijoles',price:'C$38',detail:'Libra · ejemplo'}], groups:['Granos básicos','Bebidas','Limpieza'] },
-  { id: 'belleza', name: 'Belleza y cosmética', intro: 'Maquillaje, cuidado de piel y cabello.', products: [{name:'Crema facial',price:'C$320',detail:'Unidad · ejemplo'},{name:'Shampoo',price:'C$180',detail:'Botella · ejemplo'},{name:'Labial',price:'C$150',detail:'Unidad · ejemplo'}], groups:['Maquillaje','Cabello','Cuidado de piel'] },
-  { id: 'tecnologia', name: 'Tecnología', intro: 'Accesorios, equipos y dispositivos electrónicos.', products: [{name:'Audífonos',price:'C$450',detail:'Unidad · ejemplo'},{name:'Cargador USB',price:'C$220',detail:'Unidad · ejemplo'},{name:'Mouse inalámbrico',price:'C$390',detail:'Unidad · ejemplo'}], groups:['Accesorios','Computación','Dispositivos'] },
-  { id: 'papeleria', name: 'Papelería', intro: 'Útiles escolares, oficina y materiales creativos.', products: [{name:'Cuaderno',price:'C$65',detail:'Unidad · ejemplo'},{name:'Lapicero',price:'C$12',detail:'Unidad · ejemplo'},{name:'Resma de papel',price:'C$210',detail:'Paquete · ejemplo'}], groups:['Escolar','Oficina','Arte'] },
-  { id: 'repuestos', name: 'Repuestos', intro: 'Repuestos y accesorios para vehículos y motos.', products: [{name:'Filtro de aceite',price:'C$380',detail:'Unidad · ejemplo'},{name:'Bujía',price:'C$160',detail:'Unidad · ejemplo'},{name:'Aceite 20W50',price:'C$420',detail:'Litro · ejemplo'}], groups:['Motor','Filtros','Accesorios'] },
-  { id: 'mascotas', name: 'Mascotas', intro: 'Alimento, higiene y accesorios para mascotas.', products: [{name:'Alimento para perro',price:'C$260',detail:'Bolsa · ejemplo'},{name:'Arena para gato',price:'C$190',detail:'Bolsa · ejemplo'},{name:'Correa',price:'C$140',detail:'Unidad · ejemplo'}], groups:['Alimentos','Higiene','Accesorios'] },
-  { id: 'calzado', name: 'Calzado', intro: 'Zapatos, sandalias y accesorios por talla.', products: [{name:'Tenis deportivos',price:'C$890',detail:'Varias tallas · ejemplo'},{name:'Sandalias',price:'C$320',detail:'Varias tallas · ejemplo'},{name:'Zapato formal',price:'C$950',detail:'Varias tallas · ejemplo'}], groups:['Deportivo','Casual','Formal'] },
-  { id: 'hogar', name: 'Hogar y decoración', intro: 'Muebles, decoración y artículos domésticos.', products: [{name:'Lámpara',price:'C$480',detail:'Unidad · ejemplo'},{name:'Cojín decorativo',price:'C$210',detail:'Unidad · ejemplo'},{name:'Organizador',price:'C$175',detail:'Unidad · ejemplo'}], groups:['Decoración','Cocina','Organización'] },
-  { id: 'joyeria', name: 'Joyería y accesorios', intro: 'Joyas, relojes y accesorios personales.', products: [{name:'Collar',price:'C$350',detail:'Unidad · ejemplo'},{name:'Pulsera',price:'C$220',detail:'Unidad · ejemplo'},{name:'Reloj',price:'C$780',detail:'Unidad · ejemplo'}], groups:['Collares','Pulseras','Relojes'] },
-  { id: 'servicios', name: 'Servicios', intro: 'Servicios profesionales, reservas y paquetes.', products: [{name:'Consulta inicial',price:'C$500',detail:'Servicio · ejemplo'},{name:'Paquete básico',price:'C$850',detail:'Servicio · ejemplo'},{name:'Servicio premium',price:'C$1,400',detail:'Servicio · ejemplo'}], groups:['Consultas','Paquetes','Promociones'] },
-  { id: 'otros', name: 'Otro negocio', intro: 'Adapta categorías y productos al negocio del cliente.', products: [{name:'Producto de ejemplo 1',price:'C$100',detail:'Personalizable'},{name:'Producto de ejemplo 2',price:'C$150',detail:'Personalizable'},{name:'Producto de ejemplo 3',price:'C$200',detail:'Personalizable'}], groups:['Categoría 1','Categoría 2','Ofertas'] },
-];
+const categoryExamples: Record<string, { intro: string; products: {name:string;price:string;detail:string}[]; groups: string[] }> = {
+  farmacia: { intro:'Medicamentos, cuidado personal y productos de salud.', products:[{name:'Vitamina C',price:'C$180',detail:'Frasco · ejemplo'},{name:'Alcohol 70%',price:'C$65',detail:'Botella · ejemplo'},{name:'Jabón antibacterial',price:'C$48',detail:'Unidad · ejemplo'}], groups:['Medicamentos','Cuidado personal','Primeros auxilios'] },
+  ferreteria: { intro:'Herramientas, materiales y suministros para construcción.', products:[{name:'Martillo',price:'C$250',detail:'Unidad · ejemplo'},{name:'Pintura blanca',price:'C$620',detail:'Galón · ejemplo'},{name:'Tornillos',price:'C$35',detail:'Paquete · ejemplo'}], groups:['Herramientas','Pinturas','Materiales'] },
+  restaurante: { intro:'Menú de comidas, bebidas y complementos.', products:[{name:'Hamburguesa clásica',price:'C$190',detail:'Platillo · ejemplo'},{name:'Limonada',price:'C$55',detail:'Bebida · ejemplo'},{name:'Papas fritas',price:'C$75',detail:'Complemento · ejemplo'}], groups:['Comidas','Bebidas','Complementos'] },
+  ropa: { intro:'Prendas, tallas, colores y colecciones.', products:[{name:'Camiseta básica',price:'C$280',detail:'Tallas S–XL · ejemplo'},{name:'Jeans',price:'C$650',detail:'Varios tamaños · ejemplo'},{name:'Vestido casual',price:'C$520',detail:'Varios colores · ejemplo'}], groups:['Camisas','Pantalones','Vestidos'] },
+  supermercado: { intro:'Alimentos, bebidas y artículos de uso diario.', products:[{name:'Arroz',price:'C$42',detail:'Libra · ejemplo'},{name:'Aceite',price:'C$95',detail:'Botella · ejemplo'},{name:'Frijoles',price:'C$38',detail:'Libra · ejemplo'}], groups:['Granos básicos','Bebidas','Limpieza'] },
+  belleza: { intro:'Maquillaje, cuidado de piel y cabello.', products:[{name:'Crema facial',price:'C$320',detail:'Unidad · ejemplo'},{name:'Shampoo',price:'C$180',detail:'Botella · ejemplo'},{name:'Labial',price:'C$150',detail:'Unidad · ejemplo'}], groups:['Maquillaje','Cabello','Cuidado de piel'] },
+  tecnologia: { intro:'Accesorios, equipos y dispositivos electrónicos.', products:[{name:'Audífonos',price:'C$450',detail:'Unidad · ejemplo'},{name:'Cargador USB',price:'C$220',detail:'Unidad · ejemplo'},{name:'Mouse inalámbrico',price:'C$390',detail:'Unidad · ejemplo'}], groups:['Accesorios','Computación','Dispositivos'] },
+  libreria: { intro:'Útiles escolares, papelería y suministros de oficina.', products:[{name:'Cuaderno',price:'C$65',detail:'Unidad · ejemplo'},{name:'Lapicero',price:'C$12',detail:'Unidad · ejemplo'},{name:'Resma de papel',price:'C$210',detail:'Paquete · ejemplo'}], groups:['Escolar','Oficina','Arte'] },
+  automotriz: { intro:'Repuestos y accesorios para vehículos y motos.', products:[{name:'Filtro de aceite',price:'C$380',detail:'Unidad · ejemplo'},{name:'Bujía',price:'C$160',detail:'Unidad · ejemplo'},{name:'Aceite 20W50',price:'C$420',detail:'Litro · ejemplo'}], groups:['Motor','Filtros','Accesorios'] },
+  mascotas: { intro:'Alimento, higiene y accesorios para mascotas.', products:[{name:'Alimento para perro',price:'C$260',detail:'Bolsa · ejemplo'},{name:'Arena para gato',price:'C$190',detail:'Bolsa · ejemplo'},{name:'Correa',price:'C$140',detail:'Unidad · ejemplo'}], groups:['Alimentos','Higiene','Accesorios'] },
+  joyeria: { intro:'Joyas, relojes y accesorios personales.', products:[{name:'Collar',price:'C$350',detail:'Unidad · ejemplo'},{name:'Pulsera',price:'C$220',detail:'Unidad · ejemplo'},{name:'Reloj',price:'C$780',detail:'Unidad · ejemplo'}], groups:['Collares','Pulseras','Relojes'] },
+  servicios: { intro:'Servicios profesionales, reservas y paquetes.', products:[{name:'Consulta inicial',price:'C$500',detail:'Servicio · ejemplo'},{name:'Paquete básico',price:'C$850',detail:'Servicio · ejemplo'},{name:'Servicio premium',price:'C$1,400',detail:'Servicio · ejemplo'}], groups:['Consultas','Paquetes','Promociones'] },
+};
+
+const categories = STORE_CATEGORIES.map(item => ({
+  id: item.id,
+  name: item.label,
+  ...(categoryExamples[item.id] || {
+    intro: 'Ejemplos de productos, servicios y ofertas para ' + item.label.toLocaleLowerCase() + '. Personaliza la demostración con el comercio.',
+    products: [
+      {name: item.label + ' destacado',price:'C$250',detail:'Producto o servicio · ejemplo'},
+      {name:'Opción popular',price:'C$180',detail:'Producto o servicio · ejemplo'},
+      {name:'Oferta del mes',price:'C$320',detail:'Producto o servicio · ejemplo'},
+    ],
+    groups: [item.label, 'Novedades', 'Promociones'],
+  }),
+}));
 
 const guides = [
   { area: 'Registro y cuenta', icon: ClipboardCheck, steps: ['Abre el enlace de registro oficial y verifica que sea whatsshop.app.', 'El cliente registra su correo y crea personalmente su contraseña.', 'Si ya tiene cuenta, inicia sesión; evita crear cuentas duplicadas.', 'Confirma que pudo entrar y que conserva acceso a su correo.'] },
