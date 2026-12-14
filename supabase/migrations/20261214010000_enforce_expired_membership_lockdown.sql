@@ -1,0 +1,104 @@
+-- WhatsShop: enforce membership expiry across every store-owned write path.
+-- Payment requests and verification documents remain writable so owners can submit renewal proofs.
+-- POS and accounting are intentionally blocked after expiry, like all other store operations.
+
+create or replace function public.expire_catalog_subscriptions()
+returns integer
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_store_ids text[];
+  v_count integer := 0;
+begin
+  select pg_catalog.array_agg(s.id)
+    into v_store_ids
+  from public.stores s
+  where s.subscription_expires_at is not null
+    and s.subscription_expires_at <= pg_catalog.now()
+    and (s.status <> 'suspended' or s.membership_status is distinct from 'suspended');
+
+  if v_store_ids is null then
+    return 0;
+  end if;
+
+  update public.stores
+     set status = 'suspended',
+         membership_status = 'suspended',
+         membership_reason = 'subscription_expired',
+         published = false,
+         updated_at = pg_catalog.now()
+   where id = any(v_store_ids);
+
+  get diagnostics v_count = row_count;
+
+  update public.store_settings
+     set is_public = false, updated_at = pg_catalog.now()
+   where store_id = any(v_store_ids);
+
+  update public.categories
+     set is_public = false, updated_at = pg_catalog.now()
+   where store_id = any(v_store_ids);
+
+  update public.products
+     set is_public = false, updated_at = pg_catalog.now()
+   where store_id = any(v_store_ids);
+
+  update public.profiles p
+     set plan = 'free', updated_at = pg_catalog.now()
+   where p.subscription_expires_at is not null
+     and p.subscription_expires_at <= pg_catalog.now();
+
+  return v_count;
+end;
+$$;
+
+-- Keep storefront suspension close to the exact expiry time. The database write
+-- guard below remains authoritative even between scheduled runs.
+do $$
+declare
+  v_job_id bigint;
+begin
+  for v_job_id in
+    select jobid from cron.job where jobname = 'expire_whatsapp_subscriptions'
+  loop
+    perform cron.unschedule(v_job_id);
+  end loop;
+
+  perform cron.schedule(
+    'expire_whatsapp_subscriptions',
+    '* * * * *',
+    'select public.expire_catalog_subscriptions();'
+  );
+end;
+$$;
+
+-- Existing guard function checks subscription_expires_at and raises 42501 for
+-- every non-admin write after expiry. Attach it to all store-owned tables,
+-- including POS and accounting tables. Renewal payment/document submission is
+-- excluded so the suspended owner can pay and request reactivation.
+do $$
+declare
+  v_table record;
+begin
+  for v_table in
+    select distinct c.table_name
+      from information_schema.columns c
+     where c.table_schema = 'public'
+       and c.column_name = 'store_id'
+       and c.table_name not in ('payment_requests', 'store_verification_documents')
+  loop
+    execute format(
+      'drop trigger if exists enforce_membership_write_all on public.%I',
+      v_table.table_name
+    );
+    execute format(
+      'create trigger enforce_membership_write_all
+         before insert or update or delete on public.%I
+         for each row execute function public.enforce_store_membership_write_access()',
+      v_table.table_name
+    );
+  end loop;
+end;
+$$;
