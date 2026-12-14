@@ -110,6 +110,15 @@ export function CloserWorkspace({ onNavigate, adminView = false }: { onNavigate:
   const category = categories.find(item => item.id === categoryId) || categories[0];
   const progress = Math.round((completed.length / modules.length) * 100);
   const visibleGuides = useMemo(() => guides.filter(item => item.area.toLowerCase().includes(search.toLowerCase())), [search]);
+  const categoryCoach = categoryId === 'farmacia'
+    ? { title: 'Asesoría para farmacia', detail: 'Organiza el catálogo por tipo de producto y presenta información clara sin dar recomendaciones médicas.', checklist: ['Clasifica por medicamentos, cuidado personal y primeros auxilios.', 'Registra presentación, contenido, marca, precio y existencias.', 'Verifica fechas de vencimiento y condiciones de almacenamiento con el comercio.', 'No recomiendes tratamientos ni sustituyas la orientación de un profesional de salud.'] }
+    : categoryId === 'ferreteria'
+    ? { title: 'Asesoría para ferretería', detail: 'Ayuda al cliente a describir cada artículo con datos técnicos que faciliten encontrar la pieza correcta.', checklist: ['Organiza herramientas, pinturas, electricidad, plomería y materiales.', 'Incluye medidas, material, marca, unidad de venta y compatibilidad.', 'Aclara si el precio es por unidad, metro, galón, paquete o pieza.', 'Mantén existencias actualizadas para evitar ofrecer materiales agotados.'] }
+    : categoryId === 'restaurante'
+    ? { title: 'Asesoría para restaurante', detail: 'Convierte el menú en un catálogo fácil de recorrer y pedir.', checklist: ['Separa comidas, bebidas, acompañamientos y promociones.', 'Agrega descripción, tamaño o porción y precio de cada platillo.', 'Aclara extras, complementos, disponibilidad y posibles alérgenos con el comercio.', 'Practica un pedido completo y confirma cómo el negocio lo recibe por WhatsApp.'] }
+    : categoryId === 'ropa'
+    ? { title: 'Asesoría para tienda de ropa', detail: 'Presenta prendas con variantes claras para reducir preguntas antes de comprar.', checklist: ['Organiza por tipo de prenda, colección o temporada.', 'Detalla tallas, colores, material y disponibilidad.', 'Usa fotografías propias y consistentes.', 'Explica cómo actualizar existencias cuando cambia una talla o color.'] }
+    : { title: 'Asesoría para ' + category.name, detail: category.intro + ' Adapta el catálogo al lenguaje y a la forma de compra de este rubro.', checklist: ['Define las categorías que el comprador espera encontrar.', 'Registra nombre, descripción, precio, unidad y disponibilidad.', 'Usa fotografías claras y datos reales del comercio.', 'Practica el recorrido desde el catálogo hasta el pedido por WhatsApp.'] };
 
   useEffect(() => {
     setDemoProducts(category.products.map((item,index)=>({id:category.id+'-'+index,...item,published:index<2})));
@@ -191,6 +200,12 @@ export function CloserWorkspace({ onNavigate, adminView = false }: { onNavigate:
           <div><p className="text-xs font-semibold uppercase tracking-wider text-white/70">WhatsShop · Centro de formación y acompañamiento</p><h1 className="mt-1 text-2xl font-bold sm:text-3xl">Hola, {closerName}</h1><p className="mt-2 max-w-2xl text-sm text-white/80">Aprende, demuestra y acompaña al comercio desde su registro hasta su primera tienda lista.</p></div>
           <div className="flex flex-wrap items-center gap-2">{adminView && <span className="rounded-lg bg-white/15 px-3 py-2 text-xs font-semibold">Vista de administrador · solo supervisión</span>}<button onClick={() => onNavigate(adminView ? '/admin' : '/')} className="rounded-lg border border-white/30 px-4 py-2 text-xs font-semibold hover:bg-white/10">{adminView ? 'Volver al administrador' : 'Ir a WhatsShop'}</button></div>
         </header>
+
+        <section className="flex flex-col gap-3 rounded-xl border border-[#1B5E3A]/20 bg-white p-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="min-w-0"><p className="text-xs font-bold text-[#1B5E3A]">Panel de asesoría por rubro</p><p className="mt-1 text-sm font-semibold">{categoryCoach.title}</p><p className="mt-1 text-xs leading-5 text-[#666]">{categoryCoach.detail}</p></div>
+          <label className="shrink-0 text-xs font-semibold">Categoría del comercio<select value={categoryId} onChange={event=>setCategoryId(event.target.value)} className="mt-1 block min-w-56 rounded-lg border bg-white px-3 py-2 text-xs">{categories.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
+          <ul className="grid gap-1 text-xs text-[#4F5D52] sm:max-w-sm">{categoryCoach.checklist.slice(0,3).map(item=><li key={item} className="flex gap-2"><span className="text-[#1B5E3A]">✓</span><span>{item}</span></li>)}</ul>
+        </section>
 
         {adminView && <section className="flex flex-wrap items-center gap-3 rounded-xl border bg-white p-4"><div className="min-w-0 flex-1"><p className="text-xs font-semibold text-[#1B5E3A]">Supervisión del equipo</p><p className="text-xs text-[#666]">Selecciona un closer para revisar su espacio de trabajo y su enlace de referido. No se inicia sesión como ese usuario.</p></div><select aria-label="Seleccionar closer" value={selectedCloserId} onChange={event=>{setSelectedCloserId(event.target.value);const url=new URL(window.location.href);url.searchParams.set('closer',event.target.value);window.history.replaceState({},'',url.toString());}} className="min-w-52 rounded-lg border bg-white px-3 py-2 text-xs">{closerOptions.map(item=><option key={item.id} value={item.id}>{item.display_name} · {item.status}</option>)}</select></section>}
 
