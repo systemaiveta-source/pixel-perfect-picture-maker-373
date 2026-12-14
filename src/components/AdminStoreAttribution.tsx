@@ -89,7 +89,7 @@ export function AdminStoreAttribution() {
           <td className="p-2">{owner?.owner_name||'Propietario'}<p className="text-[#777] break-all">{owner?.email||'—'}</p></td>
           <td className="p-2">{agent?<><span className="font-semibold">{agent.name}</span><p className="text-[#777]">{agent.email||'Promotor'}</p></>:<span className="text-[#777]">Sin atribución registrada</span>}</td>
           <td className="p-2 font-mono">{referral?.referral_code||'—'}</td>
-          <td className="p-2 whitespace-nowrap">{new Date(referral?.created_at||store.created_at).toLocaleString()}</td>
+          <td className="p-2 whitespace-nowrap">{new Date(store.created_at).toLocaleString()}</td>
           <td className="p-2">{store.status}<p className="text-[#777]">{store.plan}</p></td>
         </tr>)}</tbody>
       </table>
