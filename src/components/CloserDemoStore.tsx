@@ -72,7 +72,10 @@ export function CloserDemoStore({ categoryId, categories, onCategoryChange }: { 
     setCart([]);
     setOrders([]);
     setSales([]);
-    setNotice('Tienda de demostración cambiada a '+category.name+'. Los datos anteriores se mantienen aislados en esta sesión.');
+    setExpenses([{id:'e1',description:'Compra de suministros (demo)',amount:850,date:today()}]);
+    setCustomers([{id:'c1',name:'María López',phone:'8888-1000',email:'maria@ejemplo.test'},{id:'c2',name:'Carlos Ruiz',phone:'8777-2000',email:'carlos@ejemplo.test'}]);
+    setEditing(null);
+    setNotice('Tienda de demostración cambiada a '+category.name+'. Cada rubro inicia con sus propios datos de práctica.');
   },[categoryId]);
 
   const totalProducts = products.length;
