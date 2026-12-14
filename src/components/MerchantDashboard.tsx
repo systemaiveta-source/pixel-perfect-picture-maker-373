@@ -137,6 +137,11 @@ export function MerchantDashboard({
   const [selectedSlug, setSelectedSlug] = useState<string>(
     initialSlug || stores[0]?.slug || ''
   );
+  const [membershipClock, setMembershipClock] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = window.setInterval(() => setMembershipClock(Date.now()), 15000);
+    return () => window.clearInterval(timer);
+  }, []);
   const [rolePermissions, setRolePermissions] = useState<Record<string, string[]>>({});
   const canAccessModule = (module: string, action = 'view') =>
     isAdmin || store?.ownerUid === profile.uid || (rolePermissions[module] || []).includes(action);
@@ -686,7 +691,7 @@ export function MerchantDashboard({
   );
 
   const membershipExpiresAt = store?.subscriptionExpiresAt ? new Date(store.subscriptionExpiresAt).getTime() : null;
-  const membershipMillisecondsLeft = membershipExpiresAt === null ? null : membershipExpiresAt - Date.now();
+  const membershipMillisecondsLeft = membershipExpiresAt === null ? null : membershipExpiresAt - membershipClock;
   const membershipDaysLeft = membershipMillisecondsLeft === null ? null : Math.ceil(membershipMillisecondsLeft / 86400000);
   const membershipExpired = !isAdmin && membershipMillisecondsLeft !== null && membershipMillisecondsLeft <= 0;
   const membershipWarning = !isAdmin && membershipDaysLeft !== null && membershipDaysLeft > 0 && membershipDaysLeft <= 7;
