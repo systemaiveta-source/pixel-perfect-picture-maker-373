@@ -117,11 +117,6 @@ export function CloserWorkspace({ onNavigate, adminView = false }: { onNavigate:
     : { title: 'Asesoría para ' + category.name, detail: category.intro + ' Adapta el catálogo al lenguaje y a la forma de compra de este rubro.', checklist: ['Define las categorías que el comprador espera encontrar.', 'Registra nombre, descripción, precio, unidad y disponibilidad.', 'Usa fotografías claras y datos reales del comercio.', 'Practica el recorrido desde el catálogo hasta el pedido por WhatsApp.'] };
 
   useEffect(() => {
-    setDemoProducts(category.products.map((item,index)=>({id:category.id+'-'+index,...item,published:index<2})));
-    setDemoCart([]);
-  }, [categoryId]);
-
-  useEffect(() => {
     let active = true;
     const init = async () => {
       const { data: { user } } = await supabase.auth.getUser();
