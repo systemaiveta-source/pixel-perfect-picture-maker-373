@@ -1427,7 +1427,7 @@ export function StudioEditor({
                 <div className="flex items-center justify-between gap-3">
                   <div>
                     <h2 className="text-sm font-semibold">
-                      Inventario ({products.length}) · Publicados ({publishedProductCount}) · Sin límite de productos
+                      Inventario ({products.length}) · Publicados ({publishedProductCount})
                     </h2>
                     <p className="text-[11px] text-neutral-500 tabular-nums">
                       Plan {store.plan.toUpperCase()} · Almacenamiento{' '}
@@ -1665,7 +1665,7 @@ export function StudioEditor({
                   <div className="rounded-xl border border-emerald-900/15 bg-emerald-50/50 p-3 text-xs text-slate-700">
                     <p className="font-bold text-slate-900">{editingProduct.isPublic === true ? 'Publicado en tu tienda' : 'Solo en inventario / POS (no publicado)'}</p>
                     <p className="mt-1">{editingProduct.isPublic === true ? 'Al guardar se actualiza este mismo producto en la tienda; no se crea una copia.' : 'Completa los datos y elige «Guardar y publicar» cuando quieras mostrarlo en la tienda.'}</p>
-                    <p className="mt-1">SKU {editingProduct.sku || '—'}{editingProduct.categoryData?.brand ? ` · Marca ${editingProduct.categoryData.brand}` : ''} · Sin límite de productos en el inventario.</p>
+                    <p className="mt-1">SKU {editingProduct.sku || '—'}{editingProduct.categoryData?.brand ? ` · Marca ${editingProduct.categoryData.brand}` : ''}</p>
                   </div>
                 ) : (
                   <div className="rounded-xl border border-emerald-900/15 bg-emerald-50/50 p-3 text-xs text-slate-700"><p className="font-bold text-slate-900">Datos vinculados al inventario</p><p className="mt-1">{editingProduct.name} · {editingProduct.categoryData?.brand ? `${editingProduct.categoryData.brand} · ` : ''}{editingProduct.category} · SKU {editingProduct.sku || '—'}</p><p className="mt-1">Precio: {formatPrice(editingProduct.price, config.currency)} · Existencias: {editingProduct.stockQuantity ?? 'Sin límite'} · IVA: {Number(editingProduct.taxRate || 0)}%</p><p className="mt-1">La información comercial y las existencias se administran desde Inventario. Aquí puedes cargar la fotografía y editar la descripción que verá el cliente.</p></div>
