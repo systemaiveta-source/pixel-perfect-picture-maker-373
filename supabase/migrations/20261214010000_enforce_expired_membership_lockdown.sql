@@ -205,11 +205,14 @@ create policy "catalog_media_owner_upload"
   with check (
     bucket_id = 'catalog-media'
     and (storage.foldername(name))[1] = auth.uid()::text
-    and exists (
+    and (
+      (storage.foldername(name))[2] = 'subscription-receipts'
+      or exists (
       select 1 from public.stores s
        where s.owner_uid = auth.uid()
          and s.status = 'active'
          and (s.subscription_expires_at is null or s.subscription_expires_at > pg_catalog.now())
+      )
     )
   );
 
