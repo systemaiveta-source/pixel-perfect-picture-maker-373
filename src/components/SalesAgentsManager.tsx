@@ -6,7 +6,7 @@ import { AdminStoreAttribution } from './AdminStoreAttribution';
 type Agent = { id:string; user_id:string; name:string; email:string; phone:string; referral_code:string; referral_url:string|null; status:'active'|'blocked'|'disabled'|'deleted'; created_at:string };
 type Withdrawal = { id:string; agent_id:string; amount_usd:number; status:string; bank_name_snapshot:string; account_holder_snapshot:string; account_number_snapshot:string; created_at:string };
 type Account = { uid:string; email:string; owner_name:string; whatsapp_number:string|null };
-type CloserAccess = { user_id:string; status:'active'|'paused'|'disabled' };
+type CloserAccess = { id:string; user_id:string; status:'active'|'paused'|'disabled' };
 const PLANS = ['free','pro','business','enterprise'] as const;
 const PLAN_LABELS: Record<(typeof PLANS)[number], string> = { free: 'Inicial', pro: 'Pro', business: 'Empresarial', enterprise: 'Corporativo' };
 
@@ -28,7 +28,7 @@ export function SalesAgentsManager() {
         supabase.from('profiles').select('uid,email,owner_name,whatsapp_number').order('created_at',{ascending:false}),
         supabase.from('sales_agent_withdrawals').select('id,agent_id,amount_usd,status,bank_name_snapshot,account_holder_snapshot,account_number_snapshot,created_at').order('created_at',{ascending:false}),
         supabase.from('sales_agent_default_commissions').select('plan,commission_percent'),
-        supabase.from('whatsapp_closers').select('user_id,status'),
+        supabase.from('whatsapp_closers').select('id,user_id,status'),
       ]);
       if(a.error) throw a.error;if(u.error) throw u.error;if(w.error) throw w.error;if(g.error) throw g.error;if(c.error) throw c.error;
       setAgents((a.data||[]) as Agent[]);setAccounts((u.data||[]) as Account[]);setWithdrawals((w.data||[]) as Withdrawal[]);setCloserAccess((c.data||[]) as CloserAccess[]);
@@ -118,7 +118,7 @@ export function SalesAgentsManager() {
   const linkFor=(agent:Agent)=>`${window.location.origin}/crear?ref=${agent.referral_code}`;
 
   return <section className="space-y-5">
-    <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-base font-semibold">Promotores comerciales</h2><p className="text-xs text-[#5C5B57]">Los promotores se registran como usuarios normales. Aquí el administrador les asigna o retira el rol.</p></div><button type="button" onClick={()=>void load()} disabled={busy} className="min-h-9 rounded-lg border border-black/15 bg-white px-3 text-xs inline-flex items-center gap-2"><RefreshCw className="h-3.5 w-3.5"/>Actualizar</button></div>
+    <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-base font-semibold">Promotores comerciales</h2><p className="text-xs text-[#5C5B57]">Los promotores se registran como usuarios normales. Aquí el administrador les asigna o retira el rol.</p></div><div className="flex flex-wrap gap-2"><a href="/admin/closer-workspace" className="min-h-9 rounded-lg bg-[#1B5E3A] px-3 py-2 text-xs font-semibold text-white inline-flex items-center gap-2">Abrir panel administrador Closer</a><button type="button" onClick={()=>void load()} disabled={busy} className="min-h-9 rounded-lg border border-black/15 bg-white px-3 text-xs inline-flex items-center gap-2"><RefreshCw className="h-3.5 w-3.5"/>Actualizar</button></div></div>
     {message&&<p role="status" className="rounded-lg border border-black/10 bg-white p-3 text-xs">{message}</p>}
     <AdminStoreAttribution />
     <section className="rounded-xl border border-emerald-800/20 bg-white p-4 space-y-3">
@@ -151,7 +151,7 @@ export function SalesAgentsManager() {
           <select aria-label={`Estado de ${agent.name}`} value={agent.status} disabled={busy} onChange={e=>void changeStatus(agent,e.target.value as Agent['status'])} className="rounded-lg border border-black/15 bg-white px-2 py-2 text-xs"><option value="active">Activo</option><option value="blocked">Bloqueado</option><option value="disabled">Desactivado</option><option value="deleted">Archivado</option></select>
         </div>
         <div className="rounded-lg bg-[#F7F7F5] p-3 space-y-2"><p className="text-xs font-semibold inline-flex items-center gap-2"><LinkIcon className="h-3.5 w-3.5"/>Enlace exclusivo</p><p className="break-all text-xs">{linkFor(agent)}</p><button type="button" onClick={()=>void navigator.clipboard.writeText(linkFor(agent))} className="inline-flex items-center gap-2 rounded border border-black/15 bg-white px-3 py-2 text-xs"><Copy className="h-3.5 w-3.5"/>Copiar enlace</button></div>
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#1B5E3A]/20 bg-[#F7F7F5] p-3"><div><p className="text-xs font-semibold">Acceso Closer Digital</p><p className="text-[11px] text-[#5C5B57]">{closerAccess.some(c=>c.user_id===agent.user_id&&c.status==='active')?'Panel de closer habilitado para este promotor.':'El panel de closer está deshabilitado.'}</p></div>{closerAccess.some(c=>c.user_id===agent.user_id&&c.status==='active')?<button type="button" disabled={busy} onClick={()=>void setCloserRole(agent,false)} className="min-h-9 rounded-lg border border-red-200 px-3 py-2 text-xs text-red-700">Desactivar closer</button>:<span className="text-[11px] text-[#5C5B57]">Para agregarlo, utiliza el buscador en Closers Digital.</span>}</div>
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#1B5E3A]/20 bg-[#F7F7F5] p-3"><div><p className="text-xs font-semibold">Acceso Closer Digital</p><p className="text-[11px] text-[#5C5B57]">{closerAccess.some(c=>c.user_id===agent.user_id&&c.status==='active')?'Panel de closer habilitado para este promotor.':'El panel de closer está deshabilitado.'}</p></div><div className="flex flex-wrap gap-2">{closerAccess.some(c=>c.user_id===agent.user_id&&c.status==='active')?<><a href={'/admin/closer-workspace?closer='+closerAccess.find(c=>c.user_id===agent.user_id)?.id} className="min-h-9 rounded-lg bg-[#1B5E3A] px-3 py-2 text-xs text-white">Ver panel de este Closer</a><button type="button" disabled={busy} onClick={()=>void setCloserRole(agent,false)} className="min-h-9 rounded-lg border border-red-200 px-3 py-2 text-xs text-red-700">Desactivar closer</button></>:<span className="text-[11px] text-[#5C5B57]">Para agregarlo, utiliza el buscador en Closers Digital.</span>}</div></div>
         <p className="text-xs text-[#5C5B57]">Comisiones aplicadas según la configuración general por plan indicada arriba.</p>
       </article>)}
     </section>
