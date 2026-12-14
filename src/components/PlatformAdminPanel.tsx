@@ -90,6 +90,47 @@ type AdminTab = 'payments' | 'share' | 'users' | 'stores' | 'orders' | 'plans' |
 
 const ADMIN_SHARE_BASE_KEY = 'catalogo_admin_share_base_url';
 
+// Settings are stored as JSON in Supabase and may outlive changes to the
+// editor schema. Validate them before they reach JSX (especially the initial
+// Users tab, which renders the plan selector immediately).
+function normalizeAdminSettings(data: Awaited<ReturnType<typeof getPlatformAdminOverview>>) {
+  const defaults = DEFAULT_PLATFORM_PLANS;
+  const rawPlans = data.plans?.subscriptionPlans;
+  const rawMethods = data.plans?.paymentMethods;
+  const plans = Array.isArray(rawPlans)
+    ? rawPlans.filter((item): item is SubscriptionPlanConfig =>
+        Boolean(item && typeof item === 'object' &&
+          typeof item.id === 'string' && typeof item.plan === 'string' &&
+          typeof item.label === 'string'))
+    : [];
+  const methods = Array.isArray(rawMethods)
+    ? rawMethods.filter((item): item is PaymentMethodConfig =>
+        Boolean(item && typeof item === 'object' &&
+          typeof item.id === 'string' && typeof item.name === 'string'))
+    : [];
+  const rawPricing = data.plans?.advertisingPricing;
+  const category = rawPricing?.category && typeof rawPricing.category === 'object'
+    ? rawPricing.category : {};
+  const homepage = rawPricing?.homepage && typeof rawPricing.homepage === 'object'
+    ? rawPricing.homepage : {};
+  return {
+    subscriptionPlans: plans.length ? plans : (defaults.subscriptionPlans || []),
+    paymentMethods: methods.length ? methods : (defaults.paymentMethods || []),
+    advertisingPricing: {
+      category: {
+        day: Number.isFinite(Number(category.day)) ? Number(category.day) : defaults.advertisingPricing.category.day,
+        week: Number.isFinite(Number(category.week)) ? Number(category.week) : defaults.advertisingPricing.category.week,
+        month: Number.isFinite(Number(category.month)) ? Number(category.month) : defaults.advertisingPricing.category.month,
+      },
+      homepage: {
+        day: Number.isFinite(Number(homepage.day)) ? Number(homepage.day) : defaults.advertisingPricing.homepage.day,
+        week: Number.isFinite(Number(homepage.week)) ? Number(homepage.week) : defaults.advertisingPricing.homepage.week,
+        month: Number.isFinite(Number(homepage.month)) ? Number(homepage.month) : defaults.advertisingPricing.homepage.month,
+      },
+    },
+  };
+}
+
 export function PlatformAdminPanel({ onNavigate, onSignOut }: PlatformAdminPanelProps) {
   const [tab, setTab] = useState<AdminTab>('users');
   const initialTabSelectedRef = useRef(false);
@@ -240,17 +281,17 @@ export function PlatformAdminPanel({ onNavigate, onSignOut }: PlatformAdminPanel
         getAllPlatformOrdersForAdmin(),
         getAllPaymentRequestsForAdmin(),
       ]);
-      setProfiles(data.profiles);
-      setStores(data.stores);
-      setLogs(data.logs);
-      setPlans(data.plans);
-      const paymentConfig = await getSubscriptionConfiguration();
-      setSubscriptionPlans(paymentConfig.subscriptionPlans);
-      setPaymentMethods(paymentConfig.paymentMethods);
-      setAdvertisingPricing(data.plans.advertisingPricing || DEFAULT_PLATFORM_PLANS.advertisingPricing);
-      setOrders(ordersData.orders);
-      setOrderItems(ordersData.orderItems);
-      setPaymentRequests(payments);
+      const safeSettings = normalizeAdminSettings(data);
+      setProfiles(Array.isArray(data.profiles) ? data.profiles : []);
+      setStores(Array.isArray(data.stores) ? data.stores : []);
+      setLogs(Array.isArray(data.logs) ? data.logs : []);
+      setPlans(data.plans || DEFAULT_PLATFORM_PLANS);
+      setSubscriptionPlans(safeSettings.subscriptionPlans);
+      setPaymentMethods(safeSettings.paymentMethods);
+      setAdvertisingPricing(safeSettings.advertisingPricing);
+      setOrders(Array.isArray(ordersData.orders) ? ordersData.orders : []);
+      setOrderItems(Array.isArray(ordersData.orderItems) ? ordersData.orderItems : []);
+      setPaymentRequests(Array.isArray(payments) ? payments : []);
       if (!initialTabSelectedRef.current) {
         initialTabSelectedRef.current = true;
         setTab('users');
