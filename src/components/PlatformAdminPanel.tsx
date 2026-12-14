@@ -642,6 +642,14 @@ export function PlatformAdminPanel({ onNavigate, onSignOut }: PlatformAdminPanel
             <RefreshScreenButton compact />
             <button
               type="button"
+              onClick={() => onNavigate('/admin/closer-workspace')}
+              className="min-h-[38px] px-3 py-1.5 inline-flex items-center gap-1.5 text-xs font-semibold rounded-lg bg-[#1B5E3A] text-white hover:bg-[#174F32] cursor-pointer whitespace-nowrap"
+            >
+              <Users className="w-4 h-4" />
+              <span>Ver panel Closer</span>
+            </button>
+            <button
+              type="button"
               onClick={onSignOut}
               className="min-h-[38px] px-3 py-1.5 inline-flex items-center gap-1.5 text-xs font-medium rounded-lg border border-black/15 hover:bg-neutral-50 cursor-pointer"
             >
