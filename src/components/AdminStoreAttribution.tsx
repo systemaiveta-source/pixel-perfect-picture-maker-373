@@ -7,7 +7,7 @@ type ReferralRow = { store_id:string; agent_id:string; referral_code:string; cre
 type AgentRow = { id:string; name:string; email:string; referral_code:string };
 type ProfileRow = { uid:string; owner_name:string|null; email:string|null };
 
-async function fetchAll<T>(table:string, columns:string):Promise<T[]> {
+async function fetchAll<T>(table:'stores'|'sales_agent_referrals'|'sales_agents'|'profiles', columns:string):Promise<T[]> {
   const rows:T[]=[];
   for(let from=0;from<50000;from+=1000){
     const {data,error}=await supabase.from(table).select(columns).order('created_at',{ascending:false}).range(from,from+999);
