@@ -2,9 +2,8 @@ import { useState } from 'react';
 import {
   LayoutDashboard, ClipboardList, Users, CreditCard, Crown, Megaphone,
   BookOpen, ShoppingCart, Store, Building2, Search, Bell, ChevronDown,
-  Plus, MoreHorizontal, Eye, Package, TrendingUp, Wallet, ArrowUpRight,
-  ArrowDownRight, CalendarDays, Filter, Download, LockKeyhole, Image,
-  Settings, CircleHelp, Menu, X
+  Package, TrendingUp, Wallet, ArrowUpRight, ArrowDownRight, CalendarDays,
+  LockKeyhole, Image, CircleHelp, Menu, X
 } from 'lucide-react';
 
 type DemoCategory = {
@@ -31,12 +30,6 @@ const navigation: { id: SectionId; label: string; icon: typeof LayoutDashboard; 
   { id: 'editor', label: 'Editor de tienda', icon: Store, group: 'Herramientas' },
   { id: 'team', label: 'Equipo y permisos', icon: Users, group: 'Herramientas' },
   { id: 'branches', label: 'Sucursales', icon: Building2, group: 'Herramientas' },
-];
-
-const products = [
-  { name: 'Producto destacado', sku: 'WS-001', category: 'Más vendidos', price: 'C$450.00', stock: '24 unidades', status: 'Publicado' },
-  { name: 'Artículo de temporada', sku: 'WS-002', category: 'Novedades', price: 'C$320.00', stock: '18 unidades', status: 'Publicado' },
-  { name: 'Producto de ejemplo', sku: 'WS-003', category: 'Promociones', price: 'C$185.00', stock: '7 unidades', status: 'Borrador' },
 ];
 
 const orders = [
