@@ -12,6 +12,8 @@ declare
   v_store_ids text[];
   v_count integer := 0;
 begin
+  perform pg_catalog.set_config('whatsapp.expiry_job', 'true', true);
+
   select pg_catalog.array_agg(s.id)
     into v_store_ids
   from public.stores s
@@ -50,9 +52,10 @@ begin
    where p.subscription_expires_at is not null
      and p.subscription_expires_at <= pg_catalog.now();
 
+  perform pg_catalog.set_config('whatsapp.expiry_job', 'false', true);
   return v_count;
 end;
-$$;
+$;
 
 -- Keep storefront suspension close to the exact expiry time. The database write
 -- guard below remains authoritative even between scheduled runs.
@@ -75,7 +78,55 @@ end;
 $$;
 
 -- Existing guard function checks subscription_expires_at and raises 42501 for
--- every non-admin write after expiry. Attach it to all store-owned tables,
+-- every non-admin write after expiry. The scheduled expiry routine uses a transaction-local
+-- flag so it can safely suspend storefront visibility without weakening user write checks.
+create or replace function public.enforce_store_membership_write_access()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_store_id text;
+  v_expires_at timestamptz;
+  v_admin boolean := coalesce(private.is_platform_admin(), false);
+begin
+  if v_admin
+     or coalesce(auth.role(), '') = 'service_role'
+     or coalesce(pg_catalog.current_setting('whatsapp.expiry_job', true), 'false') = 'true' then
+    if tg_op = 'DELETE' then return old; end if;
+    return new;
+  end if;
+
+  if tg_table_name = 'stores' then
+    v_store_id := case when tg_op = 'DELETE' then old.id else new.id end;
+  else
+    v_store_id := coalesce(
+      case when tg_op <> 'INSERT' then to_jsonb(old)->>'store_id' end,
+      case when tg_op <> 'DELETE' then to_jsonb(new)->>'store_id' end
+    );
+  end if;
+
+  if v_store_id is null then
+    if tg_op = 'DELETE' then return old; else return new; end if;
+  end if;
+
+  select s.subscription_expires_at
+    into v_expires_at
+    from public.stores s
+   where s.id = v_store_id;
+
+  if v_expires_at is not null and v_expires_at <= pg_catalog.now() then
+    raise exception 'La membresía de esta tienda venció. Solo puedes consultar y enviar el comprobante de renovación; todas las operaciones están suspendidas hasta la aprobación del pago.'
+      using errcode = '42501';
+  end if;
+
+  if tg_op = 'DELETE' then return old; end if;
+  return new;
+end;
+$function$;
+
+-- Attach the guard to all store-owned tables,
 -- including POS and accounting tables. Renewal payment/document submission is
 -- excluded so the suspended owner can pay and request reactivation.
 do $$
@@ -85,8 +136,11 @@ begin
   for v_table in
     select distinct c.table_name
       from information_schema.columns c
+      join information_schema.tables t
+        on t.table_schema = c.table_schema and t.table_name = c.table_name
      where c.table_schema = 'public'
        and c.column_name = 'store_id'
+       and t.table_type = 'BASE TABLE'
        and c.table_name not in ('payment_requests', 'store_verification_documents')
   loop
     execute format(
