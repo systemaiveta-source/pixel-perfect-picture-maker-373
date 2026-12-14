@@ -1694,7 +1694,7 @@ export function PlatformAdminPanel({ onNavigate, onSignOut }: PlatformAdminPanel
 
               <div className="p-4 rounded-lg border border-black/10 bg-[#FAF9F6] space-y-3">
                 <h3 className="text-xs font-semibold">Plan Pro ($15 al mes)</h3>
-                <div><p className="mb-1 text-[11px] text-[#5C5B57]">Productos e inventario</p><p className="text-sm font-semibold text-emerald-800">Ilimitados</p></div>
+                <div><p className="mb-1 text-[11px] text-[#5C5B57]">Inventario interno</p><p className="text-sm font-semibold text-emerald-800">Disponible sin límite</p></div>
                 <div>
                   <label className="block text-[11px] text-[#5C5B57] mb-1">
                     Almacenamiento (MB)
@@ -1716,7 +1716,7 @@ export function PlatformAdminPanel({ onNavigate, onSignOut }: PlatformAdminPanel
 
               <div className="p-4 rounded-lg border border-black/10 bg-[#FAF9F6] space-y-3">
                 <h3 className="text-xs font-semibold">Plan Empresarial ($25 al mes)</h3>
-                <div><p className="mb-1 text-[11px] text-[#5C5B57]">Productos e inventario</p><p className="text-sm font-semibold text-emerald-800">Ilimitados</p></div>
+                <div><p className="mb-1 text-[11px] text-[#5C5B57]">Inventario interno</p><p className="text-sm font-semibold text-emerald-800">Disponible sin límite</p></div>
                 <div>
                   <label className="block text-[11px] text-[#5C5B57] mb-1">
                     Almacenamiento (MB)
@@ -1737,7 +1737,7 @@ export function PlatformAdminPanel({ onNavigate, onSignOut }: PlatformAdminPanel
               </div>
               <div className="p-4 rounded-lg border border-black/10 bg-[#FAF9F6] space-y-3">
                 <h3 className="text-xs font-semibold">Plan Corporativo ($35 al mes) · 10 agentes</h3>
-                <div><p className="mb-1 text-[11px] text-[#5C5B57]">Productos e inventario</p><p className="text-sm font-semibold text-emerald-800">Ilimitados</p></div>
+                <div><p className="mb-1 text-[11px] text-[#5C5B57]">Inventario interno</p><p className="text-sm font-semibold text-emerald-800">Disponible sin límite</p></div>
                 <div>
                   <label className="block text-[11px] text-[#5C5B57] mb-1">Almacenamiento (MB)</label>
                   <input
