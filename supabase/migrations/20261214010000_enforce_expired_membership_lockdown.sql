@@ -1,14 +1,17 @@
 -- WhatsShop: enforce membership expiry across every store-owned write path.
 
--- Keep the live plan cards consistent with the plan defaults. Inventory is not
--- a membership entitlement or a published-catalog counter; image/storage limits remain.
+-- Keep persisted membership plans aligned with the public defaults. Internal inventory
+-- is not a plan entitlement; catalog image/storage limits remain independent.
 update public.platform_settings ps
    set subscription_plans = (
      select pg_catalog.jsonb_agg(
-       case
-         when plan_item->>'id' = 'corporate'
-           then pg_catalog.jsonb_set(
-             pg_catalog.jsonb_set(plan_item, '{annualDiscountPercent}', '20'::jsonb),
+       case plan_item->>'id'
+         when 'trial-month' then
+           pg_catalog.jsonb_set(
+             pg_catalog.jsonb_set(
+               pg_catalog.jsonb_set(plan_item, '{priceUsd}', '1'::jsonb),
+               '{annualDiscountPercent}', '0'::jsonb
+             ),
              '{features}',
              coalesce((
                select pg_catalog.jsonb_agg(feature_item order by feature_ordinality)
@@ -17,16 +20,91 @@ update public.platform_settings ps
                 where feature_item #>> '{}' <> 'Productos e inventario ilimitados'
              ), '[]'::jsonb)
            )
-         else pg_catalog.jsonb_set(
-           plan_item,
-           '{features}',
-           coalesce((
-             select pg_catalog.jsonb_agg(feature_item order by feature_ordinality)
-               from pg_catalog.jsonb_array_elements(plan_item->'features')
-                    with ordinality as f(feature_item, feature_ordinality)
-              where feature_item #>> '{}' <> 'Productos e inventario ilimitados'
-           ), '[]'::jsonb)
-         )
+         when 'initial' then
+           pg_catalog.jsonb_set(
+             pg_catalog.jsonb_set(
+               pg_catalog.jsonb_set(plan_item, '{priceUsd}', '5'::jsonb),
+               '{annualDiscountPercent}', '20'::jsonb
+             ),
+             '{features}',
+             coalesce((
+               select pg_catalog.jsonb_agg(feature_item order by feature_ordinality)
+                 from pg_catalog.jsonb_array_elements(plan_item->'features')
+                      with ordinality as f(feature_item, feature_ordinality)
+                where feature_item #>> '{}' <> 'Productos e inventario ilimitados'
+             ), '[]'::jsonb)
+           )
+         when 'gold' then
+           pg_catalog.jsonb_set(
+             pg_catalog.jsonb_set(
+               pg_catalog.jsonb_set(plan_item, '{priceUsd}', '15'::jsonb),
+               '{annualDiscountPercent}', '20'::jsonb
+             ),
+             '{features}',
+             coalesce((
+               select pg_catalog.jsonb_agg(feature_item order by feature_ordinality)
+                 from pg_catalog.jsonb_array_elements(plan_item->'features')
+                      with ordinality as f(feature_item, feature_ordinality)
+                where feature_item #>> '{}' <> 'Productos e inventario ilimitados'
+             ), '[]'::jsonb)
+           ) || pg_catalog.jsonb_build_object('label', 'Pro', 'enabled', true)
+         when 'pro-plus' then
+           pg_catalog.jsonb_set(
+             pg_catalog.jsonb_set(
+               pg_catalog.jsonb_set(plan_item, '{priceUsd}', '15'::jsonb),
+               '{annualDiscountPercent}', '20'::jsonb
+             ),
+             '{features}',
+             coalesce((
+               select pg_catalog.jsonb_agg(feature_item order by feature_ordinality)
+                 from pg_catalog.jsonb_array_elements(plan_item->'features')
+                      with ordinality as f(feature_item, feature_ordinality)
+                where feature_item #>> '{}' <> 'Productos e inventario ilimitados'
+             ), '[]'::jsonb)
+           ) || pg_catalog.jsonb_build_object(
+             'label', 'Plan US$15 (legado)',
+             'description', 'Opción anterior desactivada para nuevas contrataciones.',
+             'enabled', false
+           )
+         when 'business' then
+           pg_catalog.jsonb_set(
+             pg_catalog.jsonb_set(
+               pg_catalog.jsonb_set(plan_item, '{priceUsd}', '25'::jsonb),
+               '{annualDiscountPercent}', '20'::jsonb
+             ),
+             '{features}',
+             coalesce((
+               select pg_catalog.jsonb_agg(feature_item order by feature_ordinality)
+                 from pg_catalog.jsonb_array_elements(plan_item->'features')
+                      with ordinality as f(feature_item, feature_ordinality)
+                where feature_item #>> '{}' <> 'Productos e inventario ilimitados'
+             ), '[]'::jsonb)
+           )
+         when 'corporate' then
+           pg_catalog.jsonb_set(
+             pg_catalog.jsonb_set(
+               pg_catalog.jsonb_set(plan_item, '{priceUsd}', '35'::jsonb),
+               '{annualDiscountPercent}', '20'::jsonb
+             ),
+             '{features}',
+             coalesce((
+               select pg_catalog.jsonb_agg(feature_item order by feature_ordinality)
+                 from pg_catalog.jsonb_array_elements(plan_item->'features')
+                      with ordinality as f(feature_item, feature_ordinality)
+                where feature_item #>> '{}' <> 'Productos e inventario ilimitados'
+             ), '[]'::jsonb)
+           )
+         else
+           pg_catalog.jsonb_set(
+             plan_item,
+             '{features}',
+             coalesce((
+               select pg_catalog.jsonb_agg(feature_item order by feature_ordinality)
+                 from pg_catalog.jsonb_array_elements(plan_item->'features')
+                      with ordinality as f(feature_item, feature_ordinality)
+                where feature_item #>> '{}' <> 'Productos e inventario ilimitados'
+             ), '[]'::jsonb)
+           )
        end
        order by plan_ordinality
      )
@@ -36,7 +114,6 @@ update public.platform_settings ps
        updated_at = pg_catalog.now()
  where ps.id = 'plans'
    and pg_catalog.jsonb_typeof(ps.subscription_plans) = 'array';
-
 
 -- Payment requests and verification documents remain writable so owners can submit renewal proofs.
 -- POS and accounting are intentionally blocked after expiry, like all other store operations.
@@ -196,6 +273,29 @@ begin
   end loop;
 end;
 $$;
+
+-- Older migrations attached a differently named guard to
+-- store_verification_documents. Remove that legacy trigger so expired owners
+-- can still submit renewal documents. Keep renewal payment requests writable too.
+do $
+declare
+  v_table text;
+begin
+  foreach v_table in array array['payment_requests', 'store_verification_documents'] loop
+    if pg_catalog.to_regclass(pg_catalog.format('public.%I', v_table)) is not null then
+      execute pg_catalog.format(
+        'drop trigger if exists enforce_membership_write_%I on public.%I',
+        v_table, v_table
+      );
+      execute pg_catalog.format(
+        'drop trigger if exists enforce_membership_write_all on public.%I',
+        v_table, v_table
+      );
+    end if;
+  end loop;
+end;
+$;
+
 
 -- Prevent catalog image uploads/changes once the owner's store memberships have
 -- all expired. Renewal documents use their separate bucket and remain available.
