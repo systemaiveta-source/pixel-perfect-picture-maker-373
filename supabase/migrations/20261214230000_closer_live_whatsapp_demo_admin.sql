@@ -57,3 +57,46 @@ begin
     is_active = true,
     assigned_at = now();
 end $$;
+
+-- Allow assigned Closers to upload, replace and remove demo catalog images in the
+-- owner's existing catalog-media folder. This policy is restricted to whatshop.
+create policy "closers manage WhatsShop demo catalog media upload"
+on storage.objects for insert to authenticated
+with check (
+  bucket_id = 'catalog-media'
+  and (storage.foldername(name))[1] = (
+    select s.owner_uid::text from public.stores s
+    where s.id = 'whatshop'
+      and private.has_store_permission(s.id, 'inventory', 'create')
+  )
+);
+
+create policy "closers manage WhatsShop demo catalog media update"
+on storage.objects for update to authenticated
+using (
+  bucket_id = 'catalog-media'
+  and (storage.foldername(name))[1] = (
+    select s.owner_uid::text from public.stores s
+    where s.id = 'whatshop'
+      and private.has_store_permission(s.id, 'inventory', 'edit')
+  )
+)
+with check (
+  bucket_id = 'catalog-media'
+  and (storage.foldername(name))[1] = (
+    select s.owner_uid::text from public.stores s
+    where s.id = 'whatshop'
+      and private.has_store_permission(s.id, 'inventory', 'edit')
+  )
+);
+
+create policy "closers manage WhatsShop demo catalog media delete"
+on storage.objects for delete to authenticated
+using (
+  bucket_id = 'catalog-media'
+  and (storage.foldername(name))[1] = (
+    select s.owner_uid::text from public.stores s
+    where s.id = 'whatshop'
+      and private.has_store_permission(s.id, 'inventory', 'delete')
+  )
+);
