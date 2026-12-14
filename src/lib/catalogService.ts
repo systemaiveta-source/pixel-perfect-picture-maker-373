@@ -68,7 +68,6 @@ export const PLAN_CATALOG: Record<
     maxAgents: 1,
     description: 'Ideal para emprender con tu primer catálogo y recibir pedidos por WhatsApp.',
     features: [
-      'Productos e inventario ilimitados',
       'Hasta 2 fotos por producto',
       'Soporte técnico incluido durante 2 meses',
       'Publicidad en redes sociales: 1 imagen al mes',
@@ -81,12 +80,11 @@ export const PLAN_CATALOG: Record<
   pro: {
     id: 'pro',
     name: 'Plan Pro',
-    priceUsd: 10,
+    priceUsd: 15,
     maxImagesPerProduct: 3,
     maxAgents: 2,
     description: 'Para comercios en crecimiento con mayor inventario y múltiples catálogos.',
     features: [
-      'Productos e inventario ilimitados',
       'Hasta 3 fotos por producto',
       'Soporte técnico incluido durante 3 meses',
       'Publicidad en redes sociales: 2 imágenes al mes',
@@ -104,7 +102,6 @@ export const PLAN_CATALOG: Record<
     maxAgents: 5,
     description: 'Para distribuidoras y marcas con catálogos extensos y exportación Meta.',
     features: [
-      'Productos e inventario ilimitados',
       'Hasta 5 fotos por producto',
       'Soporte técnico incluido durante 6 meses',
       'Publicidad en redes sociales: 3 imágenes al mes, una cada semana',
@@ -122,7 +119,6 @@ export const PLAN_CATALOG: Record<
     maxAgents: 10,
     description: 'Para operaciones con varios vendedores y un inventario centralizado.',
     features: [
-      'Productos e inventario ilimitados',
       'Hasta 8 fotos por producto',
       'Soporte técnico incluido durante 6 meses',
       'Publicidad en redes sociales: 4 imágenes al mes, una cada semana',
@@ -148,10 +144,10 @@ export const DEFAULT_PLATFORM_PLANS: PlatformSettingsRecord = {
   subscriptionPlans: [
     { id: 'trial-month', label: 'Mes de prueba', durationMonths: 1, priceUsd: 1, annualDiscountPercent: 0, description: 'Primer mes de prueba por $1', features: ['Acceso durante 30 días', 'Productos e inventario ilimitados', 'Catálogo digital y pedidos por WhatsApp', 'Soporte: únicamente asistencia de instalación; no incluye soporte técnico', 'Publicidad en redes sociales: no incluida'], plan: 'free', enabled: true },
     { id: 'initial', label: 'Inicial', durationMonths: 1, priceUsd: 5, annualDiscountPercent: 20, description: 'Para comenzar a vender con tu propio catálogo.', features: PLAN_CATALOG.free.features, plan: 'free', enabled: true },
-    { id: 'gold', label: 'Pro', durationMonths: 1, priceUsd: 10, annualDiscountPercent: 20, description: 'Para comercios en crecimiento.', features: PLAN_CATALOG.pro.features, plan: 'pro', enabled: true },
-    { id: 'pro-plus', label: 'Plan US$15', durationMonths: 1, priceUsd: 15, annualDiscountPercent: 20, description: 'Plan de US$15 con hasta 5 sucursales incluidas.', features: PLAN_CATALOG.pro.features, plan: 'pro', enabled: true },
-    { id: 'business', label: 'Empresarial', durationMonths: 1, priceUsd: 20, annualDiscountPercent: 20, description: 'Para equipos y negocios con inventario amplio.', features: PLAN_CATALOG.business.features, plan: 'business', enabled: true },
-    { id: 'corporate', label: 'Corporativo', durationMonths: 1, priceUsd: 30, annualDiscountPercent: 20, description: 'Para operaciones con múltiples agentes y tiendas.', features: PLAN_CATALOG.enterprise.features, plan: 'enterprise', enabled: true },
+    { id: 'gold', label: 'Pro (precio anterior)', durationMonths: 1, priceUsd: 10, annualDiscountPercent: 20, description: 'Plan legado. No disponible para nuevas contrataciones.', features: PLAN_CATALOG.pro.features, plan: 'pro', enabled: false },
+    { id: 'pro-plus', label: 'Pro', durationMonths: 1, priceUsd: 15, annualDiscountPercent: 20, description: 'Para comercios en crecimiento.', features: PLAN_CATALOG.pro.features, plan: 'pro', enabled: true },
+    { id: 'business', label: 'Empresarial', durationMonths: 1, priceUsd: 25, annualDiscountPercent: 20, description: 'Para equipos y negocios con inventario amplio.', features: PLAN_CATALOG.business.features, plan: 'business', enabled: true },
+    { id: 'corporate', label: 'Corporativo', durationMonths: 1, priceUsd: 35, annualDiscountPercent: 20, description: 'Para operaciones con múltiples agentes y tiendas.', features: PLAN_CATALOG.enterprise.features, plan: 'enterprise', enabled: true },
   ],
   advertisingPricing: {
     category: { day: 5, week: 15, month: 25 },
