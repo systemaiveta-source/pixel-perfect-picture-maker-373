@@ -433,7 +433,7 @@ function AppContent() {
   // Wait cleanly while initial auth resolves on protected routes
   if (
     (authLoading || accountLoading) &&
-    (isPanelRoute || (path === '/crear' || path === '/crear/nueva') || path === '/perfil' || path === '/admin' || path.startsWith('/admin/tienda/'))
+    (isPanelRoute || (path === '/crear' || path === '/crear/nueva') || path === '/perfil' || path === '/admin' || path.startsWith('/admin/tienda/') || path === '/admin/closer-workspace')
   ) {
     return (
       <div className="min-h-screen bg-[#FAF9F6] flex items-center justify-center p-6">
@@ -464,6 +464,15 @@ function AppContent() {
       onBack={() => navigate('/')}
       onProfileSaved={setProfile}
     />;
+  }
+
+  // Admin-only read-only preview of the full Closer workspace.
+  if (path === '/admin/closer-workspace') {
+    if (!user || !isAdmin) {
+      return <LandingPage user={user} profile={profile} stores={stores} isAdmin={isAdmin}
+        authLoading={authLoading} onSignIn={handleSignIn} onSignOut={handleSignOut} onNavigate={navigate} />;
+    }
+    return <CloserWorkspace adminView onNavigate={navigate} />;
   }
 
   // Route 2: Platform General Admin (/admin)
