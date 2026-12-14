@@ -88,9 +88,11 @@ const guides = [
   { area: 'Contabilidad y reportes', icon: BarChart3, steps: ['Ubica las secciones de registros, libros y reportes disponibles.', 'Explica qué información debe registrar el comercio.', 'Revisa los reportes con datos de prueba y valida los periodos.', 'No ofrezcas asesoría fiscal ni prometas funciones no incluidas en su plan.'] },
 ];
 
-export function CloserWorkspace({ onNavigate }: { onNavigate: (path: string) => void }) {
+export function CloserWorkspace({ onNavigate, adminView = false }: { onNavigate: (path: string) => void; adminView?: boolean }) {
   const [tab, setTab] = useState<Tab>('inicio');
   const [closerName, setCloserName] = useState('Closer');
+  const [closerOptions, setCloserOptions] = useState<{id:string;user_id:string;display_name:string;status:string}[]>([]);
+  const [selectedCloserId, setSelectedCloserId] = useState('');
   const [referralUrl, setReferralUrl] = useState('');
   const [categoryId, setCategoryId] = useState('farmacia');
   const [guideIndex, setGuideIndex] = useState(0);
@@ -119,6 +121,26 @@ export function CloserWorkspace({ onNavigate }: { onNavigate: (path: string) => 
     const init = async () => {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user || !active) return;
+      if (adminView) {
+        const { data: closers, error } = await supabase.from('whatsapp_closers').select('id,user_id,display_name,status').order('display_name');
+        if (error) throw error;
+        if (!active) return;
+        const available = closers || [];
+        setCloserOptions(available);
+        const selected = available.find(item => item.id === selectedCloserId) || available[0];
+        if (selected) {
+          setSelectedCloserId(selected.id);
+          setCloserName(selected.display_name || 'Closer');
+          const { data: agent } = await supabase.from('sales_agents').select('referral_code').eq('user_id', selected.user_id).maybeSingle();
+          if (!active) return;
+          const origin = window.location.origin;
+          setReferralUrl(origin + '/crear' + (agent?.referral_code ? '?ref=' + encodeURIComponent(agent.referral_code) : ''));
+        } else {
+          setCloserName('Sin closers registrados');
+          setReferralUrl(window.location.origin + '/crear');
+        }
+        return;
+      }
       const saved = window.localStorage.getItem('whatsshop:closer-academy:' + user.id);
       if (saved) { try { setCompleted(JSON.parse(saved)); } catch { /* Ignore an invalid local progress snapshot. */ } }
       const [{ data: closer }, { data: agent }] = await Promise.all([
@@ -132,7 +154,22 @@ export function CloserWorkspace({ onNavigate }: { onNavigate: (path: string) => 
     };
     void init();
     return () => { active = false; };
-  }, []);
+  }, [adminView, selectedCloserId]);
+
+  useEffect(() => {
+    if (!adminView || !selectedCloserId) return;
+    let active = true;
+    const loadSelected = async () => {
+      const selected = closerOptions.find(item => item.id === selectedCloserId);
+      if (!selected) return;
+      setCloserName(selected.display_name || 'Closer');
+      const { data: agent } = await supabase.from('sales_agents').select('referral_code').eq('user_id', selected.user_id).maybeSingle();
+      if (!active) return;
+      setReferralUrl(window.location.origin + '/crear' + (agent?.referral_code ? '?ref=' + encodeURIComponent(agent.referral_code) : ''));
+    };
+    void loadSelected();
+    return () => { active = false; };
+  }, [adminView, selectedCloserId, closerOptions]);
 
   const saveProgress = (next: string[]) => {
     setCompleted(next);
@@ -152,8 +189,10 @@ export function CloserWorkspace({ onNavigate }: { onNavigate: (path: string) => 
       <div className="mx-auto max-w-7xl space-y-5 px-4 py-5 sm:px-6 lg:px-8">
         <header className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[#174F32] p-5 text-white sm:p-7">
           <div><p className="text-xs font-semibold uppercase tracking-wider text-white/70">WhatsShop · Centro de formación y acompañamiento</p><h1 className="mt-1 text-2xl font-bold sm:text-3xl">Hola, {closerName}</h1><p className="mt-2 max-w-2xl text-sm text-white/80">Aprende, demuestra y acompaña al comercio desde su registro hasta su primera tienda lista.</p></div>
-          <button onClick={() => onNavigate('/')} className="rounded-lg border border-white/30 px-4 py-2 text-xs font-semibold hover:bg-white/10">Ir a WhatsShop</button>
+          <div className="flex flex-wrap items-center gap-2">{adminView && <span className="rounded-lg bg-white/15 px-3 py-2 text-xs font-semibold">Vista de administrador · solo supervisión</span>}<button onClick={() => onNavigate(adminView ? '/admin' : '/')} className="rounded-lg border border-white/30 px-4 py-2 text-xs font-semibold hover:bg-white/10">{adminView ? 'Volver al administrador' : 'Ir a WhatsShop'}</button></div>
         </header>
+
+        {adminView && <section className="flex flex-wrap items-center gap-3 rounded-xl border bg-white p-4"><div className="min-w-0 flex-1"><p className="text-xs font-semibold text-[#1B5E3A]">Supervisión del equipo</p><p className="text-xs text-[#666]">Selecciona un closer para revisar su espacio de trabajo y su enlace de referido. No se inicia sesión como ese usuario.</p></div><select aria-label="Seleccionar closer" value={selectedCloserId} onChange={event=>setSelectedCloserId(event.target.value)} className="min-w-52 rounded-lg border bg-white px-3 py-2 text-xs">{closerOptions.map(item=><option key={item.id} value={item.id}>{item.display_name} · {item.status}</option>)}</select></section>}
 
         <nav className="grid grid-cols-2 gap-2 sm:grid-cols-5">
           {([{id:'inicio',label:'Mi espacio',icon:Store},{id:'academia',label:'Academia',icon:GraduationCap},{id:'asistente',label:'Asistente paso a paso',icon:ClipboardCheck},{id:'demo',label:'Tienda demo',icon:ShoppingBag},{id:'crm',label:'Mis clientes y ventas',icon:Users}] as const).map(item => {
@@ -163,7 +202,7 @@ export function CloserWorkspace({ onNavigate }: { onNavigate: (path: string) => 
         </nav>
 
         {tab === 'inicio' && <div className="grid gap-4 lg:grid-cols-[1.3fr_.7fr]">
-          <section className="rounded-2xl border bg-white p-5 space-y-4"><div className="flex items-center gap-3"><div className="rounded-xl bg-[#EAF2EC] p-3 text-[#1B5E3A]"><GraduationCap className="h-6 w-6"/></div><div><h2 className="text-lg font-bold">Tu ruta para dominar WhatsShop</h2><p className="text-xs text-[#666]">Completa los módulos y practica antes de asesorar.</p></div></div><div className="h-3 overflow-hidden rounded-full bg-[#E9ECE8]"><div className="h-full rounded-full bg-[#1B5E3A] transition-all" style={{width: progress + '%'}}/></div><div className="flex justify-between text-xs"><span>{completed.length} de {modules.length} módulos aprobados</span><strong>{progress}%</strong></div><div className="grid gap-2 sm:grid-cols-2">{modules.map((item,index)=><button key={item.title} onClick={()=>{setExpandedModule(index);setQuizAnswer('');setQuizFeedback('');setTab('academia');}} className="flex items-center justify-between rounded-xl border p-3 text-left hover:bg-[#F8FAF8]"><span><strong className="block text-xs">{index+1}. {item.title}</strong><span className="mt-1 block text-[11px] text-[#666]">{item.summary}</span></span>{completed.includes(item.title)?<CheckCircle2 className="h-5 w-5 text-[#1B5E3A]"/>:<ChevronRight className="h-4 w-4 text-[#888]"/>}</button>)}</div></section>
+          <section className="rounded-2xl border bg-white p-5 space-y-4"><div className="flex items-center gap-3"><div className="rounded-xl bg-[#EAF2EC] p-3 text-[#1B5E3A]"><GraduationCap className="h-6 w-6"/></div><div><h2 className="text-lg font-bold">Tu ruta para dominar WhatsShop</h2><p className="text-xs text-[#666]">Completa los módulos y practica antes de asesorar.</p></div></div><div className="h-3 overflow-hidden rounded-full bg-[#E9ECE8]"><div className="h-full rounded-full bg-[#1B5E3A] transition-all" style={{width: progress + '%'}}/></div>{!adminView && <div className="flex justify-between text-xs"><span>{completed.length} de {modules.length} módulos aprobados</span><strong>{progress}%</strong></div>}{adminView && <p className="text-xs text-[#666]">Vista administrativa de contenido. El progreso individual no está disponible en el almacenamiento local de cada closer.</p>}<div className="grid gap-2 sm:grid-cols-2">{modules.map((item,index)=><button key={item.title} onClick={()=>{setExpandedModule(index);setQuizAnswer('');setQuizFeedback('');setTab('academia');}} className="flex items-center justify-between rounded-xl border p-3 text-left hover:bg-[#F8FAF8]"><span><strong className="block text-xs">{index+1}. {item.title}</strong><span className="mt-1 block text-[11px] text-[#666]">{item.summary}</span></span>{completed.includes(item.title)?<CheckCircle2 className="h-5 w-5 text-[#1B5E3A]"/>:<ChevronRight className="h-4 w-4 text-[#888]"/>}</button>)}</div></section>
           <section className="rounded-2xl border bg-white p-5 space-y-3"><h2 className="font-bold">Invita y acompaña a tu cliente</h2><p className="text-xs leading-5 text-[#666]">Comparte el enlace de registro. El cliente crea su propia cuenta y contraseña; tú lo acompañas durante cada paso.</p><div className="break-all rounded-lg bg-[#F5F6F3] p-3 text-xs">{referralUrl || 'Preparando tu enlace…'}</div><button onClick={()=>void copyReferral()} disabled={!referralUrl} className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#1B5E3A] px-4 py-3 text-xs font-semibold text-white disabled:opacity-50">{copied?<CheckCircle2 className="h-4 w-4"/>:<Copy className="h-4 w-4"/>}{copied?'Enlace copiado':'Copiar enlace de registro'}</button><button onClick={()=>setTab('asistente')} className="w-full rounded-lg border px-4 py-3 text-xs font-semibold">Abrir guía de incorporación</button></section>
         </div>}
 
@@ -173,7 +212,7 @@ export function CloserWorkspace({ onNavigate }: { onNavigate: (path: string) => 
 
         {tab === 'demo' && <section className="space-y-4"><div className="flex flex-wrap items-end justify-between gap-3 rounded-2xl border bg-white p-5"><div><p className="text-xs font-semibold uppercase tracking-wide text-[#1B5E3A]">Entorno de práctica independiente</p><h2 className="text-xl font-bold">Tienda de demostración</h2><p className="mt-1 text-xs text-[#666]">Cambia de rubro para enseñar ejemplos. Estos productos son ficticios y no afectan tiendas reales.</p></div><label className="text-xs font-semibold">Tipo de negocio<select value={categoryId} onChange={e=>setCategoryId(e.target.value)} className="mt-1 block min-w-56 rounded-lg border bg-white px-3 py-2 text-xs">{categories.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}</select></label></div><div className="overflow-hidden rounded-2xl border bg-white"><div className="bg-[#174F32] p-6 text-white"><p className="text-xs text-white/70">TIENDA DE PRÁCTICA · WhatsShop</p><h3 className="mt-1 text-2xl font-bold">Mi {category.name}</h3><p className="mt-2 text-sm text-white/80">{category.intro}</p><div className="mt-4 flex flex-wrap gap-2">{category.groups.map(group=><span key={group} className="rounded-full bg-white/15 px-3 py-1 text-xs">{group}</span>)}</div></div><div className="grid gap-3 border-b bg-[#F8FAF8] p-4 sm:grid-cols-3"><div className="rounded-lg bg-white p-3"><p className="text-xs text-[#666]">Productos en inventario</p><p className="text-2xl font-bold">{demoProducts.length}</p></div><div className="rounded-lg bg-white p-3"><p className="text-xs text-[#666]">Publicados en catálogo demo</p><p className="text-2xl font-bold">{demoProducts.filter(item=>item.published).length}</p></div><div className="rounded-lg bg-white p-3"><p className="text-xs text-[#666]">Productos en carrito de práctica</p><p className="text-2xl font-bold">{demoCart.length}</p></div></div><form onSubmit={event=>{event.preventDefault();if(!newDemoName.trim()||!newDemoPrice.trim())return;setDemoProducts(items=>[...items,{id:Date.now().toString(),name:newDemoName.trim(),price:newDemoPrice.trim(),detail:'Agregado durante la práctica',published:false}]);setNewDemoName('');setNewDemoPrice('');}} className="grid gap-2 border-b p-4 sm:grid-cols-[1fr_150px_auto]"><input value={newDemoName} onChange={event=>setNewDemoName(event.target.value)} placeholder="Nombre del producto para practicar" className="rounded-lg border px-3 py-2 text-xs"/><input value={newDemoPrice} onChange={event=>setNewDemoPrice(event.target.value)} placeholder="Precio (ej. C$150)" className="rounded-lg border px-3 py-2 text-xs"/><button type="submit" className="rounded-lg bg-[#1B5E3A] px-4 py-2 text-xs font-semibold text-white">Agregar al inventario demo</button></form><div className="grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-3">{demoProducts.map((product,index)=><article key={product.id} className="rounded-xl border p-4"><div className="flex h-24 items-center justify-center rounded-lg bg-[#F1F3EF]"><Package className="h-10 w-10 text-[#8B968B]"/></div><label className="mt-3 block text-[11px] font-semibold text-[#666]">Nombre<input value={product.name} onChange={event=>setDemoProducts(items=>items.map(item=>item.id===product.id?{...item,name:event.target.value}:item))} className="mt-1 w-full rounded border px-2 py-2 text-xs font-normal text-[#171716]"/></label><label className="mt-2 block text-[11px] font-semibold text-[#666]">Precio<input value={product.price} onChange={event=>setDemoProducts(items=>items.map(item=>item.id===product.id?{...item,price:event.target.value}:item))} className="mt-1 w-full rounded border px-2 py-2 text-xs font-normal text-[#171716]"/></label><div className="mt-3 flex items-center justify-between gap-2"><label className="flex items-center gap-2 text-[11px]"><input type="checkbox" checked={product.published} onChange={event=>setDemoProducts(items=>items.map(item=>item.id===product.id?{...item,published:event.target.checked}:item))}/>Visible en catálogo demo</label><button onClick={()=>setDemoProducts(items=>items.filter(item=>item.id!==product.id))} className="text-[11px] text-red-700 underline">Eliminar</button></div><button onClick={()=>setDemoCart(items=>[...items,product.id])} disabled={!product.published} className="mt-3 w-full rounded-lg border px-3 py-2 text-xs font-semibold disabled:opacity-40">Agregar al carrito de práctica</button><span className="mt-2 block text-[10px] text-[#777]">Ejemplo {index+1} · no es un producto real</span></article>)}</div><div className="border-t p-4"><h4 className="text-sm font-bold">Simulación de pedido</h4>{demoCart.length?<><p className="mt-1 text-xs text-[#666]">{demoCart.map(id=>demoProducts.find(item=>item.id===id)?.name).filter(Boolean).join(' · ')}</p><button onClick={()=>setDemoCart([])} className="mt-2 rounded-lg bg-[#1B5E3A] px-4 py-2 text-xs font-semibold text-white">Finalizar práctica y limpiar carrito</button></>:<p className="mt-1 text-xs text-[#666]">Publica un producto demo y agrégalo al carrito para practicar el flujo de compra.</p>}</div><div className="border-t p-4 text-xs text-[#666]">Entorno de práctica interactivo: puedes agregar, editar, publicar y quitar productos y simular un pedido. Los cambios se mantienen solo mientras practicas y nunca afectan tiendas, inventarios, ventas, pagos ni pedidos reales.</div></div></section>}
 
-        {tab === 'crm' && <section className="overflow-hidden rounded-2xl border bg-white"><ClosersCRM mode="closer" onNavigate={onNavigate}/></section>}
+        {tab === 'crm' && <section className="overflow-hidden rounded-2xl border bg-white"><ClosersCRM mode={adminView ? 'admin' : 'closer'} onNavigate={onNavigate}/></section>}
       </div>
     </main>
   );
