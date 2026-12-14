@@ -142,10 +142,10 @@ export const DEFAULT_PLATFORM_PLANS: PlatformSettingsRecord = {
   enterpriseMaxProducts: 2147483647,
   enterpriseMaxStorageMb: 2048,
   subscriptionPlans: [
-    { id: 'trial-month', label: 'Mes de prueba', durationMonths: 1, priceUsd: 1, annualDiscountPercent: 0, description: 'Primer mes de prueba por $1', features: ['Acceso durante 30 días', 'Productos e inventario ilimitados', 'Catálogo digital y pedidos por WhatsApp', 'Soporte: únicamente asistencia de instalación; no incluye soporte técnico', 'Publicidad en redes sociales: no incluida'], plan: 'free', enabled: true },
+    { id: 'trial-month', label: 'Mes de prueba', durationMonths: 1, priceUsd: 1, annualDiscountPercent: 0, description: 'Primer mes de prueba por $1', features: ['Acceso durante 30 días', 'Catálogo digital y pedidos por WhatsApp', 'Soporte: únicamente asistencia de instalación; no incluye soporte técnico', 'Publicidad en redes sociales: no incluida'], plan: 'free', enabled: true },
     { id: 'initial', label: 'Inicial', durationMonths: 1, priceUsd: 5, annualDiscountPercent: 20, description: 'Para comenzar a vender con tu propio catálogo.', features: PLAN_CATALOG.free.features, plan: 'free', enabled: true },
-    { id: 'gold', label: 'Pro (precio anterior)', durationMonths: 1, priceUsd: 10, annualDiscountPercent: 20, description: 'Plan legado. No disponible para nuevas contrataciones.', features: PLAN_CATALOG.pro.features, plan: 'pro', enabled: false },
-    { id: 'pro-plus', label: 'Pro', durationMonths: 1, priceUsd: 15, annualDiscountPercent: 20, description: 'Para comercios en crecimiento.', features: PLAN_CATALOG.pro.features, plan: 'pro', enabled: true },
+    { id: 'gold', label: 'Pro', durationMonths: 1, priceUsd: 15, annualDiscountPercent: 20, description: 'Para comercios en crecimiento.', features: PLAN_CATALOG.pro.features, plan: 'pro', enabled: true },
+    { id: 'pro-plus', label: 'Plan US$15 (legado)', durationMonths: 1, priceUsd: 15, annualDiscountPercent: 20, description: 'Opción anterior desactivada para nuevas contrataciones.', features: PLAN_CATALOG.pro.features, plan: 'pro', enabled: false },
     { id: 'business', label: 'Empresarial', durationMonths: 1, priceUsd: 25, annualDiscountPercent: 20, description: 'Para equipos y negocios con inventario amplio.', features: PLAN_CATALOG.business.features, plan: 'business', enabled: true },
     { id: 'corporate', label: 'Corporativo', durationMonths: 1, priceUsd: 35, annualDiscountPercent: 20, description: 'Para operaciones con múltiples agentes y tiendas.', features: PLAN_CATALOG.enterprise.features, plan: 'enterprise', enabled: true },
   ],
