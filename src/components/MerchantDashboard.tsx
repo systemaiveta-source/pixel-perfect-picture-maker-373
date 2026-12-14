@@ -137,6 +137,11 @@ export function MerchantDashboard({
   const [selectedSlug, setSelectedSlug] = useState<string>(
     initialSlug || stores[0]?.slug || ''
   );
+  const [membershipClock, setMembershipClock] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = window.setInterval(() => setMembershipClock(Date.now()), 15000);
+    return () => window.clearInterval(timer);
+  }, []);
   const [rolePermissions, setRolePermissions] = useState<Record<string, string[]>>({});
   const canAccessModule = (module: string, action = 'view') =>
     isAdmin || store?.ownerUid === profile.uid || (rolePermissions[module] || []).includes(action);
@@ -686,10 +691,10 @@ export function MerchantDashboard({
   );
 
   const membershipExpiresAt = store?.subscriptionExpiresAt ? new Date(store.subscriptionExpiresAt).getTime() : null;
-  const membershipMillisecondsLeft = membershipExpiresAt === null ? null : membershipExpiresAt - Date.now();
+  const membershipMillisecondsLeft = membershipExpiresAt === null ? null : membershipExpiresAt - membershipClock;
   const membershipDaysLeft = membershipMillisecondsLeft === null ? null : Math.ceil(membershipMillisecondsLeft / 86400000);
   const membershipExpired = !isAdmin && membershipMillisecondsLeft !== null && membershipMillisecondsLeft <= 0;
-  const membershipWarning = !isAdmin && membershipDaysLeft !== null && membershipDaysLeft > 0 && membershipDaysLeft <= 8;
+  const membershipWarning = !isAdmin && membershipDaysLeft !== null && membershipDaysLeft > 0 && membershipDaysLeft <= 7;
 
   const mostConsultedProducts = useMemo(() => {
     const map = new Map<
@@ -898,7 +903,7 @@ export function MerchantDashboard({
     try {
       if (!file.type.startsWith('image/')) throw new Error('Adjunta un comprobante JPG, PNG o WebP.');
       const compressed = await compressImageFile(file, 1400);
-      const uploaded = await uploadValidatedImage(compressed, profile.storageUsedBytes, Math.max(20, planLimits.maxStorageMb));
+      const uploaded = await uploadValidatedImage(compressed, profile.storageUsedBytes, Math.max(20, planLimits.maxStorageMb), 'subscription_receipt');
       setSubscriptionReceiptUrl(uploaded.url); handleStorageAdded(uploaded.bytes);
       setSubscriptionMessage('Comprobante cargado correctamente.');
     } catch (err) { setSubscriptionMessage(err instanceof Error ? err.message : 'No se pudo cargar el comprobante.'); }
@@ -1621,6 +1626,15 @@ export function MerchantDashboard({
 
   return (
     <div className="merchant-dashboard-shell min-h-screen bg-[#FAF9F6] text-[#171716]">
+      {membershipExpired && section !== 'membership' && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-red-950/95 p-5 text-white" role="alertdialog" aria-modal="true" aria-labelledby="membership-suspended-title">
+          <div className="w-full max-w-lg rounded-2xl border border-red-300/40 bg-white p-6 text-center text-red-950 shadow-2xl">
+            <h1 id="membership-suspended-title" className="text-xl font-bold">Membresía vencida · servicio suspendido</h1>
+            <p className="mt-3 text-sm">Tu período de pago terminó. No puedes editar, facturar, subir imágenes, registrar ventas ni realizar movimientos en POS o contabilidad. El sistema conserva tus datos y permanece disponible únicamente para gestionar la factura pendiente.</p>
+            <button type="button" onClick={() => setSection('membership')} className="mt-5 min-h-12 w-full rounded-xl bg-red-700 px-5 py-3 text-sm font-bold text-white hover:bg-red-800">Ver factura y renovar membresía</button>
+          </div>
+        </div>
+      )}
       {/* Top Bar Contract */}
       <header className="merchant-dashboard-header border-b border-black/10 bg-white relative z-30 sm:sticky sm:top-0">
         <div className="merchant-header-inner max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
@@ -1781,8 +1795,8 @@ export function MerchantDashboard({
         {membershipExpired && (
           <section role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border-2 border-red-500 bg-red-50 p-4 text-red-950 shadow-sm dark:border-red-700 dark:bg-red-950/60 dark:text-red-100">
             <div>
-              <p className="text-sm font-bold">Membresía vencida · modo de solo lectura</p>
-              <p className="mt-1 text-sm">Puedes consultar tus productos, inventario, ventas, pedidos e historial. Las modificaciones y operaciones del POS están pausadas hasta que el Administrador General apruebe tu comprobante. Tus datos se conservan.</p>
+              <p className="text-sm font-bold">Membresía vencida · servicios suspendidos</p>
+              <p className="mt-1 text-sm">Tu tienda está suspendida. No puedes editar, facturar, subir imágenes, registrar ventas ni realizar movimientos en POS o contabilidad. Solo puedes acceder a esta sección para pagar la factura pendiente. Tus datos se conservan.</p>
             </div>
             <button type="button" onClick={() => setSection('membership')} className="min-h-10 rounded-lg bg-red-700 px-4 text-sm font-semibold text-white hover:bg-red-800">Enviar renovación</button>
           </section>

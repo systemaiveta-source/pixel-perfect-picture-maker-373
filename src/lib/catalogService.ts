@@ -68,7 +68,6 @@ export const PLAN_CATALOG: Record<
     maxAgents: 1,
     description: 'Ideal para emprender con tu primer catálogo y recibir pedidos por WhatsApp.',
     features: [
-      'Productos e inventario ilimitados',
       'Hasta 2 fotos por producto',
       'Soporte técnico incluido durante 2 meses',
       'Publicidad en redes sociales: 1 imagen al mes',
@@ -81,12 +80,11 @@ export const PLAN_CATALOG: Record<
   pro: {
     id: 'pro',
     name: 'Plan Pro',
-    priceUsd: 10,
+    priceUsd: 15,
     maxImagesPerProduct: 3,
     maxAgents: 2,
-    description: 'Para comercios en crecimiento con mayor inventario y múltiples catálogos.',
+    description: 'Para comercios en crecimiento con mayores beneficios de catálogo y gestión.',
     features: [
-      'Productos e inventario ilimitados',
       'Hasta 3 fotos por producto',
       'Soporte técnico incluido durante 3 meses',
       'Publicidad en redes sociales: 2 imágenes al mes',
@@ -99,12 +97,11 @@ export const PLAN_CATALOG: Record<
   business: {
     id: 'business',
     name: 'Plan Empresarial',
-    priceUsd: 20,
+    priceUsd: 25,
     maxImagesPerProduct: 5,
     maxAgents: 5,
     description: 'Para distribuidoras y marcas con catálogos extensos y exportación Meta.',
     features: [
-      'Productos e inventario ilimitados',
       'Hasta 5 fotos por producto',
       'Soporte técnico incluido durante 6 meses',
       'Publicidad en redes sociales: 3 imágenes al mes, una cada semana',
@@ -117,12 +114,11 @@ export const PLAN_CATALOG: Record<
   enterprise: {
     id: 'enterprise',
     name: 'Plan Corporativo',
-    priceUsd: 30,
+    priceUsd: 35,
     maxImagesPerProduct: 8,
     maxAgents: 10,
     description: 'Para operaciones con varios vendedores y un inventario centralizado.',
     features: [
-      'Productos e inventario ilimitados',
       'Hasta 8 fotos por producto',
       'Soporte técnico incluido durante 6 meses',
       'Publicidad en redes sociales: 4 imágenes al mes, una cada semana',
@@ -146,12 +142,12 @@ export const DEFAULT_PLATFORM_PLANS: PlatformSettingsRecord = {
   enterpriseMaxProducts: 2147483647,
   enterpriseMaxStorageMb: 2048,
   subscriptionPlans: [
-    { id: 'trial-month', label: 'Mes de prueba', durationMonths: 1, priceUsd: 1, annualDiscountPercent: 0, description: 'Primer mes de prueba por $1', features: ['Acceso durante 30 días', 'Productos e inventario ilimitados', 'Catálogo digital y pedidos por WhatsApp', 'Soporte: únicamente asistencia de instalación; no incluye soporte técnico', 'Publicidad en redes sociales: no incluida'], plan: 'free', enabled: true },
+    { id: 'trial-month', label: 'Mes de prueba', durationMonths: 1, priceUsd: 1, annualDiscountPercent: 0, description: 'Primer mes de prueba por $1', features: ['Acceso durante 30 días', 'Catálogo digital y pedidos por WhatsApp', 'Soporte: únicamente asistencia de instalación; no incluye soporte técnico', 'Publicidad en redes sociales: no incluida'], plan: 'free', enabled: true },
     { id: 'initial', label: 'Inicial', durationMonths: 1, priceUsd: 5, annualDiscountPercent: 20, description: 'Para comenzar a vender con tu propio catálogo.', features: PLAN_CATALOG.free.features, plan: 'free', enabled: true },
-    { id: 'gold', label: 'Pro', durationMonths: 1, priceUsd: 10, annualDiscountPercent: 20, description: 'Para comercios en crecimiento.', features: PLAN_CATALOG.pro.features, plan: 'pro', enabled: true },
-    { id: 'pro-plus', label: 'Plan US$15', durationMonths: 1, priceUsd: 15, annualDiscountPercent: 20, description: 'Plan de US$15 con hasta 5 sucursales incluidas.', features: PLAN_CATALOG.pro.features, plan: 'pro', enabled: true },
-    { id: 'business', label: 'Empresarial', durationMonths: 1, priceUsd: 20, annualDiscountPercent: 20, description: 'Para equipos y negocios con inventario amplio.', features: PLAN_CATALOG.business.features, plan: 'business', enabled: true },
-    { id: 'corporate', label: 'Corporativo', durationMonths: 1, priceUsd: 30, annualDiscountPercent: 20, description: 'Para operaciones con múltiples agentes y tiendas.', features: PLAN_CATALOG.enterprise.features, plan: 'enterprise', enabled: true },
+    { id: 'gold', label: 'Pro', durationMonths: 1, priceUsd: 15, annualDiscountPercent: 20, description: 'Para comercios en crecimiento.', features: PLAN_CATALOG.pro.features, plan: 'pro', enabled: true },
+    { id: 'pro-plus', label: 'Plan US$15 (legado)', durationMonths: 1, priceUsd: 15, annualDiscountPercent: 20, description: 'Opción anterior desactivada para nuevas contrataciones.', features: PLAN_CATALOG.pro.features, plan: 'pro', enabled: false },
+    { id: 'business', label: 'Empresarial', durationMonths: 1, priceUsd: 25, annualDiscountPercent: 20, description: 'Para equipos y negocios con inventario amplio.', features: PLAN_CATALOG.business.features, plan: 'business', enabled: true },
+    { id: 'corporate', label: 'Corporativo', durationMonths: 1, priceUsd: 35, annualDiscountPercent: 20, description: 'Para operaciones con múltiples agentes y tiendas.', features: PLAN_CATALOG.enterprise.features, plan: 'enterprise', enabled: true },
   ],
   advertisingPricing: {
     category: { day: 5, week: 15, month: 25 },
@@ -375,10 +371,11 @@ export async function verifyWhatsAppOtp(
 export async function uploadValidatedImage(
   dataUrl: string,
   currentBytes: number,
-  maxStorageMb: number
+  maxStorageMb: number,
+  purpose: 'catalog' | 'subscription_receipt' = 'catalog'
 ): Promise<{ url: string; bytes: number }> {
   const approxBytes = Math.ceil((dataUrl.length * 3) / 4);
-  if (currentBytes + approxBytes > maxStorageMb * 1024 * 1024) {
+  if (purpose === 'catalog' && currentBytes + approxBytes > maxStorageMb * 1024 * 1024) {
     throw new Error(
       `Superaste el límite de almacenamiento de tu plan (${maxStorageMb} MB).`
     );
@@ -403,7 +400,9 @@ export async function uploadValidatedImage(
   const bytes = new Uint8Array(binary.length);
   for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
   const extension = mimeType === 'image/jpeg' ? 'jpg' : mimeType.split('/')[1];
-  const filePath = `${authenticatedUser.id}/${makeId('image')}.${extension}`;
+  const filePath = purpose === 'subscription_receipt'
+    ? `${authenticatedUser.id}/subscription-receipts/${makeId('receipt')}.${extension}`
+    : `${authenticatedUser.id}/${makeId('image')}.${extension}`;
   const { error: uploadError } = await supabase.storage
     .from('catalog-media')
     .upload(filePath, new Blob([bytes], { type: mimeType }), {
