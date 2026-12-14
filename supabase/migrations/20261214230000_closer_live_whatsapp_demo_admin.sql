@@ -11,27 +11,40 @@ begin
     raise exception 'WhatsShop demo store was not found';
   end if;
 
-  insert into public.store_access_roles (store_id, name, description, permissions, is_active, created_by)
-  values (
-    demo_store_id,
-    'Closer · Tienda demo',
-    'Acceso completo de edición únicamente a la tienda demo WhatsShop para Closers activos.',
-    jsonb_build_object(
-      'inventory', jsonb_build_array('view','create','edit','delete'),
-      'sales', jsonb_build_array('view','create','edit','delete'),
-      'settings', jsonb_build_array('view','create','edit','delete'),
-      'accounting', jsonb_build_array('view','create','edit','delete')
-    ),
-    true,
-    platform_actor
-  )
-  on conflict (name) do update set
-    description = excluded.description,
-    permissions = excluded.permissions,
-    is_active = true,
-    store_id = excluded.store_id,
-    updated_at = now()
-  returning id into role_uuid;
+  select id into role_uuid
+  from public.store_access_roles
+  where store_id = demo_store_id and name = 'Closer · Tienda demo'
+  limit 1;
+
+  if role_uuid is null then
+    insert into public.store_access_roles (store_id, name, description, permissions, is_active, created_by)
+    values (
+      demo_store_id,
+      'Closer · Tienda demo',
+      'Acceso completo de edición únicamente a la tienda demo WhatsShop para Closers activos.',
+      jsonb_build_object(
+        'inventory', jsonb_build_array('view','create','edit','delete'),
+        'sales', jsonb_build_array('view','create','edit','delete'),
+        'settings', jsonb_build_array('view','create','edit','delete'),
+        'accounting', jsonb_build_array('view','create','edit','delete')
+      ),
+      true,
+      platform_actor
+    )
+    returning id into role_uuid;
+  else
+    update public.store_access_roles
+    set description = 'Acceso completo de edición únicamente a la tienda demo WhatsShop para Closers activos.',
+        permissions = jsonb_build_object(
+          'inventory', jsonb_build_array('view','create','edit','delete'),
+          'sales', jsonb_build_array('view','create','edit','delete'),
+          'settings', jsonb_build_array('view','create','edit','delete'),
+          'accounting', jsonb_build_array('view','create','edit','delete')
+        ),
+        is_active = true,
+        updated_at = now()
+    where id = role_uuid;
+  end if;
 
   insert into public.store_user_role_assignments (store_id, user_id, role_id, assigned_by, is_active)
   select demo_store_id, c.user_id, role_uuid, platform_actor, true
