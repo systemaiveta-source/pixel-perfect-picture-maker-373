@@ -283,21 +283,21 @@ export function getPlanLimits(
   switch (plan) {
     case 'enterprise':
       return {
-        maxProducts: 2147483647,
+        maxProducts: Number.POSITIVE_INFINITY,
         maxStorageMb: settings.enterpriseMaxStorageMb ?? 2048,
         maxImagesPerProduct: PLAN_CATALOG.enterprise.maxImagesPerProduct,
         maxAgents: PLAN_CATALOG.enterprise.maxAgents,
       };
     case 'business':
       return {
-        maxProducts: 2147483647,
+        maxProducts: Number.POSITIVE_INFINITY,
         maxStorageMb: settings.businessMaxStorageMb,
         maxImagesPerProduct: PLAN_CATALOG.business.maxImagesPerProduct,
         maxAgents: PLAN_CATALOG.business.maxAgents,
       };
     case 'pro':
       return {
-        maxProducts: 2147483647,
+        maxProducts: Number.POSITIVE_INFINITY,
         maxStorageMb: settings.proMaxStorageMb,
         maxImagesPerProduct: PLAN_CATALOG.pro.maxImagesPerProduct,
         maxAgents: PLAN_CATALOG.pro.maxAgents,
@@ -305,7 +305,7 @@ export function getPlanLimits(
     case 'free':
     default:
       return {
-        maxProducts: 2147483647,
+        maxProducts: Number.POSITIVE_INFINITY,
         maxStorageMb: settings.freeMaxStorageMb,
         maxImagesPerProduct: PLAN_CATALOG.free.maxImagesPerProduct,
         maxAgents: PLAN_CATALOG.free.maxAgents,
