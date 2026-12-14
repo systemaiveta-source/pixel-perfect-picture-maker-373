@@ -165,7 +165,7 @@ export function WhatsShopPOS({ store, onExit }: Props) {
         p_store_id: store.id,
         p_items: cart.map(x => ({ product_id: x.product.id, quantity: x.quantity })),
         p_customer_name: customer,
-        p_customer_phone: phone,
+        p_customer_phone: checkoutPhone || '',
         p_payment_method: payment,
         p_discount: discountAmount,
         p_notes: notes,
@@ -204,7 +204,8 @@ export function WhatsShopPOS({ store, onExit }: Props) {
       await load();
     } catch (cause) {
       if (whatsappWindow && !whatsappWindow.closed) whatsappWindow.close();
-      setError(cause instanceof Error ? cause.message : 'No se pudo completar la venta.');
+      const errorMessage = cause instanceof Error ? cause.message : typeof cause === 'object' && cause !== null && 'message' in cause && typeof cause.message === 'string' ? cause.message : 'No se pudo completar la venta.';
+      setError(errorMessage);
     }
     finally { setSaving(false); }
   };
