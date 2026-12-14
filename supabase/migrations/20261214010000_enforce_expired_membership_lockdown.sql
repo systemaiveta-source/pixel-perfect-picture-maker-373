@@ -1,4 +1,43 @@
 -- WhatsShop: enforce membership expiry across every store-owned write path.
+
+-- Keep the live plan cards consistent with the plan defaults. Inventory is not
+-- a membership entitlement or a published-catalog counter; image/storage limits remain.
+update public.platform_settings ps
+   set subscription_plans = (
+     select pg_catalog.jsonb_agg(
+       case
+         when plan_item->>'id' = 'corporate'
+           then pg_catalog.jsonb_set(
+             pg_catalog.jsonb_set(plan_item, '{annualDiscountPercent}', '20'::jsonb),
+             '{features}',
+             coalesce((
+               select pg_catalog.jsonb_agg(feature_item order by feature_ordinality)
+                 from pg_catalog.jsonb_array_elements(plan_item->'features')
+                      with ordinality as f(feature_item, feature_ordinality)
+                where feature_item #>> '{}' <> 'Productos e inventario ilimitados'
+             ), '[]'::jsonb)
+           )
+         else pg_catalog.jsonb_set(
+           plan_item,
+           '{features}',
+           coalesce((
+             select pg_catalog.jsonb_agg(feature_item order by feature_ordinality)
+               from pg_catalog.jsonb_array_elements(plan_item->'features')
+                    with ordinality as f(feature_item, feature_ordinality)
+              where feature_item #>> '{}' <> 'Productos e inventario ilimitados'
+           ), '[]'::jsonb)
+         )
+       end
+       order by plan_ordinality
+     )
+       from pg_catalog.jsonb_array_elements(ps.subscription_plans)
+            with ordinality as p(plan_item, plan_ordinality)
+   ),
+       updated_at = pg_catalog.now()
+ where ps.id = 'plans'
+   and pg_catalog.jsonb_typeof(ps.subscription_plans) = 'array';
+
+
 -- Payment requests and verification documents remain writable so owners can submit renewal proofs.
 -- POS and accounting are intentionally blocked after expiry, like all other store operations.
 
