@@ -371,7 +371,8 @@ export async function verifyWhatsAppOtp(
 export async function uploadValidatedImage(
   dataUrl: string,
   currentBytes: number,
-  maxStorageMb: number
+  maxStorageMb: number,
+  purpose: 'catalog' | 'subscription_receipt' = 'catalog'
 ): Promise<{ url: string; bytes: number }> {
   const approxBytes = Math.ceil((dataUrl.length * 3) / 4);
   if (currentBytes + approxBytes > maxStorageMb * 1024 * 1024) {
@@ -399,7 +400,9 @@ export async function uploadValidatedImage(
   const bytes = new Uint8Array(binary.length);
   for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
   const extension = mimeType === 'image/jpeg' ? 'jpg' : mimeType.split('/')[1];
-  const filePath = `${authenticatedUser.id}/${makeId('image')}.${extension}`;
+  const filePath = purpose === 'subscription_receipt'
+    ? `${authenticatedUser.id}/subscription-receipts/${makeId('receipt')}.${extension}`
+    : `${authenticatedUser.id}/${makeId('image')}.${extension}`;
   const { error: uploadError } = await supabase.storage
     .from('catalog-media')
     .upload(filePath, new Blob([bytes], { type: mimeType }), {
