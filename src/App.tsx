@@ -9,6 +9,7 @@ const OnboardingFlow = lazy(() => import('./components/OnboardingFlow').then(m =
 const PlatformAdminPanel = lazy(() => import('./components/PlatformAdminPanel').then(m => ({ default: m.PlatformAdminPanel })));
 const SalesAgentDashboard = lazy(() => import('./components/SalesAgentDashboard').then(m => ({ default: m.SalesAgentDashboard })));
 const ClosersCRM = lazy(() => import('./components/ClosersCRM').then(m => ({ default: m.ClosersCRM })));
+const CloserWorkspace = lazy(() => import('./components/CloserWorkspace').then(m => ({ default: m.CloserWorkspace })));
 const CustomerProfilePage = lazy(() => import('./components/CustomerProfilePage').then(m => ({ default: m.CustomerProfilePage })));
 const AdminStoreEditor = lazy(() => import('./components/AdminStoreEditor').then(m => ({ default: m.AdminStoreEditor })));
 const PublicStorePage = lazy(() => import('./components/PublicStorePage').then(m => ({ default: m.PublicStorePage })));
@@ -348,7 +349,7 @@ function AppContent() {
     if (!user) return <SalesAgentLogin accessMode="closer" onSuccess={() => window.location.assign('/closer')} onCancel={() => navigate('/')} />;
     if (!isCloser && roleCheckFailed) return roleRetryScreen;
     if (!isCloser) return <div className="min-h-screen flex items-center justify-center p-6"><section className="max-w-md rounded-xl border bg-white p-6 space-y-3"><h1 className="font-semibold">Portal de closers</h1><p className="text-sm text-[#5C5B57]">Este panel solo está disponible para promotores comerciales activos que el administrador general haya agregado como closer. Si acabas de ser habilitado, cierra sesión y vuelve a entrar.</p><button onClick={() => navigate('/')} className="border rounded-lg px-4 py-2 text-sm">Volver</button></section></div>;
-    return <ClosersCRM mode="closer" onNavigate={navigate} />;
+    return <CloserWorkspace onNavigate={navigate} />;
   }
 
   // Private payment proof view: short public URL, authorized by the order tracking token.
