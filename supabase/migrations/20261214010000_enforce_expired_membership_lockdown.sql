@@ -95,7 +95,7 @@ begin
   perform pg_catalog.set_config('whatsapp.expiry_job', 'false', true);
   return v_count;
 end;
-$;
+$$;
 
 -- Keep storefront suspension close to the exact expiry time. The database write
 -- guard below remains authoritative even between scheduled runs.
