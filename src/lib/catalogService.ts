@@ -375,7 +375,7 @@ export async function uploadValidatedImage(
   purpose: 'catalog' | 'subscription_receipt' = 'catalog'
 ): Promise<{ url: string; bytes: number }> {
   const approxBytes = Math.ceil((dataUrl.length * 3) / 4);
-  if (currentBytes + approxBytes > maxStorageMb * 1024 * 1024) {
+  if (purpose === 'catalog' && currentBytes + approxBytes > maxStorageMb * 1024 * 1024) {
     throw new Error(
       `Superaste el límite de almacenamiento de tu plan (${maxStorageMb} MB).`
     );
