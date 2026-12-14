@@ -277,7 +277,7 @@ $$;
 -- Older migrations attached a differently named guard to
 -- store_verification_documents. Remove that legacy trigger so expired owners
 -- can still submit renewal documents. Keep renewal payment requests writable too.
-do $
+do $membership$
 declare
   v_table text;
 begin
@@ -294,7 +294,7 @@ begin
     end if;
   end loop;
 end;
-$;
+$membership$;
 
 
 -- Prevent catalog image uploads/changes once the owner's store memberships have
