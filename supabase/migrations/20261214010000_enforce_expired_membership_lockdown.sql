@@ -61,6 +61,7 @@ begin
     and (s.status <> 'suspended' or s.membership_status is distinct from 'suspended');
 
   if v_store_ids is null then
+    perform pg_catalog.set_config('whatsapp.expiry_job', 'false', true);
     return 0;
   end if;
 
