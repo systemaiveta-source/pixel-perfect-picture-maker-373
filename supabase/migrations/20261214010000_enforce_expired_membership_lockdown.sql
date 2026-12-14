@@ -254,3 +254,57 @@ create policy "catalog_media_owner_delete"
     )
   );
 
+
+-- Advertising assets and paid-ad receipts are also store-owner operations.
+drop policy if exists "advertising_banners_owner_upload" on storage.objects;
+create policy "advertising_banners_owner_upload"
+  on storage.objects for insert to authenticated
+  with check (
+    bucket_id = 'advertising-banners'
+    and (storage.foldername(name))[1] = auth.uid()::text
+    and exists (
+      select 1 from public.stores s
+       where s.owner_uid = auth.uid()
+         and s.status = 'active'
+         and (s.subscription_expires_at is null or s.subscription_expires_at > pg_catalog.now())
+    )
+  );
+
+drop policy if exists "advertising_banners_owner_update" on storage.objects;
+create policy "advertising_banners_owner_update"
+  on storage.objects for update to authenticated
+  using (
+    bucket_id = 'advertising-banners'
+    and (storage.foldername(name))[1] = auth.uid()::text
+    and exists (
+      select 1 from public.stores s
+       where s.owner_uid = auth.uid()
+         and s.status = 'active'
+         and (s.subscription_expires_at is null or s.subscription_expires_at > pg_catalog.now())
+    )
+  )
+  with check (
+    bucket_id = 'advertising-banners'
+    and (storage.foldername(name))[1] = auth.uid()::text
+    and exists (
+      select 1 from public.stores s
+       where s.owner_uid = auth.uid()
+         and s.status = 'active'
+         and (s.subscription_expires_at is null or s.subscription_expires_at > pg_catalog.now())
+    )
+  );
+
+drop policy if exists "advertising_banners_owner_delete" on storage.objects;
+create policy "advertising_banners_owner_delete"
+  on storage.objects for delete to authenticated
+  using (
+    bucket_id = 'advertising-banners'
+    and (storage.foldername(name))[1] = auth.uid()::text
+    and exists (
+      select 1 from public.stores s
+       where s.owner_uid = auth.uid()
+         and s.status = 'active'
+         and (s.subscription_expires_at is null or s.subscription_expires_at > pg_catalog.now())
+    )
+  );
+
