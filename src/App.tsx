@@ -497,11 +497,11 @@ function AppContent() {
   // Restricted support editor: the original owner session is never impersonated.
   const adminStoreMatch = path.match(/^\/admin\/tienda\/([a-z0-9-]{3,60})$/i);
   if (adminStoreMatch) {
-    if (!user || !isAdmin) {
+    if (!user || (!isAdmin && !(isCloser && adminStoreMatch[1].toLowerCase() === 'whatshop'))) {
       return <LandingPage user={user} profile={profile} stores={stores} isAdmin={isAdmin}
         authLoading={authLoading} onSignIn={handleSignIn} onSignOut={handleSignOut} onNavigate={navigate} />;
     }
-    return <AdminStoreEditor slug={adminStoreMatch[1].toLowerCase()} onNavigate={navigate} />;
+    return <AdminStoreEditor slug={adminStoreMatch[1].toLowerCase()} onNavigate={navigate} isCloser={!isAdmin && isCloser} />;
   }
 
   // Route 3: Merchant Onboarding (/crear)

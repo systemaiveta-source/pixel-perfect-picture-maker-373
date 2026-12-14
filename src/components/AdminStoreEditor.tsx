@@ -6,9 +6,10 @@ import type { StoreRecord, UserProfile } from '../types/catalog';
 interface AdminStoreEditorProps {
   slug: string;
   onNavigate: (path: string) => void;
+  isCloser?: boolean;
 }
 
-export function AdminStoreEditor({ slug, onNavigate }: AdminStoreEditorProps) {
+export function AdminStoreEditor({ slug, onNavigate, isCloser = false }: AdminStoreEditorProps) {
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [store, setStore] = useState<StoreRecord | null>(null);
   const [loading, setLoading] = useState(true);
@@ -38,7 +39,7 @@ export function AdminStoreEditor({ slug, onNavigate }: AdminStoreEditorProps) {
           'ADMIN_SUPPORT_ENTER',
           'store',
           bundle.store.id,
-          `Super Admin abrió el panel de edición de /tienda/${bundle.store.slug}.`
+          `${isCloser ? 'Closer' : 'Super Admin'} abrió el panel de edición de /tienda/${bundle.store.slug}.`
         );
       } catch (cause) {
         if (active) setError(cause instanceof Error ? cause.message : 'No se pudo abrir el modo de soporte.');
@@ -55,7 +56,7 @@ export function AdminStoreEditor({ slug, onNavigate }: AdminStoreEditorProps) {
           'ADMIN_SUPPORT_EXIT',
           'store',
           auditedStoreId,
-          `Super Admin salió del panel de edición de /tienda/${auditedStoreId}.`
+          `${isCloser ? 'Closer' : 'Super Admin'} salió del panel de edición de /tienda/${auditedStoreId}.`
         );
       }
     };
@@ -80,10 +81,10 @@ export function AdminStoreEditor({ slug, onNavigate }: AdminStoreEditorProps) {
   return (
     <div className="min-h-screen bg-[#FAF9F6]">
       <div className="border-b border-amber-300 bg-amber-50 px-4 py-2 text-center text-xs text-amber-950">
-        Modo de administración activo · Tienda {store.storeName} · Tu sesión de Super Admin permanece activa.
-        <button type="button" onClick={() => onNavigate('/admin')} className="ml-3 font-semibold underline">Volver a Super Admin</button>
+        Modo de administración activo · Tienda {store.storeName} · {isCloser ? 'Acceso de demostración para Closer.' : 'Tu sesión de Super Admin permanece activa.'}
+        <button type="button" onClick={() => onNavigate(isCloser ? '/closer' : '/admin')} className="ml-3 font-semibold underline">{isCloser ? 'Volver al panel Closer' : 'Volver a Super Admin'}</button>
       </div>
-      <SupportErrorBoundary onBack={() => onNavigate('/admin')}>
+      <SupportErrorBoundary onBack={() => onNavigate(isCloser ? '/closer' : '/admin')}>
       <MerchantDashboard
         profile={profile}
         stores={[store]}
@@ -91,8 +92,8 @@ export function AdminStoreEditor({ slug, onNavigate }: AdminStoreEditorProps) {
         isAdmin={true}
         onRefreshStores={async () => {}}
         onUpdateProfileLocal={(patch) => setProfile((current) => current ? { ...current, ...patch } : current)}
-        onCreateNewStore={() => onNavigate('/admin')}
-        onSignOut={async () => onNavigate('/admin')}
+        onCreateNewStore={() => onNavigate(isCloser ? '/closer' : '/admin')}
+        onSignOut={async () => onNavigate(isCloser ? '/closer' : '/admin')}
         signOutLabel="Salir del modo de soporte"
         onNavigate={onNavigate}
       />
