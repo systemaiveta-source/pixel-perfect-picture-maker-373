@@ -83,7 +83,7 @@ export const PLAN_CATALOG: Record<
     priceUsd: 15,
     maxImagesPerProduct: 3,
     maxAgents: 2,
-    description: 'Para comercios en crecimiento con mayor inventario y múltiples catálogos.',
+    description: 'Para comercios en crecimiento con mayores beneficios de catálogo y gestión.',
     features: [
       'Hasta 3 fotos por producto',
       'Soporte técnico incluido durante 3 meses',
@@ -97,7 +97,7 @@ export const PLAN_CATALOG: Record<
   business: {
     id: 'business',
     name: 'Plan Empresarial',
-    priceUsd: 20,
+    priceUsd: 25,
     maxImagesPerProduct: 5,
     maxAgents: 5,
     description: 'Para distribuidoras y marcas con catálogos extensos y exportación Meta.',
@@ -114,7 +114,7 @@ export const PLAN_CATALOG: Record<
   enterprise: {
     id: 'enterprise',
     name: 'Plan Corporativo',
-    priceUsd: 30,
+    priceUsd: 35,
     maxImagesPerProduct: 8,
     maxAgents: 10,
     description: 'Para operaciones con varios vendedores y un inventario centralizado.',
