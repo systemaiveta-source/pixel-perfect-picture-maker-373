@@ -284,7 +284,7 @@ function AppContent() {
       navigate('/closer');
       return;
     }
-    if (user && isSalesAgent && !isAdmin && !authLoading && !accountLoading && !isCustomerFacingPath(path) && path !== '/agente' && !(path === '/closer' && isCloser)) {
+    if (user && isSalesAgent && !isAdmin && !authLoading && !accountLoading && !isCustomerFacingPath(path) && path !== '/agente' && !(isCloser && (path === '/closer' || path === '/admin/tienda/whatshop'))) {
       navigate('/agente');
     }
   }, [user, isSalesAgent, isCloser, isAdmin, authLoading, accountLoading, path, navigate]);
