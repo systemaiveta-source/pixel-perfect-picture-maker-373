@@ -935,8 +935,11 @@ export async function saveStoreAndSettings(
   const { data: adminResult, error: adminCheckError } = await supabase.rpc('is_platform_admin');
   if (adminCheckError) throw new Error(adminCheckError.message);
   const isPlatformAdmin = adminResult === true;
-  let canEditSettings = isStoreOwner || isPlatformAdmin;
-  if (!isStoreOwner && !isPlatformAdmin) {
+  const { data: closerResult, error: closerCheckError } = await supabase.rpc('is_whatsapp_closer');
+  if (closerCheckError) throw new Error(closerCheckError.message);
+  const isDemoCloser = store.id === 'whatshop' && closerResult === true;
+  let canEditSettings = isStoreOwner || isPlatformAdmin || isDemoCloser;
+  if (!isStoreOwner && !isPlatformAdmin && !isDemoCloser) {
     const { data: accessRow, error: accessError } = await supabase.from('store_user_role_assignments')
       .select('store_access_roles(permissions)')
       .eq('store_id', store.id)
@@ -953,13 +956,15 @@ export async function saveStoreAndSettings(
 
   const effectivePublished = store.status === 'active' ? published : false;
   const isPublic = effectivePublished && store.status === 'active';
-  if (isStoreOwner || isPlatformAdmin) {
-    const { data: savedStore, error: storeError } = await supabase.from('stores').update({
+  if (isStoreOwner || isPlatformAdmin || isDemoCloser) {
+    let storeUpdate = supabase.from('stores').update({
       store_name: config.storeName.trim().slice(0,80) || store.storeName,
       whatsapp_number: (config.whatsappNumber ?? '').trim().slice(0,25) || store.whatsappNumber,
       tagline: config.tagline.trim().slice(0,240), logo_url: (config.logoUrl || '').slice(0,500),
       published: effectivePublished, products_count: products.length,
-    }).eq('id',store.id).eq('owner_uid',store.ownerUid).select('id').maybeSingle();
+    }).eq('id', store.id);
+    if (!isDemoCloser || isStoreOwner || isPlatformAdmin) storeUpdate = storeUpdate.eq('owner_uid', store.ownerUid);
+    const { data: savedStore, error: storeError } = await storeUpdate.select('id').maybeSingle();
     if (storeError) throw new Error(storeError.message);
     if (!savedStore) throw new Error('No se pudo guardar la tienda. Verifica que sigues teniendo acceso como administrador.');
   }
@@ -984,7 +989,7 @@ export async function saveStoreAndSettings(
     throw new Error('No se guardó la configuración: no se encontró el registro de ajustes de esta tienda o no tienes permiso para modificarlo.');
   }
 
-  if ((isStoreOwner || isPlatformAdmin) && published !== store.published) {
+  if ((isStoreOwner || isPlatformAdmin || isDemoCloser) && published !== store.published) {
     const { error: categoriesPublishError } = await supabase
       .from('categories')
       .update({ is_public: isPublic })
@@ -1014,8 +1019,11 @@ export async function updateStorePickupLocation(
   if (authError || !authData.user) throw new Error('Tu sesión expiró. Inicia sesión nuevamente.');
   const { data: adminResult, error: adminError } = await supabase.rpc('is_platform_admin');
   if (adminError) throw new Error(adminError.message);
-  if (authData.user.id !== store.ownerUid && adminResult !== true) {
-    throw new Error('Solo el propietario o el administrador general puede cambiar el punto de recogida.');
+  const { data: closerResult, error: closerError } = await supabase.rpc('is_whatsapp_closer');
+  if (closerError) throw new Error(closerError.message);
+  const isDemoCloser = store.id === 'whatshop' && closerResult === true;
+  if (authData.user.id !== store.ownerUid && adminResult !== true && !isDemoCloser) {
+    throw new Error('Solo el propietario, el administrador general o un Closer aprobado puede cambiar la ubicación de la tienda demo.');
   }
   const address = location.address.trim().slice(0, 240);
   const city = location.city.trim().slice(0, 100);
@@ -1025,12 +1033,14 @@ export async function updateStorePickupLocation(
       !Number.isFinite(location.longitude) || Math.abs(location.longitude) > 180) {
     throw new Error('Captura coordenadas GPS válidas estando en el local.');
   }
-  const { data, error } = await supabase.from('stores').update({
+  let locationUpdate = supabase.from('stores').update({
     store_address: address, city, region,
     latitude: location.latitude, longitude: location.longitude,
     store_country_code: store.storeCountryCode || store.countryCode,
     updated_at: new Date().toISOString(),
-  }).eq('id', store.id).eq('owner_uid', store.ownerUid).select('id').maybeSingle();
+  }).eq('id', store.id);
+  if (!isDemoCloser || authData.user.id === store.ownerUid || adminResult === true) locationUpdate = locationUpdate.eq('owner_uid', store.ownerUid);
+  const { data, error } = await locationUpdate.select('id').maybeSingle();
   if (error) throw new Error(error.message);
   if (!data) throw new Error('No se pudo guardar la ubicación. Verifica los permisos de tu tienda.');
 }
