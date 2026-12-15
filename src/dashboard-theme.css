@@ -396,3 +396,109 @@ html:not(.dark) body :is(input, select, textarea, option) { color-scheme: light;
 html.dark body :is(button, a, input, select, textarea):focus-visible {
   outline-color: #86efac;
 }
+
+
+/* Complete dark-mode surface normalization for every authenticated workspace.
+   Scope is deliberately limited to app dashboards; public storefront branding
+   and customer-facing catalog pages are not recolored. */
+.dark :is(.platform-admin-shell, .merchant-dashboard-shell, .sales-agent-dashboard, .closer-workspace) {
+  background: var(--dash-canvas) !important;
+  color: var(--dash-text) !important;
+  color-scheme: dark;
+}
+.dark :is(.platform-admin-shell, .merchant-dashboard-shell, .sales-agent-dashboard, .closer-workspace) :is(
+  [class*="bg-white"], [class*="bg-[#"], [class*="bg-neutral-"], [class*="bg-gray-"],
+  [class*="bg-slate-"], [class*="bg-stone-"], [class*="bg-zinc-"],
+  [class*="bg-amber-"], [class*="bg-yellow-"], [class*="bg-emerald-"],
+  [class*="bg-green-"], [class*="bg-sky-"], [class*="bg-blue-"],
+  [class*="bg-red-"], [class*="bg-orange-"], [class*="bg-violet-"],
+  [class*="bg-[#FA"], [class*="bg-[#F"], [class*="bg-[#E"]
+) {
+  background-color: var(--dash-surface) !important;
+  background-image: none;
+}
+.dark :is(.platform-admin-shell, .merchant-dashboard-shell, .sales-agent-dashboard, .closer-workspace) :is(
+  [class*="bg-neutral-100"], [class*="bg-neutral-200"], [class*="bg-gray-100"],
+  [class*="bg-gray-200"], [class*="bg-slate-100"], [class*="bg-slate-200"],
+  [class*="bg-stone-100"], [class*="bg-zinc-100"], [class*="bg-[#F5"],
+  [class*="bg-[#E9"], [class*="bg-[#EA"], [class*="bg-[#F2"]
+) {
+  background-color: var(--dash-surface-raised) !important;
+}
+.dark :is(.platform-admin-shell, .merchant-dashboard-shell, .sales-agent-dashboard, .closer-workspace) :is(
+  header, nav, aside, [role="navigation"], .platform-admin-tabs,
+  .merchant-dashboard-header, [role="tablist"]
+) {
+  background-color: var(--dash-surface) !important;
+  color: var(--dash-text) !important;
+  border-color: var(--dash-border) !important;
+}
+.dark :is(.platform-admin-shell, .merchant-dashboard-shell, .sales-agent-dashboard, .closer-workspace) :is(
+  button, a, [role="button"], [role="tab"], [role="menuitem"]
+):not([class*="bg-emerald-800"]):not([class*="bg-[#174F32]"]):not([class*="bg-[#1B5E3A]"]) {
+  border-color: var(--dash-border);
+}
+.dark :is(.platform-admin-shell, .merchant-dashboard-shell, .sales-agent-dashboard, .closer-workspace) :is(
+  button, a, [role="button"], [role="tab"], [role="menuitem"]
+):is([class*="bg-white"], [class*="bg-[#"], [class*="bg-neutral-"], [class*="bg-gray-"], [class*="bg-slate-"], [class*="bg-stone-"]) {
+  background-color: var(--dash-surface) !important;
+  color: var(--dash-text) !important;
+}
+.dark :is(.platform-admin-shell, .merchant-dashboard-shell, .sales-agent-dashboard, .closer-workspace) :is(
+  [class*="text-[#"], [class*="text-neutral-"], [class*="text-gray-"],
+  [class*="text-slate-"], [class*="text-stone-"], [class*="text-zinc-"]
+):not([class*="text-white"]):not([class*="text-red-"]):not([class*="text-rose-"])
+:not([class*="text-amber-"]):not([class*="text-yellow-"]):not([class*="text-green-"])
+:not([class*="text-emerald-"]):not([class*="text-sky-"]):not([class*="text-blue-"]) {
+  color: var(--dash-text) !important;
+}
+.dark :is(.platform-admin-shell, .merchant-dashboard-shell, .sales-agent-dashboard, .closer-workspace) :is(
+  [class*="border-black/"], [class*="border-[#"], [class*="border-neutral-"],
+  [class*="border-gray-"], [class*="border-slate-"], [class*="border-stone-"],
+  [class*="divide-black/"], [class*="divide-gray-"], [class*="divide-slate-"]
+) {
+  border-color: var(--dash-border) !important;
+}
+.dark :is(.platform-admin-shell, .merchant-dashboard-shell, .sales-agent-dashboard, .closer-workspace) :is(
+  input:not([type="checkbox"]):not([type="radio"]), select, textarea
+) {
+  background-color: var(--dash-input) !important;
+  color: var(--dash-input-text) !important;
+  border-color: var(--dash-border) !important;
+  color-scheme: dark;
+}
+.dark :is(.platform-admin-shell, .merchant-dashboard-shell, .sales-agent-dashboard, .closer-workspace) :is(
+  input, select, textarea
+)::placeholder { color: var(--dash-muted) !important; opacity: 1; }
+.dark :is(.platform-admin-shell, .merchant-dashboard-shell, .sales-agent-dashboard, .closer-workspace) :is(
+  table, thead, tbody, tr, th, td, [role="row"], [role="cell"]
+) { border-color: var(--dash-border) !important; }
+.dark :is(.platform-admin-shell, .merchant-dashboard-shell, .sales-agent-dashboard, .closer-workspace) :is(
+  [class*="shadow"], [class*="ring-"]
+) { --tw-ring-color: var(--dash-border); }
+.dark :is(.platform-admin-shell, .merchant-dashboard-shell, .sales-agent-dashboard, .closer-workspace) :is(
+  [class*="hover:bg-white"]:hover, [class*="hover:bg-neutral-"]:hover,
+  [class*="hover:bg-gray-"]:hover, [class*="hover:bg-slate-"]:hover,
+  [class*="hover:bg-[#"]:hover
+) { background-color: var(--dash-hover) !important; }
+.dark :is(.platform-admin-shell, .merchant-dashboard-shell, .sales-agent-dashboard, .closer-workspace) :is(
+  [role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"],
+  [data-radix-dialog-content], [data-radix-select-content],
+  [data-radix-dropdown-menu-content], [data-radix-popover-content]
+) {
+  background-color: var(--dash-surface) !important;
+  color: var(--dash-text) !important;
+  border-color: var(--dash-border) !important;
+}
+.dark .closer-workspace :is(section, article, aside, nav, [role="tablist"]) {
+  background-color: var(--dash-surface);
+  color: var(--dash-text);
+  border-color: var(--dash-border);
+}
+.dark .closer-workspace :is(.bg-\[\#EAF2EC\], .bg-\[\#F2F7F3\], .bg-\[\#F5F7F4\], .bg-\[\#F8FAF8\]) {
+  background-color: var(--dash-surface-raised) !important;
+}
+.dark .platform-admin-shell .platform-admin-tabs > *,
+.dark .merchant-dashboard-shell :is(nav, [role="navigation"]) > * {
+  border-color: var(--dash-border);
+}
