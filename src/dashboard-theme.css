@@ -210,3 +210,189 @@
 .dark .studio-editor-shell :is(button, a):not([class*="bg-emerald-800"]):not([class*="bg-neutral-900"]) {
   color: var(--dash-text);
 }
+
+
+/* --------------------------------------------------------------------------
+   App-wide theme coverage: closer workspace, authentication, onboarding,
+   accounting, editors, customer profile, order proof and detached overlays.
+   Merchant storefronts keep their own theme and are intentionally excluded.
+   -------------------------------------------------------------------------- */
+html.dark {
+  color-scheme: dark;
+  --canvas: var(--dash-canvas);
+  --surface: var(--dash-surface);
+  --surface-muted: var(--dash-surface-raised);
+  --ink: var(--dash-text);
+  --ink-muted: var(--dash-muted);
+  --hairline: var(--dash-border);
+}
+html:not(.dark) { color-scheme: light; }
+html.dark body :is(
+  .onboarding-shell, .studio-editor-shell, .customer-profile-shell,
+  .order-payment-proof-shell, .platform-admin-shell,
+  .merchant-dashboard-shell, .sales-agent-dashboard, .whats-shop-pos,
+  .closer-workspace
+) {
+  background-color: var(--dash-canvas);
+  color: var(--dash-text);
+  color-scheme: dark;
+}
+html.dark body :is(
+  .onboarding-shell, .studio-editor-shell, .customer-profile-shell,
+  .order-payment-proof-shell, .platform-admin-shell,
+  .merchant-dashboard-shell, .sales-agent-dashboard, .whats-shop-pos,
+  .closer-workspace
+) :is(
+  [class~="bg-white"], [class*="bg-white/"], [class*="bg-[#FAF9F6]"],
+  [class*="bg-[#F6F7F4]"], [class*="bg-[#F5F7F3]"], [class*="bg-[#F5F5F4]"],
+  [class*="bg-[#F5F6F3]"], [class*="bg-[#F2F7F3]"], [class*="bg-[#F8FAF8]"],
+  [class*="bg-[#EAF2EC]"], [class*="bg-neutral-50"], [class*="bg-gray-50"],
+  [class*="bg-slate-50"], [class*="bg-stone-50"], [class*="bg-amber-50"],
+  [class*="bg-yellow-50"], [class*="bg-emerald-50"], [class*="bg-green-50"],
+  [class*="bg-sky-50"], [class*="bg-blue-50"], [class*="bg-red-50"],
+  [class*="bg-orange-50"], [class*="bg-violet-50"]
+) {
+  background-color: var(--dash-surface) !important;
+}
+html.dark body :is(
+  .onboarding-shell, .studio-editor-shell, .customer-profile-shell,
+  .order-payment-proof-shell, .platform-admin-shell,
+  .merchant-dashboard-shell, .sales-agent-dashboard, .whats-shop-pos,
+  .closer-workspace
+) :is(
+  [class*="bg-[#F5F6F3]"], [class*="bg-[#F5F7F4]"], [class*="bg-[#F5F7F3]"],
+  [class*="bg-[#E9ECE8]"], [class*="bg-neutral-100"], [class*="bg-gray-100"],
+  [class*="bg-slate-100"], [class*="bg-stone-100"], [class*="bg-muted"]
+) {
+  background-color: var(--dash-surface-raised) !important;
+  color: var(--dash-text);
+}
+html.dark body :is(
+  .onboarding-shell, .studio-editor-shell, .customer-profile-shell,
+  .order-payment-proof-shell, .platform-admin-shell,
+  .merchant-dashboard-shell, .sales-agent-dashboard, .whats-shop-pos,
+  .closer-workspace
+) :is(
+  [class*="text-[#171716]"], [class*="text-[#5C5B57]"], [class*="text-[#666]"],
+  [class*="text-[#555]"], [class*="text-[#4F5D52]"], [class*="text-neutral-"],
+  [class*="text-gray-"], [class*="text-slate-"], [class*="text-stone-"]
+) {
+  color: var(--dash-text) !important;
+}
+html.dark body :is(
+  .onboarding-shell, .studio-editor-shell, .customer-profile-shell,
+  .order-payment-proof-shell, .platform-admin-shell,
+  .merchant-dashboard-shell, .sales-agent-dashboard, .whats-shop-pos,
+  .closer-workspace
+) :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea) {
+  background-color: var(--dash-input) !important;
+  color: var(--dash-input-text) !important;
+  border-color: var(--dash-border) !important;
+  color-scheme: dark;
+}
+html.dark body :is(
+  .onboarding-shell, .studio-editor-shell, .customer-profile-shell,
+  .order-payment-proof-shell, .platform-admin-shell,
+  .merchant-dashboard-shell, .sales-agent-dashboard, .whats-shop-pos,
+  .closer-workspace
+) :is(input, select, textarea)::placeholder {
+  color: var(--dash-muted) !important;
+  opacity: 1;
+}
+html.dark body :is(
+  .onboarding-shell, .studio-editor-shell, .customer-profile-shell,
+  .order-payment-proof-shell, .platform-admin-shell,
+  .merchant-dashboard-shell, .sales-agent-dashboard, .whats-shop-pos,
+  .closer-workspace
+) :is(.border, [class*="border-black/"], [class*="border-neutral-"], table, th, td, tr) {
+  border-color: var(--dash-border);
+}
+
+/* The Closer screen used hard-coded light surfaces and dark text without
+   dark variants. Keep its branded green masthead intact while fixing every
+   academy, assistant, CRM, category and demo panel in both appearances. */
+.closer-workspace {
+  min-height: 100vh;
+  background: var(--dash-canvas);
+  color: var(--dash-text);
+  color-scheme: light;
+}
+.dark .closer-workspace {
+  background: var(--dash-canvas) !important;
+  color: var(--dash-text) !important;
+  color-scheme: dark;
+}
+.dark .closer-workspace > div > :not(header) :is(section, article, aside) {
+  border-color: var(--dash-border);
+}
+.dark .closer-workspace :is(
+  [class*="bg-[#F6F7F4]"], [class*="bg-[#F5F6F3]"], [class*="bg-[#F5F7F4]"],
+  [class*="bg-[#F5F7F3]"], [class*="bg-[#F2F7F3]"], [class*="bg-[#F8FAF8]"],
+  [class*="bg-[#EAF2EC]"], [class*="bg-[#E9ECE8]"], [class*="bg-white"],
+  [class~="bg-white"], [class*="bg-white/"]
+) {
+  background-color: var(--dash-surface) !important;
+}
+.dark .closer-workspace :is(
+  [class*="text-[#171716]"], [class*="text-[#5C5B57]"], [class*="text-[#666]"],
+  [class*="text-[#555]"], [class*="text-[#4F5D52]"], [class*="text-neutral-"],
+  [class*="text-gray-"], [class*="text-slate-"], [class*="text-stone-"]
+) {
+  color: var(--dash-text) !important;
+}
+.dark .closer-workspace :is(input, select, textarea) {
+  background-color: var(--dash-input) !important;
+  color: var(--dash-input-text) !important;
+  border-color: var(--dash-border) !important;
+  color-scheme: dark;
+}
+.dark .closer-workspace :is(input, select, textarea)::placeholder {
+  color: var(--dash-muted) !important;
+  opacity: 1;
+}
+.dark .closer-workspace :is(.border, [class*="border-black/"], [class*="border-neutral-"]) {
+  border-color: var(--dash-border) !important;
+}
+.dark .closer-workspace header {
+  background-color: #174f32 !important;
+  color: #fff !important;
+}
+.dark .closer-workspace header :is(p, h1, span, button) {
+  color: inherit;
+}
+.dark .closer-workspace :is(.text-red-600, .text-red-700, .text-red-800) { color: #fca5a5 !important; }
+.dark .closer-workspace :is(.text-green-600, .text-green-700, .text-emerald-600, .text-emerald-700) { color: #86efac !important; }
+.dark .closer-workspace :is(.text-amber-600, .text-amber-700, .text-yellow-700) { color: #fcd34d !important; }
+
+/* Dialogs, dropdowns, calendars, selects and toasts render in portals outside
+   their page shell, so they need independent dark surfaces and readable text. */
+html.dark body :is(
+  [role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"],
+  [data-radix-dialog-content], [data-radix-select-content],
+  [data-radix-dropdown-menu-content], [data-radix-popover-content],
+  [data-radix-popper-content-wrapper] > *, [data-sonner-toaster] [data-sonner-toast]
+) {
+  color: var(--dash-text);
+  border-color: var(--dash-border);
+}
+html.dark body :is(
+  [role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"],
+  [data-radix-dialog-content], [data-radix-select-content],
+  [data-radix-dropdown-menu-content], [data-radix-popover-content]
+) {
+  background-color: var(--dash-surface);
+}
+html.dark body :is(
+  [role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"],
+  [data-radix-dialog-content], [data-radix-select-content],
+  [data-radix-dropdown-menu-content], [data-radix-popover-content]
+) :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea) {
+  background-color: var(--dash-input) !important;
+  color: var(--dash-input-text) !important;
+  border-color: var(--dash-border) !important;
+}
+html.dark body :is(input, select, textarea, option) { color-scheme: dark; }
+html:not(.dark) body :is(input, select, textarea, option) { color-scheme: light; }
+html.dark body :is(button, a, input, select, textarea):focus-visible {
+  outline-color: #86efac;
+}
