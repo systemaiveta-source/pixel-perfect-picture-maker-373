@@ -206,6 +206,7 @@ export function buildSingleProductWhatsAppUrl(
   ];
   if (product.categoryData) {
     for (const [key, value] of Object.entries(product.categoryData)) {
+      if (['optionGroups', 'extras', 'menuItemType', 'menuSection', 'linkedExtraProductIds'].includes(key)) continue;
       const cleanValue = String(value || '').trim();
       if (cleanValue) lines.push(`  ${getCategoryDataLabel(config.storeCategory, key)}: ${cleanValue}`);
     }
