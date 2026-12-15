@@ -46,11 +46,14 @@ interface CartDrawerProps {
   }>;
 }
 
-function getCartExtraLabels(product: CatalogProduct, selectedExtras: string[], products: CatalogProduct[], currency: CatalogConfig['currency']): string {
+function getCartExtraLabels(product: CatalogProduct, selectedExtras: string[], _products: CatalogProduct[], currency: CatalogConfig['currency']): string {
   const legacy = parseRestaurantExtras(product.categoryData?.extras).filter(extra => selectedExtras.includes(extra.name));
   const configured = getRestaurantSelectedOptions(product.categoryData?.optionGroups, selectedExtras);
-  const linked = products.filter(extra => selectedExtras.includes('linked-product-extra::' + extra.id)).map(extra => ({name:extra.name,price:extra.price}));
-  return [...legacy, ...configured, ...linked].map(extra => `${extra.name} (+${formatPrice(extra.price,currency)})`).join(', ');
+  return [...legacy, ...configured].map(extra => `${extra.name} (+${formatPrice(extra.price,currency)})`).join(', ');
+}
+
+function getLinkedCartExtras(selectedExtras: string[], products: CatalogProduct[]): CatalogProduct[] {
+  return products.filter(product => selectedExtras.includes('linked-product-extra::' + product.id));
 }
 
 export function CartDrawer({
@@ -518,7 +521,17 @@ export function CartDrawer({
                         <p className="text-xs text-[var(--ink-muted)]">{entry.variant}</p>
                       )}
                       {(entry.selectedExtras || []).length > 0 && (
-                        <div className="text-[11px] text-[var(--ink-muted)]">Opciones: {getCartExtraLabels(entry.product, entry.selectedExtras || [], products, config.currency)}</div>
+                        <div className="space-y-1">
+                          {getCartExtraLabels(entry.product, entry.selectedExtras || [], products, config.currency) && (
+                            <p className="text-[11px] text-[var(--ink-muted)]">Opciones: {getCartExtraLabels(entry.product, entry.selectedExtras || [], products, config.currency)}</p>
+                          )}
+                          {getLinkedCartExtras(entry.selectedExtras || [], products).map(extra => (
+                            <div key={extra.id} className="flex items-center justify-between gap-2 rounded-md bg-[var(--surface-muted)] px-2.5 py-1.5 text-xs">
+                              <span className="min-w-0 text-[var(--ink)]">+ {extra.name} <span className="text-[var(--ink-muted)]">× {entry.quantity}</span></span>
+                              {config.showPrices && <span className="shrink-0 font-semibold tabular-nums text-[var(--ink)]">{formatPrice(extra.price * entry.quantity, config.currency)}</span>}
+                            </div>
+                          ))}
+                        </div>
                       )}
                       <div className="flex items-center justify-between pt-1">
                         <div className={`inline-flex items-center border border-[var(--hairline)] ${radius}`}>
@@ -548,7 +561,7 @@ export function CartDrawer({
                         </div>
                         {config.showPrices && (
                           <span className="text-sm font-semibold tabular-nums">
-                            {formatPrice((getRestaurantUnitBasePrice(entry.product.price, entry.product.categoryData?.optionGroups, entry.selectedExtras || []) + parseRestaurantExtras(entry.product.categoryData?.extras).filter((extra) => (entry.selectedExtras || []).includes(extra.name)).reduce((sum, extra) => sum + extra.price, 0) + getRestaurantSelectionPrice(parseRestaurantOptionGroups(entry.product.categoryData?.optionGroups), (entry.selectedExtras || []).filter(value => value.startsWith('restaurant-option::')).map(value => value.slice('restaurant-option::'.length))) + products.filter(extra => (entry.selectedExtras || []).includes('linked-product-extra::' + extra.id)).reduce((sum, extra) => sum + extra.price, 0)) * entry.quantity, config.currency)}
+                            {formatPrice((getRestaurantUnitBasePrice(entry.product.price, entry.product.categoryData?.optionGroups, entry.selectedExtras || []) + parseRestaurantExtras(entry.product.categoryData?.extras).filter((extra) => (entry.selectedExtras || []).includes(extra.name)).reduce((sum, extra) => sum + extra.price, 0) + getRestaurantSelectionPrice(parseRestaurantOptionGroups(entry.product.categoryData?.optionGroups), (entry.selectedExtras || []).filter(value => value.startsWith('restaurant-option::')).map(value => value.slice('restaurant-option::'.length))) ) * entry.quantity, config.currency)}
                           </span>
                         )}
                       </div>
