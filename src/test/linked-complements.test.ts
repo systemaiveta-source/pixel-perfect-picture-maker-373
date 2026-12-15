@@ -64,4 +64,17 @@ describe('dish complements linked from the catalog', () => {
     expect(merged).toEqual({ brand: 'Marca real', menuNote: 'nueva', linkedExtraProductIds: '["cola"]' });
     expect(mergeCatalogCategoryData(null, { brand: 'x', linkedExtraProductIds: '[]' })).toEqual({ linkedExtraProductIds: '[]' });
   });
+
+  test('normalizes JSONB array values and preserves all supplied product IDs when saving menu extras', () => {
+    const ids = [
+      'prod-f7ff586c-45fd-4bf9-80b8-f2754a8709e7',
+      'prod-0ed0a664-2d8b-4110-b25b-55910a1f3d5b',
+      'prod-9f61aa6a-61f8-45c4-b40b-cb2652dd8703',
+      'prod-18ec6566-3850-4403-9c6e-1568f87f8aad',
+    ];
+    const merged = mergeCatalogCategoryData({ menuNote: 'nota anterior' }, { linkedExtraProductIds: ids });
+    expect(merged.linkedExtraProductIds).toBe(JSON.stringify(ids));
+    expect(parseLinkedComplementIds(merged.linkedExtraProductIds)).toEqual(ids);
+  });
+  });
 });

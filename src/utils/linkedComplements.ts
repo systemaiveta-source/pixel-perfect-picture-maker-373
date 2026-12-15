@@ -18,7 +18,9 @@ export function parseLinkedComplementIds(raw: unknown): string[] {
     try { parsed = JSON.parse(raw || '[]'); } catch { return []; }
   }
   if (!Array.isArray(parsed)) return [];
-  return Array.from(new Set(parsed.filter((id): id is string => typeof id === 'string' && id.trim().length > 0)));
+  return Array.from(new Set(parsed
+    .filter((id): id is string => typeof id === 'string' && id.trim().length > 0)
+    .map((id) => id.trim())));
 }
 
 export function setComplementLinked(raw: unknown, productId: string, linked: boolean): string {
@@ -63,13 +65,34 @@ export function getMissingComplementIds(linkedIds: string[], products: Array<{ i
   return linkedIds.filter((id) => !known.has(id));
 }
 
-/** Keeps inventory-owned values from the stored row and applies the dish details edited in the catalog. */
-export function mergeCatalogCategoryData(stored: unknown, edited: Record<string, string> | undefined): Record<string, string> {
-  const base = stored && typeof stored === 'object' && !Array.isArray(stored) ? (stored as Record<string, string>) : {};
-  const merged: Record<string, string> = { ...base, ...(edited || {}) };
-  for (const key of INVENTORY_OWNED_KEYS) {
-    if (key in base) merged[key] = base[key]; else delete merged[key];
+/**
+ * category_data comes from JSONB and may contain a real JSON array for
+ * linkedExtraProductIds (older saves and direct imports), not only a string.
+ * Normalize every value before sending it back through the catalog editor.
+ */
+export function mergeCatalogCategoryData(stored: unknown, edited: Record<string, unknown> | undefined): Record<string, string> {
+  const storedObject = stored && typeof stored === 'object' && !Array.isArray(stored)
+    ? stored as Record<string, unknown>
+    : {};
+  const editedObject = edited || {};
+  const merged: Record<string, string> = {};
+
+  for (const [key, value] of Object.entries({ ...storedObject, ...editedObject })) {
+    if (value === undefined || value === null) continue;
+    merged[key] = typeof value === 'string' ? value : JSON.stringify(value);
   }
-  if ('linkedExtraProductIds' in merged) merged.linkedExtraProductIds = JSON.stringify(parseLinkedComplementIds(merged.linkedExtraProductIds));
+
+  for (const key of INVENTORY_OWNED_KEYS) {
+    if (key in storedObject) {
+      const value = storedObject[key];
+      if (value !== undefined && value !== null) merged[key] = typeof value === 'string' ? value : JSON.stringify(value);
+    } else {
+      delete merged[key];
+    }
+  }
+
+  if ('linkedExtraProductIds' in merged) {
+    merged.linkedExtraProductIds = JSON.stringify(parseLinkedComplementIds(merged.linkedExtraProductIds));
+  }
   return merged;
 }
