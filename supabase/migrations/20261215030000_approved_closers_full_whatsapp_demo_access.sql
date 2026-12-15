@@ -150,15 +150,29 @@ for each row execute function private.sync_whatsapp_demo_closer_access();
 do $block$
 declare
   closer_row record;
+  demo_owner_uid uuid;
+  demo_role_id uuid;
 begin
-  for closer_row in
-    select c.user_id
-    from public.whatsapp_closers c
-    join public.sales_agents a on a.user_id = c.user_id
-    join public.user_roles ur on ur.user_id = c.user_id and ur.role = 'sales_agent'
-    where c.status = 'active' and a.status = 'active'
-  loop
-    perform private.sync_whatsapp_demo_closer_access_for_user(closer_row.user_id);
-  end loop;
+  select owner_uid into demo_owner_uid from public.stores where id = 'whatshop';
+  select id into demo_role_id from public.store_access_roles
+    where store_id = 'whatshop' and name = 'Closer · Tienda demo' and is_active = true limit 1;
+  if demo_owner_uid is not null and demo_role_id is not null then
+    for closer_row in
+      select c.user_id
+      from public.whatsapp_closers c
+      join public.sales_agents a on a.user_id = c.user_id
+      join public.user_roles ur on ur.user_id = c.user_id and ur.role = 'sales_agent'
+      where c.status = 'active' and a.status = 'active'
+    loop
+      insert into public.store_user_role_assignments
+        (store_id, user_id, role_id, assigned_by, is_active)
+      values ('whatshop', closer_row.user_id, demo_role_id, demo_owner_uid, true)
+      on conflict (store_id, user_id) do update
+        set role_id = excluded.role_id,
+            assigned_by = excluded.assigned_by,
+            is_active = true,
+            assigned_at = now();
+    end loop;
+  end if;
 end;
 $block$;
