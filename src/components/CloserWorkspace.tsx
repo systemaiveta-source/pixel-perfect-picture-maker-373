@@ -185,7 +185,7 @@ export function CloserWorkspace({ onNavigate, adminView = false }: { onNavigate:
   };
 
   return (
-    <main className="min-h-screen bg-[#F6F7F4] text-[#171716]">
+    <main className="closer-workspace min-h-screen bg-[#F6F7F4] text-[#171716]">
       <div className="mx-auto max-w-7xl space-y-5 px-4 py-5 sm:px-6 lg:px-8">
         <header className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[#174F32] p-5 text-white sm:p-7">
           <div><p className="text-xs font-semibold uppercase tracking-wider text-white/70">WhatsShop · Centro de formación y acompañamiento</p><h1 className="mt-1 text-2xl font-bold sm:text-3xl">Hola, {closerName}</h1><p className="mt-2 max-w-2xl text-sm text-white/80">Aprende, demuestra y acompaña al comercio desde su registro hasta su primera tienda lista.</p></div>
