@@ -1,5 +1,6 @@
 import { Component, useEffect, useState, type ReactNode } from 'react';
 import { MerchantDashboard } from './MerchantDashboard';
+import { supabase } from '../lib/supabase';
 import { getProfile, getStoreBundle, logSensitiveAction } from '../lib/catalogService';
 import type { StoreRecord, UserProfile } from '../types/catalog';
 
@@ -27,13 +28,27 @@ export function AdminStoreEditor({ slug, onNavigate, isCloser = false }: AdminSt
         if (!bundle?.store?.id || !bundle.store.ownerUid || bundle.store.slug !== slug) {
           throw new Error('No se pudo verificar la tienda y su propietario. No se habilitó la edición.');
         }
-        const ownerProfile = await getProfile(bundle.store.ownerUid);
-        if (!ownerProfile || ownerProfile.uid !== bundle.store.ownerUid) {
-          throw new Error('No se pudo verificar el perfil propietario de esta tienda.');
+        // Profiles are private: a Closer may read their own profile, not the
+        // merchant owner's personal profile. Store-scoped RLS authorizes the demo.
+        let dashboardProfile: UserProfile | null;
+        if (isCloser) {
+          const { data: authData, error: authError } = await supabase.auth.getUser();
+          if (authError || !authData.user?.id) {
+            throw new Error('Tu sesión de Closer no está disponible. Vuelve a iniciar sesión.');
+          }
+          dashboardProfile = await getProfile(authData.user.id);
+          if (!dashboardProfile || dashboardProfile.uid !== authData.user.id) {
+            throw new Error('No se pudo verificar tu perfil de Closer. Vuelve a iniciar sesión.');
+          }
+        } else {
+          dashboardProfile = await getProfile(bundle.store.ownerUid);
+          if (!dashboardProfile || dashboardProfile.uid !== bundle.store.ownerUid) {
+            throw new Error('No se pudo verificar el perfil propietario de esta tienda.');
+          }
         }
         if (!active) return;
         auditedStoreId = bundle.store.id;
-        setProfile(ownerProfile);
+        setProfile(dashboardProfile);
         setStore(bundle.store);
         void logSensitiveAction(
           'ADMIN_SUPPORT_ENTER',
@@ -60,7 +75,7 @@ export function AdminStoreEditor({ slug, onNavigate, isCloser = false }: AdminSt
         );
       }
     };
-  }, [slug]);
+  }, [slug, isCloser]);
 
   if (loading) {
     return <div className="min-h-screen flex items-center justify-center bg-[#FAF9F6] text-sm text-[#5C5B57]">Verificando acceso de soporte...</div>;
@@ -72,7 +87,7 @@ export function AdminStoreEditor({ slug, onNavigate, isCloser = false }: AdminSt
         <div className="max-w-md w-full rounded-xl border border-black/10 bg-white p-6 text-center space-y-3">
           <h1 className="text-lg font-semibold">Acceso de soporte restringido</h1>
           <p className="text-sm text-[#5C5B57]">{error || 'No se pudo cargar la tienda.'}</p>
-          <button type="button" onClick={() => onNavigate('/admin')} className="min-h-[40px] rounded-lg bg-[#171716] px-4 text-sm text-white">Volver a Super Admin</button>
+          <button type="button" onClick={() => onNavigate(isCloser ? '/closer' : '/admin')} className="min-h-[40px] rounded-lg bg-[#171716] px-4 text-sm text-white">{isCloser ? 'Volver al panel Closer' : 'Volver a Super Admin'}</button>
         </div>
       </div>
     );
