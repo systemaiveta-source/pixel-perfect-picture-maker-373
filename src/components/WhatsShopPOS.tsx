@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, Barcode, CheckCircle2, Clock3, CreditCard, Minus, Plus, Printer, Search, ShoppingBag, Trash2, Wallet, X } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import type { StoreRecord } from '../types/catalog';
+import { DEFAULT_PUBLIC_APP_ORIGIN } from '../utils/catalogHelpers';
 import { POSDeviceIntegrations } from './POSDeviceIntegrations';
 import { MobileBarcodeScanner } from './MobileBarcodeScanner';
 
@@ -175,6 +176,7 @@ export function WhatsShopPOS({ store, onExit }: Props) {
       const completed: Sale = { id: result.sale_id, sale_number: result.sale_number, customer_name: customer || 'Cliente general', customer_phone: checkoutPhone, payment_method: payment, currency: result.currency || currency, subtotal: result.subtotal, discount: result.discount, tax_total: result.tax_total, total: result.total, created_at: new Date().toISOString(), status: 'completed' };
       setLastSale(completed); setSales(current => [completed, ...current]); setNotice('¡Venta registrada! El inventario y la contabilidad se actualizaron.');
       if (checkoutPhone) {
+        const publicStoreUrl = `${DEFAULT_PUBLIC_APP_ORIGIN}/tienda/${encodeURIComponent(store.slug)}`;
         const itemLines = cart.map(line => '• ' + line.product.name + ' × ' + line.quantity + ': ' + money(Number(line.product.price) * line.quantity, completed.currency)).join('\n');
         const receiptMessage = [
           '*' + store.storeName + '*',
@@ -191,8 +193,11 @@ export function WhatsShopPOS({ store, onExit }: Props) {
           '*TOTAL: ' + money(Number(completed.total), completed.currency) + '*',
           'Pago: ' + (paymentLabels[completed.payment_method] || completed.payment_method),
           '',
-          '¡Gracias por su compra!'
-        ].join('\n');
+          '¡Gracias por su compra!',
+          '',
+          'Visita nuestra tienda en línea:',
+          publicStoreUrl
+        ].join('\\n');
         const url = 'https://wa.me/' + whatsappDigits + '?text=' + encodeURIComponent(receiptMessage);
         if (whatsappWindow && !whatsappWindow.closed) whatsappWindow.location.href = url;
         else setWhatsAppUrl(url);
