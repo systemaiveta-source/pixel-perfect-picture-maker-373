@@ -34,7 +34,7 @@ export function WhatsAppPublishPanel({
 
   useEffect(() => {
     let active = true;
-    QRCode.toDataURL(shareableStoreUrl, {
+    QRCode.toDataURL(publicUrl, {
       width: 440,
       margin: 2,
       color: {
@@ -52,7 +52,7 @@ export function WhatsAppPublishPanel({
     return () => {
       active = false;
     };
-  }, [shareableStoreUrl]);
+  }, [publicUrl]);
 
   const handleCopy = async (
     text: string,
