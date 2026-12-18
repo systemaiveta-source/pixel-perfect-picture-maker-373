@@ -723,21 +723,10 @@ async function startServer() {
         // A product URL must never fall back to the store logo or the platform landing image.
         // If the product lookup has no usable photo, omit the image metadata instead.
         let imageUrl = isProductShare ? productPhoto : storeLogo;
-        // Open Graph and Twitter crawlers receive a same-origin image URL so the
-        // WhatsShop domain, not the Supabase hostname, is visible in shared links.
-        if (imageUrl) {
-          try {
-            const mediaUrl = new URL(imageUrl);
-            if (
-              mediaUrl.hostname.toLowerCase() === 'uozukxwezkqpfhjlzwjz.supabase.co' &&
-              mediaUrl.pathname.startsWith('/storage/v1/object/public/catalog-media/')
-            ) {
-              imageUrl = `https://media.whatsshop.app${mediaUrl.pathname}${mediaUrl.search}`;
-            }
-          } catch {
-            imageUrl = '';
-          }
-        }
+        // Use the original public Supabase Storage URL for social previews.
+        // Rewriting store logos to media.whatsshop.app made WhatsApp request an
+        // unavailable proxy (502), so the crawler could not load the store logo.
+        // Public catalog-media objects are already HTTPS and directly accessible.
         if (imageUrl.startsWith('/src/assets/')) {
           imageUrl = `https://raw.githubusercontent.com/systemaiveta-source/pixel-perfect-picture-maker-373/main${imageUrl}`;
         } else if (imageUrl && !/^https?:\/\//i.test(imageUrl)) {
