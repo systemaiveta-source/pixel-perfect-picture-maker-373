@@ -197,7 +197,7 @@ export function WhatsShopPOS({ store, onExit }: Props) {
           '',
           'Visita nuestra tienda en línea:',
           publicStoreUrl
-        ].join('\\n');
+        ].join('\n');
         const url = 'https://wa.me/' + whatsappDigits + '?text=' + encodeURIComponent(receiptMessage);
         if (whatsappWindow && !whatsappWindow.closed) whatsappWindow.location.href = url;
         else setWhatsAppUrl(url);
