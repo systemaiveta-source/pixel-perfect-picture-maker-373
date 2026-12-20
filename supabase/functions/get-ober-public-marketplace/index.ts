@@ -87,7 +87,7 @@ Deno.serve(async (req: Request) => {
     "card_radius", "announcement_text", "show_announcement", "storefront_layout",
   ].join(",");
   const [{ data: settings, error: settingsError }, { data: categories, error: categoriesError }, { data: products, error: productsError }] = await Promise.all([
-    admin.from("store_settings").select(settingsFields).eq("store_id", store.id).eq("is_public", true).maybeSingle(),
+    admin.from("store_settings").select(settingsFields).eq("store_id", store.id).maybeSingle(),
     admin.from("categories").select("name,sort_order").eq("store_id", catalogStoreId).eq("is_public", true).order("sort_order"),
     admin.from("products")
       .select("id,name,category,price,compare_at_price,description,image_url,gallery_urls,variants,featured")
