@@ -1634,11 +1634,13 @@ export async function savePlatformSettings(settings: Omit<PlatformSettingsRecord
   await logSensitiveAction('UPDATE_PLATFORM_PLANS_AND_PAYMENTS','platform_settings','plans','Límites, precios, duraciones y métodos de pago actualizados');
 }
 
-export async function getSubscriptionConfiguration(): Promise<{ subscriptionPlans: SubscriptionPlanConfig[]; paymentMethods: PaymentMethodConfig[] }> {
+export async function getSubscriptionConfiguration(): Promise<{ subscriptionPlans: SubscriptionPlanConfig[]; paymentMethods: PaymentMethodConfig[]; productCapacityAddons: ProductCapacityAddonConfig[]; toolAddons: ToolAddonConfig[] }> {
   const settings = await getPlatformSettings();
   return {
     subscriptionPlans: settings.subscriptionPlans || DEFAULT_PLATFORM_PLANS.subscriptionPlans || [],
     paymentMethods: settings.paymentMethods || DEFAULT_PLATFORM_PLANS.paymentMethods || [],
+    productCapacityAddons: settings.productCapacityAddons || DEFAULT_PLATFORM_PLANS.productCapacityAddons || [],
+    toolAddons: settings.toolAddons || DEFAULT_PLATFORM_PLANS.toolAddons || [],
   };
 }
 export async function requestSubscriptionUpgrade(profile: UserProfile, store: StoreRecord, option: SubscriptionPlanConfig, receiptImageUrl: string, referenceNumber: string, paymentMethod: PaymentMethodConfig, annualBilling = false, documents?: { documentType: 'identity' | 'business_registration'; storagePath: string }[]): Promise<PaymentRequestRecord> {
