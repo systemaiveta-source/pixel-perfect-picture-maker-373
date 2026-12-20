@@ -49,6 +49,7 @@ import {
   storeToCatalogConfig,
   submitStoreVerificationRequest,
   requestSubscriptionUpgrade,
+  requestStoreCatalogAddonPayment,
   uploadStoreVerificationDocument,
   updateOrderStatusRecord,
   requestOberDelivery,
@@ -96,6 +97,7 @@ import { StoreCheckoutSettings } from './StoreCheckoutSettings';
 import { STORE_CATEGORIES } from '../data/storeCategories';
 import { supabase } from '../lib/supabase';
 import { StoreMembershipStatus } from './StoreMembershipStatus';
+import { StoreCatalogAddons } from './StoreCatalogAddons';
 import { AdvertisingCampaignManager } from './AdvertisingComponents';
 import { AccountingDashboard } from './AccountingDashboard';
 import { WhatsShopPOS } from './WhatsShopPOS';
@@ -2085,8 +2087,20 @@ export function MerchantDashboard({
               </div>
             </>}
             {membershipPaymentQuote && membershipPaymentQuote.plan_id === selectedSubscriptionOptionId && membershipPaymentQuote.duration_months === (subscriptionBillingCycle === 'annual' ? 12 : 1) && <div className="rounded-lg border border-primary/20 bg-primary/5 p-3 text-sm space-y-1"><p className="font-semibold">Total a pagar · membresía + sucursales: US${Number(membershipPaymentQuote.total_usd).toFixed(2)}</p><p className="text-xs text-muted-foreground">Membresía: US${Number(membershipPaymentQuote.membership_base_usd).toFixed(2)} · {membershipPaymentQuote.additional_branches} sucursal(es) adicional(es): US${Number(membershipPaymentQuote.branch_base_usd).toFixed(2)}</p>{Number(membershipPaymentQuote.membership_promotion_discount_usd)>0 && <p className="text-xs text-emerald-700 dark:text-emerald-300">Descuento de membresía{membershipPaymentQuote.membership_promotion_name ? ' · '+membershipPaymentQuote.membership_promotion_name : ''}: −US${Number(membershipPaymentQuote.membership_promotion_discount_usd).toFixed(2)}</p>}{Number(membershipPaymentQuote.branch_promotion_discount_usd)>0 && <p className="text-xs text-emerald-700 dark:text-emerald-300">Descuento de sucursales{membershipPaymentQuote.branch_promotion_name ? ' · '+membershipPaymentQuote.branch_promotion_name : ''}: −US${Number(membershipPaymentQuote.branch_promotion_discount_usd).toFixed(2)}</p>}<p className="text-xs text-muted-foreground">Sucursales consideradas: {membershipPaymentQuote.branch_count}. Descuento anual de membresía: {Number(membershipPaymentQuote.annual_discount_percent||0)}% · descuento anual de sucursales: {Number(membershipPaymentQuote.branch_annual_discount_percent||0)}%.</p>{membershipPaymentQuote.membership_promotion_ends_at && <p className="text-[11px] text-muted-foreground">Promoción de membresía válida hasta {new Date(membershipPaymentQuote.membership_promotion_ends_at).toLocaleDateString('es-NI',{dateStyle:'long',timeZone:'America/Managua'})}.</p>}{membershipPaymentQuote.branch_promotion_ends_at && <p className="text-[11px] text-muted-foreground">Promoción de sucursales válida hasta {new Date(membershipPaymentQuote.branch_promotion_ends_at).toLocaleDateString('es-NI',{dateStyle:'long',timeZone:'America/Managua'})}.</p>}</div>}
+            {platformPlans && store.ownerUid === profile.uid && (
+              <StoreCatalogAddons
+                store={store}
+                profile={profile}
+                productAddons={platformPlans.productCapacityAddons || []}
+                toolAddons={platformPlans.toolAddons || []}
+                paymentMethods={platformPlans.paymentMethods || []}
+                maxStorageMb={planLimits.maxStorageMb}
+                onSubmitted={(request) => setPaymentRequests((current) => [request, ...current])}
+                onStorageAdded={handleStorageAdded}
+              />
+            )}
             {subscriptionMessage && <p role="status" className="rounded-lg bg-[#F4F6F2] p-3 text-sm">{subscriptionMessage}</p>}
-            <div className="border-t pt-3"><h3 className="text-sm font-semibold">Historial de solicitudes</h3>{paymentRequests.filter((request) => request.requestType === 'subscription').slice(0,5).map((request) => <p key={request.id} className="mt-2 text-xs">{request.plan.toUpperCase()} · {request.amountUsd} USD · {request.durationMonths} meses · {request.status === 'approved' ? 'Aprobado' : request.status === 'rejected' ? 'Rechazado' : 'Pendiente'}</p>)}</div>
+            <div className="border-t pt-3"><h3 className="text-sm font-semibold">Historial de solicitudes</h3>{paymentRequests.filter((request) => ['subscription','catalog_addon','tool_addon'].includes(request.requestType || '')).slice(0,8).map((request) => <p key={request.id} className="mt-2 text-xs">{request.requestType === 'catalog_addon' ? 'Productos adicionales' : request.requestType === 'tool_addon' ? 'Herramienta adicional' : request.plan.toUpperCase()} · {request.amountUsd} USD · {request.status === 'approved' ? 'Aprobado' : request.status === 'rejected' ? 'Rechazado' : 'Pendiente'}</p>)}</div>
           </section>
         )}
 
