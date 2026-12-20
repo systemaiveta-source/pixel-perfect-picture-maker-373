@@ -84,6 +84,7 @@ declare
   v_limit integer;
   v_existing integer;
   v_store_id text;
+  v_exclude_id text;
 begin
   if not coalesce(new.is_public, false) then
     return new;
@@ -95,6 +96,7 @@ begin
     if old.is_public and old.store_id = new.store_id then
       return new;
     end if;
+    v_exclude_id := old.id;
   end if;
 
   select greatest(e.max_public_products, e.grandfathered_products)
@@ -112,7 +114,7 @@ begin
   from public.products p
   where p.store_id = v_store_id
     and p.is_public = true
-    and (tg_op <> 'UPDATE' or p.id <> old.id);
+    and p.id is distinct from v_exclude_id;
 
   if v_existing >= v_limit then
     raise exception 'Tu plan permite publicar hasta % productos en el catálogo. Amplía tu capacidad desde WhatsShop para agregar más.', v_limit
