@@ -121,7 +121,7 @@ export function OrderTrackerModal({
   useEffect(() => {
     let active = true;
     setOberTrackingAvailable(false);
-    if (!tracking?.trackingCode) return () => { active = false; };
+    if (!open || !tracking?.trackingCode) return () => { active = false; };
     void supabase.functions.invoke('get-ober-delivery-tracking', {
       body: { tracking_code: tracking.trackingCode },
     }).then(({ data, error }) => {
@@ -130,7 +130,7 @@ export function OrderTrackerModal({
       if (active) setOberTrackingAvailable(false);
     });
     return () => { active = false; };
-  }, [tracking?.trackingCode]);
+  }, [open, tracking?.trackingCode]);
 
   if (!open) return null;
 
