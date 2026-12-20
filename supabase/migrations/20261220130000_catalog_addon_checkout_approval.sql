@@ -170,7 +170,13 @@ begin
   elsif coalesce(v_addon_type,'') not in ('products','tool') then raise exception 'El tipo de complemento no es válido.'; end if;
 
   if v_addon_type='products' then
-    select count(*)::integer into v_count from public.products where store_id=v_req.store_id and is_public=true;
+    select count(distinct coalesce(p.primary_product_id,p.id))::integer into v_count
+    from public.products p
+    where p.is_public=true and p.store_id in (
+      select v_req.store_id
+      union select b.branch_store_id from public.business_branches b
+        where b.primary_store_id=v_req.store_id and b.status<>'cancelled'
+    );
     insert into public.store_catalog_entitlements(store_id,subscription_plan_id,max_public_products,grandfathered_products,tools,purchased_product_capacity,updated_at)
     values(v_req.store_id,coalesce(v_store.membership_plan_id,'legacy'),v_count+v_qty,v_count,v_tools,v_qty,now())
     on conflict(store_id) do update set
@@ -232,7 +238,13 @@ begin
   where ps.id='plans' and item.value->>'id'=new.subscription_plan_id limit 1;
   v_limit := greatest(1,coalesce(nullif(v_plan->>'maxCatalogProducts','')::integer,2147483647));
 
-  select count(*)::integer into v_count from public.products p where p.store_id=new.store_id and p.is_public=true;
+  select count(distinct coalesce(p.primary_product_id,p.id))::integer into v_count
+  from public.products p
+  where p.is_public=true and p.store_id in (
+    select new.store_id
+    union select b.branch_store_id from public.business_branches b
+      where b.primary_store_id=new.store_id and b.status<>'cancelled'
+  );
   select coalesce(e.purchased_product_capacity,0),coalesce(e.tool_addons,'{}'::jsonb)
     into v_existing_capacity,v_existing_tool_addons
   from public.store_catalog_entitlements e where e.store_id=new.store_id;
@@ -380,7 +392,13 @@ begin
        order by candidate.created_at,candidate.id
        limit greatest(0,(
          select greatest(e.max_public_products,e.grandfathered_products)
-           - (select count(*)::integer from public.products already_public where already_public.store_id=v_req.store_id and already_public.is_public=true)
+           - (select count(distinct coalesce(already_public.primary_product_id,already_public.id))::integer
+            from public.products already_public
+            where already_public.is_public=true and already_public.store_id in (
+              select v_req.store_id
+              union select b.branch_store_id from public.business_branches b
+                where b.primary_store_id=v_req.store_id and b.status<>'cancelled'
+            ))
          from public.store_catalog_entitlements e where e.store_id=v_req.store_id
        ))
      );
@@ -430,3 +448,64 @@ begin
    case when v_req.duration_months>=12 then '; check azul promocional gratis activado por 12 meses' else '' end));
 end; $function$
 ;
+
+
+-- Enforce the primary store's published-product quota across its branch group.
+-- Branch copies linked by primary_product_id count as one catalog item.
+create or replace function private.enforce_store_catalog_product_quota()
+returns trigger language plpgsql security definer set search_path = ''
+as $function$
+declare
+  v_limit integer; v_existing integer; v_store_id text; v_exclude_id text;
+  v_product_identity text;
+begin
+  if not coalesce(new.is_public,false) then return new; end if;
+
+  select b.primary_store_id into v_store_id
+  from public.business_branches b
+  where b.branch_store_id=new.store_id and b.status<>'cancelled'
+  order by b.is_primary desc limit 1;
+  if v_store_id is null then
+    select coalesce(s.primary_store_id,s.id) into v_store_id from public.stores s where s.id=new.store_id;
+  end if;
+  v_store_id := coalesce(v_store_id,new.store_id);
+
+  if tg_op='UPDATE' then
+    if old.is_public and old.store_id=new.store_id then return new; end if;
+    v_exclude_id := old.id;
+  end if;
+
+  select greatest(e.max_public_products,e.grandfathered_products) into v_limit
+  from public.store_catalog_entitlements e where e.store_id=v_store_id;
+  if v_limit is null then return new; end if;
+
+  v_product_identity := coalesce(new.primary_product_id,new.id);
+  -- Publishing another branch copy of an already-published product does not
+  -- consume a second slot in the shared multistore catalog.
+  if exists(
+    select 1 from public.products p
+    where p.is_public=true and p.id is distinct from v_exclude_id
+      and coalesce(p.primary_product_id,p.id)=v_product_identity
+      and p.store_id in (
+        select v_store_id
+        union select b.branch_store_id from public.business_branches b
+          where b.primary_store_id=v_store_id and b.status<>'cancelled'
+      )
+  ) then return new; end if;
+
+  select count(distinct coalesce(p.primary_product_id,p.id))::integer into v_existing
+  from public.products p
+  where p.is_public=true and p.id is distinct from v_exclude_id
+    and p.store_id in (
+      select v_store_id
+      union select b.branch_store_id from public.business_branches b
+        where b.primary_store_id=v_store_id and b.status<>'cancelled'
+    );
+
+  if v_existing>=v_limit then
+    raise exception 'Tu plan permite publicar hasta % productos únicos en el catálogo de esta empresa. Amplía tu capacidad desde WhatsShop para agregar más.',v_limit
+      using errcode='check_violation';
+  end if;
+  return new;
+end;
+$function$;
