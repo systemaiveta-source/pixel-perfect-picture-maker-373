@@ -55,6 +55,8 @@ import type {
   PlatformSettingsRecord,
   PaymentMethodConfig,
   SubscriptionPlanConfig,
+  ProductCapacityAddonConfig,
+  ToolAddonConfig,
   StoreRecord,
   UserPlanId,
   UserProfile,
@@ -155,6 +157,8 @@ export function PlatformAdminPanel({ onNavigate, onSignOut }: PlatformAdminPanel
   const [plans, setPlans] = useState<PlatformSettingsRecord>(DEFAULT_PLATFORM_PLANS);
   const [savingPlans, setSavingPlans] = useState(false);
   const [subscriptionPlans, setSubscriptionPlans] = useState<SubscriptionPlanConfig[]>(DEFAULT_PLATFORM_PLANS.subscriptionPlans || []);
+  const [productCapacityAddons, setProductCapacityAddons] = useState<ProductCapacityAddonConfig[]>(DEFAULT_PLATFORM_PLANS.productCapacityAddons || []);
+  const [toolAddons, setToolAddons] = useState<ToolAddonConfig[]>(DEFAULT_PLATFORM_PLANS.toolAddons || []);
   const [paymentMethods, setPaymentMethods] = useState<PaymentMethodConfig[]>(DEFAULT_PLATFORM_PLANS.paymentMethods || []);
   const [advertisingPricing, setAdvertisingPricing] = useState(DEFAULT_PLATFORM_PLANS.advertisingPricing);
   const [newStoreOwnerUid, setNewStoreOwnerUid] = useState('');
@@ -287,6 +291,8 @@ export function PlatformAdminPanel({ onNavigate, onSignOut }: PlatformAdminPanel
       setLogs(Array.isArray(data.logs) ? data.logs : []);
       setPlans(data.plans || DEFAULT_PLATFORM_PLANS);
       setSubscriptionPlans(safeSettings.subscriptionPlans);
+      setProductCapacityAddons(data.plans?.productCapacityAddons || DEFAULT_PLATFORM_PLANS.productCapacityAddons || []);
+      setToolAddons(data.plans?.toolAddons || DEFAULT_PLATFORM_PLANS.toolAddons || []);
       setPaymentMethods(safeSettings.paymentMethods);
       setAdvertisingPricing(safeSettings.advertisingPricing);
       setOrders(Array.isArray(ordersData.orders) ? ordersData.orders : []);
@@ -525,6 +531,8 @@ export function PlatformAdminPanel({ onNavigate, onSignOut }: PlatformAdminPanel
         enterpriseMaxProducts: plans.enterpriseMaxProducts ?? 5000,
         enterpriseMaxStorageMb: plans.enterpriseMaxStorageMb ?? 2048,
         subscriptionPlans,
+        productCapacityAddons,
+        toolAddons,
         paymentMethods,
         advertisingPricing,
       });
@@ -1805,6 +1813,35 @@ export function PlatformAdminPanel({ onNavigate, onSignOut }: PlatformAdminPanel
               <div>
                 <h2 className="text-sm font-semibold">Planes, precios mensuales y descuentos anuales</h2>
                 <p className="text-xs text-[#5C5B57]">Edita nombres, precios mensuales, beneficios y descuento anual. Los cambios se reflejan en los formularios de registro y renovación; no modifican ni cobran retroactivamente las suscripciones ya pagadas.</p>
+              </div>
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                <section className="rounded-lg border border-black/10 bg-[#FAF9F6] p-3 space-y-3">
+                  <h3 className="text-xs font-semibold">Ampliaciones de productos del catálogo</h3>
+                  <p className="text-[11px] text-[#5C5B57]">El cliente podrá agregar estos paquetes a la capacidad incluida en su plan. El inventario interno no se limita.</p>
+                  {productCapacityAddons.map((addon) => (
+                    <div key={addon.id} className="grid grid-cols-2 gap-2">
+                      <label className="text-[11px] text-[#5C5B57]">Productos adicionales
+                        <input type="number" min={1} step={1} value={addon.quantity} onChange={(e) => setProductCapacityAddons((items) => items.map((item) => item.id === addon.id ? { ...item, quantity: Math.max(1, Number(e.target.value) || 1) } : item))} className="mt-1 w-full rounded border border-black/15 bg-white px-2 py-2 text-xs"/>
+                      </label>
+                      <label className="text-[11px] text-[#5C5B57]">Precio adicional (USD)
+                        <input type="number" min={0} step="0.01" value={addon.priceUsd} onChange={(e) => setProductCapacityAddons((items) => items.map((item) => item.id === addon.id ? { ...item, priceUsd: Math.max(0, Number(e.target.value) || 0) } : item))} className="mt-1 w-full rounded border border-black/15 bg-white px-2 py-2 text-xs"/>
+                      </label>
+                    </div>
+                  ))}
+                </section>
+                <section className="rounded-lg border border-black/10 bg-[#FAF9F6] p-3 space-y-3">
+                  <h3 className="text-xs font-semibold">Herramientas que se pueden contratar por separado</h3>
+                  {toolAddons.map((addon) => (
+                    <div key={addon.id} className="grid grid-cols-2 gap-2">
+                      <label className="text-[11px] text-[#5C5B57]">Herramienta
+                        <input value={addon.label} onChange={(e) => setToolAddons((items) => items.map((item) => item.id === addon.id ? { ...item, label: e.target.value } : item))} className="mt-1 w-full rounded border border-black/15 bg-white px-2 py-2 text-xs"/>
+                      </label>
+                      <label className="text-[11px] text-[#5C5B57]">Precio mensual (USD)
+                        <input type="number" min={0} step="0.01" value={addon.priceUsd} onChange={(e) => setToolAddons((items) => items.map((item) => item.id === addon.id ? { ...item, priceUsd: Math.max(0, Number(e.target.value) || 0) } : item))} className="mt-1 w-full rounded border border-black/15 bg-white px-2 py-2 text-xs"/>
+                      </label>
+                    </div>
+                  ))}
+                </section>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {subscriptionPlans.map((plan) => (
