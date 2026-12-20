@@ -221,3 +221,114 @@ $function$;
 
 revoke all on function public.get_store_module_entitlements(text) from public,anon;
 grant execute on function public.get_store_module_entitlements(text) to authenticated;
+
+
+-- Keep internal inventory separate when activating catalog subscriptions.
+CREATE OR REPLACE FUNCTION public.admin_approve_payment_request(p_request_id uuid)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+ v_req public.payment_requests%rowtype; v_base_expiry timestamptz; v_expires_at timestamptz;
+ v_agent_id uuid; v_percent numeric(5,2); v_store public.stores%rowtype;
+ v_group_id uuid; v_plan_id text;
+begin
+ if not coalesce(private.is_platform_admin(),false) then raise exception 'No autorizado' using errcode='42501'; end if;
+ select * into v_req from public.payment_requests where id=p_request_id for update;
+ if not found then raise exception 'Solicitud no encontrada' using errcode='P0002'; end if;
+ if v_req.status<>'pending' then raise exception 'La solicitud ya fue procesada' using errcode='P0001'; end if;
+ if v_req.request_type='verification' then
+  if not exists(select 1 from public.store_verification_documents d where d.store_id=v_req.store_id and d.document_type='identity' and d.status='approved')
+   or not exists(select 1 from public.store_verification_documents d where d.store_id=v_req.store_id and d.document_type='business_registration' and d.status='approved') then
+   raise exception 'Primero debes aprobar el documento de identidad y el registro comercial de la tienda.'; end if;
+  select greatest(coalesce(s.verification_expires_at,now()),now()) into v_base_expiry from public.stores s where s.id=v_req.store_id for update;
+  if not found then raise exception 'Tienda no encontrada' using errcode='P0002'; end if;
+  v_expires_at:=v_base_expiry+make_interval(months=>v_req.duration_months);
+  update public.stores set is_verified=true,verification_expires_at=v_expires_at,updated_at=now() where id=v_req.store_id;
+  update public.payment_requests set status='approved',admin_note='Depósito verificado y documentos comerciales aprobados; insignia azul activada',updated_at=now() where id=p_request_id;
+  insert into public.activity_logs(actor_uid,actor_email,action,target_type,target_id,details)
+  values(auth.uid(),coalesce(auth.jwt()->>'email',''),'APPROVE_VERIFICATION','payment_request',p_request_id::text,
+   format('Verificación aprobada ($%s USD · %s meses) para /tienda/%s hasta %s',v_req.amount_usd,v_req.duration_months,v_req.store_id,v_expires_at));
+  return;
+ end if;
+ if v_req.duration_months>=12 then
+  if not exists(select 1 from public.store_verification_documents d where d.store_id=v_req.store_id and d.document_type='identity' and d.status='approved')
+   or not exists(select 1 from public.store_verification_documents d where d.store_id=v_req.store_id and d.document_type='business_registration' and d.status='approved') then
+   raise exception 'Primero debes aprobar la cédula y el RUC o registro comercial para activar el check azul gratuito del plan anual.'; end if;
+ end if;
+ select greatest(coalesce(p.subscription_expires_at,now()),now()) into v_base_expiry from public.profiles p where p.uid=v_req.uid;
+ v_expires_at:=coalesce(v_base_expiry,now())+make_interval(months=>v_req.duration_months);
+ update public.payment_requests set status='approved',
+  admin_note=case when v_req.duration_months>=12 then 'Depósito verificado; suscripción anual activada y check azul gratuito aprobado por 12 meses'
+   else 'Depósito verificado y suscripción activada' end,updated_at=now() where id=p_request_id;
+ update public.stores set status='active',published=true,plan=v_req.plan,subscription_expires_at=v_expires_at,updated_at=now() where id=v_req.store_id;
+ if v_req.duration_months>=12 then
+  update public.stores set is_verified=true,verification_expires_at=greatest(coalesce(verification_expires_at,now()),now())+interval '12 months',updated_at=now() where id=v_req.store_id;
+ end if;
+ update public.store_settings set is_public=true,updated_at=now() where store_id=v_req.store_id;
+ update public.profiles set plan=v_req.plan,subscription_expires_at=v_expires_at,updated_at=now() where uid=v_req.uid;
+ update public.categories set is_public=true,updated_at=now() where store_id=v_req.store_id;
+ -- Preserve the pre-existing public catalog, then publish private inventory only
+ -- while the newly purchased plan's public-product quota has room.
+ if exists(select 1 from public.store_catalog_entitlements e where e.store_id=v_req.store_id) then
+   update public.products p
+   set is_public=true,updated_at=now()
+   where p.store_id=v_req.store_id and p.is_public=false
+     and p.id in (
+       select candidate.id from public.products candidate
+       where candidate.store_id=v_req.store_id and candidate.is_public=false
+       order by candidate.created_at,candidate.id
+       limit greatest(0,(
+         select greatest(e.max_public_products,e.grandfathered_products)
+           - (select count(*)::integer from public.products already_public where already_public.store_id=v_req.store_id and already_public.is_public=true)
+         from public.store_catalog_entitlements e where e.store_id=v_req.store_id
+       ))
+     );
+ else
+   -- Legacy stores without a new entitlement retain their previous activation behavior.
+   update public.products set is_public=true,updated_at=now() where store_id=v_req.store_id;
+ end if;
+ if (v_req.promotion_applied and v_req.promotion_snapshot<>'{}'::jsonb) or coalesce(v_req.purchased_branch_slots,0)>0 then
+  select * into v_store from public.stores where id=v_req.store_id for update;
+  v_plan_id:=coalesce(v_store.membership_plan_id,v_req.subscription_plan_id);
+  select id into v_group_id from public.business_branch_groups where primary_store_id=v_req.store_id for update;
+  if v_group_id is null then
+   insert into public.business_branch_groups(owner_uid,primary_store_id,promotional_included_branches,promotional_branch_discount_type,promotional_branch_discount_value,promotional_branch_annual_only,promotional_benefits_expires_at,purchased_branch_slots_total,purchased_branch_slots_remaining,purchased_branch_slots_expires_at,purchased_branch_monthly_price_usd,promotional_branch_slots_remaining,branch_slot_entitlements_managed)
+   values(v_req.uid,v_req.store_id,v_req.bonus_branches,nullif(v_req.promotion_snapshot->>'branch_discount_type',''),nullif(v_req.promotion_snapshot->>'branch_discount_value','')::numeric,coalesce((v_req.promotion_snapshot->>'branch_annual_only')::boolean,false),v_expires_at,coalesce(v_req.purchased_branch_slots,0),coalesce(v_req.purchased_branch_slots,0),v_expires_at,coalesce(nullif(v_req.promotion_snapshot->>'branch_unit_monthly_price_usd','')::numeric,0),v_req.bonus_branches,true) returning id into v_group_id;
+   update public.stores set business_group_id=v_group_id,membership_plan_id=v_plan_id where id=v_req.store_id;
+  else
+   update public.business_branch_groups set promotional_included_branches=promotional_included_branches+v_req.bonus_branches,
+    promotional_branch_slots_remaining=promotional_branch_slots_remaining+v_req.bonus_branches,
+    promotional_branch_discount_type=coalesce(nullif(v_req.promotion_snapshot->>'branch_discount_type',''),promotional_branch_discount_type),
+    promotional_branch_discount_value=coalesce(nullif(v_req.promotion_snapshot->>'branch_discount_value','')::numeric,promotional_branch_discount_value),
+    promotional_branch_annual_only=coalesce((v_req.promotion_snapshot->>'branch_annual_only')::boolean,promotional_branch_annual_only),
+    promotional_benefits_expires_at=v_expires_at,purchased_branch_slots_total=purchased_branch_slots_total+coalesce(v_req.purchased_branch_slots,0),
+    purchased_branch_slots_remaining=purchased_branch_slots_remaining+coalesce(v_req.purchased_branch_slots,0),purchased_branch_slots_expires_at=v_expires_at,
+    purchased_branch_monthly_price_usd=case when v_req.purchased_branch_slots>0 then coalesce(nullif(v_req.promotion_snapshot->>'branch_unit_monthly_price_usd','')::numeric,purchased_branch_monthly_price_usd) else purchased_branch_monthly_price_usd end,
+    branch_slot_entitlements_managed=true,updated_at=now() where id=v_group_id;
+  end if;
+  insert into public.business_branches(group_id,owner_uid,primary_store_id,branch_store_id,branch_name,whatsapp_number,
+   store_address,city,region,country_code,plan_id,monthly_price_usd,status,is_primary)
+  values(v_group_id,v_req.uid,v_req.store_id,v_req.store_id,v_store.store_name,v_store.whatsapp_number,
+   coalesce(v_store.store_address,''),coalesce(v_store.city,''),coalesce(v_store.region,''),coalesce(v_store.store_country_code,v_store.country_code,'+505'),
+   v_plan_id,0,'active',true) on conflict do nothing;
+ end if;
+ select r.agent_id into v_agent_id from public.sales_agent_referrals r where r.store_id=v_req.store_id;
+ if v_agent_id is not null then
+  select c.commission_percent into v_percent from public.sales_agent_default_commissions c where lower(c.plan)=lower(v_req.plan);
+  if not found then select c.commission_percent into v_percent from public.sales_agent_plan_commissions c where c.agent_id=v_agent_id and lower(c.plan)=lower(v_req.plan); end if;
+  if coalesce(v_percent,0)>0 then
+   insert into public.sales_agent_commissions(agent_id,payment_request_id,store_id,amount_usd,commission_percent,commission_amount_usd,status)
+   values(v_agent_id,p_request_id,v_req.store_id,v_req.amount_usd,v_percent,round(v_req.amount_usd*v_percent/100,2),'available')
+   on conflict(payment_request_id) do nothing;
+  end if;
+ end if;
+ insert into public.activity_logs(actor_uid,actor_email,action,target_type,target_id,details)
+ values(auth.uid(),coalesce(auth.jwt()->>'email',''),'APPROVE_PAYMENT','payment_request',p_request_id::text,
+  format('Comprobante aprobado ($%s USD · %s meses · %s) y tienda /tienda/%s activada hasta %s%s',
+   v_req.amount_usd,v_req.duration_months,v_req.plan,v_req.store_id,v_expires_at,
+   case when v_req.duration_months>=12 then '; check azul promocional gratis activado por 12 meses' else '' end));
+end; $function$
+;
