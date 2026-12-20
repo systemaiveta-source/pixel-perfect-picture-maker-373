@@ -53,6 +53,10 @@ begin
   from public.products p
   where p.store_id = new.store_id;
 
+  update public.stores
+  set membership_plan_id = new.subscription_plan_id, updated_at = now()
+  where id = new.store_id;
+
   insert into public.store_catalog_entitlements (
     store_id, subscription_plan_id, max_public_products,
     grandfathered_products, tools, updated_at
