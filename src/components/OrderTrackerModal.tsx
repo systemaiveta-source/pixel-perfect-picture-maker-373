@@ -75,13 +75,14 @@ export function OrderTrackerModal({
   const oberTrackingRedirectedRef = useRef('');
 
   useEffect(() => {
-    if (!open) return;
+    // Keep the customer's latest order observable even while the tracker panel
+    // is closed, so an accepted Ober driver can open the Ober app immediately.
     const nextId = initialOrderId || recentOrderIds[0] || activeOrderId || '';
     if (nextId) {
       setActiveOrderId(nextId);
       setSearchInput(nextId);
     }
-  }, [open, initialOrderId, recentOrderIds]);
+  }, [initialOrderId, recentOrderIds]);
 
   useEffect(() => {
     if (!open) return;
@@ -93,8 +94,9 @@ export function OrderTrackerModal({
   }, [open, onClose]);
 
   useEffect(() => {
-    if (!open || !activeOrderId.trim()) {
-      setTracking(null);
+    const customerBackgroundTracking = !isStoreOwner && !agentActionToken && !ownerActionToken;
+    if (!activeOrderId.trim() || (!open && !customerBackgroundTracking)) {
+      if (!open) setTracking(null);
       setLoading(false);
       return;
     }
@@ -115,10 +117,10 @@ export function OrderTrackerModal({
     );
 
     return () => unsubscribe();
-  }, [open, activeOrderId, storeSlug]);
+  }, [open, activeOrderId, storeSlug, isStoreOwner, agentActionToken, ownerActionToken]);
 
   useEffect(() => {
-    if (!open || isStoreOwner || agentActionToken || ownerActionToken || !tracking?.trackingCode || !tracking.storeId) return;
+    if (isStoreOwner || agentActionToken || ownerActionToken || !tracking?.trackingCode || !tracking.storeId) return;
     const status = tracking.oberDelivery?.status;
     if (!status || !['accepted', 'at_pickup', 'picked_up', 'in_transit', 'delivered'].includes(status)) return;
     if (oberTrackingRedirectedRef.current === tracking.id) return;
@@ -135,7 +137,7 @@ export function OrderTrackerModal({
     } else {
       window.location.assign(target);
     }
-  }, [open, isStoreOwner, agentActionToken, ownerActionToken, tracking?.id, tracking?.trackingCode, tracking?.storeId, tracking?.oberDelivery?.status]);
+  }, [isStoreOwner, agentActionToken, ownerActionToken, tracking?.id, tracking?.trackingCode, tracking?.storeId, tracking?.oberDelivery?.status]);
 
   if (!open) return null;
 
