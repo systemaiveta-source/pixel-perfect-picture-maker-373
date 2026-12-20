@@ -120,16 +120,33 @@ export function OrderTrackerModal({
 
   useEffect(() => {
     let active = true;
+    let checking = false;
+    let interval: number | undefined;
     setOberTrackingAvailable(false);
     if (!open || !tracking?.trackingCode) return () => { active = false; };
-    void supabase.functions.invoke('get-ober-delivery-tracking', {
-      body: { tracking_code: tracking.trackingCode },
-    }).then(({ data, error }) => {
-      if (active) setOberTrackingAvailable(!error && data?.available === true);
-    }).catch(() => {
-      if (active) setOberTrackingAvailable(false);
-    });
-    return () => { active = false; };
+    const checkOberDelivery = async () => {
+      if (checking || !active) return;
+      checking = true;
+      try {
+        const { data, error } = await supabase.functions.invoke('get-ober-delivery-tracking', {
+          body: { tracking_code: tracking.trackingCode },
+        });
+        if (!active) return;
+        const available = !error && data?.available === true;
+        setOberTrackingAvailable(available);
+        if (available && interval !== undefined) window.clearInterval(interval);
+      } catch {
+        if (active) setOberTrackingAvailable(false);
+      } finally {
+        checking = false;
+      }
+    };
+    void checkOberDelivery();
+    interval = window.setInterval(() => { void checkOberDelivery(); }, 10000);
+    return () => {
+      active = false;
+      if (interval !== undefined) window.clearInterval(interval);
+    };
   }, [open, tracking?.trackingCode]);
 
   if (!open) return null;
