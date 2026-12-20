@@ -45,7 +45,7 @@ Deno.serve(async (req: Request) => {
 
   if (!slug) {
     const { data, error } = await admin.from("stores")
-      .select("id,store_name,slug,store_category,logo_url,tagline,city,region")
+      .select("store_name,slug,store_category,logo_url,tagline,city,region")
       .eq("published", true).eq("status", "active").eq("is_business_branch", false)
       .or(`subscription_expires_at.is.null,subscription_expires_at.gt.${now}`)
       .order("created_at", { ascending: false }).limit(100);
@@ -88,9 +88,9 @@ Deno.serve(async (req: Request) => {
   ].join(",");
   const [{ data: settings, error: settingsError }, { data: categories, error: categoriesError }, { data: products, error: productsError }] = await Promise.all([
     admin.from("store_settings").select(settingsFields).eq("store_id", store.id).eq("is_public", true).maybeSingle(),
-    admin.from("categories").select("id,name,sort_order").eq("store_id", catalogStoreId).eq("is_public", true).order("sort_order"),
+    admin.from("categories").select("name,sort_order").eq("store_id", catalogStoreId).eq("is_public", true).order("sort_order"),
     admin.from("products")
-      .select("id,name,category,price,compare_at_price,description,image_url,gallery_urls,variants,stock_status,featured,stock_quantity")
+      .select("id,name,category,price,compare_at_price,description,image_url,gallery_urls,variants,featured")
       .eq("store_id", catalogStoreId).eq("is_public", true).neq("stock_status", "out_of_stock")
       .or("stock_quantity.is.null,stock_quantity.gt.0")
       .order("created_at", { ascending: false }).limit(300),
@@ -101,7 +101,6 @@ Deno.serve(async (req: Request) => {
 
   return json({
     store: {
-      id: store.id,
       name: store.store_name,
       slug: store.slug,
       category: store.store_category,
