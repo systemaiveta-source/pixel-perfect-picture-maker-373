@@ -411,6 +411,8 @@ export function MerchantDashboard({
       }
       setLoading(true);
       setError(null);
+      setStoreModuleTools(null);
+      setHasModularEntitlements(false);
       try {
         const [bundle, analytics, agentRows, plans, payments] = await Promise.all([
           getStoreBundle(slug, false),
