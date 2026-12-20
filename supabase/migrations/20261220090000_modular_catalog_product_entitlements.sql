@@ -47,9 +47,11 @@ begin
   -- Older plan records without a configured catalog quota remain unlimited.
   v_limit := greatest(1, coalesce(nullif(v_plan->>'maxCatalogProducts', '')::integer, 2147483647));
 
+  -- Approval publishes the store's existing catalog in one operation. Grandfather
+  -- every product already in that store so activation never fails or hides data.
   select count(*)::integer into v_count
   from public.products p
-  where p.store_id = new.store_id and p.is_public = true;
+  where p.store_id = new.store_id;
 
   insert into public.store_catalog_entitlements (
     store_id, subscription_plan_id, max_public_products,
