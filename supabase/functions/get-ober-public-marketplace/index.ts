@@ -50,7 +50,17 @@ Deno.serve(async (req: Request) => {
       .or(`subscription_expires_at.is.null,subscription_expires_at.gt.${now}`)
       .order("created_at", { ascending: false }).limit(100);
     if (error) return json({ error: "Unable to load public stores." }, 500, cors);
-    return json({ stores: data || [] }, 200, cors);
+    return json({
+      stores: (data || []).map((store) => ({
+        name: store.store_name,
+        slug: store.slug,
+        category: store.store_category,
+        logo_url: store.logo_url,
+        tagline: store.tagline,
+        city: store.city,
+        region: store.region,
+      })),
+    }, 200, cors);
   }
 
   if (!/^[a-z0-9-]{3,60}$/.test(slug)) return json({ error: "Invalid store slug." }, 400, cors);
