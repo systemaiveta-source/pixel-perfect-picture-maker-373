@@ -38,7 +38,7 @@ Deno.serve(async(req:Request)=>{
   // Merchant payment review happens first; driver search begins after approval.
   const readyForDispatch=order.status==="confirmed"&&["verified","not_required"].includes(String(order.payment_status));
   return json({delivery:{
-   status:readyForDispatch?"searching":"awaiting_merchant",
+   status:readyForDispatch?"awaiting_dispatch":"awaiting_merchant",
    delivery_address:order.customer_address||"Dirección de entrega",
    delivery_latitude:order.delivery_latitude==null?null:Number(order.delivery_latitude),
    delivery_longitude:order.delivery_longitude==null?null:Number(order.delivery_longitude),
@@ -47,7 +47,8 @@ Deno.serve(async(req:Request)=>{
  }
  const {data:partnerKey,error:keyError}=await admin.rpc("get_ober_integration_secret",{p_name:"OBER_PARTNER_API_KEY"});
  const key=Deno.env.get("OBER_PARTNER_API_KEY")||String(partnerKey||"");
- if(keyError||!key)return json({error:"Ober tracking integration is not configured."},503);
+ if(!key)return json({error:"Ober tracking integration is not configured."},503);
+ if(keyError)console.warn("Ober partner key loaded from configured environment fallback.");
  if(action){
   if(action!=="report_payment"&&action!=="rate")return json({error:"Unsupported customer delivery action."},400);
   const actionEndpoint=Deno.env.get("OBER_PARTNER_CUSTOMER_ACTION_URL")||"https://xttnnyykvhbajfkqjuxx.supabase.co/functions/v1/partner-external-delivery-customer-action";
