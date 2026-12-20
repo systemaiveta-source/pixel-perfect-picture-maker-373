@@ -272,7 +272,8 @@ create or replace function public.get_store_module_entitlements(p_store_id text)
 returns jsonb language plpgsql stable security definer set search_path = ''
 as $function$
 declare
-  v_store public.stores%rowtype; v_plan jsonb; v_tools jsonb;
+  v_store public.stores%rowtype; v_access_store public.stores%rowtype;
+  v_entitlement_store_id text; v_plan jsonb; v_tools jsonb;
   v_limit integer; v_grandfathered integer;
 begin
   select * into v_store from public.stores where id=p_store_id;
@@ -283,14 +284,18 @@ begin
     raise exception 'No tienes permiso para consultar estas herramientas.' using errcode='42501';
   end if;
 
+  v_entitlement_store_id := coalesce(v_store.primary_store_id,v_store.id);
+  select * into v_access_store from public.stores where id=v_entitlement_store_id;
+  if not found then v_access_store := v_store; v_entitlement_store_id := v_store.id; end if;
+
   select item.value into v_plan
   from public.platform_settings ps
   cross join lateral jsonb_array_elements(case when jsonb_typeof(ps.subscription_plans)='array' then ps.subscription_plans else '[]'::jsonb end) item(value)
-  where ps.id='plans' and item.value->>'id'=v_store.membership_plan_id limit 1;
+  where ps.id='plans' and item.value->>'id'=v_access_store.membership_plan_id limit 1;
 
   select e.tools,greatest(e.max_public_products,e.grandfathered_products),e.grandfathered_products
     into v_tools,v_limit,v_grandfathered
-  from public.store_catalog_entitlements e where e.store_id=p_store_id;
+  from public.store_catalog_entitlements e where e.store_id=v_entitlement_store_id;
 
   -- No entitlement row means the store predates modular billing. Preserve all
   -- existing capabilities and its unlimited catalog until the owner opts in.
@@ -302,7 +307,7 @@ begin
   end if;
 
   v_tools := coalesce(v_tools,v_plan->'tools','{}'::jsonb)
-    || coalesce((select e.tool_addons from public.store_catalog_entitlements e where e.store_id=p_store_id),'{}'::jsonb);
+    || coalesce((select e.tool_addons from public.store_catalog_entitlements e where e.store_id=v_entitlement_store_id),'{}'::jsonb);
   v_limit := coalesce(v_limit,greatest(1,coalesce(nullif(v_plan->>'maxCatalogProducts','')::integer,2147483647)));
   v_grandfathered := coalesce(v_grandfathered,0);
 
