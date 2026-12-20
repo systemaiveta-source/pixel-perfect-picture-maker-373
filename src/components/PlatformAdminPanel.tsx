@@ -1834,6 +1834,7 @@ export function PlatformAdminPanel({ onNavigate, onSignOut }: PlatformAdminPanel
                       </label>
                     </div>
                   ))}
+                  <button type="button" onClick={() => setProductCapacityAddons((items) => [...items, { id: 'products-custom-' + Date.now(), quantity: 2000, priceUsd: 0 }])} className="min-h-8 rounded-md border border-dashed border-[#1B5E3A]/40 px-3 text-[11px] font-semibold text-[#1B5E3A]">Agregar otro paquete de productos</button>
                 </section>
                 <section className="rounded-lg border border-black/10 bg-[#FAF9F6] p-3 space-y-3">
                   <h3 className="text-xs font-semibold">Herramientas que se pueden contratar por separado</h3>
