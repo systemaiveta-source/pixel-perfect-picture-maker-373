@@ -24,6 +24,7 @@ interface CartDrawerProps {
   onUpdateQuantity: (productId: string, variant: string, delta: number, selectedExtras?: string[]) => void;
   onRemoveItem: (productId: string, variant: string, selectedExtras?: string[]) => void;
   onClearCart: () => void;
+  onOberCheckoutComplete?: (trackingCode: string) => void;
   paymentEnabled?: boolean;
   paymentMethods?: StoreCheckoutPaymentMethod[];
   shippingEnabled?: boolean;
@@ -65,6 +66,7 @@ export function CartDrawer({
   onUpdateQuantity,
   onRemoveItem,
   onClearCart,
+  onOberCheckoutComplete,
   onSubmitOrder,
   onOpenOrderTracker,
   paymentEnabled = false,
@@ -425,6 +427,9 @@ export function CartDrawer({
       // Vaciar el carrito solo después de guardar el pedido y completar la subida
       // del comprobante (si corresponde). Si algo falla, se conserva intacto.
       onClearCart();
+      if (checkoutCustomer.deliveryProvider === "ober" && trackingCode) {
+        onOberCheckoutComplete?.(trackingCode);
+      }
       if (whatsappWindow) {
         whatsappWindow.location.href = finalWhatsappUrl;
       } else {

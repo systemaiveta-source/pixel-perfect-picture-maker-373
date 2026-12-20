@@ -582,6 +582,22 @@ export function PublicStorePage({
     );
   }, []);
 
+  const handleOberCheckoutComplete = useCallback((trackingCode: string) => {
+    if (!isOberEmbed || window.parent === window || !bundle) return;
+    const code = String(trackingCode || "").trim();
+    const storeId = String(bundle.store.id || "").trim();
+    const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+    if (!uuid.test(code) || !uuid.test(storeId)) return;
+    // Return the customer to Ober immediately after checkout and cart cleanup.
+    // Ober then keeps this same screen live while the merchant verifies payment
+    // and the assigned driver progresses through pickup and delivery.
+    window.parent.postMessage({
+      type: "WHATSShop_OBER_DELIVERY_TRACKING",
+      tracking_code: code,
+      store_id: storeId,
+    }, "https://oberr.app");
+  }, [isOberEmbed, bundle]);
+
   const handleSubmitOrder = useCallback(
     async (
       customer: OrderCustomerDetails,
@@ -865,6 +881,7 @@ export function PublicStorePage({
         onRemoveItem={handleRemoveCartItem}
         onClearCart={() => setCartItems([])}
         onSubmitOrder={handleSubmitOrder}
+        onOberCheckoutComplete={handleOberCheckoutComplete}
         paymentEnabled={Boolean(bundle.settings.checkoutPaymentEnabled)}
         paymentMethods={bundle.settings.checkoutPaymentMethods || []}
         shippingEnabled={Boolean(bundle.settings.checkoutShippingEnabled)}
