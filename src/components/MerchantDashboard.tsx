@@ -145,6 +145,7 @@ export function MerchantDashboard({
   }, []);
   const [rolePermissions, setRolePermissions] = useState<Record<string, string[]>>({});
   const [storeModuleTools, setStoreModuleTools] = useState<Record<string, boolean> | null>(null);
+  const [hasModularEntitlements, setHasModularEntitlements] = useState(false);
   const canAccessModule = (module: string, action = 'view') => {
     if (isAdmin) return true;
     const toolKey = module === 'branches' ? 'multiStore' : module;
@@ -428,9 +429,11 @@ export function MerchantDashboard({
         const { data: moduleEntitlements, error: moduleEntitlementsError } = await supabase.rpc('get_store_module_entitlements', { p_store_id: bundle.store.id });
         if (!moduleEntitlementsError && moduleEntitlements?.tools) {
           setStoreModuleTools(moduleEntitlements.tools as Record<string, boolean>);
+          setHasModularEntitlements(Boolean(moduleEntitlements.is_modular));
         } else {
-          const configuredPlan = (plans.subscriptionPlans || []).find((item) => item.id === bundle.store.membershipPlanId);
-          setStoreModuleTools(bundle.store.membershipPlanId ? configuredPlan?.tools || {} : { pos: true, accounting: true, multiStore: true, advanced: true, store: true });
+          // Fail open for legacy stores if the read-only entitlement RPC is temporarily unavailable.
+          setStoreModuleTools({ pos: true, accounting: true, multiStore: true, advanced: true, store: true });
+          setHasModularEntitlements(false);
         }
         if (isAdmin || bundle.store.ownerUid === profile.uid) {
           setRolePermissions({ accounting: ['view','create','edit','delete'], sales: ['view','create','edit','delete'], inventory: ['view','create','edit','delete'], settings: ['view','create','edit','delete'] });
@@ -2104,7 +2107,7 @@ export function MerchantDashboard({
                 store={store}
                 profile={profile}
                 productAddons={platformPlans.productCapacityAddons || []}
-                toolAddons={platformPlans.toolAddons || []}
+                toolAddons={(platformPlans.toolAddons || []).filter((addon) => storeModuleTools?.[addon.id] !== true)}
                 paymentMethods={platformPlans.paymentMethods || []}
                 maxStorageMb={planLimits.maxStorageMb}
                 onSubmitted={(request) => setPaymentRequests((current) => [request, ...current])}
