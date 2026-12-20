@@ -21,24 +21,24 @@ declare
   v_amount numeric(12,2); v_quantity integer := 0; v_label text; v_request_type text;
 begin
   if v_uid is null then raise exception 'Debes iniciar sesión.' using errcode='42501'; end if;
-  if p_addon_type not in ('products','tool') then raise exception 'Tipo de complemento no válido.'; end if;
+  if coalesce(p_addon_type,'') not in ('products','tool') then raise exception 'Tipo de complemento no válido.'; end if;
   if coalesce(trim(p_receipt_image_url),'') = '' then raise exception 'Adjunta el comprobante de pago.'; end if;
   select * into v_store from public.stores where id=p_store_id and owner_uid=v_uid for update;
   if not found then raise exception 'La tienda no existe o no pertenece a tu cuenta.' using errcode='42501'; end if;
   select * into v_settings from public.platform_settings where id='plans';
   if not found then raise exception 'La configuración de pagos no está disponible.'; end if;
   select item.value into v_method
-  from jsonb_array_elements(coalesce(v_settings.payment_methods,'[]'::jsonb)) item(value)
+  from jsonb_array_elements(case when jsonb_typeof(v_settings.payment_methods)='array' then v_settings.payment_methods else '[]'::jsonb end) item(value)
   where item.value->>'id'=p_payment_method_id
     and coalesce((item.value->>'enabled')::boolean,false)
     and coalesce((item.value->>'subscriptions')::boolean,false) limit 1;
   if v_method is null then raise exception 'El método de pago no acepta este complemento.'; end if;
   if p_addon_type='products' then
-    select item.value into v_addon from jsonb_array_elements(coalesce(v_settings.product_capacity_addons,'[]'::jsonb)) item(value)
+    select item.value into v_addon from jsonb_array_elements(case when jsonb_typeof(v_settings.product_capacity_addons)='array' then v_settings.product_capacity_addons else '[]'::jsonb end) item(value)
     where item.value->>'id'=p_addon_id limit 1;
     v_quantity := coalesce((v_addon->>'quantity')::integer,0); v_request_type := 'catalog_addon';
   else
-    select item.value into v_addon from jsonb_array_elements(coalesce(v_settings.tool_addons,'[]'::jsonb)) item(value)
+    select item.value into v_addon from jsonb_array_elements(case when jsonb_typeof(v_settings.tool_addons)='array' then v_settings.tool_addons else '[]'::jsonb end) item(value)
     where item.value->>'id'=p_addon_id limit 1;
     v_request_type := 'tool_addon';
   end if;
@@ -94,7 +94,7 @@ begin
   v_plan_limit := greatest(1,coalesce(nullif(v_plan->>'maxCatalogProducts','')::integer,2147483647));
   if v_addon_type='products' and (v_req.request_type<>'catalog_addon' or v_qty<=0) then raise exception 'La capacidad del complemento no es válida.';
   elsif v_addon_type='tool' and v_req.request_type<>'tool_addon' then raise exception 'El tipo de herramienta no es válido.';
-  elsif v_addon_type not in ('products','tool') then raise exception 'El tipo de complemento no es válido.'; end if;
+  elsif coalesce(v_addon_type,'') not in ('products','tool') then raise exception 'El tipo de complemento no es válido.'; end if;
 
   if v_addon_type='products' then
     select count(*)::integer into v_count from public.products where store_id=v_req.store_id;
@@ -188,7 +188,9 @@ declare
 begin
   select * into v_store from public.stores where id=p_store_id;
   if not found then raise exception 'Tienda no encontrada.' using errcode='P0002'; end if;
-  if auth.uid() is null or (v_store.owner_uid<>auth.uid() and not coalesce(private.is_platform_admin(),false)) then
+  if auth.uid() is null or (v_store.owner_uid<>auth.uid()
+    and not coalesce(private.is_platform_admin(),false)
+    and not exists(select 1 from public.store_user_role_assignments a where a.store_id=p_store_id and a.user_id=auth.uid() and a.is_active)) then
     raise exception 'No tienes permiso para consultar estas herramientas.' using errcode='42501';
   end if;
 
