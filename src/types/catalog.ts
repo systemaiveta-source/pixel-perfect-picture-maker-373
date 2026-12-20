@@ -368,6 +368,18 @@ export interface OrderTrackingRecord {
   itemsCount: number;
   createdAt?: unknown;
   updatedAt?: unknown;
+  oberDelivery?: {
+    status: string;
+    store_name?: string;
+    driver?: {
+      name: string;
+      phone: string | null;
+      rating: number | null;
+      completed_trips: number;
+      vehicle: { type: string; make: string; model: string; year: number; color: string; plate: string } | null;
+    } | null;
+    location?: { latitude: number; longitude: number; heading_degrees: number | null; recorded_at: string } | null;
+  } | null;
 }
 
 export interface ConsultationRecord {
