@@ -2009,7 +2009,7 @@ export function MerchantDashboard({
               <Truck className="w-4 h-4" />
               <span>Pagos, pasarelas y envíos</span>
             </button>}
-            {canAccessModule('inventory', 'edit') && <button
+            {canAccessModule('advanced', 'view') && <button
               type="button"
               onClick={() => {
                 setEditorInitialTab('products');
