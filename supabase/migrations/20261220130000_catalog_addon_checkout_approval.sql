@@ -8,6 +8,16 @@ alter table public.store_catalog_entitlements
   add column if not exists purchased_product_capacity integer not null default 0,
   add column if not exists tool_addons jsonb not null default '{}'::jsonb;
 
+-- Record the exact deployment instant so stores created before release are
+-- grandfathered even if their next payment is approved after this migration.
+create table if not exists private.modular_billing_release (
+  id boolean primary key default true check (id = true),
+  activated_at timestamptz not null default now()
+);
+insert into private.modular_billing_release(id,activated_at)
+values(true,now()) on conflict(id) do nothing;
+revoke all on private.modular_billing_release from public,anon,authenticated;
+
 -- Seed the new configurable defaults while preserving existing prices and all
 -- unrelated administrator settings. Legacy customers remain grandfathered below.
 with merged as (
@@ -197,6 +207,7 @@ declare
   v_existing_capacity integer := 0; v_existing_tools jsonb := '{}'::jsonb;
   v_existing_tool_addons jsonb := '{}'::jsonb;
   v_store public.stores%rowtype;
+  v_modular_started_at timestamptz;
 begin
   if new.status <> 'approved' or new.request_type <> 'subscription'
      or old.status is not distinct from new.status
@@ -204,11 +215,12 @@ begin
 
   select * into v_store from public.stores where id=new.store_id for update;
   if not found then return new; end if;
+  select activated_at into v_modular_started_at from private.modular_billing_release where id=true;
   -- Existing customers renewing the same legacy plan retain all prior tools and
   -- unlimited catalog access. A plan change or a store created after this release
   -- explicitly opts into the modular entitlements.
   if not exists(select 1 from public.store_catalog_entitlements e where e.store_id=new.store_id)
-     and v_store.created_at < timestamptz '2026-12-20 00:00:00+00'
+     and v_store.created_at < coalesce(v_modular_started_at,now())
      and v_store.membership_plan_id is not distinct from new.subscription_plan_id then
     return new;
   end if;
