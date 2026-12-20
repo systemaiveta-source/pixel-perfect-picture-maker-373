@@ -144,8 +144,14 @@ export function MerchantDashboard({
     return () => window.clearInterval(timer);
   }, []);
   const [rolePermissions, setRolePermissions] = useState<Record<string, string[]>>({});
-  const canAccessModule = (module: string, action = 'view') =>
-    isAdmin || store?.ownerUid === profile.uid || (rolePermissions[module] || []).includes(action);
+  const [storeModuleTools, setStoreModuleTools] = useState<Record<string, boolean> | null>(null);
+  const canAccessModule = (module: string, action = 'view') => {
+    if (isAdmin) return true;
+    const toolKey = module === 'branches' ? 'multiStore' : module;
+    const isPlanTool = ['pos', 'accounting', 'multiStore', 'advanced'].includes(toolKey);
+    if (isPlanTool && storeModuleTools?.[toolKey] === false) return false;
+    return store?.ownerUid === profile.uid || (rolePermissions[module] || []).includes(action);
+  };
   // Keep the verification checkout draft across mobile file-picker app switches
   // and browser tab restoration. Only storage paths/URLs and form choices are saved.
   const verificationDraftKey = `whatsshop:verification-draft:${profile.uid}`;
@@ -419,6 +425,13 @@ export function MerchantDashboard({
         }
 
         setStore(bundle.store);
+        const { data: moduleEntitlements, error: moduleEntitlementsError } = await supabase.rpc('get_store_module_entitlements', { p_store_id: bundle.store.id });
+        if (!moduleEntitlementsError && moduleEntitlements?.tools) {
+          setStoreModuleTools(moduleEntitlements.tools as Record<string, boolean>);
+        } else {
+          const configuredPlan = (plans.subscriptionPlans || []).find((item) => item.id === bundle.store.membershipPlanId);
+          setStoreModuleTools(bundle.store.membershipPlanId ? configuredPlan?.tools || {} : { pos: true, accounting: true, multiStore: true, advanced: true, store: true });
+        }
         if (isAdmin || bundle.store.ownerUid === profile.uid) {
           setRolePermissions({ accounting: ['view','create','edit','delete'], sales: ['view','create','edit','delete'], inventory: ['view','create','edit','delete'], settings: ['view','create','edit','delete'] });
         } else {
@@ -1984,7 +1997,7 @@ export function MerchantDashboard({
             {(isAdmin || store?.ownerUid === profile.uid) && <button type="button" onClick={() => setSection('membership')} className={'min-h-[40px] px-4 py-2 inline-flex items-center gap-2 text-xs font-medium rounded-lg cursor-pointer ' + (section === 'membership' ? 'bg-primary text-primary-foreground' : 'text-foreground hover:bg-muted hover:text-foreground')}>
               <ShieldCheck className="w-4 h-4" /><span>Planes, pagos y renovación</span>
             </button>}
-            {(isAdmin || store?.ownerUid === profile.uid) && <button type="button" onClick={() => setSection('branches')} className={'min-h-[40px] px-4 py-2 inline-flex items-center gap-2 text-xs font-semibold rounded-lg border border-violet-700/20 bg-violet-50 text-violet-800 hover:bg-violet-100 dark:border-violet-300/20 dark:bg-violet-950/40 dark:text-violet-200 dark:hover:bg-violet-900/50 cursor-pointer ' + (section === 'branches' ? 'ring-2 ring-violet-600/30' : '')}><Building2 className="w-4 h-4" /><span>Multitiendas y sucursales</span></button>}
+            {canAccessModule('branches') && <button type="button" onClick={() => setSection('branches')} className={'min-h-[40px] px-4 py-2 inline-flex items-center gap-2 text-xs font-semibold rounded-lg border border-violet-700/20 bg-violet-50 text-violet-800 hover:bg-violet-100 dark:border-violet-300/20 dark:bg-violet-950/40 dark:text-violet-200 dark:hover:bg-violet-900/50 cursor-pointer ' + (section === 'branches' ? 'ring-2 ring-violet-600/30' : '')}><Building2 className="w-4 h-4" /><span>Multitiendas y sucursales</span></button>}
             {!isAdmin && store?.ownerUid === profile.uid && <button type="button" onClick={() => setSection('team')} className={'min-h-[40px] px-4 py-2 inline-flex items-center gap-2 text-xs font-medium rounded-lg cursor-pointer ' + (section === 'team' ? 'bg-primary text-primary-foreground' : 'text-foreground hover:bg-muted hover:text-foreground')}>
               <ShieldCheck className="w-4 h-4" /><span>Equipo y permisos</span>
             </button>}
@@ -2051,7 +2064,7 @@ export function MerchantDashboard({
           <StoreTeamRolesManager key={store.id} storeId={store.id} />
         )}
 
-        {section === 'branches' && store && (isAdmin || store.ownerUid === profile.uid) && (
+        {section === 'branches' && store && canAccessModule('branches') && (
           <BusinessBranchesManager key={store.id} store={store} profile={profile} onOpenStore={(slug) => onNavigate(`/panel/${slug}`)} />
         )}
 
