@@ -12,6 +12,7 @@ import {
 import { useEffect, useState, type FormEvent } from 'react';
 import { subscribeOrderTracking, updateOrderStatusByAgentToken, updateOrderStatusByOwnerToken, updateOrderStatusRecord } from '../lib/catalogService';
 import type { CatalogConfig, OrderStatus, OrderTrackingRecord } from '../types/catalog';
+import { supabase } from '../lib/supabase';
 import {
   buildOrderTrackingUrl,
   formatPrice,
@@ -72,6 +73,7 @@ export function OrderTrackerModal({
   const [agentNote, setAgentNote] = useState('');
   const [agentUpdating, setAgentUpdating] = useState(false);
   const [agentError, setAgentError] = useState('');
+  const [oberTrackingAvailable, setOberTrackingAvailable] = useState(false);
 
   useEffect(() => {
     if (!open) return;
@@ -115,6 +117,20 @@ export function OrderTrackerModal({
 
     return () => unsubscribe();
   }, [open, activeOrderId, storeSlug]);
+
+  useEffect(() => {
+    let active = true;
+    setOberTrackingAvailable(false);
+    if (!tracking?.trackingCode) return () => { active = false; };
+    void supabase.functions.invoke('get-ober-delivery-tracking', {
+      body: { tracking_code: tracking.trackingCode },
+    }).then(({ data, error }) => {
+      if (active) setOberTrackingAvailable(!error && data?.available === true);
+    }).catch(() => {
+      if (active) setOberTrackingAvailable(false);
+    });
+    return () => { active = false; };
+  }, [tracking?.trackingCode]);
 
   if (!open) return null;
 
@@ -374,6 +390,18 @@ export function OrderTrackerModal({
                   )}
                 </div>
               </div>
+
+              {oberTrackingAvailable && (
+                <a
+                  href={`https://oberr.app/delivery?tracking_code=${encodeURIComponent(tracking.trackingCode)}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={`w-full min-h-[46px] px-4 py-3 inline-flex items-center justify-center gap-2 text-sm font-semibold bg-[var(--accent)] text-[var(--accent-ink)] hover:opacity-90 transition-opacity ${radius}`}
+                >
+                  <Truck className="w-5 h-5" />
+                  Ver conductor en el mapa de Ober
+                </a>
+              )}
 
               {(agentActionToken || ownerActionToken || isStoreOwner) && (
                 <section className={`p-4 border border-[var(--accent)] bg-[var(--surface)] space-y-3 ${radius}`}>
