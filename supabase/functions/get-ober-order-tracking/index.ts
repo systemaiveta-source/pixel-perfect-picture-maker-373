@@ -1,12 +1,18 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 
-const json=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers:{
- "Content-Type":"application/json","Cache-Control":"no-store",
- "Access-Control-Allow-Origin":"*","Access-Control-Allow-Headers":"authorization, apikey, x-client-info, content-type",
+const corsHeaders={
+ "Access-Control-Allow-Origin":"*",
+ "Access-Control-Allow-Headers":"authorization, apikey, x-client-info, content-type",
  "Access-Control-Allow-Methods":"POST, OPTIONS",
+ "Access-Control-Max-Age":"86400",
+};
+const json=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers:{
+ ...corsHeaders,"Content-Type":"application/json","Cache-Control":"no-store",
 }});
 Deno.serve(async(req:Request)=>{
- if(req.method==="OPTIONS")return json({},204);
+ // A 204 response must not contain a body. Returning json({}, 204) throws
+ // in the Edge Runtime, causing every browser preflight to fail with HTTP 500.
+ if(req.method==="OPTIONS")return new Response(null,{status:204,headers:corsHeaders});
  if(req.method!=="POST")return json({error:"Method not allowed."},405);
  const url=Deno.env.get("SUPABASE_URL"),service=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
  if(!url||!service)return json({error:"Server configuration incomplete."},503);
