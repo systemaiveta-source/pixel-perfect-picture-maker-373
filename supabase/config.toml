@@ -1,2 +1,5 @@
 [functions.get-ober-delivery-tracking]
 verify_jwt = false
+
+[functions.get-ober-public-marketplace]
+verify_jwt = false
