@@ -3,6 +3,8 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 const allowedOrigins = new Set([
   "https://oberr.app",
   "https://www.oberr.app",
+  "https://whatsshop.app",
+  "https://www.whatsshop.app",
 ]);
 const json = (body: unknown, status = 200, cors: Record<string, string> = {}) =>
   new Response(JSON.stringify(body), {
