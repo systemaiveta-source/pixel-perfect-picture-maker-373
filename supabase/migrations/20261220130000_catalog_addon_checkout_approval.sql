@@ -177,3 +177,45 @@ drop trigger if exists sync_store_catalog_entitlement_after_payment on public.pa
 create trigger sync_store_catalog_entitlement_after_payment
 after update of status on public.payment_requests
 for each row execute function private.sync_store_catalog_entitlement_from_approved_payment();
+
+-- Read-only entitlement accessor for the owning merchant and platform administrators.
+create or replace function public.get_store_module_entitlements(p_store_id text)
+returns jsonb language plpgsql stable security definer set search_path = ''
+as $function$
+declare
+  v_store public.stores%rowtype; v_plan jsonb; v_tools jsonb;
+  v_limit integer; v_grandfathered integer;
+begin
+  select * into v_store from public.stores where id=p_store_id;
+  if not found then raise exception 'Tienda no encontrada.' using errcode='P0002'; end if;
+  if auth.uid() is null or (v_store.owner_uid<>auth.uid() and not coalesce(private.is_platform_admin(),false)) then
+    raise exception 'No tienes permiso para consultar estas herramientas.' using errcode='42501';
+  end if;
+
+  select item.value into v_plan
+  from public.platform_settings ps
+  cross join lateral jsonb_array_elements(case when jsonb_typeof(ps.subscription_plans)='array' then ps.subscription_plans else '[]'::jsonb end) item(value)
+  where ps.id='plans' and item.value->>'id'=v_store.membership_plan_id limit 1;
+
+  select e.tools,greatest(e.max_public_products,e.grandfathered_products),e.grandfathered_products
+    into v_tools,v_limit,v_grandfathered
+  from public.store_catalog_entitlements e where e.store_id=p_store_id;
+
+  -- Stores without a new plan ID are existing customers; preserve all prior modules.
+  if v_store.membership_plan_id is null then
+    v_tools := '{"pos":true,"accounting":true,"multiStore":true,"advanced":true,"store":true}'::jsonb;
+    v_limit := 2147483647; v_grandfathered := 0;
+  else
+    v_tools := coalesce(v_tools,v_plan->'tools','{}'::jsonb) || coalesce((select e.tool_addons from public.store_catalog_entitlements e where e.store_id=p_store_id),'{}'::jsonb);
+    v_limit := coalesce(v_limit,greatest(1,coalesce(nullif(v_plan->>'maxCatalogProducts','')::integer,2147483647)));
+    v_grandfathered := coalesce(v_grandfathered,0);
+  end if;
+
+  return jsonb_build_object('tools',coalesce(v_tools,'{}'::jsonb),
+    'max_public_products',coalesce(v_limit,2147483647),
+    'grandfathered_products',coalesce(v_grandfathered,0));
+end;
+$function$;
+
+revoke all on function public.get_store_module_entitlements(text) from public,anon;
+grant execute on function public.get_store_module_entitlements(text) to authenticated;
