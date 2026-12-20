@@ -1554,6 +1554,9 @@ export function subscribeOrderTracking(orderId:string,storeSlug:string,onData:(t
        .eq('slug',slug).eq('status','active').eq('published',true).maybeSingle();
      resolvedStoreId=storeRow?.id?String(storeRow.id):'';
    }
+   // Preserve the resolved store ID on the tracking record. The customer
+   // handoff to Ober requires both tracking_code and store_id.
+   if(resolvedStoreId) record.storeId=resolvedStoreId;
    if(record.trackingCode&&resolvedStoreId){
      const {data:deliveryResult}=await supabase.functions.invoke('get-ober-order-tracking',{
        body:{tracking_code:record.trackingCode,store_id:resolvedStoreId},
