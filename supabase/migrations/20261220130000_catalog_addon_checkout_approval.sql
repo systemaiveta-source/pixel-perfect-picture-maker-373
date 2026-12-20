@@ -471,7 +471,8 @@ begin
   v_store_id := coalesce(v_store_id,new.store_id);
 
   if tg_op='UPDATE' then
-    if old.is_public and old.store_id=new.store_id then return new; end if;
+    if old.is_public and old.store_id=new.store_id
+       and old.primary_product_id is not distinct from new.primary_product_id then return new; end if;
     v_exclude_id := old.id;
   end if;
 
@@ -509,3 +510,8 @@ begin
   return new;
 end;
 $function$;
+
+drop trigger if exists enforce_store_catalog_product_quota on public.products;
+create trigger enforce_store_catalog_product_quota
+before insert or update of is_public,store_id,primary_product_id on public.products
+for each row execute function private.enforce_store_catalog_product_quota();
