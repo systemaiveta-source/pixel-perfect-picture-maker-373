@@ -8,6 +8,66 @@ alter table public.store_catalog_entitlements
   add column if not exists purchased_product_capacity integer not null default 0,
   add column if not exists tool_addons jsonb not null default '{}'::jsonb;
 
+-- Seed the new configurable defaults while preserving existing prices and all
+-- unrelated administrator settings. Legacy customers remain grandfathered below.
+with merged as (
+  select ps.id,
+    coalesce((
+      select jsonb_agg(
+        case p.value->>'id'
+          when 'initial' then p.value || jsonb_build_object(
+            'label','Tienda','maxCatalogProducts',50,
+            'tools',jsonb_build_object('store',true,'pos',false,'accounting',false,'multiStore',false,'advanced',false),
+            'features',(coalesce(p.value->'features','[]'::jsonb) - 'POS incluido como beneficio de la membresía; sin suscripción POS separada')
+              || jsonb_build_array('Tienda y catálogo público','50 productos publicados incluidos','Carrito y pedidos por WhatsApp'))
+          when 'gold' then p.value || jsonb_build_object(
+            'label','Tienda + POS','maxCatalogProducts',250,
+            'tools',jsonb_build_object('store',true,'pos',true,'accounting',false,'multiStore',false,'advanced',false),
+            'features',(coalesce(p.value->'features','[]'::jsonb) - 'POS incluido como beneficio de la membresía; sin suscripción POS separada')
+              || jsonb_build_array('Tienda y catálogo público','250 productos publicados incluidos','Sistema POS'))
+          when 'business' then p.value || jsonb_build_object(
+            'label','Tienda + POS + Contabilidad','maxCatalogProducts',500,
+            'tools',jsonb_build_object('store',true,'pos',true,'accounting',true,'multiStore',false,'advanced',false),
+            'features',(coalesce(p.value->'features','[]'::jsonb) - 'POS incluido como beneficio de la membresía; sin suscripción POS separada')
+              || jsonb_build_array('Tienda y catálogo público','500 productos publicados incluidos','Sistema POS','Sistema contable'))
+          when 'corporate' then p.value || jsonb_build_object(
+            'label','Empresarial completo','maxCatalogProducts',20000,
+            'tools',jsonb_build_object('store',true,'pos',true,'accounting',true,'multiStore',true,'advanced',true),
+            'features',(coalesce(p.value->'features','[]'::jsonb) - 'POS incluido como beneficio de la membresía; sin suscripción POS separada')
+              || jsonb_build_array('Todas las herramientas','20,000 productos publicados incluidos','Multitiendas, POS y contabilidad avanzada'))
+          else p.value
+        end order by p.ordinality
+      )
+      from jsonb_array_elements(case when jsonb_typeof(ps.subscription_plans)='array' then ps.subscription_plans else '[]'::jsonb end)
+        with ordinality as p(value,ordinality)
+    ),'[]'::jsonb) as plans
+  from public.platform_settings ps where ps.id='plans'
+)
+update public.platform_settings ps
+set subscription_plans = merged.plans || case
+    when exists(select 1 from jsonb_array_elements(merged.plans) item(value) where item.value->>'id'='multistore')
+      then '[]'::jsonb
+    else jsonb_build_array(jsonb_build_object(
+      'id','multistore','label','Multitiendas','durationMonths',1,'priceUsd',0,
+      'annualDiscountPercent',20,'description','Varias tiendas con POS y contabilidad.',
+      'features',jsonb_build_array('Catálogo de hasta 5,000 productos','Multitiendas','Sistema POS','Sistema contable'),
+      'maxCatalogProducts',5000,
+      'tools',jsonb_build_object('store',true,'pos',true,'accounting',true,'multiStore',true,'advanced',false),
+      'plan','enterprise','enabled',false
+    ))
+  end,
+  product_capacity_addons = case
+    when jsonb_typeof(ps.product_capacity_addons)='array' and jsonb_array_length(ps.product_capacity_addons)>0
+      then ps.product_capacity_addons
+    else '[{"id":"products-50","quantity":50,"priceUsd":0},{"id":"products-100","quantity":100,"priceUsd":0},{"id":"products-150","quantity":150,"priceUsd":0},{"id":"products-250","quantity":250,"priceUsd":0},{"id":"products-400","quantity":400,"priceUsd":0},{"id":"products-500","quantity":500,"priceUsd":0},{"id":"products-1000","quantity":1000,"priceUsd":0},{"id":"products-10000","quantity":10000,"priceUsd":0}]'::jsonb
+  end,
+  tool_addons = case
+    when jsonb_typeof(ps.tool_addons)='array' and jsonb_array_length(ps.tool_addons)>0 then ps.tool_addons
+    else '[{"id":"pos","label":"Sistema POS","priceUsd":0},{"id":"accounting","label":"Sistema contable","priceUsd":0},{"id":"multiStore","label":"Multitiendas","priceUsd":0},{"id":"advanced","label":"Herramientas avanzadas","priceUsd":0}]'::jsonb
+  end,
+  updated_at=now()
+from merged where ps.id=merged.id;
+
 create or replace function public.submit_store_catalog_addon_payment(
   p_store_id text, p_addon_type text, p_addon_id text, p_receipt_image_url text,
   p_reference_number text default '', p_payment_method_id text default ''
