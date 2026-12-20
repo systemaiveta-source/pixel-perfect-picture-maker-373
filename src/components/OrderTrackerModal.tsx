@@ -414,6 +414,90 @@ export function OrderTrackerModal({
                 </section>
               )}
 
+              {tracking.oberDelivery && (
+                <section className={`p-4 border border-[var(--accent)] bg-[var(--canvas)] space-y-3 ${radius}`}>
+                  <div className="flex items-center justify-between gap-2">
+                    <div>
+                      <h3 className="text-sm font-semibold">Seguimiento de entrega Ober</h3>
+                      <p className="text-[11px] text-[var(--ink-muted)]">Estado sincronizado automáticamente</p>
+                    </div>
+                    <span className="text-[10px] font-semibold px-2 py-1 rounded-full bg-[var(--surface-muted)]">
+                      {tracking.oberDelivery.status === 'searching' ? 'Buscando chofer' :
+                       tracking.oberDelivery.status === 'accepted' ? 'Chofer asignado' :
+                       tracking.oberDelivery.status === 'at_pickup' ? 'Llegó al comercio' :
+                       tracking.oberDelivery.status === 'picked_up' ? 'Pedido recogido' :
+                       tracking.oberDelivery.status === 'in_transit' ? 'En camino a ti' :
+                       tracking.oberDelivery.status === 'delivered' ? 'Entregado' :
+                       tracking.oberDelivery.status === 'no_driver' ? 'Sin chofer disponible' :
+                       tracking.oberDelivery.status === 'cancelled' ? 'Entrega cancelada' : 'Preparando entrega'}
+                    </span>
+                  </div>
+                  {!tracking.oberDelivery.driver && !['delivered','cancelled'].includes(tracking.oberDelivery.status) && (
+                    <p className="text-xs text-[var(--ink-muted)]">
+                      {tracking.oberDelivery.status === 'no_driver'
+                        ? 'Ober no encontró un conductor disponible todavía. El pedido sigue registrado y se actualizará cuando haya novedades.'
+                        : 'Ober está coordinando tu entrega. Te mostraremos los datos del conductor cuando acepte el servicio.'}
+                    </p>
+                  )}
+                  {tracking.oberDelivery.driver && (
+                    <div className="rounded-xl border border-[var(--hairline)] p-3 space-y-2">
+                      <p className="text-xs font-semibold">Tu conductor</p>
+                      <p className="text-sm font-semibold">{tracking.oberDelivery.driver.name}</p>
+                      {tracking.oberDelivery.driver.vehicle && (
+                        <p className="text-xs text-[var(--ink-muted)]">
+                          {[
+                            tracking.oberDelivery.driver.vehicle.color,
+                            tracking.oberDelivery.driver.vehicle.make,
+                            tracking.oberDelivery.driver.vehicle.model,
+                            tracking.oberDelivery.driver.vehicle.plate ? 'Placa ' + tracking.oberDelivery.driver.vehicle.plate : '',
+                          ].filter(Boolean).join(' · ')}
+                        </p>
+                      )}
+                      <div className="flex flex-wrap gap-2">
+                        {tracking.oberDelivery.driver.phone && (
+                          <a href={`tel:${tracking.oberDelivery.driver.phone}`} className="inline-flex min-h-[38px] items-center justify-center rounded-lg border border-[var(--hairline)] px-3 text-xs font-medium">
+                            Llamar al conductor
+                          </a>
+                        )}
+                        {tracking.oberDelivery.driver.rating != null && (
+                          <span className="inline-flex min-h-[38px] items-center px-3 text-xs text-[var(--ink-muted)]">
+                            ★ {Number(tracking.oberDelivery.driver.rating).toFixed(1)} · {tracking.oberDelivery.driver.completed_trips} entregas/viajes
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  )}
+                  {tracking.oberDelivery.location && (
+                    <div className="space-y-2">
+                      <div className="flex items-center justify-between gap-2">
+                        <p className="text-xs font-semibold">Ubicación actual del conductor</p>
+                        <span className="text-[10px] text-[var(--ink-muted)]">GPS en vivo</span>
+                      </div>
+                      <div className="overflow-hidden rounded-xl border border-[var(--hairline)]">
+                        <iframe
+                          title="Ubicación en vivo del conductor Ober"
+                          src={`https://www.google.com/maps?q=${tracking.oberDelivery.location.latitude},${tracking.oberDelivery.location.longitude}&z=16&output=embed`}
+                          loading="lazy"
+                          referrerPolicy="no-referrer-when-downgrade"
+                          className="w-full h-56 border-0"
+                        />
+                      </div>
+                      <a
+                        href={`https://www.google.com/maps/search/?api=1&query=${tracking.oberDelivery.location.latitude},${tracking.oberDelivery.location.longitude}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex min-h-[38px] items-center justify-center rounded-lg bg-[var(--accent)] px-3 text-xs font-semibold text-[var(--accent-ink)]"
+                      >
+                        Ver ubicación en Google Maps
+                      </a>
+                    </div>
+                  )}
+                  {tracking.oberDelivery.status === 'delivered' && (
+                    <p className="text-xs font-semibold">Tu pedido fue entregado. ¡Gracias por usar Ober!</p>
+                  )}
+                </section>
+              )}
+
               {/* Step Timeline */}
               {tracking.status !== 'cancelled' && (
                 <div className="space-y-2 pt-1">

@@ -1546,13 +1546,23 @@ export function subscribeOrderTracking(orderId:string,storeSlug:string,onData:(t
    if(!active)return;
    if(error){onError?.(new Error(error.message));return;}
    const row=Array.isArray(data)?data[0]:data;
-   onData(row?{...fromSupabaseRow<OrderTrackingRecord>(row),id:String(row.id||'')}:null);
+   if(!row){onData(null);return;}
+   const record={...fromSupabaseRow<OrderTrackingRecord>(row),id:String(row.id||'')};
+   if(record.trackingCode&&record.storeId){
+     const {data:deliveryResult}=await supabase.functions.invoke('get-ober-order-tracking',{
+       body:{tracking_code:record.trackingCode,store_id:record.storeId},
+     });
+     if(!active)return;
+     record.oberDelivery=deliveryResult?.delivery??null;
+   }
+   onData(record);
  };
  void load();
  const channel=supabase.channel('order-tracking-'+slug+'-'+id);
  const changes={event:'*' as const,schema:'public',table:'order_tracking' as const,...(isOrderId?{filter:'order_id=eq.'+id}:{})};
  channel.on('postgres_changes',changes,()=>void load()).subscribe();
- return ()=>{active=false;void supabase.removeChannel(channel);};
+ const refreshTimer=window.setInterval(()=>void load(),5000);
+ return ()=>{active=false;window.clearInterval(refreshTimer);void supabase.removeChannel(channel);};
 }
 
 export function subscribeStoreOrders(
