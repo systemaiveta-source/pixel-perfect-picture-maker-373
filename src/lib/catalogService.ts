@@ -141,6 +141,13 @@ export const DEFAULT_PLATFORM_PLANS: PlatformSettingsRecord = {
   businessMaxStorageMb: 1024,
   enterpriseMaxProducts: 2147483647,
   enterpriseMaxStorageMb: 2048,
+  productCapacityAddons: [50, 100, 150, 250, 400, 500, 1000].map((quantity) => ({ id: `products-${quantity}`, quantity, priceUsd: quantity === 50 ? 2 : quantity === 100 ? 3 : quantity === 150 ? 4 : quantity === 250 ? 6 : quantity === 400 ? 8 : quantity === 500 ? 10 : 18 })),
+  toolAddons: [
+    { id: 'pos', label: 'Sistema POS', priceUsd: 5 },
+    { id: 'accounting', label: 'Sistema contable', priceUsd: 8 },
+    { id: 'multiStore', label: 'Multitiendas', priceUsd: 10 },
+    { id: 'advanced', label: 'Herramientas avanzadas', priceUsd: 15 },
+  ],
   subscriptionPlans: [
     { id: 'trial-month', label: 'Mes de prueba', durationMonths: 1, priceUsd: 1, annualDiscountPercent: 0, description: 'Primer mes de prueba por $1', features: ['Acceso durante 30 días', 'Catálogo digital y pedidos por WhatsApp', 'Soporte: únicamente asistencia de instalación; no incluye soporte técnico', 'Publicidad en redes sociales: no incluida'], plan: 'free', enabled: true },
     { id: 'initial', label: 'Tienda', durationMonths: 1, priceUsd: 5, annualDiscountPercent: 20, description: 'Tienda y catálogo público, sin POS ni contabilidad.', features: ['Tienda editable y catálogo público', '50 productos publicados incluidos', 'Carrito y pedidos por WhatsApp'], maxCatalogProducts: 50, tools: { store: true, pos: false, accounting: false, multiStore: false, advanced: false }, plan: 'free', enabled: true },
@@ -1618,6 +1625,8 @@ export async function savePlatformSettings(settings: Omit<PlatformSettingsRecord
     enterprise_max_products: settings.enterpriseMaxProducts ?? 5000,
     enterprise_max_storage_mb: settings.enterpriseMaxStorageMb ?? 2048,
     subscription_plans: settings.subscriptionPlans ?? DEFAULT_PLATFORM_PLANS.subscriptionPlans,
+    product_capacity_addons: settings.productCapacityAddons ?? DEFAULT_PLATFORM_PLANS.productCapacityAddons,
+    tool_addons: settings.toolAddons ?? DEFAULT_PLATFORM_PLANS.toolAddons,
     payment_methods: settings.paymentMethods ?? DEFAULT_PLATFORM_PLANS.paymentMethods,
     advertising_pricing: settings.advertisingPricing ?? DEFAULT_PLATFORM_PLANS.advertisingPricing,
   }});
