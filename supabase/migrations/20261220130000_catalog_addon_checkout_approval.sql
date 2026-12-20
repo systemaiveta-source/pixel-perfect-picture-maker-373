@@ -75,7 +75,7 @@ returns void language plpgsql security definer set search_path = ''
 as $function$
 declare
   v_req public.payment_requests%rowtype; v_store public.stores%rowtype;
-  v_qty integer; v_addon_id text; v_addon_type text; v_plan jsonb; v_tools jsonb; v_count integer;
+  v_qty integer; v_addon_id text; v_addon_type text; v_plan jsonb; v_tools jsonb; v_count integer; v_plan_limit integer;
 begin
   if not coalesce(private.is_platform_admin(),false) then raise exception 'No autorizado' using errcode='42501'; end if;
   select * into v_req from public.payment_requests where id=p_request_id for update;
@@ -91,6 +91,7 @@ begin
   cross join lateral jsonb_array_elements(case when jsonb_typeof(ps.subscription_plans)='array' then ps.subscription_plans else '[]'::jsonb end) item(value)
   where ps.id='plans' and item.value->>'id'=v_store.membership_plan_id limit 1;
   v_tools := coalesce(v_plan->'tools','{}'::jsonb);
+  v_plan_limit := greatest(1,coalesce(nullif(v_plan->>'maxCatalogProducts','')::integer,2147483647));
   if v_addon_type='products' and (v_req.request_type<>'catalog_addon' or v_qty<=0) then raise exception 'La capacidad del complemento no es válida.';
   elsif v_addon_type='tool' and v_req.request_type<>'tool_addon' then raise exception 'El tipo de herramienta no es válido.';
   elsif v_addon_type not in ('products','tool') then raise exception 'El tipo de complemento no es válido.'; end if;
@@ -121,3 +122,58 @@ $function$;
 
 revoke all on function public.admin_approve_catalog_addon_payment(uuid) from public,anon;
 grant execute on function public.admin_approve_catalog_addon_payment(uuid) to authenticated;
+
+-- Preserve independently purchased capacity and tools when the customer later renews
+-- or changes subscription plans.
+create or replace function private.sync_store_catalog_entitlement_from_approved_payment()
+returns trigger language plpgsql security definer set search_path = ''
+as $function$
+declare
+  v_plan jsonb; v_limit integer; v_count integer;
+  v_existing_capacity integer := 0; v_existing_tools jsonb := '{}'::jsonb;
+  v_existing_tool_addons jsonb := '{}'::jsonb;
+begin
+  if new.status <> 'approved' or new.request_type <> 'subscription'
+     or old.status is not distinct from new.status
+     or coalesce(new.subscription_plan_id,'')='' then return new; end if;
+
+  select item.value into v_plan
+  from public.platform_settings ps
+  cross join lateral jsonb_array_elements(case when jsonb_typeof(ps.subscription_plans)='array' then ps.subscription_plans else '[]'::jsonb end) item(value)
+  where ps.id='plans' and item.value->>'id'=new.subscription_plan_id limit 1;
+  v_limit := greatest(1,coalesce(nullif(v_plan->>'maxCatalogProducts','')::integer,2147483647));
+
+  select count(*)::integer into v_count from public.products p where p.store_id=new.store_id;
+  select coalesce(e.purchased_product_capacity,0),coalesce(e.tool_addons,'{}'::jsonb)
+    into v_existing_capacity,v_existing_tool_addons
+  from public.store_catalog_entitlements e where e.store_id=new.store_id;
+  v_existing_capacity := coalesce(v_existing_capacity,0);
+  v_existing_tool_addons := coalesce(v_existing_tool_addons,'{}'::jsonb);
+
+  update public.stores set membership_plan_id=new.subscription_plan_id,updated_at=now() where id=new.store_id;
+
+  insert into public.store_catalog_entitlements(
+    store_id,subscription_plan_id,max_public_products,grandfathered_products,tools,
+    purchased_product_capacity,tool_addons,updated_at
+  ) values (
+    new.store_id,new.subscription_plan_id,
+    least(2147483647,v_limit+v_existing_capacity),v_count,
+    coalesce(v_plan->'tools','{}'::jsonb) || v_existing_tool_addons,
+    v_existing_capacity,v_existing_tool_addons,now()
+  )
+  on conflict(store_id) do update set
+    subscription_plan_id=excluded.subscription_plan_id,
+    max_public_products=least(2147483647,excluded.max_public_products),
+    grandfathered_products=greatest(public.store_catalog_entitlements.grandfathered_products,excluded.grandfathered_products),
+    tools=coalesce(v_plan->'tools','{}'::jsonb) || public.store_catalog_entitlements.tool_addons,
+    purchased_product_capacity=public.store_catalog_entitlements.purchased_product_capacity,
+    tool_addons=public.store_catalog_entitlements.tool_addons,
+    updated_at=now();
+  return new;
+end;
+$function$;
+
+drop trigger if exists sync_store_catalog_entitlement_after_payment on public.payment_requests;
+create trigger sync_store_catalog_entitlement_after_payment
+after update of status on public.payment_requests
+for each row execute function private.sync_store_catalog_entitlement_from_approved_payment();
