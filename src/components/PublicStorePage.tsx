@@ -56,6 +56,7 @@ export function PublicStorePage({
 }: PublicStorePageProps) {
   const { setBranding } = useStoreAppBranding();
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
   const [storeLogoLoaded, setStoreLogoLoaded] = useState(false);
 
   const [bundle, setBundle] = useState<{
@@ -168,7 +169,7 @@ export function PublicStorePage({
     let isAuthorizedAdminPreview = false;
     const load = (silent: boolean) => {
       const seq = ++requestSeq;
-      if (!silent) setLoading(true);
+      if (!silent) { setLoading(true); setLoadError(''); }
       // Always ask the server for fresh catalog data so merchant changes show
       // up without clearing caches or reinstalling the app.
       (async () => {
@@ -224,6 +225,7 @@ export function PublicStorePage({
         .then((res) => {
           if (!active || seq !== requestSeq) return;
           if (!res || (!res.store.published && !isAuthorizedAdminPreview) || res.store.status !== 'active') {
+            if (!silent) setLoadError('La tienda no fue encontrada o no está publicada para visitantes.');
             setBundle(null);
             setStoreId(null);
             setCatalogStoreId(null);
@@ -238,8 +240,12 @@ export function PublicStorePage({
             products: res.products.map(recordToCatalogProduct),
           });
         })
-        .catch(() => {
-          if (active && !silent) setBundle(null);
+        .catch((error: unknown) => {
+          console.error('WhatsShop public catalog load failed:', { slug, error });
+          if (active && !silent) {
+            setLoadError(error instanceof Error ? error.message : String(error || 'Error desconocido al cargar el catálogo.'));
+            setBundle(null);
+          }
         })
         .finally(() => {
           if (active && !silent) setLoading(false);
@@ -727,9 +733,10 @@ export function PublicStorePage({
             Catálogo no disponible
           </h1>
           <p className="text-xs text-[#5C5B57] leading-relaxed">
-            La dirección <span className="font-mono-num">/tienda/{slug}</span> no existe, está pendiente de aprobación por el administrador o se encuentra pausada por su propietario.
+            No se pudo cargar el catálogo de <span className="font-mono-num">/tienda/{slug}</span>. {loadError || 'Comprueba tu conexión e inténtalo de nuevo.'}
           </p>
           <div className="flex flex-wrap items-center justify-center gap-2.5">
+            <button type="button" onClick={() => loadBundleRef.current(false)} className="min-h-[42px] px-4 py-2 inline-flex items-center gap-2 text-xs font-medium rounded-lg border border-black/15 bg-white text-[#171716] cursor-pointer">Reintentar carga</button>
             {currentUid && (
               <button
                 type="button"
