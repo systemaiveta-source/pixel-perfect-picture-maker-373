@@ -1548,9 +1548,15 @@ export function subscribeOrderTracking(orderId:string,storeSlug:string,onData:(t
    const row=Array.isArray(data)?data[0]:data;
    if(!row){onData(null);return;}
    const record={...fromSupabaseRow<OrderTrackingRecord>(row),id:String(row.id||'')};
-   if(record.trackingCode&&record.storeId){
+   let resolvedStoreId=record.storeId;
+   if(!resolvedStoreId){
+     const {data:storeRow}=await supabase.from('stores').select('id')
+       .eq('slug',slug).eq('status','active').eq('published',true).maybeSingle();
+     resolvedStoreId=storeRow?.id?String(storeRow.id):'';
+   }
+   if(record.trackingCode&&resolvedStoreId){
      const {data:deliveryResult}=await supabase.functions.invoke('get-ober-order-tracking',{
-       body:{tracking_code:record.trackingCode,store_id:record.storeId},
+       body:{tracking_code:record.trackingCode,store_id:resolvedStoreId},
      });
      if(!active)return;
      record.oberDelivery=deliveryResult?.delivery??null;
