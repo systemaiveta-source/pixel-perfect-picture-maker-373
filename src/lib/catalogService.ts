@@ -156,7 +156,7 @@ export const DEFAULT_PLATFORM_PLANS: PlatformSettingsRecord = {
     { id: 'gold', label: 'Tienda + POS', durationMonths: 1, priceUsd: 15, annualDiscountPercent: 20, description: 'Catálogo y punto de venta.', features: ['Tienda y catálogo público', '250 productos publicados incluidos', 'Sistema POS'], maxCatalogProducts: 250, tools: { store: true, pos: true, accounting: false, multiStore: false, advanced: false }, plan: 'pro', enabled: true },
     { id: 'pro-plus', label: 'Plan US$15 (legado)', durationMonths: 1, priceUsd: 15, annualDiscountPercent: 20, description: 'Opción anterior desactivada para nuevas contrataciones.', features: PLAN_CATALOG.pro.features, plan: 'pro', enabled: false },
     { id: 'business', label: 'Tienda + POS + Contabilidad', durationMonths: 1, priceUsd: 25, annualDiscountPercent: 20, description: 'Operación comercial y contabilidad integrada.', features: ['Tienda y catálogo público', '500 productos publicados incluidos', 'Sistema POS', 'Sistema contable'], maxCatalogProducts: 500, tools: { store: true, pos: true, accounting: true, multiStore: false, advanced: false }, plan: 'business', enabled: true },
-    { id: 'multistore', label: 'Multitiendas', durationMonths: 1, priceUsd: 30, annualDiscountPercent: 20, description: 'Varias tiendas con POS y contabilidad.', features: ['Catálogo de hasta 5,000 productos', 'Multitiendas', 'Sistema POS', 'Sistema contable'], maxCatalogProducts: 5000, tools: { store: true, pos: true, accounting: true, multiStore: true, advanced: false }, plan: 'enterprise', enabled: true },
+    { id: 'multistore', label: 'Multitiendas', durationMonths: 1, priceUsd: 0, annualDiscountPercent: 20, description: 'Varias tiendas con POS y contabilidad.', features: ['Catálogo de hasta 5,000 productos', 'Multitiendas', 'Sistema POS', 'Sistema contable'], maxCatalogProducts: 5000, tools: { store: true, pos: true, accounting: true, multiStore: true, advanced: false }, plan: 'enterprise', enabled: false },
     { id: 'corporate', label: 'Empresarial completo', durationMonths: 1, priceUsd: 35, annualDiscountPercent: 20, description: 'Todas las herramientas de WhatsShop.', features: ['Todas las herramientas', '20,000 productos publicados incluidos', 'Multitiendas, POS y contabilidad avanzada'], maxCatalogProducts: 20000, tools: { store: true, pos: true, accounting: true, multiStore: true, advanced: true }, plan: 'enterprise', enabled: true },
   ],
   advertisingPricing: {
@@ -1616,7 +1616,34 @@ export async function getAllPlatformOrdersForAdmin(): Promise<{orders:OrderRecor
 export async function getPlatformSettings(): Promise<PlatformSettingsRecord> {
   const { data, error } = await supabase.from('platform_settings').select('*').eq('id','plans').maybeSingle();
   if (error || !data) return DEFAULT_PLATFORM_PLANS;
-  return fromSupabaseRow<PlatformSettingsRecord>(data);
+  const saved = fromSupabaseRow<PlatformSettingsRecord>(data);
+  const defaults = DEFAULT_PLATFORM_PLANS;
+  const savedPlans = saved.subscriptionPlans || [];
+  const mergedPlans = savedPlans.map((plan) => {
+    const fallback = (defaults.subscriptionPlans || []).find((item) => item.id === plan.id);
+    if (!fallback) return plan;
+    const legacyFeatures = (plan.features || []).filter((feature) =>
+      !feature.toLowerCase().includes('pos incluido como beneficio de la membresía')
+    );
+    return {
+      ...fallback,
+      ...plan,
+      maxCatalogProducts: plan.maxCatalogProducts ?? fallback.maxCatalogProducts,
+      tools: { ...(fallback.tools || {}), ...(plan.tools || {}) },
+      features: Array.from(new Set([...legacyFeatures, ...(fallback.features || [])])),
+    };
+  });
+  // Introduce the new multistore option without deleting or reordering any
+  // existing administrator-configured plans.
+  const missingMultistore = (defaults.subscriptionPlans || []).find((item) => item.id === 'multistore');
+  if (missingMultistore && !mergedPlans.some((item) => item.id === 'multistore')) mergedPlans.push(missingMultistore);
+  return {
+    ...defaults,
+    ...saved,
+    subscriptionPlans: mergedPlans.length ? mergedPlans : defaults.subscriptionPlans,
+    productCapacityAddons: saved.productCapacityAddons?.length ? saved.productCapacityAddons : defaults.productCapacityAddons,
+    toolAddons: saved.toolAddons?.length ? saved.toolAddons : defaults.toolAddons,
+  };
 }
 
 export async function savePlatformSettings(settings: Omit<PlatformSettingsRecord,'id'|'updatedAt'>): Promise<void> {
