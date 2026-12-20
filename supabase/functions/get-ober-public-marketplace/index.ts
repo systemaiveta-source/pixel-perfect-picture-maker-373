@@ -59,7 +59,7 @@ Deno.serve(async (req: Request) => {
     .select("id,store_name,slug,store_category,logo_url,tagline,city,region,published,status,subscription_expires_at,parent_store_id,is_business_branch")
     .eq("slug", slug).maybeSingle();
   if (storeError) return json({ error: "Unable to load store." }, 500, cors);
-  if (!store || !store.published || store.status !== "active" || store.is_business_branch) {
+  if (!store || !store.published || store.status !== "active") {
     return json({ error: "Store not found." }, 404, cors);
   }
   if (store.subscription_expires_at && new Date(store.subscription_expires_at).getTime() <= Date.now()) {
@@ -90,7 +90,7 @@ Deno.serve(async (req: Request) => {
     admin.from("store_settings").select(settingsFields).eq("store_id", store.id).eq("is_public", true).maybeSingle(),
     admin.from("categories").select("id,name,sort_order").eq("store_id", catalogStoreId).eq("is_public", true).order("sort_order"),
     admin.from("products")
-      .select("id,name,category,price,compare_at_price,description,image_url,gallery_urls,variants,stock_status,featured,category_data,stock_quantity")
+      .select("id,name,category,price,compare_at_price,description,image_url,gallery_urls,variants,stock_status,featured,stock_quantity")
       .eq("store_id", catalogStoreId).eq("is_public", true).neq("stock_status", "out_of_stock")
       .or("stock_quantity.is.null,stock_quantity.gt.0")
       .order("created_at", { ascending: false }).limit(300),
@@ -113,6 +113,5 @@ Deno.serve(async (req: Request) => {
     settings,
     categories: categories || [],
     products: products || [],
-    catalog_store_id: catalogStoreId,
   }, 200, cors);
 });
