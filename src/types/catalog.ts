@@ -471,7 +471,7 @@ export interface PaymentRequestRecord {
   plan: UserPlanId;
   amountUsd: number;
   durationMonths: number;
-  requestType?: 'subscription' | 'verification';
+  requestType?: 'subscription' | 'verification' | 'catalog_addon' | 'tool_addon';
   paymentMethodId?: string;
   paymentMethodName?: string;
   paymentCheckoutUrl?: string;
