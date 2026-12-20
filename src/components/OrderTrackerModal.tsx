@@ -9,7 +9,7 @@ import {
   X,
   XCircle,
 } from 'lucide-react';
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { subscribeOrderTracking, updateOrderStatusByAgentToken, updateOrderStatusByOwnerToken, updateOrderStatusRecord } from '../lib/catalogService';
 import type { CatalogConfig, OrderStatus, OrderTrackingRecord } from '../types/catalog';
 import {
@@ -72,15 +72,17 @@ export function OrderTrackerModal({
   const [agentNote, setAgentNote] = useState('');
   const [agentUpdating, setAgentUpdating] = useState(false);
   const [agentError, setAgentError] = useState('');
+  const oberTrackingRedirectedRef = useRef('');
 
   useEffect(() => {
-    if (!open) return;
+    // Keep the customer's latest order observable even while the tracker panel
+    // is closed, so an accepted Ober driver can open the Ober app immediately.
     const nextId = initialOrderId || recentOrderIds[0] || activeOrderId || '';
     if (nextId) {
       setActiveOrderId(nextId);
       setSearchInput(nextId);
     }
-  }, [open, initialOrderId, recentOrderIds]);
+  }, [initialOrderId, recentOrderIds]);
 
   useEffect(() => {
     if (!open) return;
@@ -92,8 +94,9 @@ export function OrderTrackerModal({
   }, [open, onClose]);
 
   useEffect(() => {
-    if (!open || !activeOrderId.trim()) {
-      setTracking(null);
+    const customerBackgroundTracking = !isStoreOwner && !agentActionToken && !ownerActionToken;
+    if (!activeOrderId.trim() || (!open && !customerBackgroundTracking)) {
+      if (!open) setTracking(null);
       setLoading(false);
       return;
     }
@@ -114,7 +117,27 @@ export function OrderTrackerModal({
     );
 
     return () => unsubscribe();
-  }, [open, activeOrderId, storeSlug]);
+  }, [open, activeOrderId, storeSlug, isStoreOwner, agentActionToken, ownerActionToken]);
+
+  useEffect(() => {
+    if (isStoreOwner || agentActionToken || ownerActionToken || !tracking?.trackingCode || !tracking.storeId) return;
+    const status = tracking.oberDelivery?.status;
+    if (!status || !['accepted', 'at_pickup', 'picked_up', 'in_transit'].includes(status)) return;
+    if (oberTrackingRedirectedRef.current === tracking.id) return;
+    if (!/^[0-9a-f-]{36}$/i.test(tracking.trackingCode) || !/^[0-9a-f-]{36}$/i.test(tracking.storeId)) return;
+    oberTrackingRedirectedRef.current = tracking.id;
+    const query = new URLSearchParams({ tracking_code: tracking.trackingCode, store_id: tracking.storeId });
+    const target = 'https://oberr.app/delivery?' + query.toString();
+    if (window.parent !== window) {
+      window.parent.postMessage({
+        type: 'WHATSShop_OBER_DELIVERY_TRACKING',
+        tracking_code: tracking.trackingCode,
+        store_id: tracking.storeId,
+      }, 'https://oberr.app');
+    } else {
+      window.location.assign(target);
+    }
+  }, [isStoreOwner, agentActionToken, ownerActionToken, tracking?.id, tracking?.trackingCode, tracking?.storeId, tracking?.oberDelivery?.status]);
 
   if (!open) return null;
 
