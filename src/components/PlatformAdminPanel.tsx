@@ -597,7 +597,9 @@ export function PlatformAdminPanel({ onNavigate, onSignOut }: PlatformAdminPanel
       await adminApprovePaymentRequest(req);
       setFeedback(req.requestType === 'verification'
         ? `Insignia azul aprobada para /tienda/${req.storeId} por ${req.durationMonths} ${req.durationMonths === 1 ? 'mes' : 'meses'}.`
-        : `Comprobante de ${req.amountUsd} USD por ${req.durationMonths} meses aprobado y catálogo /tienda/${req.storeId} activado.`);
+        : req.requestType === 'catalog_addon' || req.requestType === 'tool_addon'
+          ? `Complemento aprobado para /tienda/${req.storeId}. La membresía y su vencimiento no se modificaron.`
+          : `Comprobante de ${req.amountUsd} USD por ${req.durationMonths} meses aprobado y catálogo /tienda/${req.storeId} activado.`);
       setPreviewReceiptReq(null);
       await loadOverview();
     } catch (err) {
@@ -1243,7 +1245,7 @@ export function PlatformAdminPanel({ onNavigate, onSignOut }: PlatformAdminPanel
                                 className="min-h-[36px] px-3.5 py-1.5 inline-flex items-center gap-1 text-xs font-medium rounded-lg bg-[#1B5E3A] text-white hover:opacity-90 disabled:opacity-50 cursor-pointer"
                               >
                                 <CheckCircle2 className="w-3.5 h-3.5" />
-                                <span>{isBusy ? 'Procesando...' : req.requestType === 'verification' ? 'Confirmar pago recibido y aprobar insignia' : 'Confirmar pago y activar'}</span>
+                                <span>{isBusy ? 'Procesando...' : req.requestType === 'verification' ? 'Confirmar pago recibido y aprobar insignia' : req.requestType === 'catalog_addon' || req.requestType === 'tool_addon' ? 'Confirmar pago y activar complemento' : 'Confirmar pago y activar'}</span>
                               </button>
                             </div>
                           </>
@@ -2007,7 +2009,7 @@ export function PlatformAdminPanel({ onNavigate, onSignOut }: PlatformAdminPanel
             <div className="px-4 py-3 border-b border-black/10 flex items-center justify-between gap-2">
               <div className="min-w-0">
                 <p className="text-sm font-semibold truncate">
-                  {previewReceiptReq.requestType === 'verification' ? 'Verificación · ' : 'Comprobante · '}{previewReceiptReq.storeName}
+                  {previewReceiptReq.requestType === 'verification' ? 'Verificación · ' : previewReceiptReq.requestType === 'catalog_addon' || previewReceiptReq.requestType === 'tool_addon' ? 'Complemento · ' : 'Comprobante · '}{previewReceiptReq.storeName}
                 </p>
                 <p className="text-[11px] text-[#5C5B57] tabular-nums">
                   ${previewReceiptReq.amountUsd} USD · {previewReceiptReq.durationMonths} meses · {previewReceiptReq.bankName} {previewReceiptReq.bankAccount}
@@ -2076,7 +2078,7 @@ export function PlatformAdminPanel({ onNavigate, onSignOut }: PlatformAdminPanel
                     onClick={() => handleApprovePayment(previewReceiptReq)}
                     className="min-h-[38px] px-4 py-1.5 text-xs font-medium rounded-lg bg-[#1B5E3A] text-white hover:opacity-90 cursor-pointer"
                   >
-                    {processingPaymentId === previewReceiptReq.id ? 'Procesando aprobación…' : previewReceiptReq.requestType === 'verification' ? 'Confirmar pago recibido y aprobar insignia azul' : 'Confirmar pago y activar tienda'}
+                    {processingPaymentId === previewReceiptReq.id ? 'Procesando aprobación…' : previewReceiptReq.requestType === 'verification' ? 'Confirmar pago recibido y aprobar insignia azul' : previewReceiptReq.requestType === 'catalog_addon' || previewReceiptReq.requestType === 'tool_addon' ? 'Confirmar pago y activar complemento' : 'Confirmar pago y activar tienda'}
                   </button>
                 </>
               )}
