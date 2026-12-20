@@ -588,14 +588,17 @@ export function PublicStorePage({
     const storeId = String(bundle.store.id || "").trim();
     const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
     if (!uuid.test(code) || !uuid.test(storeId)) return;
-    // Return the customer to Ober immediately after checkout and cart cleanup.
-    // Ober then keeps this same screen live while the merchant verifies payment
-    // and the assigned driver progresses through pickup and delivery.
-    window.parent.postMessage({
-      type: "WHATSShop_OBER_DELIVERY_TRACKING",
-      tracking_code: code,
-      store_id: storeId,
-    }, "https://oberr.app");
+    // Navigate the top-level app, not the embedded WhatsShop iframe. A
+    // postMessage alone can be lost when the checkout opens WhatsApp or the
+    // parent app is hosted on a www/non-www alias.
+    const trackingUrl = new URL("https://oberr.app/delivery");
+    trackingUrl.searchParams.set("tracking_code", code);
+    trackingUrl.searchParams.set("store_id", storeId);
+    if (window.top && window.top !== window) {
+      window.top.location.assign(trackingUrl.toString());
+    } else {
+      window.location.assign(trackingUrl.toString());
+    }
   }, [isOberEmbed, bundle]);
 
   const handleSubmitOrder = useCallback(
