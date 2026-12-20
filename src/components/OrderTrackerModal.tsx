@@ -122,7 +122,7 @@ export function OrderTrackerModal({
   useEffect(() => {
     if (isStoreOwner || agentActionToken || ownerActionToken || !tracking?.trackingCode || !tracking.storeId) return;
     const status = tracking.oberDelivery?.status;
-    if (!status || !['accepted', 'at_pickup', 'picked_up', 'in_transit', 'delivered'].includes(status)) return;
+    if (!status || !['accepted', 'at_pickup', 'picked_up', 'in_transit'].includes(status)) return;
     if (oberTrackingRedirectedRef.current === tracking.id) return;
     if (!/^[0-9a-f-]{36}$/i.test(tracking.trackingCode) || !/^[0-9a-f-]{36}$/i.test(tracking.storeId)) return;
     oberTrackingRedirectedRef.current = tracking.id;
