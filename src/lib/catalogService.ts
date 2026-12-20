@@ -1284,7 +1284,7 @@ export async function submitPublicOrder(store: StoreRecord, currency: CurrencyCo
 
   // El servidor vuelve a consultar precios y existencias, bloquea las filas y
   // crea pedido, detalle y seguimiento dentro de una sola transacción SQL.
-  const { data, error } = await supabase.rpc('submit_public_order_atomic', {
+  const { error } = await supabase.rpc('submit_public_order_atomic', {
     p_store_id: store.id,
     p_order_id: orderId,
     p_tracking_code: trackingCode,
@@ -1325,7 +1325,10 @@ export async function submitPublicOrder(store: StoreRecord, currency: CurrencyCo
     });
     if (preferenceError) throw new Error('El pedido se guardó, pero no se pudo registrar la solicitud de OBER. Contacta al comercio antes de repetir el pedido.');
   }
-  return String(data || trackingCode);
+  // The RPC's return value is not the public tracking token. The UUID
+  // generated above is the exact token passed into the atomic insert and
+  // subsequently used by location, preference, proof, and tracking APIs.
+  return trackingCode;
 }
 
 export async function uploadOrderPaymentProof(
