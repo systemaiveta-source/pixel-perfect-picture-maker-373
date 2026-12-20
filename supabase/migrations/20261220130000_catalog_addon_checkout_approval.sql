@@ -221,7 +221,8 @@ begin
   -- explicitly opts into the modular entitlements.
   if not exists(select 1 from public.store_catalog_entitlements e where e.store_id=new.store_id)
      and v_store.created_at < coalesce(v_modular_started_at,now())
-     and v_store.membership_plan_id is not distinct from new.subscription_plan_id then
+     and (v_store.membership_plan_id is not distinct from new.subscription_plan_id
+       or (v_store.membership_plan_id is null and v_store.plan is not distinct from new.plan)) then
     return new;
   end if;
 
