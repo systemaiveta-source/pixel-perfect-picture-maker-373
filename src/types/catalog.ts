@@ -439,6 +439,9 @@ export interface AdvertisingPricingConfig {
   homepage: { day: number; week: number; month: number };
 }
 
+export interface ProductCapacityAddonConfig { id: string; quantity: number; priceUsd: number; }
+export interface ToolAddonConfig { id: string; label: string; priceUsd: number; }
+
 export interface PlatformSettingsRecord {
   id: string;
   freeMaxProducts: number;
@@ -450,6 +453,8 @@ export interface PlatformSettingsRecord {
   enterpriseMaxProducts?: number;
   enterpriseMaxStorageMb?: number;
   subscriptionPlans?: SubscriptionPlanConfig[];
+  productCapacityAddons?: ProductCapacityAddonConfig[];
+  toolAddons?: ToolAddonConfig[];
   paymentMethods?: PaymentMethodConfig[];
   advertisingPricing: AdvertisingPricingConfig;
   updatedAt?: unknown;
