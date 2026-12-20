@@ -53,7 +53,8 @@ Deno.serve(async (req: Request) => {
     p_name: "OBER_PARTNER_API_KEY",
   });
   const partnerKey = Deno.env.get("OBER_PARTNER_API_KEY") || String(vaultPartnerKey || "");
-  if (vaultError || partnerKey.length < 32) return json({ error: "Secure Ober connection is not configured." }, 503, cors);
+  if (partnerKey.length < 32) return json({ error: "Secure Ober connection is not configured." }, 503, cors);
+  if (vaultError) console.warn("Ober partner key was loaded from the configured environment fallback.");
 
   const endpoint = Deno.env.get("OBER_PARTNER_TRACKING_API_URL") ||
     "https://xttnnyykvhbajfkqjuxx.supabase.co/functions/v1/partner-get-external-delivery-tracking";
