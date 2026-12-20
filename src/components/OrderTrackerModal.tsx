@@ -124,7 +124,7 @@ export function OrderTrackerModal({
     const status = tracking.oberDelivery?.status;
     // Open Ober as soon as the customer's Ober delivery order is trackable,
     // including merchant review and the waiting-for-driver stage.
-    if (!status || !['awaiting_merchant', 'searching', 'no_driver', 'accepted', 'at_pickup', 'picked_up', 'in_transit'].includes(status)) return;
+    if (!status || !['awaiting_merchant', 'awaiting_dispatch', 'searching', 'no_driver', 'accepted', 'at_pickup', 'picked_up', 'in_transit'].includes(status)) return;
     if (oberTrackingRedirectedRef.current === tracking.id) return;
     if (!/^[0-9a-f-]{36}$/i.test(tracking.trackingCode) || !/^[0-9a-f-]{36}$/i.test(tracking.storeId)) return;
     oberTrackingRedirectedRef.current = tracking.id;
