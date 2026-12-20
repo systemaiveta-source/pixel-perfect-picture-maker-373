@@ -21,7 +21,7 @@ Deno.serve(async(req:Request)=>{
  const action=String(body.action||"").trim();
  const storeId=String(body.store_id||"").trim();
  const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
- if(!uuid.test(trackingCode)||!uuid.test(storeId))return json({error:"Invalid tracking reference."},400);
+ if(!uuid.test(trackingCode)||! /^[a-zA-Z0-9_-]{1,120}$/.test(storeId))return json({error:"Invalid tracking reference."},400);
  const admin=createClient(url,service,{auth:{persistSession:false,autoRefreshToken:false}});
  const {data:tracking,error:trackingError}=await admin.from("order_tracking")
   .select("order_id,store_id").eq("tracking_code",trackingCode).eq("store_id",storeId).maybeSingle();
