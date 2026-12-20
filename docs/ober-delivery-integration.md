@@ -20,5 +20,10 @@ WhatsShop remains the system of record for stores, catalogs, product variants, p
 - Preserve the existing WhatsApp merchant notification and current payment-proof flow.
 - If no driver accepts, show a clear pending/retry state; never mark the order delivered or paid automatically.
 
+## Public marketplace read API (draft)
+- `get-ober-public-marketplace` serves the public store directory or a single published store catalog by slug for Ober's first-party marketplace screen.
+- It uses a server-side service-role client but returns only allowlisted public store presentation fields, public settings, public category labels, and available public product fields. It does not return owner identifiers, merchant contact/payment details, product costs, stock quantities, or internal catalog identifiers.
+- The API is read-only; checkout, order creation, payment proof, merchant approval, and WhatsApp merchant notification remain in WhatsShop. Deploy this function with Ober's matching marketplace screen before enabling the integrated entry point.
+
 ## Production prerequisites
 OBER marketplace entry/screen, OBER partner API, secure partner provisioning, WhatsShop merchant-approval hook, delivery-fee quotation/selection, driver offer inbox, signed webhook delivery/retries, status tracking, migration deployment and end-to-end tests must all be completed before production activation. No credentials belong in source control or client bundles.
