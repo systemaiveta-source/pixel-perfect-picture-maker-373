@@ -55,6 +55,11 @@ export function PublicStorePage({
   initialTrackingOrderId = '',
 }: PublicStorePageProps) {
   const { setBranding } = useStoreAppBranding();
+  const isOberEmbed = new URLSearchParams(window.location.search).get('embed') === 'ober';
+  useEffect(() => {
+    if (!isOberEmbed) return;
+    try { window.sessionStorage.setItem('whatsshop:preferred-delivery', 'ober'); } catch { /* storage may be disabled */ }
+  }, [isOberEmbed, slug]);
   const [loading, setLoading] = useState(true);
   const [storeLogoLoaded, setStoreLogoLoaded] = useState(false);
 
@@ -759,15 +764,17 @@ export function PublicStorePage({
 
   return (
     <>
-      <div className="sticky top-0 z-30 border-b border-black/[0.06] bg-white/95 px-4 py-2 shadow-sm backdrop-blur">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-3">
-          <button type="button" onClick={() => onNavigate('/')} className="inline-flex min-h-10 items-center gap-2 rounded-full border border-[#DDE5DA] bg-white px-4 text-xs font-bold text-[#267A45] transition hover:border-[#267A45] hover:bg-[#F2F7F0]">
-            <ArrowLeft className="h-4 w-4" />
-            <span>Volver a WhatsShop</span>
-          </button>
-          <span className="min-w-0 truncate text-xs font-semibold text-[#69736A]">{config.storeName}</span>
+      {!isOberEmbed && (
+        <div className="sticky top-0 z-30 border-b border-black/[0.06] bg-white/95 px-4 py-2 shadow-sm backdrop-blur">
+          <div className="mx-auto flex max-w-7xl items-center justify-between gap-3">
+            <button type="button" onClick={() => onNavigate('/')} className="inline-flex min-h-10 items-center gap-2 rounded-full border border-[#DDE5DA] bg-white px-4 text-xs font-bold text-[#267A45] transition hover:border-[#267A45] hover:bg-[#F2F7F0]">
+              <ArrowLeft className="h-4 w-4" />
+              <span>Volver a WhatsShop</span>
+            </button>
+            <span className="min-w-0 truncate text-xs font-semibold text-[#69736A]">{config.storeName}</span>
+          </div>
         </div>
-      </div>
+      )}
       {publicBranches.length > 1 && (
         <nav aria-label="Sucursales de este comercio" className="border-b border-[#DDE5DA] bg-[#F7FAF7] px-4 py-2">
           <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-2">
