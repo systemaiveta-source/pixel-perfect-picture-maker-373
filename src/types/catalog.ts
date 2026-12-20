@@ -411,6 +411,10 @@ export interface SubscriptionPlanConfig {
   annualDiscountPercent?: number;
   description?: string;
   features?: string[];
+  /** Maximum public catalog products included in a newly purchased plan. */
+  maxCatalogProducts?: number;
+  /** Independent modules granted by this plan; omitted on legacy plans to preserve existing access. */
+  tools?: { store?: boolean; pos?: boolean; accounting?: boolean; multiStore?: boolean; advanced?: boolean };
   plan: UserPlanId;
   enabled: boolean;
 }
