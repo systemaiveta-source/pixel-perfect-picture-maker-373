@@ -1819,6 +1819,24 @@ export function PlatformAdminPanel({ onNavigate, onSignOut }: PlatformAdminPanel
                     </div>
                     <label className="block text-[11px] text-[#5C5B57]">Descripción<textarea rows={2} value={plan.description || ''} onChange={(e) => setSubscriptionPlans((items) => items.map((item) => item.id === plan.id ? { ...item, description: e.target.value } : item))} className="mt-1 w-full rounded border border-black/15 bg-white px-2 py-2 text-xs" /></label>
                     <label className="block text-[11px] text-[#5C5B57]">Beneficios (un beneficio por línea)<textarea rows={4} value={(plan.features || []).join('\n')} onChange={(e) => setSubscriptionPlans((items) => items.map((item) => item.id === plan.id ? { ...item, features: e.target.value.split('\n').map((value) => value.trim()).filter(Boolean).slice(0, 12) } : item))} className="mt-1 w-full rounded border border-black/15 bg-white px-2 py-2 text-xs" /></label>
+                    <label className="block text-[11px] text-[#5C5B57]">Máximo de productos publicados en el catálogo
+                      <input type="number" min={1} max={1000000} step={1} value={plan.maxCatalogProducts ?? 2147483647} onChange={(e) => setSubscriptionPlans((items) => items.map((item) => item.id === plan.id ? { ...item, maxCatalogProducts: Math.max(1, Math.min(1000000, Number.parseInt(e.target.value, 10) || 1)) } : item))} className="mt-1 w-full rounded border border-black/15 bg-white px-2 py-2 text-xs" />
+                    </label>
+                    <div className="space-y-2 rounded border border-black/10 bg-white p-2">
+                      <p className="text-[11px] font-semibold text-[#343A35]">Herramientas incluidas en este plan</p>
+                      {([
+                        ['store', 'Tienda y catálogo'],
+                        ['pos', 'Sistema POS'],
+                        ['accounting', 'Sistema contable'],
+                        ['multiStore', 'Multitiendas'],
+                        ['advanced', 'Todas las herramientas avanzadas'],
+                      ] as const).map(([key, label]) => (
+                        <label key={key} className="flex items-center gap-2 text-[11px] text-[#5C5B57]">
+                          <input type="checkbox" checked={plan.tools?.[key] ?? (plan.id === 'trial-month' ? key === 'store' : true)} onChange={(e) => setSubscriptionPlans((items) => items.map((item) => item.id === plan.id ? { ...item, tools: { store: item.tools?.store ?? true, pos: item.tools?.pos ?? false, accounting: item.tools?.accounting ?? false, multiStore: item.tools?.multiStore ?? false, advanced: item.tools?.advanced ?? false, [key]: e.target.checked } } : item))} />
+                          {label}
+                        </label>
+                      ))}
+                    </div>
                     <p className="text-[10px] text-[#5C5B57]">Nivel de acceso y límites asociados: {plan.plan}</p>
                     <p className="text-[10px] font-semibold text-[#1B5E3A]">{plan.id === 'trial-month' ? 'Un mes por $1' : 'Anual con descuento: $' + (plan.priceUsd * 12 * (1 - (plan.annualDiscountPercent ?? 20) / 100)).toFixed(2) + ' USD'}</p>
                   </div>
