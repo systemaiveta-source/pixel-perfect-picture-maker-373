@@ -1177,7 +1177,7 @@ export function PlatformAdminPanel({ onNavigate, onSignOut }: PlatformAdminPanel
                             </span>
                             <span aria-hidden="true">·</span>
                             <span className="font-semibold tabular-nums text-[#1B5E3A]">
-                              ${req.amountUsd} USD ({req.requestType === 'verification' ? 'Insignia azul' : planInfo.name} · {req.durationMonths} {req.durationMonths === 1 ? 'mes' : 'meses'})
+                              ${req.amountUsd} USD ({req.requestType === 'verification' ? 'Insignia azul' : req.requestType === 'catalog_addon' ? `Catálogo +${Number(req.promotionSnapshot?.quantity || 0).toLocaleString('es-NI')} productos` : req.requestType === 'tool_addon' ? `Herramienta ${req.subscriptionPlanId || ''}` : `${planInfo.name} · ${req.durationMonths} ${req.durationMonths === 1 ? 'mes' : 'meses'}`})
                             </span>
                           </div>
                           <p className="text-xs text-[#5C5B57]">
@@ -2012,7 +2012,7 @@ export function PlatformAdminPanel({ onNavigate, onSignOut }: PlatformAdminPanel
                   {previewReceiptReq.requestType === 'verification' ? 'Verificación · ' : previewReceiptReq.requestType === 'catalog_addon' || previewReceiptReq.requestType === 'tool_addon' ? 'Complemento · ' : 'Comprobante · '}{previewReceiptReq.storeName}
                 </p>
                 <p className="text-[11px] text-[#5C5B57] tabular-nums">
-                  ${previewReceiptReq.amountUsd} USD · {previewReceiptReq.durationMonths} meses · {previewReceiptReq.bankName} {previewReceiptReq.bankAccount}
+                  ${previewReceiptReq.amountUsd} USD · {previewReceiptReq.requestType === 'catalog_addon' || previewReceiptReq.requestType === 'tool_addon' ? 'pago único' : previewReceiptReq.durationMonths + ' meses'} · {previewReceiptReq.bankName} {previewReceiptReq.bankAccount}
                   {previewReceiptReq.referenceNumber ? ` · Ref: ${previewReceiptReq.referenceNumber}` : ''}
                 </p>
               </div>
