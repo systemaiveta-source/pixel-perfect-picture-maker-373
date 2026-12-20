@@ -24,6 +24,9 @@ Deno.serve(async(req:Request)=>{
  const {data:order,error:orderError}=await admin.from("orders")
   .select("id,external_delivery_provider,external_delivery_id").eq("id",tracking.order_id).eq("store_id",storeId).maybeSingle();
  if(orderError)return json({error:"Unable to load order."},500);
+ const {data:partnerKey,error:keyError}=await admin.rpc("get_ober_integration_secret",{p_name:"OBER_PARTNER_API_KEY"});
+ const key=Deno.env.get("OBER_PARTNER_API_KEY")||String(partnerKey||"");
+ if(keyError||!key)return json({error:"Ober tracking integration is not configured."},503);
  if(!order||order.external_delivery_provider!=="ober"||!order.external_delivery_id){
   return action ? json({error:"This order has no active Ober delivery."},409) : json({delivery:null});
  }
@@ -41,9 +44,6 @@ Deno.serve(async(req:Request)=>{
   if(!actionResponse.ok)return json({error:actionResult.error||"Unable to complete Ober customer action."},actionResponse.status);
   return json(actionResult);
  }
- const {data:partnerKey,error:keyError}=await admin.rpc("get_ober_integration_secret",{p_name:"OBER_PARTNER_API_KEY"});
- const key=Deno.env.get("OBER_PARTNER_API_KEY")||String(partnerKey||"");
- if(keyError||!key)return json({error:"Ober tracking integration is not configured."},503);
  const endpoint=Deno.env.get("OBER_PARTNER_TRACKING_URL")||"https://xttnnyykvhbajfkqjuxx.supabase.co/functions/v1/partner-public-delivery-tracking";
  let response:Response;
  try{
