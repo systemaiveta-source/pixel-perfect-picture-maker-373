@@ -1645,6 +1645,25 @@ export async function getSubscriptionConfiguration(): Promise<{ subscriptionPlan
     toolAddons: settings.toolAddons || DEFAULT_PLATFORM_PLANS.toolAddons || [],
   };
 }
+export async function requestStoreCatalogAddonPayment(
+  profile: UserProfile, store: StoreRecord, addonType: 'products' | 'tool', addonId: string,
+  receiptImageUrl: string, referenceNumber: string, paymentMethod: PaymentMethodConfig
+): Promise<PaymentRequestRecord> {
+  if (store.ownerUid !== profile.uid) throw new Error('No tienes permiso para comprar complementos para esta tienda.');
+  if (!receiptImageUrl.trim()) throw new Error('Adjunta el comprobante de pago.');
+  if (!paymentMethod.enabled || !paymentMethod.subscriptions) throw new Error('El método de pago no acepta complementos.');
+  const { data, error } = await supabase.rpc('submit_store_catalog_addon_payment', {
+    p_store_id: store.id, p_addon_type: addonType, p_addon_id: addonId,
+    p_receipt_image_url: receiptImageUrl.trim().slice(0, 1000),
+    p_reference_number: referenceNumber.trim().slice(0, 120), p_payment_method_id: paymentMethod.id,
+  });
+  if (error) throw new Error(error.message);
+  if (!data) throw new Error('No se recibió confirmación de la solicitud del complemento.');
+  await logSensitiveAction('SUBMIT_CATALOG_ADDON_PAYMENT','payment_request',String(data.id),
+    'Solicitud de complemento ' + addonId + ' para tienda ' + store.slug + '; pendiente de aprobación.');
+  return fromSupabaseRow<PaymentRequestRecord>(data);
+}
+
 export async function requestSubscriptionUpgrade(profile: UserProfile, store: StoreRecord, option: SubscriptionPlanConfig, receiptImageUrl: string, referenceNumber: string, paymentMethod: PaymentMethodConfig, annualBilling = false, documents?: { documentType: 'identity' | 'business_registration'; storagePath: string }[]): Promise<PaymentRequestRecord> {
   if (store.ownerUid !== profile.uid) throw new Error('No tienes permiso para cambiar la membresía de esta tienda.');
   const planOrder: UserPlanId[] = ['free', 'pro', 'business', 'enterprise'];
@@ -1998,7 +2017,10 @@ export async function getAllPaymentRequestsForAdmin():Promise<PaymentRequestReco
 }
 
 export async function adminApprovePaymentRequest(req:PaymentRequestRecord):Promise<void>{
-  const {error}=await supabase.rpc('admin_approve_payment_request',{p_request_id:req.id});
+  const rpcName = req.requestType === 'catalog_addon' || req.requestType === 'tool_addon'
+    ? 'admin_approve_catalog_addon_payment'
+    : 'admin_approve_payment_request';
+  const {error}=await supabase.rpc(rpcName,{p_request_id:req.id});
   if(error)throw new Error(error.message);
 }
 
