@@ -1,4 +1,8 @@
 -- Modular WhatsShop catalog quotas for newly approved subscriptions.
+alter table public.platform_settings
+  add column if not exists product_capacity_addons jsonb not null default '[]'::jsonb,
+  add column if not exists tool_addons jsonb not null default '[]'::jsonb;
+
 -- Existing stores are deliberately not backfilled: customers already active keep their current access.
 create table if not exists public.store_catalog_entitlements (
   store_id text primary key references public.stores(id) on delete cascade,
