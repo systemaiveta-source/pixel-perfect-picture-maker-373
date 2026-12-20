@@ -101,7 +101,7 @@ begin
     insert into public.store_catalog_entitlements(store_id,subscription_plan_id,max_public_products,grandfathered_products,tools,purchased_product_capacity,updated_at)
     values(v_req.store_id,coalesce(v_store.membership_plan_id,'legacy'),v_count+v_qty,v_count,v_tools,v_qty,now())
     on conflict(store_id) do update set
-      max_public_products=greatest(public.store_catalog_entitlements.max_public_products,public.store_catalog_entitlements.grandfathered_products)+v_qty,
+      max_public_products=least(2147483647::bigint,greatest(public.store_catalog_entitlements.max_public_products::bigint,public.store_catalog_entitlements.grandfathered_products::bigint)+v_qty::bigint)::integer,
       purchased_product_capacity=public.store_catalog_entitlements.purchased_product_capacity+v_qty,updated_at=now();
   else
     insert into public.store_catalog_entitlements(store_id,subscription_plan_id,max_public_products,grandfathered_products,tools,tool_addons,updated_at)
