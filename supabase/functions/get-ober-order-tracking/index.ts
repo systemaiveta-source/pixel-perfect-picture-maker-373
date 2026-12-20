@@ -1,0 +1,40 @@
+import { createClient } from "npm:@supabase/supabase-js@2";
+
+const json=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers:{
+ "Content-Type":"application/json","Cache-Control":"no-store",
+ "Access-Control-Allow-Origin":"*","Access-Control-Allow-Headers":"authorization, apikey, x-client-info, content-type",
+ "Access-Control-Allow-Methods":"POST, OPTIONS",
+}});
+Deno.serve(async(req:Request)=>{
+ if(req.method==="OPTIONS")return json({},204);
+ if(req.method!=="POST")return json({error:"Method not allowed."},405);
+ const url=Deno.env.get("SUPABASE_URL"),service=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+ if(!url||!service)return json({error:"Server configuration incomplete."},503);
+ let body:Record<string,unknown>;try{body=await req.json();}catch{return json({error:"Invalid JSON."},400);}
+ const trackingCode=String(body.tracking_code||"").trim();
+ const storeId=String(body.store_id||"").trim();
+ const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+ if(!uuid.test(trackingCode)||!uuid.test(storeId))return json({error:"Invalid tracking reference."},400);
+ const admin=createClient(url,service,{auth:{persistSession:false,autoRefreshToken:false}});
+ const {data:tracking,error:trackingError}=await admin.from("order_tracking")
+  .select("order_id,store_id").eq("tracking_code",trackingCode).eq("store_id",storeId).maybeSingle();
+ if(trackingError)return json({error:"Unable to validate order tracking."},500);
+ if(!tracking)return json({error:"Order tracking not found."},404);
+ const {data:order,error:orderError}=await admin.from("orders")
+  .select("id,external_delivery_provider,external_delivery_id").eq("id",tracking.order_id).eq("store_id",storeId).maybeSingle();
+ if(orderError)return json({error:"Unable to load order."},500);
+ if(!order||order.external_delivery_provider!=="ober"||!order.external_delivery_id)return json({delivery:null});
+ const {data:partnerKey,error:keyError}=await admin.rpc("get_ober_integration_secret",{p_name:"OBER_PARTNER_API_KEY"});
+ const key=Deno.env.get("OBER_PARTNER_API_KEY")||String(partnerKey||"");
+ if(keyError||!key)return json({error:"Ober tracking integration is not configured."},503);
+ const endpoint=Deno.env.get("OBER_PARTNER_TRACKING_URL")||"https://xttnnyykvhbajfkqjuxx.supabase.co/functions/v1/partner-public-delivery-tracking";
+ let response:Response;
+ try{
+  response=await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/json","x-ober-partner-key":key},
+   body:JSON.stringify({external_order_id:order.id,external_store_id:storeId,tracking_code:trackingCode}),
+   signal:AbortSignal.timeout(8000)});
+ }catch{return json({error:"Ober tracking is temporarily unavailable."},502);}
+ const result=await response.json().catch(()=>({}));
+ if(!response.ok)return json({error:"Unable to retrieve Ober delivery tracking."},502);
+ return json({delivery:result.delivery??null});
+});
