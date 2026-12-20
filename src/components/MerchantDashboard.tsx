@@ -49,7 +49,6 @@ import {
   storeToCatalogConfig,
   submitStoreVerificationRequest,
   requestSubscriptionUpgrade,
-  requestStoreCatalogAddonPayment,
   uploadStoreVerificationDocument,
   updateOrderStatusRecord,
   requestOberDelivery,
