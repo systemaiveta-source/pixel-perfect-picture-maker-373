@@ -37,7 +37,7 @@ Deno.serve(async (req: Request) => {
 
   const admin = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
   let query = admin.from("stores")
-    .select("id,store_name,slug,store_category,tagline,logo_url,city,store_country_code,country_code,store_address,latitude,longitude,created_at")
+    .select("id,store_name,slug,store_category,tagline,logo_url,city,store_country_code,country_code,created_at")
     .eq("published", true).eq("status", "active").eq("is_business_branch", false)
     .or(`subscription_expires_at.is.null,subscription_expires_at.gt.${now}`)
     .order("created_at", { ascending: false }).limit(limit);
@@ -57,8 +57,6 @@ Deno.serve(async (req: Request) => {
     category: store.store_category || "tienda", tagline: store.tagline || "",
     logoUrl: store.logo_url || "", city: store.city || "",
     countryCode: store.store_country_code || store.country_code || "",
-    pickupAddress: store.store_address || "",
-    pickupLatitude: store.latitude, pickupLongitude: store.longitude,
   }));
   return json({ stores, count: stores.length, source: "WhatsShop" });
 });
