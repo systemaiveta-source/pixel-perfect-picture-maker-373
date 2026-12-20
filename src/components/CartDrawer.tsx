@@ -427,12 +427,19 @@ export function CartDrawer({
       // Vaciar el carrito solo después de guardar el pedido y completar la subida
       // del comprobante (si corresponde). Si algo falla, se conserva intacto.
       onClearCart();
-      // Ober orders are tracked inside the Ober app. Do not send the customer
-      // away to WhatsApp after clearing the cart; the top-level Ober page must
-      // take over and display the waiting/driver-tracking screen.
+      // Keep the merchant WhatsApp handoff for Ober orders too. The blank
+      // tab was opened synchronously from the shopper tap, so populate it with
+      // the order summary instead of closing it. In parallel, return the
+      // embedded customer to Ober's live delivery tracking screen.
       if (checkoutCustomer.deliveryProvider === 'ober' && trackingCode) {
+        if (whatsappWindow) {
+          whatsappWindow.location.href = finalWhatsappUrl;
+        } else {
+          // If the browser blocked the pre-opened tab, make a best-effort
+          // second-tab attempt without navigating the embedded Ober catalog.
+          window.open(finalWhatsappUrl, '_blank', 'noopener,noreferrer');
+        }
         onOberCheckoutComplete?.(trackingCode);
-        whatsappWindow?.close();
         return;
       }
       if (whatsappWindow) {
