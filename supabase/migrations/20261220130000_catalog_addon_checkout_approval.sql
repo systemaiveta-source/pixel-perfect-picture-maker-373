@@ -97,7 +97,7 @@ begin
   elsif coalesce(v_addon_type,'') not in ('products','tool') then raise exception 'El tipo de complemento no es válido.'; end if;
 
   if v_addon_type='products' then
-    select count(*)::integer into v_count from public.products where store_id=v_req.store_id;
+    select count(*)::integer into v_count from public.products where store_id=v_req.store_id and is_public=true;
     insert into public.store_catalog_entitlements(store_id,subscription_plan_id,max_public_products,grandfathered_products,tools,purchased_product_capacity,updated_at)
     values(v_req.store_id,coalesce(v_store.membership_plan_id,'legacy'),v_count+v_qty,v_count,v_tools,v_qty,now())
     on conflict(store_id) do update set
@@ -143,7 +143,7 @@ begin
   where ps.id='plans' and item.value->>'id'=new.subscription_plan_id limit 1;
   v_limit := greatest(1,coalesce(nullif(v_plan->>'maxCatalogProducts','')::integer,2147483647));
 
-  select count(*)::integer into v_count from public.products p where p.store_id=new.store_id;
+  select count(*)::integer into v_count from public.products p where p.store_id=new.store_id and p.is_public=true;
   select coalesce(e.purchased_product_capacity,0),coalesce(e.tool_addons,'{}'::jsonb)
     into v_existing_capacity,v_existing_tool_addons
   from public.store_catalog_entitlements e where e.store_id=new.store_id;
