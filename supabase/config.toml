@@ -1,0 +1,2 @@
+[functions.get-ober-delivery-tracking]
+verify_jwt = false
