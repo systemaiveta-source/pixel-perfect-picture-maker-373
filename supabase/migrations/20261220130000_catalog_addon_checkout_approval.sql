@@ -84,6 +84,9 @@ begin
   if v_req.request_type not in ('catalog_addon','tool_addon') then raise exception 'Esta solicitud no corresponde a un complemento.'; end if;
   select * into v_store from public.stores where id=v_req.store_id for update;
   if not found then raise exception 'Tienda no encontrada.'; end if;
+  if not exists(select 1 from public.store_catalog_entitlements e where e.store_id=v_req.store_id) then
+    raise exception 'Primero debes contratar o cambiar a un plan modular para comprar complementos.';
+  end if;
   v_addon_type := v_req.promotion_snapshot->>'addon_type';
   v_addon_id := coalesce(v_req.promotion_snapshot->>'addon_id',v_req.subscription_plan_id);
   v_qty := greatest(coalesce((v_req.promotion_snapshot->>'quantity')::integer,0),0);
@@ -133,10 +136,22 @@ declare
   v_plan jsonb; v_limit integer; v_count integer;
   v_existing_capacity integer := 0; v_existing_tools jsonb := '{}'::jsonb;
   v_existing_tool_addons jsonb := '{}'::jsonb;
+  v_store public.stores%rowtype;
 begin
   if new.status <> 'approved' or new.request_type <> 'subscription'
      or old.status is not distinct from new.status
      or coalesce(new.subscription_plan_id,'')='' then return new; end if;
+
+  select * into v_store from public.stores where id=new.store_id for update;
+  if not found then return new; end if;
+  -- Existing customers renewing the same legacy plan retain all prior tools and
+  -- unlimited catalog access. A plan change or a store created after this release
+  -- explicitly opts into the modular entitlements.
+  if not exists(select 1 from public.store_catalog_entitlements e where e.store_id=new.store_id)
+     and v_store.created_at < timestamptz '2026-12-20 00:00:00+00'
+     and v_store.membership_plan_id is not distinct from new.subscription_plan_id then
+    return new;
+  end if;
 
   select item.value into v_plan
   from public.platform_settings ps
@@ -204,19 +219,23 @@ begin
     into v_tools,v_limit,v_grandfathered
   from public.store_catalog_entitlements e where e.store_id=p_store_id;
 
-  -- Stores without a new plan ID are existing customers; preserve all prior modules.
-  if v_store.membership_plan_id is null then
+  -- No entitlement row means the store predates modular billing. Preserve all
+  -- existing capabilities and its unlimited catalog until the owner opts in.
+  if not found then
     v_tools := '{"pos":true,"accounting":true,"multiStore":true,"advanced":true,"store":true}'::jsonb;
     v_limit := 2147483647; v_grandfathered := 0;
-  else
-    v_tools := coalesce(v_tools,v_plan->'tools','{}'::jsonb) || coalesce((select e.tool_addons from public.store_catalog_entitlements e where e.store_id=p_store_id),'{}'::jsonb);
-    v_limit := coalesce(v_limit,greatest(1,coalesce(nullif(v_plan->>'maxCatalogProducts','')::integer,2147483647)));
-    v_grandfathered := coalesce(v_grandfathered,0);
+    return jsonb_build_object('tools',v_tools,'max_public_products',v_limit,
+      'grandfathered_products',v_grandfathered,'is_modular',false);
   end if;
+
+  v_tools := coalesce(v_tools,v_plan->'tools','{}'::jsonb)
+    || coalesce((select e.tool_addons from public.store_catalog_entitlements e where e.store_id=p_store_id),'{}'::jsonb);
+  v_limit := coalesce(v_limit,greatest(1,coalesce(nullif(v_plan->>'maxCatalogProducts','')::integer,2147483647)));
+  v_grandfathered := coalesce(v_grandfathered,0);
 
   return jsonb_build_object('tools',coalesce(v_tools,'{}'::jsonb),
     'max_public_products',coalesce(v_limit,2147483647),
-    'grandfathered_products',coalesce(v_grandfathered,0));
+    'grandfathered_products',coalesce(v_grandfathered,0),'is_modular',true);
 end;
 $function$;
 
