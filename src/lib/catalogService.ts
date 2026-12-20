@@ -143,12 +143,12 @@ export const DEFAULT_PLATFORM_PLANS: PlatformSettingsRecord = {
   businessMaxStorageMb: 1024,
   enterpriseMaxProducts: 2147483647,
   enterpriseMaxStorageMb: 2048,
-  productCapacityAddons: [50, 100, 150, 250, 400, 500, 1000].map((quantity) => ({ id: `products-${quantity}`, quantity, priceUsd: quantity === 50 ? 2 : quantity === 100 ? 3 : quantity === 150 ? 4 : quantity === 250 ? 6 : quantity === 400 ? 8 : quantity === 500 ? 10 : 18 })),
+  productCapacityAddons: [50, 100, 150, 250, 400, 500, 1000, 10000].map((quantity) => ({ id: `products-${quantity}`, quantity, priceUsd: 0 })),
   toolAddons: [
-    { id: 'pos', label: 'Sistema POS', priceUsd: 5 },
-    { id: 'accounting', label: 'Sistema contable', priceUsd: 8 },
-    { id: 'multiStore', label: 'Multitiendas', priceUsd: 10 },
-    { id: 'advanced', label: 'Herramientas avanzadas', priceUsd: 15 },
+    { id: 'pos', label: 'Sistema POS', priceUsd: 0 },
+    { id: 'accounting', label: 'Sistema contable', priceUsd: 0 },
+    { id: 'multiStore', label: 'Multitiendas', priceUsd: 0 },
+    { id: 'advanced', label: 'Herramientas avanzadas', priceUsd: 0 },
   ],
   subscriptionPlans: [
     { id: 'trial-month', label: 'Mes de prueba', durationMonths: 1, priceUsd: 1, annualDiscountPercent: 0, description: 'Primer mes de prueba por $1', features: ['Acceso durante 30 días', 'Catálogo digital y pedidos por WhatsApp', 'Soporte: únicamente asistencia de instalación; no incluye soporte técnico', 'Publicidad en redes sociales: no incluida'], plan: 'free', enabled: true },
