@@ -104,8 +104,9 @@ begin
       max_public_products=least(2147483647::bigint,greatest(public.store_catalog_entitlements.max_public_products::bigint,public.store_catalog_entitlements.grandfathered_products::bigint)+v_qty::bigint)::integer,
       purchased_product_capacity=public.store_catalog_entitlements.purchased_product_capacity+v_qty,updated_at=now();
   else
+    select count(*)::integer into v_count from public.products where store_id=v_req.store_id and is_public=true;
     insert into public.store_catalog_entitlements(store_id,subscription_plan_id,max_public_products,grandfathered_products,tools,tool_addons,updated_at)
-    values(v_req.store_id,coalesce(v_store.membership_plan_id,'legacy'),2147483647,0,
+    values(v_req.store_id,coalesce(v_store.membership_plan_id,'legacy'),greatest(v_count,v_plan_limit),v_count,
       jsonb_set(v_tools,array[v_addon_id],'true'::jsonb,true),jsonb_build_object(v_addon_id,true),now())
     on conflict(store_id) do update set
       tools=jsonb_set(public.store_catalog_entitlements.tools,array[v_addon_id],'true'::jsonb,true),
