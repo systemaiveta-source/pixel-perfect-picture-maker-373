@@ -97,7 +97,7 @@ Deno.serve(async(req:Request)=>{
   return respond({error:result.error||"OBER no pudo aceptar la solicitud de delivery.",upstream_status:response.status},502);
  }
  const delivery=result.delivery;
- const {data:updatedOrder,error:updateError}=await admin.from("orders").update({
+ const persistReference = async () => admin.from("orders").update({
   external_delivery_provider:"ober",external_delivery_id:delivery.id,
   external_delivery_status:String(delivery.status||"searching"),
   external_delivery_fee:Number(result.quote?.fee_minor??delivery.delivery_fee_minor)/Math.pow(10,currencyExponent),
@@ -110,10 +110,26 @@ Deno.serve(async(req:Request)=>{
   external_delivery_currency:order.currency,external_delivery_payment_method:paymentMethod,
   external_delivery_requested_at:new Date().toISOString(),external_delivery_updated_at:new Date().toISOString(),
  }).eq("id",orderId).eq("external_delivery_id",previousDeliveryId).select("external_delivery_id").maybeSingle();
- if(updateError)return respond({error:"OBER accepted the request, but WhatsShop could not save the delivery reference. Contact support with order "+orderId+"."},500);
- if(!updatedOrder?.external_delivery_id){
-  const {data:latest,error:latestError}=await admin.from("orders").select("external_delivery_id,external_delivery_status").eq("id",orderId).maybeSingle();
-  if(latestError||latest?.external_delivery_id!==delivery.id)return respond({error:"OBER accepted the request, but the delivery reference was not persisted in WhatsShop. Contact support with order "+orderId+"."},500);
+ let {data:updatedOrder,error:updateError}=await persistReference();
+ // A webhook or a concurrent retry may have persisted the same reference first.
+ // Always read back before reporting failure; retry once only while the original
+ // empty/previous reference is still present, and never overwrite a different ID.
+ const readPersistedReference = async () => admin.from("orders")
+  .select("external_delivery_id,external_delivery_provider,external_delivery_status")
+  .eq("id",orderId).maybeSingle();
+ let {data:latest,error:latestError}=await readPersistedReference();
+ if(latestError || latest?.external_delivery_id!==delivery.id) {
+  const currentId=String(latest?.external_delivery_id||"");
+  if(!latestError && (currentId==="" || currentId===previousDeliveryId)) {
+   const retry=await persistReference();
+   updatedOrder=retry.data; updateError=retry.error;
+   const verified=await readPersistedReference();
+   latest=verified.data; latestError=verified.error;
+  }
+ }
+ if(latestError || latest?.external_delivery_id!==delivery.id || latest?.external_delivery_provider!=="ober") {
+  console.error("OBER accepted delivery but WhatsShop reference recovery failed",{orderId,updateCode:updateError?.code||null});
+  return respond({error:"OBER accepted the request, but WhatsShop could not verify the saved delivery reference. The request was not repeated; contact support with order "+orderId+"."},500);
  }
  const dispatch=result.dispatch&&typeof result.dispatch==="object"?result.dispatch:null;
  return respond({
