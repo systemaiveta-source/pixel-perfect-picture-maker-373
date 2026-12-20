@@ -18,6 +18,8 @@ import type {
   OrderTrackingRecord,
   PaymentRequestRecord,
   PlatformSettingsRecord,
+  ProductCapacityAddonConfig,
+  ToolAddonConfig,
   PaymentMethodConfig,
   SubscriptionPlanConfig,
   ProductRecord,
