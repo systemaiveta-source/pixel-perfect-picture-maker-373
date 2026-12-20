@@ -1843,7 +1843,7 @@ export function PlatformAdminPanel({ onNavigate, onSignOut }: PlatformAdminPanel
                       <label className="text-[11px] text-[#5C5B57]">Herramienta
                         <input value={addon.label} onChange={(e) => setToolAddons((items) => items.map((item) => item.id === addon.id ? { ...item, label: e.target.value } : item))} className="mt-1 w-full rounded border border-black/15 bg-white px-2 py-2 text-xs"/>
                       </label>
-                      <label className="text-[11px] text-[#5C5B57]">Precio mensual (USD)
+                      <label className="text-[11px] text-[#5C5B57]">Precio por activación (USD)
                         <input type="number" min={0} step="0.01" value={addon.priceUsd} onChange={(e) => setToolAddons((items) => items.map((item) => item.id === addon.id ? { ...item, priceUsd: Math.max(0, Number(e.target.value) || 0) } : item))} className="mt-1 w-full rounded border border-black/15 bg-white px-2 py-2 text-xs"/>
                       </label>
                     </div>
