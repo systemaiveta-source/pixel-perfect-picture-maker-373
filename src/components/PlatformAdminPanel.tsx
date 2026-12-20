@@ -99,6 +99,8 @@ function normalizeAdminSettings(data: Awaited<ReturnType<typeof getPlatformAdmin
   const defaults = DEFAULT_PLATFORM_PLANS;
   const rawPlans = data.plans?.subscriptionPlans;
   const rawMethods = data.plans?.paymentMethods;
+  const rawProductAddons = data.plans?.productCapacityAddons;
+  const rawToolAddons = data.plans?.toolAddons;
   const plans = Array.isArray(rawPlans)
     ? rawPlans.filter((item): item is SubscriptionPlanConfig =>
         Boolean(item && typeof item === 'object' &&
@@ -118,6 +120,8 @@ function normalizeAdminSettings(data: Awaited<ReturnType<typeof getPlatformAdmin
   return {
     subscriptionPlans: plans.length ? plans : (defaults.subscriptionPlans || []),
     paymentMethods: methods.length ? methods : (defaults.paymentMethods || []),
+    productCapacityAddons: Array.isArray(rawProductAddons) ? rawProductAddons.filter((item): item is ProductCapacityAddonConfig => Boolean(item && typeof item.id === 'string' && Number.isFinite(Number(item.quantity)) && Number.isFinite(Number(item.priceUsd)))) : (defaults.productCapacityAddons || []),
+    toolAddons: Array.isArray(rawToolAddons) ? rawToolAddons.filter((item): item is ToolAddonConfig => Boolean(item && typeof item.id === 'string' && typeof item.label === 'string' && Number.isFinite(Number(item.priceUsd)))) : (defaults.toolAddons || []),
     advertisingPricing: {
       category: {
         day: Number.isFinite(Number(category.day)) ? Number(category.day) : defaults.advertisingPricing.category.day,
@@ -291,8 +295,8 @@ export function PlatformAdminPanel({ onNavigate, onSignOut }: PlatformAdminPanel
       setLogs(Array.isArray(data.logs) ? data.logs : []);
       setPlans(data.plans || DEFAULT_PLATFORM_PLANS);
       setSubscriptionPlans(safeSettings.subscriptionPlans);
-      setProductCapacityAddons(data.plans?.productCapacityAddons || DEFAULT_PLATFORM_PLANS.productCapacityAddons || []);
-      setToolAddons(data.plans?.toolAddons || DEFAULT_PLATFORM_PLANS.toolAddons || []);
+      setProductCapacityAddons(safeSettings.productCapacityAddons);
+      setToolAddons(safeSettings.toolAddons);
       setPaymentMethods(safeSettings.paymentMethods);
       setAdvertisingPricing(safeSettings.advertisingPricing);
       setOrders(Array.isArray(ordersData.orders) ? ordersData.orders : []);
