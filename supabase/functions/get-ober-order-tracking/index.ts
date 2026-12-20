@@ -22,10 +22,22 @@ Deno.serve(async(req:Request)=>{
  if(trackingError)return json({error:"Unable to validate order tracking."},500);
  if(!tracking)return json({error:"Order tracking not found."},404);
  const {data:order,error:orderError}=await admin.from("orders")
-  .select("id,external_delivery_provider,external_delivery_id").eq("id",tracking.order_id).eq("store_id",storeId).maybeSingle();
+  .select("id,status,payment_status,delivery_preference,customer_address,delivery_latitude,delivery_longitude,external_delivery_provider,external_delivery_id,external_delivery_status,external_delivery_updated_at").eq("id",tracking.order_id).eq("store_id",storeId).maybeSingle();
  if(orderError)return json({error:"Unable to load order."},500);
- if(!order||order.external_delivery_provider!=="ober"||!order.external_delivery_id){
-  return action ? json({error:"This order has no active Ober delivery."},409) : json({delivery:null});
+ if(!order)return json({error:"Order not found."},404);
+ if(order.external_delivery_provider!=="ober"||!order.external_delivery_id){
+  if(action)return json({error:"This order has no active Ober delivery."},409);
+  if(order.delivery_preference!=="ober")return json({delivery:null});
+  // Keep the customer inside Ober from the moment the order is submitted.
+  // Merchant payment review happens first; driver search begins after approval.
+  const readyForDispatch=order.status==="confirmed"&&["verified","not_required"].includes(String(order.payment_status));
+  return json({delivery:{
+   status:readyForDispatch?"searching":"awaiting_merchant",
+   delivery_address:order.customer_address||"Dirección de entrega",
+   delivery_latitude:order.delivery_latitude==null?null:Number(order.delivery_latitude),
+   delivery_longitude:order.delivery_longitude==null?null:Number(order.delivery_longitude),
+   driver:null,location:null,
+  }});
  }
  const {data:partnerKey,error:keyError}=await admin.rpc("get_ober_integration_secret",{p_name:"OBER_PARTNER_API_KEY"});
  const key=Deno.env.get("OBER_PARTNER_API_KEY")||String(partnerKey||"");
