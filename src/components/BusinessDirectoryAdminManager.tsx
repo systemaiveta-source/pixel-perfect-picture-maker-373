@@ -141,7 +141,7 @@ export function BusinessDirectoryAdminManager() {
   const handleLogo = async (file?: File) => {
     if (!file) return;
     if (!['image/jpeg','image/png','image/webp'].includes(file.type) || file.size > 5 * 1024 * 1024) {
-      setFeedback('El logotipo debe ser JPG, PNG o WEBP y pesar máximo 5 MB.');
+      setFeedback('La imagen debe ser JPG, PNG o WEBP y pesar máximo 5 MB.');
       return;
     }
     setUploading(true);
@@ -152,7 +152,7 @@ export function BusinessDirectoryAdminManager() {
       if (error) throw error;
       const { data } = supabase.storage.from('business-directory-logos').getPublicUrl(path);
       setField('logo_url', data.publicUrl);
-      setFeedback('Logotipo cargado correctamente.');
+      setFeedback('Imagen publicitaria cargada correctamente.');
     } catch (error) {
       setFeedback(error instanceof Error ? error.message : 'No se pudo cargar el logotipo.');
     } finally { setUploading(false); }
@@ -227,15 +227,15 @@ export function BusinessDirectoryAdminManager() {
   return (
     <section className="space-y-5">
       <div className="rounded-xl border border-black/10 bg-white p-5 space-y-2">
-        <div className="flex items-center gap-2"><Store className="h-5 w-5 text-[#1B5E3A]" /><h2 className="text-base font-semibold">Directorio nacional de comercios</h2></div>
-        <p className="text-xs text-[#5C5B57]">Administra comercios sin tienda WhatsShop y afiliaciones adicionales al directorio. Los comercios con tienda publicada ya aparecen automáticamente en el directorio compartido.</p>
+        <div className="flex items-center gap-2"><Store className="h-5 w-5 text-[#1B5E3A]" /><h2 className="text-base font-semibold">Directorio de WhatsShop</h2></div>
+        <p className="text-xs text-[#5C5B57]">Registra y administra negocios que contratan publicidad en el Directorio de WhatsShop. Cada ficha es independiente: no crea tiendas, catálogos, menús ni pedidos.</p>
         <div className="flex flex-wrap gap-3 text-xs"><span className="rounded-lg bg-[#F5F4F0] px-3 py-2">Membresía mensual: <b>$5 USD</b></span><span className="rounded-lg bg-[#F5F4F0] px-3 py-2">Anual: <b>$42 USD</b> (30% menos)</span></div>
       </div>
 
       <form onSubmit={save} className="rounded-xl border border-black/10 bg-white p-5 space-y-4">
         <div className="flex items-center justify-between gap-3"><h3 className="text-sm font-semibold">{editingId ? 'Editar comercio' : 'Incorporar comercio al directorio'}</h3>{editingId && <button type="button" onClick={reset} className="text-xs underline">Cancelar edición</button>}</div>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-          <label className="text-xs space-y-1 md:col-span-2">Vincular tienda WhatsShop (opcional)<select value={form.store_id} onChange={e => { const id=e.target.value; setField('store_id',id); const store=existingStores.find(item=>item.id===id); if(store) setForm(current=>({...current,store_id:id,business_name:store.store_name,slug:store.slug,category:store.store_category||'tienda',description:store.tagline||'',logo_url:store.logo_url||'',phone:store.whatsapp_number||'',whatsapp_number:store.whatsapp_number||'',address:store.store_address||'',city:store.city||'',region:store.region||'',country_code:store.store_country_code||'+505',latitude:store.latitude==null?'':String(store.latitude),longitude:store.longitude==null?'':String(store.longitude)})); }} className="w-full rounded-lg border border-black/15 px-3 py-2 text-sm"><option value="">Comercio independiente (sin tienda)</option>{existingStores.map(store=><option key={store.id} value={store.id}>{store.store_name} · {store.slug}</option>)}</select><span className="text-[11px] text-[#5C5B57]">Las tiendas ya aparecen en el directorio automáticamente. Esta vinculación registra su membresía adicional del directorio.</span></label>
+
           <label className="text-xs space-y-1">Nombre comercial<input required value={form.business_name} onChange={e => setField('business_name',e.target.value)} className="w-full rounded-lg border border-black/15 px-3 py-2 text-sm" /></label>
           <label className="text-xs space-y-1">Identificador / slug<input value={form.slug} onChange={e => setField('slug',e.target.value)} placeholder="Se genera desde el nombre" className="w-full rounded-lg border border-black/15 px-3 py-2 text-sm" /></label>
           <label className="text-xs space-y-1">Categoría<select value={form.category} onChange={e => setField('category',e.target.value)} className="w-full rounded-lg border border-black/15 px-3 py-2 text-sm">{categories.map(c=><option key={c} value={c}>{STORE_CATEGORIES.find(item => item.id === c)?.label || c}</option>)}</select></label>
@@ -252,8 +252,8 @@ export function BusinessDirectoryAdminManager() {
           <div className="flex items-end"><button type="button" onClick={captureBusinessGps} className="min-h-10 rounded-lg border border-[#1B5E3A] px-3 py-2 text-xs font-semibold text-[#1B5E3A]">Capturar GPS del establecimiento</button></div>
           <label className="text-xs space-y-1 md:col-span-2">Descripción<textarea value={form.description} onChange={e => setField('description',e.target.value)} rows={2} className="w-full rounded-lg border border-black/15 px-3 py-2 text-sm" /></label>
           <div className="md:col-span-2 flex flex-wrap items-center gap-3">
-            {form.logo_url && <img src={form.logo_url} alt="Logotipo" className="h-16 w-16 rounded-lg object-cover border" />}
-            <label className="inline-flex items-center gap-2 rounded-lg border border-black/15 px-3 py-2 text-xs cursor-pointer"><Upload className="h-4 w-4" />{uploading ? 'Subiendo…' : 'Subir logotipo'}<input type="file" accept="image/jpeg,image/png,image/webp" className="hidden" disabled={uploading} onChange={e => void handleLogo(e.target.files?.[0])} /></label>
+            {form.logo_url && <img src={form.logo_url} alt="Foto del comercio" className="h-16 w-16 rounded-lg object-cover border" />}
+            <label className="inline-flex items-center gap-2 rounded-lg border border-black/15 px-3 py-2 text-xs cursor-pointer"><Upload className="h-4 w-4" />{uploading ? 'Subiendo…' : 'Subir foto publicitaria'}<input type="file" accept="image/jpeg,image/png,image/webp" className="hidden" disabled={uploading} onChange={e => void handleLogo(e.target.files?.[0])} /></label>
           </div>
           <label className="text-xs space-y-1">Origen del registro<select value={form.registration_source} onChange={e => setField('registration_source',e.target.value)} className="w-full rounded-lg border border-black/15 px-3 py-2 text-sm"><option value="admin_visit">Visita del representante</option><option value="whatsapp_location">Ubicación enviada por WhatsApp</option><option value="manual_address">Dirección proporcionada</option></select></label>
           <label className="text-xs space-y-1">Membresía<select value={form.membership_plan} onChange={e => setField('membership_plan',e.target.value)} className="w-full rounded-lg border border-black/15 px-3 py-2 text-sm"><option value="monthly">$5 mensual</option><option value="annual">$42 anual</option></select></label>
