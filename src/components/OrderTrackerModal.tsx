@@ -112,7 +112,7 @@ export function OrderTrackerModal({
         setTracking(rec);
         setLoading(false);
         const deliveryStatus = rec?.oberDelivery?.status || '';
-        const dispatchedStatuses = ['searching', 'accepted', 'at_pickup', 'picked_up', 'in_transit', 'no_driver'];
+        const dispatchedStatuses = ['searching', 'assigned', 'accepted', 'at_pickup', 'picked_up', 'in_transit', 'no_driver'];
         if (!isStoreOwner && !agentActionToken && !ownerActionToken && rec?.id && dispatchedStatuses.includes(deliveryStatus) && notifiedOberDeliveryFor.current !== rec.id) {
           notifiedOberDeliveryFor.current = rec.id;
           onOberDeliveryReady?.();
