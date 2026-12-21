@@ -114,9 +114,9 @@ function normalizeAdminSettings(data: Awaited<ReturnType<typeof getPlatformAdmin
     : [];
   const rawPricing = data.plans?.advertisingPricing;
   const category = rawPricing?.category && typeof rawPricing.category === 'object'
-    ? rawPricing.category : {};
+    ? rawPricing.category as Record<string, unknown> : {} as Record<string, unknown>;
   const homepage = rawPricing?.homepage && typeof rawPricing.homepage === 'object'
-    ? rawPricing.homepage : {};
+    ? rawPricing.homepage as Record<string, unknown> : {} as Record<string, unknown>;
   return {
     subscriptionPlans: plans.length ? plans : (defaults.subscriptionPlans || []),
     paymentMethods: methods.length ? methods : (defaults.paymentMethods || []),

@@ -14,6 +14,7 @@ import {
 import { ResilientImage } from './ResilientImage';
 import { getRestaurantSelectedOptions, getRestaurantSelectionPrice, getRestaurantUnitBasePrice, parseRestaurantOptionGroups } from '../utils/restaurantOptions';
 import { resolveCheckoutContact, type SavedCustomerContact } from '../utils/customerProfile';
+import { OBER_MERCHANT_UNAVAILABLE_MESSAGE, isOberMerchantUnavailableError } from '../utils/oberQuote';
 
 interface CartDrawerProps {
   open: boolean;
@@ -102,6 +103,8 @@ export function CartDrawer({
   const [oberQuote, setOberQuote] = useState<{ feeMinor: number; currency: string; currencyExponent: number; distanceMeters: number; expiresAt: string } | null>(null);
   const [oberQuoteLoading, setOberQuoteLoading] = useState(false);
   const [oberQuoteError, setOberQuoteError] = useState<string | null>(null);
+  // The store has no usable Ober pickup point: an informational state, not an error.
+  const [oberMerchantUnavailable, setOberMerchantUnavailable] = useState(false);
   const [addressSuggestions, setAddressSuggestions] = useState<Array<{ label: string; latitude: number; longitude: number }>>([]);
   const [addressSearching, setAddressSearching] = useState(false);
   const [gpsTrackingEnabled, setGpsTrackingEnabled] = useState(false);
@@ -152,14 +155,17 @@ export function CartDrawer({
       setOberQuote(null);
       setOberQuoteError(null);
       setOberQuoteLoading(false);
+      setOberMerchantUnavailable(false);
       return;
     }
     if (!oberPickupConfigured) {
       setOberQuote(null);
-      setOberQuoteError('Esta tienda todavía debe registrar su punto de recogida para poder solicitar un viaje de Ober.');
+      setOberQuoteError(null);
       setOberQuoteLoading(false);
+      setOberMerchantUnavailable(true);
       return;
     }
+    setOberMerchantUnavailable(false);
     if (customer.deliveryLatitude == null || customer.deliveryLongitude == null || !onQuoteOberDelivery) {
       setOberQuote(null);
       return;
@@ -177,7 +183,9 @@ export function CartDrawer({
         setOberQuote(quote);
       })
       .catch((error) => {
-        if (active) setOberQuoteError(error instanceof Error ? error.message : 'No se pudo calcular la tarifa de Ober.');
+        if (!active) return;
+        if (isOberMerchantUnavailableError(error)) setOberMerchantUnavailable(true);
+        else setOberQuoteError(error instanceof Error ? error.message : 'No se pudo calcular la tarifa de Ober.');
       })
       .finally(() => { if (active) setOberQuoteLoading(false); });
     return () => { active = false; };
@@ -397,9 +405,13 @@ export function CartDrawer({
     }
   };
 
+  const oberCheckoutBlocked = customer.deliveryProvider === 'ober' && oberMerchantUnavailable;
+
   const handleCheckoutWhatsApp = async (event: MouseEvent<HTMLAnchorElement>) => {
     event.preventDefault();
     if (submittingOrder) return;
+    // No valid Ober fee can exist for this store; the notice above the button explains why.
+    if (oberCheckoutBlocked) return;
     if (!customer.name.trim()) {
       setCheckoutError('Escribe tu nombre para registrar el pedido. El número de WhatsApp es opcional.');
       document.getElementById('checkout-customer-name')?.focus();
@@ -423,7 +435,7 @@ export function CartDrawer({
       }
       if (customer.deliveryProvider === 'ober' && (!oberPickupConfigured || customer.deliveryLatitude == null || customer.deliveryLongitude == null)) {
         throw new Error(!oberPickupConfigured
-          ? 'Esta tienda debe registrar su punto de recogida antes de solicitar un viaje de Ober.'
+          ? OBER_MERCHANT_UNAVAILABLE_MESSAGE
           : 'Comparte tu ubicación GPS para solicitar un viaje de Ober.');
       }
       if (customer.deliveryProvider === 'ober' && (!oberQuote || Date.parse(oberQuote.expiresAt) <= Date.now())) {
@@ -751,8 +763,9 @@ export function CartDrawer({
                             {oberQuoteLoading ? <span className="text-xs text-[var(--ink-muted)]">Calculando…</span> :
                               oberQuote ? <strong className="text-base tabular-nums">{formatPrice(oberQuote.feeMinor / Math.pow(10, oberQuote.currencyExponent), config.currency)}</strong> : null}
                           </div>
+                          {oberMerchantUnavailable && <p data-testid="ober-merchant-unavailable" className="text-xs text-[var(--ink-muted)]">{OBER_MERCHANT_UNAVAILABLE_MESSAGE}</p>}
                           {oberQuoteError && <p role="alert" className="text-xs text-red-700">{oberQuoteError}</p>}
-                          {!oberQuote && !oberQuoteLoading && !oberQuoteError && <p className="text-xs text-[var(--ink-muted)]">Comparte tu ubicación GPS para calcular la tarifa exacta.</p>}
+                          {!oberQuote && !oberQuoteLoading && !oberQuoteError && !oberMerchantUnavailable && <p className="text-xs text-[var(--ink-muted)]">Comparte tu ubicación GPS para calcular la tarifa exacta.</p>}
                           {oberQuote && <p className="text-[11px] text-[var(--ink-muted)]">Distancia estimada: {(oberQuote.distanceMeters / 1000).toFixed(1)} km. Cotización válida por 5 minutos.</p>}
                           <div className="rounded-md border border-[var(--hairline)] bg-[var(--surface)] p-2 text-xs font-semibold">
                             Este importe se paga directamente al conductor de Ober al recibir el delivery. No se paga al comercio ni se incluye en el pago de los productos.
@@ -875,7 +888,7 @@ export function CartDrawer({
                   <div className="space-y-1 border-t border-[var(--hairline)] pt-2 text-sm">
                     <div className="flex items-center justify-between gap-3">
                       <span className="text-[var(--ink-muted)]">Delivery Ober (pago al conductor)</span>
-                      <span className="font-semibold tabular-nums text-[var(--ink)]">{oberQuote ? formatPrice(oberQuote.feeMinor / Math.pow(10, oberQuote.currencyExponent), config.currency) : oberQuoteLoading ? 'Calculando…' : 'Pendiente de cotización'}</span>
+                      <span className="font-semibold tabular-nums text-[var(--ink)]">{oberQuote ? formatPrice(oberQuote.feeMinor / Math.pow(10, oberQuote.currencyExponent), config.currency) : oberQuoteLoading ? 'Calculando…' : oberMerchantUnavailable ? 'No disponible' : 'Pendiente de cotización'}</span>
                     </div>
                     <p className="text-[11px] text-[var(--ink-muted)]">No se suma al total de productos que recibe el comercio.</p>
                   </div>
@@ -892,13 +905,18 @@ export function CartDrawer({
                 {checkoutError}
               </p>
             )}
+            {oberCheckoutBlocked && (
+              <p className="rounded-lg border border-[var(--hairline)] bg-[var(--surface-muted)] p-3 text-xs text-[var(--ink-muted)]">
+                {OBER_MERCHANT_UNAVAILABLE_MESSAGE}
+              </p>
+            )}
             <a
               href={whatsappUrl}
               target="_blank"
               rel="noopener noreferrer"
-              aria-disabled={submittingOrder}
+              aria-disabled={submittingOrder || oberCheckoutBlocked}
               onClick={handleCheckoutWhatsApp}
-              className={`w-full min-h-[46px] px-5 py-3 inline-flex items-center justify-center gap-2 text-sm font-medium bg-[var(--accent)] text-[var(--accent-ink)] hover:opacity-90 transition-opacity ${radius} ${submittingOrder ? 'opacity-60 pointer-events-none' : ''}`}
+              className={`w-full min-h-[46px] px-5 py-3 inline-flex items-center justify-center gap-2 text-sm font-medium bg-[var(--accent)] text-[var(--accent-ink)] hover:opacity-90 transition-opacity ${radius} ${submittingOrder ? 'opacity-60 pointer-events-none' : oberCheckoutBlocked ? 'opacity-60 cursor-not-allowed' : ''}`}
             >
               <MessageCircle className="w-4 h-4" />
               <span>{submittingOrder ? 'Registrando pedido...' : 'Realizar pedido por WhatsApp'}</span>

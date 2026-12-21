@@ -39,7 +39,11 @@ Deno.serve(async (req: Request) => {
     .eq("id", storeId).maybeSingle();
   if (storeError || !store || store.published !== true || store.status !== "active") return json({ error: "La tienda no está disponible para cotizar OBER." }, 404);
   if (!validCoord(store.latitude, 90) || !validCoord(store.longitude, 180) || !store.city || !(store.store_country_code || store.country_code)) {
-    return json({ error: "No fue posible calcular el envío con Ober en este momento. Intenta nuevamente o elige otra modalidad de entrega." }, 422);
+    // Stable code: the checkout shows a calm notice for this case only, never for provider outages.
+    return json({
+      error: "Este comercio no está recibiendo pedidos de Ober en este momento. Puedes intentar realizar tu pedido con el método de envío del comercio.",
+      code: "merchant_pickup_not_configured",
+    }, 422);
   }
   // Match OBER's currency contract without querying a currencies table in WhatsShop
   // (that relation does not exist in the WhatsShop database). NIO uses minor_unit=0.
