@@ -1,6 +1,6 @@
 import type { UserPlanId } from '../types/catalog';
 
-export type SubscriptionChoice = 'trial' | 'monthly' | 'quarterly' | 'semiannual' | 'annual';
+export type SubscriptionChoice = 'trial' | 'monthly' | 'quarterly' | 'semiannual' | 'multistore' | 'annual';
 
 export interface SubscriptionOption {
   label: string;
@@ -20,5 +20,6 @@ export const SUBSCRIPTION_OPTIONS: Record<SubscriptionChoice, SubscriptionOption
   monthly: { label: 'Inicial', price: '$5', description: 'Plan Inicial · facturación mensual', plan: 'free', durationMonths: 1, isTrial: false, configId: 'initial' },
   quarterly: { label: 'Pro', price: '$15', description: 'Plan Pro · facturación mensual', plan: 'pro', durationMonths: 1, isTrial: false, configId: 'gold' },
   semiannual: { label: 'Empresarial', price: '$25', description: 'Plan Empresarial · facturación mensual', plan: 'business', durationMonths: 1, isTrial: false, configId: 'business' },
-  annual: { label: 'Corporativo', price: '$35', description: 'Plan Corporativo · facturación mensual', plan: 'enterprise', durationMonths: 1, isTrial: false, configId: 'corporate' },
+  multistore: { label: 'Multitiendas', price: '$0', description: 'Plan Multitiendas · facturación mensual', plan: 'enterprise', durationMonths: 1, isTrial: false, configId: 'multistore' },
+  annual: { label: 'Empresarial completo', price: '$35', description: 'Plan Corporativo · facturación mensual', plan: 'enterprise', durationMonths: 1, isTrial: false, configId: 'corporate' },
 };

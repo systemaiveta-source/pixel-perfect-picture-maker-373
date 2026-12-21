@@ -96,6 +96,7 @@ import { StoreCheckoutSettings } from './StoreCheckoutSettings';
 import { STORE_CATEGORIES } from '../data/storeCategories';
 import { supabase } from '../lib/supabase';
 import { StoreMembershipStatus } from './StoreMembershipStatus';
+import { StoreCatalogAddons } from './StoreCatalogAddons';
 import { AdvertisingCampaignManager } from './AdvertisingComponents';
 import { AccountingDashboard } from './AccountingDashboard';
 import { WhatsShopPOS } from './WhatsShopPOS';
@@ -143,8 +144,15 @@ export function MerchantDashboard({
     return () => window.clearInterval(timer);
   }, []);
   const [rolePermissions, setRolePermissions] = useState<Record<string, string[]>>({});
-  const canAccessModule = (module: string, action = 'view') =>
-    isAdmin || store?.ownerUid === profile.uid || (rolePermissions[module] || []).includes(action);
+  const [storeModuleTools, setStoreModuleTools] = useState<Record<string, boolean> | null>(null);
+  const [hasModularEntitlements, setHasModularEntitlements] = useState(false);
+  const canAccessModule = (module: string, action = 'view') => {
+    if (isAdmin) return true;
+    const toolKey = module === 'branches' ? 'multiStore' : module;
+    const isPlanTool = ['pos', 'accounting', 'multiStore', 'advanced'].includes(toolKey);
+    if (isPlanTool && storeModuleTools?.[toolKey] === false) return false;
+    return store?.ownerUid === profile.uid || (rolePermissions[module] || []).includes(action);
+  };
   // Keep the verification checkout draft across mobile file-picker app switches
   // and browser tab restoration. Only storage paths/URLs and form choices are saved.
   const verificationDraftKey = `whatsshop:verification-draft:${profile.uid}`;
@@ -403,6 +411,8 @@ export function MerchantDashboard({
       }
       setLoading(true);
       setError(null);
+      setStoreModuleTools(null);
+      setHasModularEntitlements(false);
       try {
         const [bundle, analytics, agentRows, plans, payments] = await Promise.all([
           getStoreBundle(slug, false),
@@ -418,6 +428,15 @@ export function MerchantDashboard({
         }
 
         setStore(bundle.store);
+        const { data: moduleEntitlements, error: moduleEntitlementsError } = await supabase.rpc('get_store_module_entitlements', { p_store_id: bundle.store.id });
+        if (!moduleEntitlementsError && moduleEntitlements?.tools) {
+          setStoreModuleTools(moduleEntitlements.tools as Record<string, boolean>);
+          setHasModularEntitlements(Boolean(moduleEntitlements.is_modular));
+        } else {
+          // Fail open for legacy stores if the read-only entitlement RPC is temporarily unavailable.
+          setStoreModuleTools({ pos: true, accounting: true, multiStore: true, advanced: true, store: true });
+          setHasModularEntitlements(false);
+        }
         if (isAdmin || bundle.store.ownerUid === profile.uid) {
           setRolePermissions({ accounting: ['view','create','edit','delete'], sales: ['view','create','edit','delete'], inventory: ['view','create','edit','delete'], settings: ['view','create','edit','delete'] });
         } else {
@@ -1983,7 +2002,7 @@ export function MerchantDashboard({
             {(isAdmin || store?.ownerUid === profile.uid) && <button type="button" onClick={() => setSection('membership')} className={'min-h-[40px] px-4 py-2 inline-flex items-center gap-2 text-xs font-medium rounded-lg cursor-pointer ' + (section === 'membership' ? 'bg-primary text-primary-foreground' : 'text-foreground hover:bg-muted hover:text-foreground')}>
               <ShieldCheck className="w-4 h-4" /><span>Planes, pagos y renovación</span>
             </button>}
-            {(isAdmin || store?.ownerUid === profile.uid) && <button type="button" onClick={() => setSection('branches')} className={'min-h-[40px] px-4 py-2 inline-flex items-center gap-2 text-xs font-semibold rounded-lg border border-violet-700/20 bg-violet-50 text-violet-800 hover:bg-violet-100 dark:border-violet-300/20 dark:bg-violet-950/40 dark:text-violet-200 dark:hover:bg-violet-900/50 cursor-pointer ' + (section === 'branches' ? 'ring-2 ring-violet-600/30' : '')}><Building2 className="w-4 h-4" /><span>Multitiendas y sucursales</span></button>}
+            {canAccessModule('branches') && <button type="button" onClick={() => setSection('branches')} className={'min-h-[40px] px-4 py-2 inline-flex items-center gap-2 text-xs font-semibold rounded-lg border border-violet-700/20 bg-violet-50 text-violet-800 hover:bg-violet-100 dark:border-violet-300/20 dark:bg-violet-950/40 dark:text-violet-200 dark:hover:bg-violet-900/50 cursor-pointer ' + (section === 'branches' ? 'ring-2 ring-violet-600/30' : '')}><Building2 className="w-4 h-4" /><span>Multitiendas y sucursales</span></button>}
             {!isAdmin && store?.ownerUid === profile.uid && <button type="button" onClick={() => setSection('team')} className={'min-h-[40px] px-4 py-2 inline-flex items-center gap-2 text-xs font-medium rounded-lg cursor-pointer ' + (section === 'team' ? 'bg-primary text-primary-foreground' : 'text-foreground hover:bg-muted hover:text-foreground')}>
               <ShieldCheck className="w-4 h-4" /><span>Equipo y permisos</span>
             </button>}
@@ -1995,7 +2014,7 @@ export function MerchantDashboard({
               <Truck className="w-4 h-4" />
               <span>Pagos, pasarelas y envíos</span>
             </button>}
-            {canAccessModule('inventory', 'edit') && <button
+            {canAccessModule('advanced', 'view') && <button
               type="button"
               onClick={() => {
                 setEditorInitialTab('products');
@@ -2050,7 +2069,7 @@ export function MerchantDashboard({
           <StoreTeamRolesManager key={store.id} storeId={store.id} />
         )}
 
-        {section === 'branches' && store && (isAdmin || store.ownerUid === profile.uid) && (
+        {section === 'branches' && store && canAccessModule('branches') && (
           <BusinessBranchesManager key={store.id} store={store} profile={profile} onOpenStore={(slug) => onNavigate(`/panel/${slug}`)} />
         )}
 
@@ -2060,7 +2079,7 @@ export function MerchantDashboard({
 
         {section === 'membership' && store && (
           <section className="space-y-5 rounded-xl border border-black/10 bg-white p-5">
-            <div><h2 className="text-xl font-semibold">Planes, pagos y renovación</h2><p className="mt-1 text-sm text-[#5C5B57]">Tu plan actual: <strong>{platformPlans?.subscriptionPlans?.find((option) => option.enabled && option.id !== 'trial-month' && option.plan === store.plan)?.label || PLAN_CATALOG[store.plan]?.name || store.plan}</strong>. Tu tienda conserva sus productos, pedidos, agentes y enlace. El cambio se activa al aprobar el pago.</p></div>
+            <div><h2 className="text-xl font-semibold">Planes, pagos y renovación</h2><p className="mt-1 text-sm text-[#5C5B57]">Tu plan actual: <strong>{platformPlans?.subscriptionPlans?.find((option) => option.enabled && option.id === store.membershipPlanId)?.label || platformPlans?.subscriptionPlans?.find((option) => option.enabled && option.id !== 'trial-month' && option.plan === store.plan)?.label || PLAN_CATALOG[store.plan]?.name || store.plan}</strong>. Tu tienda conserva sus productos, pedidos, agentes y enlace. El cambio se activa al aprobar el pago.</p></div>
             <StoreMembershipStatus store={store} availablePlans={platformPlans?.subscriptionPlans || []} />
             {paymentRequests.some((request) => request.requestType === 'subscription' && request.status === 'pending') ? <p className="rounded-lg bg-amber-50 p-4 text-sm text-amber-900">Tu comprobante está pendiente de revisión del administrador general. El plan se actualizará automáticamente al aprobarse.</p> : <>
               <div className="flex flex-wrap items-center gap-2"><span className="text-xs font-semibold">Facturación:</span><button type="button" onClick={() => setSubscriptionBillingCycle('monthly')} className={'min-h-9 rounded-lg border px-3 text-xs font-semibold ' + (subscriptionBillingCycle === 'monthly' ? 'border-[#1B5E3A] bg-[#F2F8F2] text-[#1B5E3A]' : 'border-black/10')}>Mensual</button><button type="button" onClick={() => setSubscriptionBillingCycle('annual')} className={'min-h-9 rounded-lg border px-3 text-xs font-semibold ' + (subscriptionBillingCycle === 'annual' ? 'border-[#1B5E3A] bg-[#F2F8F2] text-[#1B5E3A]' : 'border-black/10')}>Anual · ahorra {platformPlans?.subscriptionPlans?.find((option) => option.id === selectedSubscriptionOptionId)?.annualDiscountPercent ?? 0}%</button></div>
@@ -2085,8 +2104,20 @@ export function MerchantDashboard({
               </div>
             </>}
             {membershipPaymentQuote && membershipPaymentQuote.plan_id === selectedSubscriptionOptionId && membershipPaymentQuote.duration_months === (subscriptionBillingCycle === 'annual' ? 12 : 1) && <div className="rounded-lg border border-primary/20 bg-primary/5 p-3 text-sm space-y-1"><p className="font-semibold">Total a pagar · membresía + sucursales: US${Number(membershipPaymentQuote.total_usd).toFixed(2)}</p><p className="text-xs text-muted-foreground">Membresía: US${Number(membershipPaymentQuote.membership_base_usd).toFixed(2)} · {membershipPaymentQuote.additional_branches} sucursal(es) adicional(es): US${Number(membershipPaymentQuote.branch_base_usd).toFixed(2)}</p>{Number(membershipPaymentQuote.membership_promotion_discount_usd)>0 && <p className="text-xs text-emerald-700 dark:text-emerald-300">Descuento de membresía{membershipPaymentQuote.membership_promotion_name ? ' · '+membershipPaymentQuote.membership_promotion_name : ''}: −US${Number(membershipPaymentQuote.membership_promotion_discount_usd).toFixed(2)}</p>}{Number(membershipPaymentQuote.branch_promotion_discount_usd)>0 && <p className="text-xs text-emerald-700 dark:text-emerald-300">Descuento de sucursales{membershipPaymentQuote.branch_promotion_name ? ' · '+membershipPaymentQuote.branch_promotion_name : ''}: −US${Number(membershipPaymentQuote.branch_promotion_discount_usd).toFixed(2)}</p>}<p className="text-xs text-muted-foreground">Sucursales consideradas: {membershipPaymentQuote.branch_count}. Descuento anual de membresía: {Number(membershipPaymentQuote.annual_discount_percent||0)}% · descuento anual de sucursales: {Number(membershipPaymentQuote.branch_annual_discount_percent||0)}%.</p>{membershipPaymentQuote.membership_promotion_ends_at && <p className="text-[11px] text-muted-foreground">Promoción de membresía válida hasta {new Date(membershipPaymentQuote.membership_promotion_ends_at).toLocaleDateString('es-NI',{dateStyle:'long',timeZone:'America/Managua'})}.</p>}{membershipPaymentQuote.branch_promotion_ends_at && <p className="text-[11px] text-muted-foreground">Promoción de sucursales válida hasta {new Date(membershipPaymentQuote.branch_promotion_ends_at).toLocaleDateString('es-NI',{dateStyle:'long',timeZone:'America/Managua'})}.</p>}</div>}
+            {platformPlans && store.ownerUid === profile.uid && (
+              <StoreCatalogAddons
+                store={store}
+                profile={profile}
+                productAddons={platformPlans.productCapacityAddons || []}
+                toolAddons={(platformPlans.toolAddons || []).filter((addon) => storeModuleTools?.[addon.id] !== true)}
+                paymentMethods={platformPlans.paymentMethods || []}
+                maxStorageMb={planLimits.maxStorageMb}
+                onSubmitted={(request) => setPaymentRequests((current) => [request, ...current])}
+                onStorageAdded={handleStorageAdded}
+              />
+            )}
             {subscriptionMessage && <p role="status" className="rounded-lg bg-[#F4F6F2] p-3 text-sm">{subscriptionMessage}</p>}
-            <div className="border-t pt-3"><h3 className="text-sm font-semibold">Historial de solicitudes</h3>{paymentRequests.filter((request) => request.requestType === 'subscription').slice(0,5).map((request) => <p key={request.id} className="mt-2 text-xs">{request.plan.toUpperCase()} · {request.amountUsd} USD · {request.durationMonths} meses · {request.status === 'approved' ? 'Aprobado' : request.status === 'rejected' ? 'Rechazado' : 'Pendiente'}</p>)}</div>
+            <div className="border-t pt-3"><h3 className="text-sm font-semibold">Historial de solicitudes</h3>{paymentRequests.filter((request) => ['subscription','catalog_addon','tool_addon'].includes(request.requestType || '')).slice(0,8).map((request) => <p key={request.id} className="mt-2 text-xs">{request.requestType === 'catalog_addon' ? 'Productos adicionales' : request.requestType === 'tool_addon' ? 'Herramienta adicional' : request.plan.toUpperCase()} · {request.amountUsd} USD · {request.status === 'approved' ? 'Aprobado' : request.status === 'rejected' ? 'Rechazado' : 'Pendiente'}</p>)}</div>
           </section>
         )}
 

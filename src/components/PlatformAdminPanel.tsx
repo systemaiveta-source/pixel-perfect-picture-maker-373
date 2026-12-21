@@ -55,6 +55,8 @@ import type {
   PlatformSettingsRecord,
   PaymentMethodConfig,
   SubscriptionPlanConfig,
+  ProductCapacityAddonConfig,
+  ToolAddonConfig,
   StoreRecord,
   UserPlanId,
   UserProfile,
@@ -97,6 +99,8 @@ function normalizeAdminSettings(data: Awaited<ReturnType<typeof getPlatformAdmin
   const defaults = DEFAULT_PLATFORM_PLANS;
   const rawPlans = data.plans?.subscriptionPlans;
   const rawMethods = data.plans?.paymentMethods;
+  const rawProductAddons = data.plans?.productCapacityAddons;
+  const rawToolAddons = data.plans?.toolAddons;
   const plans = Array.isArray(rawPlans)
     ? rawPlans.filter((item): item is SubscriptionPlanConfig =>
         Boolean(item && typeof item === 'object' &&
@@ -116,6 +120,8 @@ function normalizeAdminSettings(data: Awaited<ReturnType<typeof getPlatformAdmin
   return {
     subscriptionPlans: plans.length ? plans : (defaults.subscriptionPlans || []),
     paymentMethods: methods.length ? methods : (defaults.paymentMethods || []),
+    productCapacityAddons: Array.isArray(rawProductAddons) ? rawProductAddons.filter((item): item is ProductCapacityAddonConfig => Boolean(item && typeof item.id === 'string' && Number.isFinite(Number(item.quantity)) && Number.isFinite(Number(item.priceUsd)))) : (defaults.productCapacityAddons || []),
+    toolAddons: Array.isArray(rawToolAddons) ? rawToolAddons.filter((item): item is ToolAddonConfig => Boolean(item && typeof item.id === 'string' && typeof item.label === 'string' && Number.isFinite(Number(item.priceUsd)))) : (defaults.toolAddons || []),
     advertisingPricing: {
       category: {
         day: Number.isFinite(Number(category.day)) ? Number(category.day) : defaults.advertisingPricing.category.day,
@@ -155,6 +161,8 @@ export function PlatformAdminPanel({ onNavigate, onSignOut }: PlatformAdminPanel
   const [plans, setPlans] = useState<PlatformSettingsRecord>(DEFAULT_PLATFORM_PLANS);
   const [savingPlans, setSavingPlans] = useState(false);
   const [subscriptionPlans, setSubscriptionPlans] = useState<SubscriptionPlanConfig[]>(DEFAULT_PLATFORM_PLANS.subscriptionPlans || []);
+  const [productCapacityAddons, setProductCapacityAddons] = useState<ProductCapacityAddonConfig[]>(DEFAULT_PLATFORM_PLANS.productCapacityAddons || []);
+  const [toolAddons, setToolAddons] = useState<ToolAddonConfig[]>(DEFAULT_PLATFORM_PLANS.toolAddons || []);
   const [paymentMethods, setPaymentMethods] = useState<PaymentMethodConfig[]>(DEFAULT_PLATFORM_PLANS.paymentMethods || []);
   const [advertisingPricing, setAdvertisingPricing] = useState(DEFAULT_PLATFORM_PLANS.advertisingPricing);
   const [newStoreOwnerUid, setNewStoreOwnerUid] = useState('');
@@ -287,6 +295,8 @@ export function PlatformAdminPanel({ onNavigate, onSignOut }: PlatformAdminPanel
       setLogs(Array.isArray(data.logs) ? data.logs : []);
       setPlans(data.plans || DEFAULT_PLATFORM_PLANS);
       setSubscriptionPlans(safeSettings.subscriptionPlans);
+      setProductCapacityAddons(safeSettings.productCapacityAddons);
+      setToolAddons(safeSettings.toolAddons);
       setPaymentMethods(safeSettings.paymentMethods);
       setAdvertisingPricing(safeSettings.advertisingPricing);
       setOrders(Array.isArray(ordersData.orders) ? ordersData.orders : []);
@@ -525,6 +535,8 @@ export function PlatformAdminPanel({ onNavigate, onSignOut }: PlatformAdminPanel
         enterpriseMaxProducts: plans.enterpriseMaxProducts ?? 5000,
         enterpriseMaxStorageMb: plans.enterpriseMaxStorageMb ?? 2048,
         subscriptionPlans,
+        productCapacityAddons,
+        toolAddons,
         paymentMethods,
         advertisingPricing,
       });
@@ -585,7 +597,9 @@ export function PlatformAdminPanel({ onNavigate, onSignOut }: PlatformAdminPanel
       await adminApprovePaymentRequest(req);
       setFeedback(req.requestType === 'verification'
         ? `Insignia azul aprobada para /tienda/${req.storeId} por ${req.durationMonths} ${req.durationMonths === 1 ? 'mes' : 'meses'}.`
-        : `Comprobante de ${req.amountUsd} USD por ${req.durationMonths} meses aprobado y catálogo /tienda/${req.storeId} activado.`);
+        : req.requestType === 'catalog_addon' || req.requestType === 'tool_addon'
+          ? `Complemento aprobado para /tienda/${req.storeId}. La membresía y su vencimiento no se modificaron.`
+          : `Comprobante de ${req.amountUsd} USD por ${req.durationMonths} meses aprobado y catálogo /tienda/${req.storeId} activado.`);
       setPreviewReceiptReq(null);
       await loadOverview();
     } catch (err) {
@@ -1163,7 +1177,7 @@ export function PlatformAdminPanel({ onNavigate, onSignOut }: PlatformAdminPanel
                             </span>
                             <span aria-hidden="true">·</span>
                             <span className="font-semibold tabular-nums text-[#1B5E3A]">
-                              ${req.amountUsd} USD ({req.requestType === 'verification' ? 'Insignia azul' : planInfo.name} · {req.durationMonths} {req.durationMonths === 1 ? 'mes' : 'meses'})
+                              ${req.amountUsd} USD ({req.requestType === 'verification' ? 'Insignia azul' : req.requestType === 'catalog_addon' ? `Catálogo +${Number(req.promotionSnapshot?.quantity || 0).toLocaleString('es-NI')} productos` : req.requestType === 'tool_addon' ? `Herramienta ${req.subscriptionPlanId || ''}` : `${planInfo.name} · ${req.durationMonths} ${req.durationMonths === 1 ? 'mes' : 'meses'}`})
                             </span>
                           </div>
                           <p className="text-xs text-[#5C5B57]">
@@ -1231,7 +1245,7 @@ export function PlatformAdminPanel({ onNavigate, onSignOut }: PlatformAdminPanel
                                 className="min-h-[36px] px-3.5 py-1.5 inline-flex items-center gap-1 text-xs font-medium rounded-lg bg-[#1B5E3A] text-white hover:opacity-90 disabled:opacity-50 cursor-pointer"
                               >
                                 <CheckCircle2 className="w-3.5 h-3.5" />
-                                <span>{isBusy ? 'Procesando...' : req.requestType === 'verification' ? 'Confirmar pago recibido y aprobar insignia' : 'Confirmar pago y activar'}</span>
+                                <span>{isBusy ? 'Procesando...' : req.requestType === 'verification' ? 'Confirmar pago recibido y aprobar insignia' : req.requestType === 'catalog_addon' || req.requestType === 'tool_addon' ? 'Confirmar pago y activar complemento' : 'Confirmar pago y activar'}</span>
                               </button>
                             </div>
                           </>
@@ -1806,6 +1820,36 @@ export function PlatformAdminPanel({ onNavigate, onSignOut }: PlatformAdminPanel
                 <h2 className="text-sm font-semibold">Planes, precios mensuales y descuentos anuales</h2>
                 <p className="text-xs text-[#5C5B57]">Edita nombres, precios mensuales, beneficios y descuento anual. Los cambios se reflejan en los formularios de registro y renovación; no modifican ni cobran retroactivamente las suscripciones ya pagadas.</p>
               </div>
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                <section className="rounded-lg border border-black/10 bg-[#FAF9F6] p-3 space-y-3">
+                  <h3 className="text-xs font-semibold">Ampliaciones de productos del catálogo</h3>
+                  <p className="text-[11px] text-[#5C5B57]">El cliente podrá agregar estos paquetes a la capacidad incluida en su plan. El inventario interno no se limita.</p>
+                  {productCapacityAddons.map((addon) => (
+                    <div key={addon.id} className="grid grid-cols-2 gap-2">
+                      <label className="text-[11px] text-[#5C5B57]">Productos adicionales
+                        <input type="number" min={1} step={1} value={addon.quantity} onChange={(e) => setProductCapacityAddons((items) => items.map((item) => item.id === addon.id ? { ...item, quantity: Math.max(1, Number(e.target.value) || 1) } : item))} className="mt-1 w-full rounded border border-black/15 bg-white px-2 py-2 text-xs"/>
+                      </label>
+                      <label className="text-[11px] text-[#5C5B57]">Precio adicional (USD)
+                        <input type="number" min={0} step="0.01" value={addon.priceUsd} onChange={(e) => setProductCapacityAddons((items) => items.map((item) => item.id === addon.id ? { ...item, priceUsd: Math.max(0, Number(e.target.value) || 0) } : item))} className="mt-1 w-full rounded border border-black/15 bg-white px-2 py-2 text-xs"/>
+                      </label>
+                    </div>
+                  ))}
+                  <button type="button" onClick={() => setProductCapacityAddons((items) => [...items, { id: 'products-custom-' + Date.now(), quantity: 2000, priceUsd: 0 }])} className="min-h-8 rounded-md border border-dashed border-[#1B5E3A]/40 px-3 text-[11px] font-semibold text-[#1B5E3A]">Agregar otro paquete de productos</button>
+                </section>
+                <section className="rounded-lg border border-black/10 bg-[#FAF9F6] p-3 space-y-3">
+                  <h3 className="text-xs font-semibold">Herramientas que se pueden contratar por separado</h3>
+                  {toolAddons.map((addon) => (
+                    <div key={addon.id} className="grid grid-cols-2 gap-2">
+                      <label className="text-[11px] text-[#5C5B57]">Herramienta
+                        <input value={addon.label} onChange={(e) => setToolAddons((items) => items.map((item) => item.id === addon.id ? { ...item, label: e.target.value } : item))} className="mt-1 w-full rounded border border-black/15 bg-white px-2 py-2 text-xs"/>
+                      </label>
+                      <label className="text-[11px] text-[#5C5B57]">Precio por activación (USD)
+                        <input type="number" min={0} step="0.01" value={addon.priceUsd} onChange={(e) => setToolAddons((items) => items.map((item) => item.id === addon.id ? { ...item, priceUsd: Math.max(0, Number(e.target.value) || 0) } : item))} className="mt-1 w-full rounded border border-black/15 bg-white px-2 py-2 text-xs"/>
+                      </label>
+                    </div>
+                  ))}
+                </section>
+              </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {subscriptionPlans.map((plan) => (
                   <div key={plan.id} className="rounded-lg border border-black/10 bg-[#FAF9F6] p-3 space-y-2">
@@ -1819,6 +1863,24 @@ export function PlatformAdminPanel({ onNavigate, onSignOut }: PlatformAdminPanel
                     </div>
                     <label className="block text-[11px] text-[#5C5B57]">Descripción<textarea rows={2} value={plan.description || ''} onChange={(e) => setSubscriptionPlans((items) => items.map((item) => item.id === plan.id ? { ...item, description: e.target.value } : item))} className="mt-1 w-full rounded border border-black/15 bg-white px-2 py-2 text-xs" /></label>
                     <label className="block text-[11px] text-[#5C5B57]">Beneficios (un beneficio por línea)<textarea rows={4} value={(plan.features || []).join('\n')} onChange={(e) => setSubscriptionPlans((items) => items.map((item) => item.id === plan.id ? { ...item, features: e.target.value.split('\n').map((value) => value.trim()).filter(Boolean).slice(0, 12) } : item))} className="mt-1 w-full rounded border border-black/15 bg-white px-2 py-2 text-xs" /></label>
+                    <label className="block text-[11px] text-[#5C5B57]">Máximo de productos publicados en el catálogo
+                      <input type="number" min={1} max={1000000} step={1} value={plan.maxCatalogProducts ?? 2147483647} onChange={(e) => setSubscriptionPlans((items) => items.map((item) => item.id === plan.id ? { ...item, maxCatalogProducts: Math.max(1, Math.min(1000000, Number.parseInt(e.target.value, 10) || 1)) } : item))} className="mt-1 w-full rounded border border-black/15 bg-white px-2 py-2 text-xs" />
+                    </label>
+                    <div className="space-y-2 rounded border border-black/10 bg-white p-2">
+                      <p className="text-[11px] font-semibold text-[#343A35]">Herramientas incluidas en este plan</p>
+                      {([
+                        ['store', 'Tienda y catálogo'],
+                        ['pos', 'Sistema POS'],
+                        ['accounting', 'Sistema contable'],
+                        ['multiStore', 'Multitiendas'],
+                        ['advanced', 'Todas las herramientas avanzadas'],
+                      ] as const).map(([key, label]) => (
+                        <label key={key} className="flex items-center gap-2 text-[11px] text-[#5C5B57]">
+                          <input type="checkbox" checked={plan.tools?.[key] ?? (plan.id === 'trial-month' ? key === 'store' : true)} onChange={(e) => setSubscriptionPlans((items) => items.map((item) => item.id === plan.id ? { ...item, tools: { store: item.tools?.store ?? true, pos: item.tools?.pos ?? false, accounting: item.tools?.accounting ?? false, multiStore: item.tools?.multiStore ?? false, advanced: item.tools?.advanced ?? false, [key]: e.target.checked } } : item))} />
+                          {label}
+                        </label>
+                      ))}
+                    </div>
                     <p className="text-[10px] text-[#5C5B57]">Nivel de acceso y límites asociados: {plan.plan}</p>
                     <p className="text-[10px] font-semibold text-[#1B5E3A]">{plan.id === 'trial-month' ? 'Un mes por $1' : 'Anual con descuento: $' + (plan.priceUsd * 12 * (1 - (plan.annualDiscountPercent ?? 20) / 100)).toFixed(2) + ' USD'}</p>
                   </div>
@@ -1948,10 +2010,10 @@ export function PlatformAdminPanel({ onNavigate, onSignOut }: PlatformAdminPanel
             <div className="px-4 py-3 border-b border-black/10 flex items-center justify-between gap-2">
               <div className="min-w-0">
                 <p className="text-sm font-semibold truncate">
-                  {previewReceiptReq.requestType === 'verification' ? 'Verificación · ' : 'Comprobante · '}{previewReceiptReq.storeName}
+                  {previewReceiptReq.requestType === 'verification' ? 'Verificación · ' : previewReceiptReq.requestType === 'catalog_addon' || previewReceiptReq.requestType === 'tool_addon' ? 'Complemento · ' : 'Comprobante · '}{previewReceiptReq.storeName}
                 </p>
                 <p className="text-[11px] text-[#5C5B57] tabular-nums">
-                  ${previewReceiptReq.amountUsd} USD · {previewReceiptReq.durationMonths} meses · {previewReceiptReq.bankName} {previewReceiptReq.bankAccount}
+                  ${previewReceiptReq.amountUsd} USD · {previewReceiptReq.requestType === 'catalog_addon' || previewReceiptReq.requestType === 'tool_addon' ? 'pago único' : previewReceiptReq.durationMonths + ' meses'} · {previewReceiptReq.bankName} {previewReceiptReq.bankAccount}
                   {previewReceiptReq.referenceNumber ? ` · Ref: ${previewReceiptReq.referenceNumber}` : ''}
                 </p>
               </div>
@@ -2017,7 +2079,7 @@ export function PlatformAdminPanel({ onNavigate, onSignOut }: PlatformAdminPanel
                     onClick={() => handleApprovePayment(previewReceiptReq)}
                     className="min-h-[38px] px-4 py-1.5 text-xs font-medium rounded-lg bg-[#1B5E3A] text-white hover:opacity-90 cursor-pointer"
                   >
-                    {processingPaymentId === previewReceiptReq.id ? 'Procesando aprobación…' : previewReceiptReq.requestType === 'verification' ? 'Confirmar pago recibido y aprobar insignia azul' : 'Confirmar pago y activar tienda'}
+                    {processingPaymentId === previewReceiptReq.id ? 'Procesando aprobación…' : previewReceiptReq.requestType === 'verification' ? 'Confirmar pago recibido y aprobar insignia azul' : previewReceiptReq.requestType === 'catalog_addon' || previewReceiptReq.requestType === 'tool_addon' ? 'Confirmar pago y activar complemento' : 'Confirmar pago y activar tienda'}
                   </button>
                 </>
               )}

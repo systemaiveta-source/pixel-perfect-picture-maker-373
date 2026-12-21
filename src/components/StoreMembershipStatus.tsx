@@ -18,7 +18,7 @@ export function StoreMembershipStatus({ store, availablePlans = [] }: { store: S
   const hours = totalSeconds === null ? 0 : Math.floor((totalSeconds % 86400) / 3600);
   const minutes = totalSeconds === null ? 0 : Math.floor((totalSeconds % 3600) / 60);
   const seconds = totalSeconds === null ? 0 : totalSeconds % 60;
-  const planName = availablePlans.find((plan) => plan.enabled && plan.id !== 'trial-month' && plan.plan === store.plan)?.label || PLAN_CATALOG[store.plan]?.name || store.plan;
+  const planName = availablePlans.find((plan) => plan.enabled && plan.id === store.membershipPlanId)?.label || availablePlans.find((plan) => plan.enabled && plan.id !== 'trial-month' && plan.plan === store.plan)?.label || PLAN_CATALOG[store.plan]?.name || store.plan;
   const membershipState = store.membershipStatus || (store.status === 'suspended' ? 'suspended' : expiresAt ? 'active' : 'unassigned');
 
   return (

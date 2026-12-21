@@ -18,6 +18,8 @@ import type {
   OrderTrackingRecord,
   PaymentRequestRecord,
   PlatformSettingsRecord,
+  ProductCapacityAddonConfig,
+  ToolAddonConfig,
   PaymentMethodConfig,
   SubscriptionPlanConfig,
   ProductRecord,
@@ -141,13 +143,21 @@ export const DEFAULT_PLATFORM_PLANS: PlatformSettingsRecord = {
   businessMaxStorageMb: 1024,
   enterpriseMaxProducts: 2147483647,
   enterpriseMaxStorageMb: 2048,
+  productCapacityAddons: [50, 100, 150, 250, 400, 500, 1000, 10000].map((quantity) => ({ id: `products-${quantity}`, quantity, priceUsd: 0 })),
+  toolAddons: [
+    { id: 'pos', label: 'Sistema POS', priceUsd: 0 },
+    { id: 'accounting', label: 'Sistema contable', priceUsd: 0 },
+    { id: 'multiStore', label: 'Multitiendas', priceUsd: 0 },
+    { id: 'advanced', label: 'Herramientas avanzadas', priceUsd: 0 },
+  ],
   subscriptionPlans: [
     { id: 'trial-month', label: 'Mes de prueba', durationMonths: 1, priceUsd: 1, annualDiscountPercent: 0, description: 'Primer mes de prueba por $1', features: ['Acceso durante 30 días', 'Catálogo digital y pedidos por WhatsApp', 'Soporte: únicamente asistencia de instalación; no incluye soporte técnico', 'Publicidad en redes sociales: no incluida'], plan: 'free', enabled: true },
-    { id: 'initial', label: 'Inicial', durationMonths: 1, priceUsd: 5, annualDiscountPercent: 20, description: 'Para comenzar a vender con tu propio catálogo.', features: PLAN_CATALOG.free.features, plan: 'free', enabled: true },
-    { id: 'gold', label: 'Pro', durationMonths: 1, priceUsd: 15, annualDiscountPercent: 20, description: 'Para comercios en crecimiento.', features: PLAN_CATALOG.pro.features, plan: 'pro', enabled: true },
+    { id: 'initial', label: 'Tienda', durationMonths: 1, priceUsd: 5, annualDiscountPercent: 20, description: 'Tienda y catálogo público, sin POS ni contabilidad.', features: ['Tienda editable y catálogo público', '50 productos publicados incluidos', 'Carrito y pedidos por WhatsApp'], maxCatalogProducts: 50, tools: { store: true, pos: false, accounting: false, multiStore: false, advanced: false }, plan: 'free', enabled: true },
+    { id: 'gold', label: 'Tienda + POS', durationMonths: 1, priceUsd: 15, annualDiscountPercent: 20, description: 'Catálogo y punto de venta.', features: ['Tienda y catálogo público', '250 productos publicados incluidos', 'Sistema POS'], maxCatalogProducts: 250, tools: { store: true, pos: true, accounting: false, multiStore: false, advanced: false }, plan: 'pro', enabled: true },
     { id: 'pro-plus', label: 'Plan US$15 (legado)', durationMonths: 1, priceUsd: 15, annualDiscountPercent: 20, description: 'Opción anterior desactivada para nuevas contrataciones.', features: PLAN_CATALOG.pro.features, plan: 'pro', enabled: false },
-    { id: 'business', label: 'Empresarial', durationMonths: 1, priceUsd: 25, annualDiscountPercent: 20, description: 'Para equipos y negocios con inventario amplio.', features: PLAN_CATALOG.business.features, plan: 'business', enabled: true },
-    { id: 'corporate', label: 'Corporativo', durationMonths: 1, priceUsd: 35, annualDiscountPercent: 20, description: 'Para operaciones con múltiples agentes y tiendas.', features: PLAN_CATALOG.enterprise.features, plan: 'enterprise', enabled: true },
+    { id: 'business', label: 'Tienda + POS + Contabilidad', durationMonths: 1, priceUsd: 25, annualDiscountPercent: 20, description: 'Operación comercial y contabilidad integrada.', features: ['Tienda y catálogo público', '500 productos publicados incluidos', 'Sistema POS', 'Sistema contable'], maxCatalogProducts: 500, tools: { store: true, pos: true, accounting: true, multiStore: false, advanced: false }, plan: 'business', enabled: true },
+    { id: 'multistore', label: 'Multitiendas', durationMonths: 1, priceUsd: 0, annualDiscountPercent: 20, description: 'Varias tiendas con POS y contabilidad.', features: ['Catálogo de hasta 5,000 productos', 'Multitiendas', 'Sistema POS', 'Sistema contable'], maxCatalogProducts: 5000, tools: { store: true, pos: true, accounting: true, multiStore: true, advanced: false }, plan: 'enterprise', enabled: false },
+    { id: 'corporate', label: 'Empresarial completo', durationMonths: 1, priceUsd: 35, annualDiscountPercent: 20, description: 'Todas las herramientas de WhatsShop.', features: ['Todas las herramientas', '20,000 productos publicados incluidos', 'Multitiendas, POS y contabilidad avanzada'], maxCatalogProducts: 20000, tools: { store: true, pos: true, accounting: true, multiStore: true, advanced: true }, plan: 'enterprise', enabled: true },
   ],
   advertisingPricing: {
     category: { day: 5, week: 15, month: 25 },
@@ -1612,7 +1622,34 @@ export async function getAllPlatformOrdersForAdmin(): Promise<{orders:OrderRecor
 export async function getPlatformSettings(): Promise<PlatformSettingsRecord> {
   const { data, error } = await supabase.from('platform_settings').select('*').eq('id','plans').maybeSingle();
   if (error || !data) return DEFAULT_PLATFORM_PLANS;
-  return fromSupabaseRow<PlatformSettingsRecord>(data);
+  const saved = fromSupabaseRow<PlatformSettingsRecord>(data);
+  const defaults = DEFAULT_PLATFORM_PLANS;
+  const savedPlans = saved.subscriptionPlans || [];
+  const mergedPlans = savedPlans.map((plan) => {
+    const fallback = (defaults.subscriptionPlans || []).find((item) => item.id === plan.id);
+    if (!fallback) return plan;
+    const legacyFeatures = (plan.features || []).filter((feature) =>
+      !feature.toLowerCase().includes('pos incluido como beneficio de la membresía')
+    );
+    return {
+      ...fallback,
+      ...plan,
+      maxCatalogProducts: plan.maxCatalogProducts ?? fallback.maxCatalogProducts,
+      tools: { ...(fallback.tools || {}), ...(plan.tools || {}) },
+      features: Array.from(new Set([...legacyFeatures, ...(fallback.features || [])])),
+    };
+  });
+  // Introduce the new multistore option without deleting or reordering any
+  // existing administrator-configured plans.
+  const missingMultistore = (defaults.subscriptionPlans || []).find((item) => item.id === 'multistore');
+  if (missingMultistore && !mergedPlans.some((item) => item.id === 'multistore')) mergedPlans.push(missingMultistore);
+  return {
+    ...defaults,
+    ...saved,
+    subscriptionPlans: mergedPlans.length ? mergedPlans : defaults.subscriptionPlans,
+    productCapacityAddons: saved.productCapacityAddons?.length ? saved.productCapacityAddons : defaults.productCapacityAddons,
+    toolAddons: saved.toolAddons?.length ? saved.toolAddons : defaults.toolAddons,
+  };
 }
 
 export async function savePlatformSettings(settings: Omit<PlatformSettingsRecord,'id'|'updatedAt'>): Promise<void> {
@@ -1623,6 +1660,8 @@ export async function savePlatformSettings(settings: Omit<PlatformSettingsRecord
     enterprise_max_products: settings.enterpriseMaxProducts ?? 5000,
     enterprise_max_storage_mb: settings.enterpriseMaxStorageMb ?? 2048,
     subscription_plans: settings.subscriptionPlans ?? DEFAULT_PLATFORM_PLANS.subscriptionPlans,
+    product_capacity_addons: settings.productCapacityAddons ?? DEFAULT_PLATFORM_PLANS.productCapacityAddons,
+    tool_addons: settings.toolAddons ?? DEFAULT_PLATFORM_PLANS.toolAddons,
     payment_methods: settings.paymentMethods ?? DEFAULT_PLATFORM_PLANS.paymentMethods,
     advertising_pricing: settings.advertisingPricing ?? DEFAULT_PLATFORM_PLANS.advertisingPricing,
   }});
@@ -1630,13 +1669,34 @@ export async function savePlatformSettings(settings: Omit<PlatformSettingsRecord
   await logSensitiveAction('UPDATE_PLATFORM_PLANS_AND_PAYMENTS','platform_settings','plans','Límites, precios, duraciones y métodos de pago actualizados');
 }
 
-export async function getSubscriptionConfiguration(): Promise<{ subscriptionPlans: SubscriptionPlanConfig[]; paymentMethods: PaymentMethodConfig[] }> {
+export async function getSubscriptionConfiguration(): Promise<{ subscriptionPlans: SubscriptionPlanConfig[]; paymentMethods: PaymentMethodConfig[]; productCapacityAddons: ProductCapacityAddonConfig[]; toolAddons: ToolAddonConfig[] }> {
   const settings = await getPlatformSettings();
   return {
     subscriptionPlans: settings.subscriptionPlans || DEFAULT_PLATFORM_PLANS.subscriptionPlans || [],
     paymentMethods: settings.paymentMethods || DEFAULT_PLATFORM_PLANS.paymentMethods || [],
+    productCapacityAddons: settings.productCapacityAddons || DEFAULT_PLATFORM_PLANS.productCapacityAddons || [],
+    toolAddons: settings.toolAddons || DEFAULT_PLATFORM_PLANS.toolAddons || [],
   };
 }
+export async function requestStoreCatalogAddonPayment(
+  profile: UserProfile, store: StoreRecord, addonType: 'products' | 'tool', addonId: string,
+  receiptImageUrl: string, referenceNumber: string, paymentMethod: PaymentMethodConfig
+): Promise<PaymentRequestRecord> {
+  if (store.ownerUid !== profile.uid) throw new Error('No tienes permiso para comprar complementos para esta tienda.');
+  if (!receiptImageUrl.trim()) throw new Error('Adjunta el comprobante de pago.');
+  if (!paymentMethod.enabled || !paymentMethod.subscriptions) throw new Error('El método de pago no acepta complementos.');
+  const { data, error } = await supabase.rpc('submit_store_catalog_addon_payment', {
+    p_store_id: store.id, p_addon_type: addonType, p_addon_id: addonId,
+    p_receipt_image_url: receiptImageUrl.trim().slice(0, 1000),
+    p_reference_number: referenceNumber.trim().slice(0, 120), p_payment_method_id: paymentMethod.id,
+  });
+  if (error) throw new Error(error.message);
+  if (!data) throw new Error('No se recibió confirmación de la solicitud del complemento.');
+  await logSensitiveAction('SUBMIT_CATALOG_ADDON_PAYMENT','payment_request',String(data.id),
+    'Solicitud de complemento ' + addonId + ' para tienda ' + store.slug + '; pendiente de aprobación.');
+  return fromSupabaseRow<PaymentRequestRecord>(data);
+}
+
 export async function requestSubscriptionUpgrade(profile: UserProfile, store: StoreRecord, option: SubscriptionPlanConfig, receiptImageUrl: string, referenceNumber: string, paymentMethod: PaymentMethodConfig, annualBilling = false, documents?: { documentType: 'identity' | 'business_registration'; storagePath: string }[]): Promise<PaymentRequestRecord> {
   if (store.ownerUid !== profile.uid) throw new Error('No tienes permiso para cambiar la membresía de esta tienda.');
   const planOrder: UserPlanId[] = ['free', 'pro', 'business', 'enterprise'];
@@ -1990,7 +2050,10 @@ export async function getAllPaymentRequestsForAdmin():Promise<PaymentRequestReco
 }
 
 export async function adminApprovePaymentRequest(req:PaymentRequestRecord):Promise<void>{
-  const {error}=await supabase.rpc('admin_approve_payment_request',{p_request_id:req.id});
+  const rpcName = req.requestType === 'catalog_addon' || req.requestType === 'tool_addon'
+    ? 'admin_approve_catalog_addon_payment'
+    : 'admin_approve_payment_request';
+  const {error}=await supabase.rpc(rpcName,{p_request_id:req.id});
   if(error)throw new Error(error.message);
 }
 

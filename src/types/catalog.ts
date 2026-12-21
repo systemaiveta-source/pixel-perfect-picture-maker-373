@@ -411,6 +411,10 @@ export interface SubscriptionPlanConfig {
   annualDiscountPercent?: number;
   description?: string;
   features?: string[];
+  /** Maximum public catalog products included in a newly purchased plan. */
+  maxCatalogProducts?: number;
+  /** Independent modules granted by this plan; omitted on legacy plans to preserve existing access. */
+  tools?: { store?: boolean; pos?: boolean; accounting?: boolean; multiStore?: boolean; advanced?: boolean };
   plan: UserPlanId;
   enabled: boolean;
 }
@@ -435,6 +439,9 @@ export interface AdvertisingPricingConfig {
   homepage: { day: number; week: number; month: number };
 }
 
+export interface ProductCapacityAddonConfig { id: string; quantity: number; priceUsd: number; }
+export interface ToolAddonConfig { id: string; label: string; priceUsd: number; }
+
 export interface PlatformSettingsRecord {
   id: string;
   freeMaxProducts: number;
@@ -446,6 +453,8 @@ export interface PlatformSettingsRecord {
   enterpriseMaxProducts?: number;
   enterpriseMaxStorageMb?: number;
   subscriptionPlans?: SubscriptionPlanConfig[];
+  productCapacityAddons?: ProductCapacityAddonConfig[];
+  toolAddons?: ToolAddonConfig[];
   paymentMethods?: PaymentMethodConfig[];
   advertisingPricing: AdvertisingPricingConfig;
   updatedAt?: unknown;
@@ -462,7 +471,9 @@ export interface PaymentRequestRecord {
   plan: UserPlanId;
   amountUsd: number;
   durationMonths: number;
-  requestType?: 'subscription' | 'verification';
+  requestType?: 'subscription' | 'verification' | 'catalog_addon' | 'tool_addon';
+  subscriptionPlanId?: string;
+  promotionSnapshot?: Record<string, unknown>;
   paymentMethodId?: string;
   paymentMethodName?: string;
   paymentCheckoutUrl?: string;
