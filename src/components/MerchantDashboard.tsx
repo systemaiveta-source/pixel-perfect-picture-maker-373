@@ -1344,7 +1344,8 @@ export function MerchantDashboard({
           `Hola ${order.customerName}, confirmamos tu pago y tu pedido #${order.id.slice(-6).toUpperCase()} en ${store?.storeName || config?.storeName || 'WhatsShop'} está CONFIRMADO.`,
           oberDispatch ? `OBER recibió la solicitud de entrega. Estado: ${oberDispatch.status}.` : 'El comercio está preparando tu pedido.',
           `Consulta el estado aquí: ${trackingUrl}`,
-        ].join('\n');
+        ].join('
+');
         const destination = `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
         if (whatsappWindow && !whatsappWindow.closed) whatsappWindow.location.replace(destination);
         else window.location.assign(destination);
@@ -1394,13 +1395,15 @@ export function MerchantDashboard({
               `¡Hola ${targetOrder.customerName}! Tu pedido #${orderId.slice(-6).toUpperCase()} en ${store?.storeName || config.storeName} ahora está: ${statusLabel}.`,
               '¡Gracias por tu compra! Puedes consultar el seguimiento y calificar tu experiencia aquí:',
               trackingUrl,
-            ].join('\n')
+            ].join('
+')
           : [
               `Hola ${targetOrder.customerName}, el estado de tu pedido #${orderId.slice(-6).toUpperCase()} en ${store?.storeName || config.storeName} cambió a: ${statusLabel}.`,
               noteToSave.trim() ? `Detalle: ${noteToSave.trim()}.` : '',
               'Consulta el estado actualizado de tu pedido aquí:',
               trackingUrl,
-            ].filter(Boolean).join('\n');
+            ].filter(Boolean).join('
+');
         const customerPhone = targetCustomerPhone;
         const destination = `https://wa.me/${customerPhone}?text=${encodeURIComponent(message)}`;
         // iOS Safari may block or discard a pre-opened blank tab. Fall back to
@@ -1466,21 +1469,25 @@ export function MerchantDashboard({
               `Hola ${order.customerName}, tu pedido #${orderNumber} en ${storeName} está CONFIRMADO.`,
               'El chofer recibió la solicitud y se dirige al comercio para recoger tu pedido.',
               'Puedes consultar el estado actualizado aquí:', trackingUrl,
-            ].join('\\n')
+            ].join('\
+')
           : nextStatus === 'preparing'
             ? [
                 `Hola ${order.customerName}, el chofer ya llegó al comercio de ${storeName}. Estamos preparando tu pedido para entregárselo.`,
                 'Consulta el seguimiento aquí:', trackingUrl,
-              ].join('\\n')
+              ].join('\
+')
             : nextStatus === 'shipped'
               ? [
                   `Hola ${order.customerName}, tu pedido #${orderNumber} de ${storeName} ya fue recogido y está EN CAMINO a tu dirección.`,
                   'Consulta el seguimiento actualizado aquí:', trackingUrl,
-                ].join('\\n')
+                ].join('\
+')
               : [
                   `¡Hola ${order.customerName}! El chofer confirmó que tu pedido #${orderNumber} de ${storeName} fue ENTREGADO.`,
                   '¡Gracias por comprar! Puedes consultar el seguimiento y calificar tu experiencia aquí:', trackingUrl,
-                ].join('\\n');
+                ].join('\
+');
         const destination = `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
         if (whatsappWindow && !whatsappWindow.closed) whatsappWindow.location.replace(destination);
         else window.location.assign(destination);
@@ -2131,7 +2138,14 @@ export function MerchantDashboard({
           </section>
         )}
 
-        {section === 'location' && store && (\n          <section className="space-y-4 rounded-2xl border border-emerald-200 bg-white p-4 shadow-sm dark:border-emerald-900 dark:bg-slate-900 sm:p-6">\n            <div><h2 className="text-xl font-bold text-slate-900 dark:text-slate-100">Ubicación GPS de la tienda</h2><p className="mt-1 text-sm text-slate-600 dark:text-slate-300">Registra y guarda el punto fijo de recogida para que Ober pueda recibir pedidos aunque el teléfono del comercio esté apagado o la aplicación esté cerrada.</p></div>\n            <StorePickupLocationEditor key={store.id} store={store} onSaved={() => { void loadStoreData(store.slug); }} />\n          </section>\n        )}\n\n        {section === 'checkout' && store && (
+        {section === 'location' && store && (
+          <section className="space-y-4 rounded-2xl border border-emerald-200 bg-white p-4 shadow-sm dark:border-emerald-900 dark:bg-slate-900 sm:p-6">
+            <div><h2 className="text-xl font-bold text-slate-900 dark:text-slate-100">Ubicación GPS de la tienda</h2><p className="mt-1 text-sm text-slate-600 dark:text-slate-300">Registra y guarda el punto fijo de recogida para que Ober pueda recibir pedidos aunque el teléfono del comercio esté apagado o la aplicación esté cerrada.</p></div>
+            <StorePickupLocationEditor key={store.id} store={store} onSaved={() => { void loadStoreData(store.slug); }} />
+          </section>
+        )}
+
+        {section === 'checkout' && store && (
           <StoreCheckoutSettings
             key={store.id}
             store={store}
@@ -2644,7 +2658,8 @@ export function MerchantDashboard({
                         `Entrega: ${order.customerAddress || 'Por coordinar'}`,
                         `Notas: ${order.notes || 'Sin notas adicionales'}`,
                         `Seguimiento: ${trackingUrl}`,
-                      ].join('\n')
+                      ].join('
+')
                     : '';
                   const agentWa = assignedAgent
                     ? `https://wa.me/${assignedAgent.whatsappNumber.replace(/[^0-9]/g, '')}?text=${encodeURIComponent(agentOrderMessage)}`
@@ -2997,7 +3012,8 @@ export function MerchantDashboard({
                                     `Estado actual: ${getOrderStatusLabel(order.status)}`,
                                     'Abre este enlace privado para cambiar el estado del pedido:',
                                     privateUrl,
-                                  ].join('\\n');
+                                  ].join('\
+');
                                   const destination = `https://wa.me/${ownerWhatsApp}?text=${encodeURIComponent(message)}`;
                                   if (popup) popup.location.href = destination;
                                   else window.location.href = destination;
