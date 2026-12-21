@@ -46,10 +46,9 @@ Deno.serve(async (req: Request) => {
   if (search) storeQuery = storeQuery.ilike("store_name", `%${search}%`);
 
   let directoryQuery = admin.from("business_directory_entries")
-    .select("id,business_name,slug,category,description,logo_url,phone,whatsapp_number,address,city,region,country_code,latitude,longitude,google_maps_url,created_at")
+    .select("id,store_id,business_name,slug,category,description,logo_url,phone,whatsapp_number,address,city,region,country_code,latitude,longitude,google_maps_url,membership_status,membership_expires_at,created_at")
     .eq("is_published", true).eq("membership_status", "active")
     .or(`membership_expires_at.is.null,membership_expires_at.gt.${now}`)
-    .is("store_id", null)
     .order("created_at", { ascending: false }).limit(limit);
   if (category) directoryQuery = directoryQuery.eq("category", category);
   if (country) directoryQuery = directoryQuery.eq("country_code", country);
@@ -64,7 +63,10 @@ Deno.serve(async (req: Request) => {
     return json({ error: "No se pudo cargar el directorio de comercios." }, 500);
   }
 
-  const storeResults = (stores || []).map((store) => ({
+  const directoryByStore = new Map((entries || []).filter((entry) => entry.store_id).map((entry) => [entry.store_id, entry]));
+  const storeResults = (stores || []).map((store) => {
+    const membership = directoryByStore.get(store.id);
+    return ({
     id: store.id, name: store.store_name, slug: store.slug,
     category: store.store_category || "tienda", tagline: store.tagline || "",
     description: store.tagline || "", logoUrl: store.logo_url || "",
@@ -73,8 +75,11 @@ Deno.serve(async (req: Request) => {
     phone: store.whatsapp_number || "", whatsappNumber: store.whatsapp_number || "",
     googleMapsUrl: "", countryCode: store.store_country_code || store.country_code || "",
     hasStore: true, source: "whatsshop",
-  }));
-  const directoryResults = (entries || []).map((entry) => ({
+    directoryMembership: membership?.membership_status || null,
+    directoryMembershipExpiresAt: membership?.membership_expires_at || null,
+  });
+  });
+  const directoryResults = (entries || []).filter((entry) => !entry.store_id).map((entry) => ({
     id: entry.id, name: entry.business_name, slug: entry.slug,
     category: entry.category || "otros", tagline: "", description: entry.description || "",
     logoUrl: entry.logo_url || "", city: entry.city || "", region: entry.region || "",
