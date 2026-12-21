@@ -31,32 +31,72 @@ Deno.serve(async (req: Request) => {
   const params = new URL(req.url).searchParams;
   const search = (params.get("q") || "").trim().slice(0, 60).replace(/[%,()]/g, "");
   const category = (params.get("category") || "").trim().slice(0, 40);
-  const country = (params.get("country") || "").trim().toUpperCase().slice(0, 2);
+  const country = (params.get("country") || "").trim().toUpperCase().slice(0, 4);
   const limit = Math.min(100, Math.max(1, Number.parseInt(params.get("limit") || "50", 10) || 50));
   const now = new Date().toISOString();
-
   const admin = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
-  let query = admin.from("stores")
-    .select("id,store_name,slug,store_category,tagline,logo_url,city,store_country_code,country_code,created_at")
+
+  let storeQuery = admin.from("stores")
+    .select("id,store_name,slug,store_category,tagline,logo_url,city,region,store_address,latitude,longitude,whatsapp_number,store_country_code,country_code,created_at")
     .eq("published", true).eq("status", "active").eq("is_business_branch", false)
     .or(`subscription_expires_at.is.null,subscription_expires_at.gt.${now}`)
     .order("created_at", { ascending: false }).limit(limit);
+  if (category) storeQuery = storeQuery.eq("store_category", category);
+  if (country) storeQuery = storeQuery.or(`store_country_code.eq.${country},country_code.eq.${country}`);
+  if (search) storeQuery = storeQuery.ilike("store_name", `%${search}%`);
 
-  if (category) query = query.eq("store_category", category);
-  if (country) query = query.or(`store_country_code.eq.${country},country_code.eq.${country}`);
-  if (search) query = query.ilike("store_name", `%${search}%`);
+  let directoryQuery = admin.from("business_directory_entries")
+    .select("id,store_id,business_name,slug,category,description,logo_url,phone,whatsapp_number,address,city,region,country_code,latitude,longitude,google_maps_url,membership_status,membership_expires_at,created_at")
+    .eq("is_published", true).eq("membership_status", "active")
+    .order("created_at", { ascending: false }).limit(500);
 
-  const { data, error } = await query;
-  if (error) {
-    console.error("Ober marketplace directory query failed", { code: error.code, message: error.message });
+  const [{ data: stores, error: storeError }, { data: entries, error: directoryError }] = await Promise.all([storeQuery, directoryQuery]);
+  if (storeError || directoryError) {
+    console.error("Ober marketplace directory query failed", {
+      storeCode: storeError?.code, directoryCode: directoryError?.code,
+      directoryMessage: directoryError?.message,
+    });
     return json({ error: "No se pudo cargar el directorio de comercios." }, 500);
   }
 
-  const stores = (data || []).map((store) => ({
+  const activeEntries = (entries || []).filter((entry) =>
+    !entry.membership_expires_at || new Date(entry.membership_expires_at).getTime() > Date.now()
+  );
+  const eligibleEntries = activeEntries.filter((entry) => {
+    if (entry.store_id) return false;
+    const matchesCategory = !category || entry.category === category;
+    const matchesCountry = !country || entry.country_code === country;
+    const term = search.toLocaleLowerCase();
+    const matchesSearch = !term || [entry.business_name, entry.address, entry.city].some((value) => String(value || "").toLocaleLowerCase().includes(term));
+    return matchesCategory && matchesCountry && matchesSearch;
+  });
+  const directoryByStore = new Map(activeEntries.filter((entry) => entry.store_id).map((entry) => [entry.store_id, entry]));
+  const storeResults = (stores || []).map((store) => {
+    const membership = directoryByStore.get(store.id);
+    return ({
     id: store.id, name: store.store_name, slug: store.slug,
     category: store.store_category || "tienda", tagline: store.tagline || "",
-    logoUrl: store.logo_url || "", city: store.city || "",
-    countryCode: store.store_country_code || store.country_code || "",
+    description: store.tagline || "", logoUrl: store.logo_url || "",
+    city: store.city || "", region: store.region || "", address: store.store_address || "",
+    latitude: store.latitude, longitude: store.longitude,
+    phone: store.whatsapp_number || "", whatsappNumber: store.whatsapp_number || "",
+    googleMapsUrl: "", countryCode: store.store_country_code || store.country_code || "",
+    hasStore: true, source: "whatsshop",
+    directoryMembership: membership?.membership_status || null,
+    directoryMembershipExpiresAt: membership?.membership_expires_at || null,
+  });
+  });
+  const directoryResults = eligibleEntries.filter((entry) => !entry.store_id).map((entry) => ({
+    id: entry.id, name: entry.business_name, slug: entry.slug,
+    category: entry.category || "otros", tagline: "", description: entry.description || "",
+    logoUrl: entry.logo_url || "", city: entry.city || "", region: entry.region || "",
+    address: entry.address || "", latitude: entry.latitude, longitude: entry.longitude,
+    phone: entry.phone || "", whatsappNumber: entry.whatsapp_number || "",
+    googleMapsUrl: entry.google_maps_url || "", countryCode: entry.country_code || "",
+    hasStore: false, source: "directory",
   }));
-  return json({ stores, count: stores.length, source: "WhatsShop" });
+  const results = [...storeResults, ...directoryResults]
+    .sort((a, b) => a.name.localeCompare(b.name, "es"))
+    .slice(0, limit * 2);
+  return json({ stores: results, count: results.length, source: "WhatsShop + Ober Directory" });
 });

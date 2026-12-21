@@ -1,0 +1,282 @@
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { Store, Upload } from 'lucide-react';
+import { supabase } from '../lib/supabase';
+import { STORE_CATEGORIES } from '../data/storeCategories';
+
+type DirectoryEntry = {
+  id: string;
+  store_id: string | null;
+  business_name: string;
+  slug: string;
+  category: string;
+  description: string;
+  logo_url: string;
+  phone: string;
+  whatsapp_number: string;
+  owner_contact_name: string;
+  address: string;
+  city: string;
+  region: string;
+  country_code: string;
+  latitude: number | null;
+  longitude: number | null;
+  google_maps_url: string;
+  registration_source: 'admin_visit' | 'whatsapp_location' | 'manual_address';
+  membership_status: 'pending' | 'active' | 'expired' | 'suspended';
+  membership_plan: 'monthly' | 'annual';
+  membership_started_at: string | null;
+  membership_expires_at: string | null;
+  last_payment_amount_usd: number | null;
+  is_published: boolean;
+  created_at: string;
+};
+
+const EMPTY_FORM = {
+  store_id: '', business_name: '', slug: '', category: 'otros', description: '', logo_url: '',
+  phone: '', whatsapp_number: '', owner_contact_name: '', address: '', city: '',
+  region: '', country_code: '+505', latitude: '', longitude: '', google_maps_url: '',
+  registration_source: 'admin_visit' as DirectoryEntry['registration_source'],
+  membership_plan: 'monthly' as DirectoryEntry['membership_plan'],
+  membership_status: 'pending' as DirectoryEntry['membership_status'],
+  membership_expires_at: '', is_published: false,
+};
+
+const categories = STORE_CATEGORIES.map((category) => category.id);
+
+function membershipExpiry(months: number): string {
+  const date = new Date();
+  date.setMonth(date.getMonth() + months);
+  return date.toISOString();
+}
+
+function parseCoordinates(value: string): { latitude: string; longitude: string } | null {
+  const patterns = [
+    /@(-?\d{1,2}\.\d+),\s*(-?\d{1,3}\.\d+)/,
+    /[?&](?:q|query|ll)=(-?\d{1,2}\.\d+),\s*(-?\d{1,3}\.\d+)/,
+    /!3d(-?\d{1,2}\.\d+)!4d(-?\d{1,3}\.\d+)/,
+  ];
+  for (const pattern of patterns) {
+    const match = value.match(pattern);
+    if (match) return { latitude: match[1], longitude: match[2] };
+  }
+  return null;
+}
+
+export function BusinessDirectoryAdminManager() {
+  const [entries, setEntries] = useState<DirectoryEntry[]>([]);
+  const [existingStores, setExistingStores] = useState<Array<{id:string;store_name:string;slug:string;store_category:string;tagline:string;logo_url:string;whatsapp_number:string;store_address:string;city:string;region:string;store_country_code:string;latitude:number|null;longitude:number|null}>>([]);
+  const [form, setForm] = useState({ ...EMPTY_FORM });
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const [search, setSearch] = useState('');
+  const [feedback, setFeedback] = useState('');
+
+  const load = async () => {
+    setLoading(true);
+    const [{ data, error }, { data: stores, error: storesError }] = await Promise.all([
+      supabase.from('business_directory_entries').select('*').order('created_at', { ascending: false }).limit(500),
+      supabase.from('stores').select('id,store_name,slug,store_category,tagline,logo_url,whatsapp_number,store_address,city,region,store_country_code,latitude,longitude').eq('is_business_branch', false).order('store_name').limit(1000),
+    ]);
+    if (error) setFeedback(error.message);
+    else setEntries((data || []) as DirectoryEntry[]);
+    if (storesError) setFeedback(storesError.message);
+    else setExistingStores((stores || []) as typeof existingStores);
+    setLoading(false);
+  };
+
+  useEffect(() => { void load(); }, []);
+
+  const visibleEntries = useMemo(() => {
+    const q = search.trim().toLocaleLowerCase();
+    return q ? entries.filter((entry) =>
+      [entry.business_name, existingStores.find(store => store.id === entry.store_id)?.store_name, entry.category, entry.city, entry.address].some((value) => String(value || '').toLocaleLowerCase().includes(q))
+    ) : entries;
+  }, [entries, search, existingStores]);
+
+  const setField = (key: keyof typeof EMPTY_FORM, value: string | boolean) =>
+    setForm((current) => ({ ...current, [key]: value }));
+
+  const reset = () => { setEditingId(null); setForm({ ...EMPTY_FORM }); };
+
+  const edit = (entry: DirectoryEntry) => {
+    setEditingId(entry.id);
+    setForm({
+      store_id: entry.store_id || '', business_name: entry.store_id ? (existingStores.find(store => store.id === entry.store_id)?.store_name || '') : entry.business_name, slug: entry.store_id ? (existingStores.find(store => store.id === entry.store_id)?.slug || entry.slug) : entry.slug, category: entry.store_id ? (existingStores.find(store => store.id === entry.store_id)?.store_category || 'tienda') : entry.category,
+      description: entry.store_id ? (existingStores.find(store => store.id === entry.store_id)?.tagline || '') : entry.description, logo_url: entry.store_id ? (existingStores.find(store => store.id === entry.store_id)?.logo_url || '') : entry.logo_url, phone: entry.store_id ? (existingStores.find(store => store.id === entry.store_id)?.whatsapp_number || '') : entry.phone,
+      whatsapp_number: entry.store_id ? (existingStores.find(store => store.id === entry.store_id)?.whatsapp_number || '') : entry.whatsapp_number, owner_contact_name: entry.owner_contact_name,
+      address: entry.store_id ? (existingStores.find(store => store.id === entry.store_id)?.store_address || '') : entry.address, city: entry.store_id ? (existingStores.find(store => store.id === entry.store_id)?.city || '') : entry.city, region: entry.store_id ? (existingStores.find(store => store.id === entry.store_id)?.region || '') : entry.region, country_code: entry.store_id ? (existingStores.find(store => store.id === entry.store_id)?.store_country_code || '+505') : entry.country_code,
+      latitude: entry.store_id ? (existingStores.find(store => store.id === entry.store_id)?.latitude == null ? '' : String(existingStores.find(store => store.id === entry.store_id)?.latitude)) : (entry.latitude == null ? '' : String(entry.latitude)),
+      longitude: entry.store_id ? (existingStores.find(store => store.id === entry.store_id)?.longitude == null ? '' : String(existingStores.find(store => store.id === entry.store_id)?.longitude)) : (entry.longitude == null ? '' : String(entry.longitude)),
+      google_maps_url: entry.google_maps_url, registration_source: entry.registration_source,
+      membership_plan: entry.membership_plan, membership_status: entry.membership_status,
+      membership_expires_at: entry.membership_expires_at ? entry.membership_expires_at.slice(0, 10) : '',
+      is_published: entry.is_published,
+    });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleMapUrl = (value: string) => {
+    setField('google_maps_url', value);
+    const coords = parseCoordinates(value);
+    if (coords) {
+      setField('latitude', coords.latitude);
+      setField('longitude', coords.longitude);
+    }
+  };
+
+  const captureBusinessGps = () => {
+    if (!navigator.geolocation) { setFeedback('Este dispositivo no permite capturar GPS.'); return; }
+    setFeedback('Obteniendo ubicación GPS del establecimiento…');
+    navigator.geolocation.getCurrentPosition((position) => {
+      setField('latitude', String(position.coords.latitude));
+      setField('longitude', String(position.coords.longitude));
+      setFeedback('Ubicación GPS capturada. Verifica que estés físicamente en el establecimiento.');
+    }, (error) => {
+      setFeedback(error.code === error.PERMISSION_DENIED ? 'No se concedió permiso de ubicación.' : 'No se pudo obtener la ubicación GPS. Puedes pegar el enlace de Google Maps o escribir las coordenadas.');
+    }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
+  };
+
+  const handleLogo = async (file?: File) => {
+    if (!file) return;
+    if (!['image/jpeg','image/png','image/webp'].includes(file.type) || file.size > 5 * 1024 * 1024) {
+      setFeedback('El logotipo debe ser JPG, PNG o WEBP y pesar máximo 5 MB.');
+      return;
+    }
+    setUploading(true);
+    try {
+      const extension = file.name.split('.').pop()?.toLowerCase() || 'jpg';
+      const path = `business-directory/${crypto.randomUUID()}.${extension}`;
+      const { error } = await supabase.storage.from('business-directory-logos').upload(path, file, { upsert: false, contentType: file.type });
+      if (error) throw error;
+      const { data } = supabase.storage.from('business-directory-logos').getPublicUrl(path);
+      setField('logo_url', data.publicUrl);
+      setFeedback('Logotipo cargado correctamente.');
+    } catch (error) {
+      setFeedback(error instanceof Error ? error.message : 'No se pudo cargar el logotipo.');
+    } finally { setUploading(false); }
+  };
+
+  const save = async (event: FormEvent) => {
+    event.preventDefault();
+    if (!form.store_id && (form.business_name.trim().length < 2 || !form.address.trim() || !form.city.trim())) {
+      setFeedback('Completa el nombre comercial, dirección y ciudad.');
+      return;
+    }
+    const latitude = form.latitude.trim() ? Number(form.latitude) : null;
+    const longitude = form.longitude.trim() ? Number(form.longitude) : null;
+    if ((latitude === null) !== (longitude === null) ||
+      (latitude !== null && (!Number.isFinite(latitude) || latitude < -90 || latitude > 90)) ||
+      (longitude !== null && (!Number.isFinite(longitude) || longitude < -180 || longitude > 180))) {
+      setFeedback('La latitud y longitud deben ser válidas y completarse juntas.');
+      return;
+    }
+    const slug = (form.slug.trim() || form.business_name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')).slice(0, 90);
+    if (!slug) { setFeedback('Escribe un identificador válido para el comercio.'); return; }
+    const months = form.membership_plan === 'annual' ? 12 : 1;
+    const price = form.membership_plan === 'annual' ? 42 : 5;
+    const expiresAt = form.membership_expires_at
+      ? new Date(form.membership_expires_at + 'T23:59:59').toISOString()
+      : form.membership_status === 'active' ? membershipExpiry(months) : null;
+    const payload = {
+      store_id: form.store_id || null,
+      business_name: form.store_id ? '' : form.business_name.trim(), slug: form.store_id ? ('store-' + form.store_id.replace(/[^a-zA-Z0-9-]/g, '').slice(0, 80)) : slug, category: form.store_id ? '' : form.category,
+      description: form.store_id ? '' : form.description.trim(), logo_url: form.store_id ? '' : form.logo_url.trim(),
+      phone: form.store_id ? '' : form.phone.trim(), whatsapp_number: form.store_id ? '' : form.whatsapp_number.trim(),
+      owner_contact_name: form.store_id ? '' : form.owner_contact_name.trim(), address: form.store_id ? '' : form.address.trim(),
+      city: form.store_id ? '' : form.city.trim(), region: form.store_id ? '' : form.region.trim(), country_code: form.store_id ? '+505' : (form.country_code.trim() || '+505'),
+      latitude: form.store_id ? null : latitude, longitude: form.store_id ? null : longitude, google_maps_url: form.store_id ? '' : form.google_maps_url.trim(),
+      registration_source: form.registration_source, membership_plan: form.membership_plan,
+      membership_status: form.membership_status, membership_expires_at: expiresAt,
+      membership_started_at: form.membership_status === 'active' ? (editingId ? entries.find(entry => entry.id === editingId)?.membership_started_at || new Date().toISOString() : new Date().toISOString()) : null,
+      last_payment_amount_usd: form.membership_status === 'active' ? price : null,
+      is_published: form.store_id ? form.membership_status === 'active' : Boolean(form.is_published && form.membership_status === 'active'),
+    };
+    setSaving(true);
+    setFeedback('');
+    try {
+      const query = supabase.from('business_directory_entries');
+      const result = editingId
+        ? await query.update(payload).eq('id', editingId)
+        : await query.insert(payload);
+      if (result.error) throw result.error;
+      setFeedback(editingId ? 'Comercio actualizado.' : 'Comercio incorporado al directorio.');
+      reset();
+      await load();
+    } catch (error) {
+      setFeedback(error instanceof Error ? error.message : 'No se pudo guardar el comercio.');
+    } finally { setSaving(false); }
+  };
+
+  const setMembership = async (entry: DirectoryEntry, status: DirectoryEntry['membership_status']) => {
+    const months = entry.membership_plan === 'annual' ? 12 : 1;
+    const price = entry.membership_plan === 'annual' ? 42 : 5;
+    const expires = status === 'active'
+      ? membershipExpiry(months)
+      : entry.membership_expires_at;
+    const { error } = await supabase.from('business_directory_entries').update({
+      membership_status: status, membership_started_at: status === 'active' ? new Date().toISOString() : entry.membership_started_at,
+      membership_expires_at: expires, last_payment_amount_usd: status === 'active' ? price : entry.last_payment_amount_usd,
+      is_published: status === 'active',
+    }).eq('id', entry.id);
+    if (error) setFeedback(error.message);
+    else { setFeedback(`Membresía de ${entry.business_name}: ${status}.`); await load(); }
+  };
+
+  return (
+    <section className="space-y-5">
+      <div className="rounded-xl border border-black/10 bg-white p-5 space-y-2">
+        <div className="flex items-center gap-2"><Store className="h-5 w-5 text-[#1B5E3A]" /><h2 className="text-base font-semibold">Directorio nacional de comercios</h2></div>
+        <p className="text-xs text-[#5C5B57]">Administra comercios sin tienda WhatsShop y afiliaciones adicionales al directorio. Los comercios con tienda publicada ya aparecen automáticamente en el directorio compartido.</p>
+        <div className="flex flex-wrap gap-3 text-xs"><span className="rounded-lg bg-[#F5F4F0] px-3 py-2">Membresía mensual: <b>$5 USD</b></span><span className="rounded-lg bg-[#F5F4F0] px-3 py-2">Anual: <b>$42 USD</b> (30% menos)</span></div>
+      </div>
+
+      <form onSubmit={save} className="rounded-xl border border-black/10 bg-white p-5 space-y-4">
+        <div className="flex items-center justify-between gap-3"><h3 className="text-sm font-semibold">{editingId ? 'Editar comercio' : 'Incorporar comercio al directorio'}</h3>{editingId && <button type="button" onClick={reset} className="text-xs underline">Cancelar edición</button>}</div>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <label className="text-xs space-y-1 md:col-span-2">Vincular tienda WhatsShop (opcional)<select value={form.store_id} onChange={e => { const id=e.target.value; setField('store_id',id); const store=existingStores.find(item=>item.id===id); if(store) setForm(current=>({...current,store_id:id,business_name:store.store_name,slug:store.slug,category:store.store_category||'tienda',description:store.tagline||'',logo_url:store.logo_url||'',phone:store.whatsapp_number||'',whatsapp_number:store.whatsapp_number||'',address:store.store_address||'',city:store.city||'',region:store.region||'',country_code:store.store_country_code||'+505',latitude:store.latitude==null?'':String(store.latitude),longitude:store.longitude==null?'':String(store.longitude)})); }} className="w-full rounded-lg border border-black/15 px-3 py-2 text-sm"><option value="">Comercio independiente (sin tienda)</option>{existingStores.map(store=><option key={store.id} value={store.id}>{store.store_name} · {store.slug}</option>)}</select><span className="text-[11px] text-[#5C5B57]">Las tiendas ya aparecen en el directorio automáticamente. Esta vinculación registra su membresía adicional del directorio.</span></label>
+          <label className="text-xs space-y-1">Nombre comercial<input required value={form.business_name} onChange={e => setField('business_name',e.target.value)} className="w-full rounded-lg border border-black/15 px-3 py-2 text-sm" /></label>
+          <label className="text-xs space-y-1">Identificador / slug<input value={form.slug} onChange={e => setField('slug',e.target.value)} placeholder="Se genera desde el nombre" className="w-full rounded-lg border border-black/15 px-3 py-2 text-sm" /></label>
+          <label className="text-xs space-y-1">Categoría<select value={form.category} onChange={e => setField('category',e.target.value)} className="w-full rounded-lg border border-black/15 px-3 py-2 text-sm">{categories.map(c=><option key={c} value={c}>{STORE_CATEGORIES.find(item => item.id === c)?.label || c}</option>)}</select></label>
+          <label className="text-xs space-y-1">Teléfono<input value={form.phone} onChange={e => setField('phone',e.target.value)} className="w-full rounded-lg border border-black/15 px-3 py-2 text-sm" /></label>
+          <label className="text-xs space-y-1">WhatsApp<input value={form.whatsapp_number} onChange={e => setField('whatsapp_number',e.target.value)} className="w-full rounded-lg border border-black/15 px-3 py-2 text-sm" /></label>
+          <label className="text-xs space-y-1">Contacto del comercio<input value={form.owner_contact_name} onChange={e => setField('owner_contact_name',e.target.value)} className="w-full rounded-lg border border-black/15 px-3 py-2 text-sm" /></label>
+          <label className="text-xs space-y-1 md:col-span-2">Dirección exacta<input required value={form.address} onChange={e => setField('address',e.target.value)} className="w-full rounded-lg border border-black/15 px-3 py-2 text-sm" /></label>
+          <label className="text-xs space-y-1">Ciudad<input required value={form.city} onChange={e => setField('city',e.target.value)} className="w-full rounded-lg border border-black/15 px-3 py-2 text-sm" /></label>
+          <label className="text-xs space-y-1">Departamento / región<input value={form.region} onChange={e => setField('region',e.target.value)} className="w-full rounded-lg border border-black/15 px-3 py-2 text-sm" /></label>
+          <label className="text-xs space-y-1">Código país<input value={form.country_code} onChange={e => setField('country_code',e.target.value)} className="w-full rounded-lg border border-black/15 px-3 py-2 text-sm" /></label>
+          <label className="text-xs space-y-1">Enlace de Google Maps<input value={form.google_maps_url} onChange={e => handleMapUrl(e.target.value)} placeholder="https://maps.google.com/..." className="w-full rounded-lg border border-black/15 px-3 py-2 text-sm" /></label>
+          <label className="text-xs space-y-1">Latitud<input value={form.latitude} onChange={e => setField('latitude',e.target.value)} placeholder="12.1364" className="w-full rounded-lg border border-black/15 px-3 py-2 text-sm" /></label>
+          <label className="text-xs space-y-1">Longitud<input value={form.longitude} onChange={e => setField('longitude',e.target.value)} placeholder="-86.2514" className="w-full rounded-lg border border-black/15 px-3 py-2 text-sm" /></label>
+          <div className="flex items-end"><button type="button" onClick={captureBusinessGps} className="min-h-10 rounded-lg border border-[#1B5E3A] px-3 py-2 text-xs font-semibold text-[#1B5E3A]">Capturar GPS del establecimiento</button></div>
+          <label className="text-xs space-y-1 md:col-span-2">Descripción<textarea value={form.description} onChange={e => setField('description',e.target.value)} rows={2} className="w-full rounded-lg border border-black/15 px-3 py-2 text-sm" /></label>
+          <div className="md:col-span-2 flex flex-wrap items-center gap-3">
+            {form.logo_url && <img src={form.logo_url} alt="Logotipo" className="h-16 w-16 rounded-lg object-cover border" />}
+            <label className="inline-flex items-center gap-2 rounded-lg border border-black/15 px-3 py-2 text-xs cursor-pointer"><Upload className="h-4 w-4" />{uploading ? 'Subiendo…' : 'Subir logotipo'}<input type="file" accept="image/jpeg,image/png,image/webp" className="hidden" disabled={uploading} onChange={e => void handleLogo(e.target.files?.[0])} /></label>
+          </div>
+          <label className="text-xs space-y-1">Origen del registro<select value={form.registration_source} onChange={e => setField('registration_source',e.target.value)} className="w-full rounded-lg border border-black/15 px-3 py-2 text-sm"><option value="admin_visit">Visita del representante</option><option value="whatsapp_location">Ubicación enviada por WhatsApp</option><option value="manual_address">Dirección proporcionada</option></select></label>
+          <label className="text-xs space-y-1">Membresía<select value={form.membership_plan} onChange={e => setField('membership_plan',e.target.value)} className="w-full rounded-lg border border-black/15 px-3 py-2 text-sm"><option value="monthly">$5 mensual</option><option value="annual">$42 anual</option></select></label>
+          <label className="text-xs space-y-1">Estado de membresía<select value={form.membership_status} onChange={e => setField('membership_status',e.target.value)} className="w-full rounded-lg border border-black/15 px-3 py-2 text-sm"><option value="pending">Pendiente de pago</option><option value="active">Activa / pago confirmado</option><option value="suspended">Suspendida</option><option value="expired">Vencida</option></select></label>
+          <label className="text-xs space-y-1">Vencimiento (opcional)<input type="date" value={form.membership_expires_at} onChange={e => setField('membership_expires_at',e.target.value)} className="w-full rounded-lg border border-black/15 px-3 py-2 text-sm" /></label>
+          <label className="flex items-center gap-2 text-xs md:col-span-2"><input type="checkbox" checked={form.is_published} onChange={e => setField('is_published',e.target.checked)} />Publicar en el directorio (requiere membresía activa)</label>
+        </div>
+        <div className="flex flex-wrap gap-2"><button disabled={saving || uploading} className="min-h-10 rounded-lg bg-[#1B5E3A] px-4 py-2 text-xs font-semibold text-white disabled:opacity-50">{saving ? 'Guardando…' : editingId ? 'Guardar cambios' : 'Registrar comercio'}</button><button type="button" onClick={() => void load()} className="min-h-10 rounded-lg border border-black/15 px-4 py-2 text-xs">Actualizar lista</button></div>
+      </form>
+
+      <div className="rounded-xl border border-black/10 bg-white p-5 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="text-sm font-semibold">Comercios del directorio ({entries.length})</h3><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Buscar comercio..." className="rounded-lg border border-black/15 px-3 py-2 text-xs" /></div>
+        {feedback && <p role="status" className="rounded-lg bg-[#F5F4F0] p-3 text-xs">{feedback}</p>}
+        {loading ? <p className="text-xs text-[#5C5B57]">Cargando comercios…</p> : visibleEntries.length === 0 ? <p className="text-xs text-[#5C5B57]">Todavía no hay comercios independientes registrados.</p> : (
+          <div className="divide-y divide-black/10">{visibleEntries.map(entry => (
+            <article key={entry.id} className="flex flex-col md:flex-row md:items-center gap-3 py-3">
+              {entry.logo_url ? <img src={entry.logo_url} alt="" className="h-12 w-12 rounded-lg object-cover" /> : <div className="h-12 w-12 rounded-lg bg-[#F5F4F0] flex items-center justify-center"><Store className="h-5 w-5" /></div>}
+              <div className="min-w-0 flex-1"><p className="text-sm font-semibold">{entry.store_id ? (existingStores.find(store => store.id === entry.store_id)?.store_name || 'Tienda WhatsShop vinculada') : entry.business_name}</p><p className="text-xs text-[#5C5B57]">{entry.category} · {entry.city}, {entry.region}</p><p className="text-[11px] text-[#5C5B57]">{entry.membership_plan === 'annual' ? '$42 anual' : '$5 mensual'} · {entry.membership_status} · {entry.membership_expires_at ? new Date(entry.membership_expires_at).toLocaleDateString('es-NI') : 'sin vencimiento'}</p></div>
+              <div className="flex flex-wrap gap-2"><button type="button" onClick={()=>edit(entry)} className="rounded-lg border border-black/15 px-3 py-2 text-xs">Editar</button>{entry.membership_status !== 'active' && <button type="button" onClick={()=>void setMembership(entry,'active')} className="rounded-lg bg-[#1B5E3A] px-3 py-2 text-xs text-white">Activar pago</button>}{entry.membership_status === 'active' && <button type="button" onClick={()=>void setMembership(entry,'suspended')} className="rounded-lg border border-red-200 px-3 py-2 text-xs text-red-700">Suspender</button>}</div>
+            </article>
+          ))}</div>
+        )}
+      </div>
+    </section>
+  );
+}
