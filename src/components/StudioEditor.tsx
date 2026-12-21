@@ -306,8 +306,15 @@ export function StudioEditor({
 
   const startNewProduct = () => {
     if (editingProduct) { setEditorVisible(true); return; }
+    // Catalog products are created directly in the catalog. Accounting inventory
+    // is an optional module and must never be a prerequisite for a new product.
+    const draft = createEmptyProduct();
+    draft.category = categories[0]?.name || '';
+    setEditingProduct(draft);
+    setIsNewProduct(true);
+    setVariantsInput(draft.variants.join(', '));
     setInventoryPickerSearch('');
-    setInventoryPickerVisible(true);
+    setInventoryPickerVisible(false);
     setEditorVisible(true);
     setFeedback(null);
   };
@@ -1439,11 +1446,11 @@ export function StudioEditor({
                     type="button"
                     onClick={startNewProduct}
                     disabled={categories.length === 0}
-                    title={categories.length === 0 ? 'Crea primero una categoría' : 'Publicar un producto existente del inventario'}
+                    title={categories.length === 0 ? 'Crea primero una categoría' : 'Crear un producto directamente en el catálogo'}
                     className="min-h-[40px] px-3.5 py-2 inline-flex items-center gap-1.5 text-xs font-medium rounded-lg bg-[#171716] text-white hover:bg-neutral-800 transition-colors cursor-pointer shrink-0"
                   >
                     <Plus className="w-4 h-4" />
-                    <span>Publicar desde inventario</span>
+                    <span>Agregar producto</span>
                   </button>
                 </div>
 
@@ -1602,7 +1609,7 @@ export function StudioEditor({
                   {filteredProducts.length === 0 && (
                     <li className="p-6 text-center text-xs text-neutral-500">
                       {products.length === 0
-                        ? 'Aún no tienes productos. Regístralos primero en Contabilidad → Inventario y luego publícalos desde aquí.'
+                        ? 'Aún no tienes productos. Usa “Agregar producto” para crear artículos directamente en tu catálogo; no necesitas POS ni Contabilidad.'
                         : 'No hay productos que coincidan con tu búsqueda.'}
                     </li>
                   )}
