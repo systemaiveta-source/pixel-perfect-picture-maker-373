@@ -42,6 +42,8 @@ create index if not exists business_directory_public_search_idx
   where is_published = true and membership_status = 'active';
 create index if not exists business_directory_store_id_idx
   on public.business_directory_entries (store_id) where store_id is not null;
+create unique index if not exists business_directory_one_membership_per_store_idx
+  on public.business_directory_entries (store_id) where store_id is not null;
 
 create table if not exists public.business_directory_payment_requests (
   id uuid primary key default gen_random_uuid(),
