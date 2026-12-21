@@ -382,7 +382,7 @@ export async function uploadValidatedImage(
   dataUrl: string,
   currentBytes: number,
   maxStorageMb: number,
-  purpose: 'catalog' | 'subscription_receipt' = 'catalog'
+  purpose: 'catalog' | 'subscription_receipt' | 'onboarding' = 'catalog'
 ): Promise<{ url: string; bytes: number }> {
   const approxBytes = Math.ceil((dataUrl.length * 3) / 4);
   if (purpose === 'catalog' && currentBytes + approxBytes > maxStorageMb * 1024 * 1024) {
@@ -412,7 +412,9 @@ export async function uploadValidatedImage(
   const extension = mimeType === 'image/jpeg' ? 'jpg' : mimeType.split('/')[1];
   const filePath = purpose === 'subscription_receipt'
     ? `${authenticatedUser.id}/subscription-receipts/${makeId('receipt')}.${extension}`
-    : `${authenticatedUser.id}/${makeId('image')}.${extension}`;
+    : purpose === 'onboarding'
+      ? `${authenticatedUser.id}/onboarding/${makeId('image')}.${extension}`
+      : `${authenticatedUser.id}/${makeId('image')}.${extension}`;
   const { error: uploadError } = await supabase.storage
     .from('catalog-media')
     .upload(filePath, new Blob([bytes], { type: mimeType }), {
