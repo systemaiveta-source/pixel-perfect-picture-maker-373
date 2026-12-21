@@ -370,6 +370,7 @@ export interface OrderTrackingRecord {
   updatedAt?: unknown;
   oberDelivery?: {
     status: string;
+    rating_submitted?: boolean;
     store_name?: string;
     driver?: {
       name: string;
