@@ -32,7 +32,7 @@ type DirectoryEntry = {
 };
 
 const EMPTY_FORM = {
-  business_name: '', slug: '', category: 'otros', description: '', logo_url: '',
+  store_id: '', business_name: '', slug: '', category: 'otros', description: '', logo_url: '',
   phone: '', whatsapp_number: '', owner_contact_name: '', address: '', city: '',
   region: '', country_code: '+505', latitude: '', longitude: '', google_maps_url: '',
   registration_source: 'admin_visit' as DirectoryEntry['registration_source'],
@@ -58,6 +58,7 @@ function parseCoordinates(value: string): { latitude: string; longitude: string 
 
 export function BusinessDirectoryAdminManager() {
   const [entries, setEntries] = useState<DirectoryEntry[]>([]);
+  const [existingStores, setExistingStores] = useState<Array<{id:string;store_name:string;slug:string;store_category:string;tagline:string;logo_url:string;whatsapp_number:string;store_address:string;city:string;region:string;store_country_code:string;latitude:number|null;longitude:number|null}>>([]);
   const [form, setForm] = useState({ ...EMPTY_FORM });
   const [editingId, setEditingId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -68,10 +69,14 @@ export function BusinessDirectoryAdminManager() {
 
   const load = async () => {
     setLoading(true);
-    const { data, error } = await supabase.from('business_directory_entries')
-      .select('*').order('created_at', { ascending: false }).limit(500);
+    const [{ data, error }, { data: stores, error: storesError }] = await Promise.all([
+      supabase.from('business_directory_entries').select('*').order('created_at', { ascending: false }).limit(500),
+      supabase.from('stores').select('id,store_name,slug,store_category,tagline,logo_url,whatsapp_number,store_address,city,region,store_country_code,latitude,longitude').eq('is_business_branch', false).order('store_name').limit(1000),
+    ]);
     if (error) setFeedback(error.message);
     else setEntries((data || []) as DirectoryEntry[]);
+    if (storesError) setFeedback(storesError.message);
+    else setExistingStores((stores || []) as typeof existingStores);
     setLoading(false);
   };
 
@@ -92,7 +97,7 @@ export function BusinessDirectoryAdminManager() {
   const edit = (entry: DirectoryEntry) => {
     setEditingId(entry.id);
     setForm({
-      business_name: entry.business_name, slug: entry.slug, category: entry.category,
+      store_id: entry.store_id || '', business_name: entry.business_name, slug: entry.slug, category: entry.category,
       description: entry.description, logo_url: entry.logo_url, phone: entry.phone,
       whatsapp_number: entry.whatsapp_number, owner_contact_name: entry.owner_contact_name,
       address: entry.address, city: entry.city, region: entry.region, country_code: entry.country_code,
@@ -157,6 +162,7 @@ export function BusinessDirectoryAdminManager() {
       ? new Date(form.membership_expires_at + 'T23:59:59').toISOString()
       : form.membership_status === 'active' ? new Date(Date.now() + months * 30 * 86400000).toISOString() : null;
     const payload = {
+      store_id: form.store_id || null,
       business_name: form.business_name.trim(), slug, category: form.category,
       description: form.description.trim(), logo_url: form.logo_url.trim(),
       phone: form.phone.trim(), whatsapp_number: form.whatsapp_number.trim(),
@@ -211,6 +217,7 @@ export function BusinessDirectoryAdminManager() {
       <form onSubmit={save} className="rounded-xl border border-black/10 bg-white p-5 space-y-4">
         <div className="flex items-center justify-between gap-3"><h3 className="text-sm font-semibold">{editingId ? 'Editar comercio' : 'Incorporar comercio al directorio'}</h3>{editingId && <button type="button" onClick={reset} className="text-xs underline">Cancelar edición</button>}</div>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <label className="text-xs space-y-1 md:col-span-2">Vincular tienda WhatsShop (opcional)<select value={form.store_id} onChange={e => { const id=e.target.value; setField('store_id',id); const store=existingStores.find(item=>item.id===id); if(store) setForm(current=>({...current,store_id:id,business_name:store.store_name,slug:store.slug,category:store.store_category||'tienda',description:store.tagline||'',logo_url:store.logo_url||'',phone:store.whatsapp_number||'',whatsapp_number:store.whatsapp_number||'',address:store.store_address||'',city:store.city||'',region:store.region||'',country_code:store.store_country_code||'+505',latitude:store.latitude==null?'':String(store.latitude),longitude:store.longitude==null?'':String(store.longitude)})); }} className="w-full rounded-lg border border-black/15 px-3 py-2 text-sm"><option value="">Comercio independiente (sin tienda)</option>{existingStores.map(store=><option key={store.id} value={store.id}>{store.store_name} · {store.slug}</option>)}</select><span className="text-[11px] text-[#5C5B57]">Las tiendas ya aparecen en el directorio automáticamente. Esta vinculación registra su membresía adicional del directorio.</span></label>
           <label className="text-xs space-y-1">Nombre comercial<input required value={form.business_name} onChange={e => setField('business_name',e.target.value)} className="w-full rounded-lg border border-black/15 px-3 py-2 text-sm" /></label>
           <label className="text-xs space-y-1">Identificador / slug<input value={form.slug} onChange={e => setField('slug',e.target.value)} placeholder="Se genera desde el nombre" className="w-full rounded-lg border border-black/15 px-3 py-2 text-sm" /></label>
           <label className="text-xs space-y-1">Categoría<select value={form.category} onChange={e => setField('category',e.target.value)} className="w-full rounded-lg border border-black/15 px-3 py-2 text-sm">{categories.map(c=><option key={c} value={c}>{STORE_CATEGORIES.find(item => item.id === c)?.label || c}</option>)}</select></label>
