@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { StoreRecord, SubscriptionPlanConfig, UserPlanId } from '../types/catalog';
+import type { StoreRecord, SubscriptionPlanConfig } from '../types/catalog';
 import { supabase } from '../lib/supabase';
 
 interface StoreMembershipGrantProps {
