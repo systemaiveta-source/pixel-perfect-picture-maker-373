@@ -28,15 +28,8 @@ export function CategoryDirectoryPage({ categoryId, onNavigate }: CategoryDirect
     const load = async (showLoader = false) => {
       if (showLoader) setLoading(true);
       try {
-        const [rows, directoryResponse] = await Promise.all([
-          getPublicStoresDirectory(),
-          fetch('https://uozukxwezkqpfhjlzwjz.supabase.co/functions/v1/ober-marketplace-directory?limit=100&category=' + encodeURIComponent(categoryId), { headers: { Accept: 'application/json' } }),
-        ]);
-        const directoryPayload = await directoryResponse.json().catch(() => ({})) as { stores?: DirectoryOnlyBusiness[] };
-        if (active) {
-          setStores(rows);
-          setDirectoryBusinesses(Array.isArray(directoryPayload.stores) ? directoryPayload.stores.filter((item) => item.hasStore === false) : []);
-        }
+        const rows = await getPublicStoresDirectory();
+        if (active) setStores(rows);
       } catch {
         if (active && showLoader) setStores([]);
       } finally {
@@ -66,9 +59,6 @@ export function CategoryDirectoryPage({ categoryId, onNavigate }: CategoryDirect
       void supabase.removeChannel(channel);
     };
   }, [categoryId]);
-  const filteredDirectory = useMemo(() => directoryBusinesses.filter((business) =>
-    (!query.trim() || [business.name, business.description, business.city, business.address].some((value) => String(value || '').toLocaleLowerCase().includes(query.trim().toLocaleLowerCase())))
-  ), [directoryBusinesses, query]);
   const filtered = useMemo(() => stores.filter((store) =>
     (store.storeCategory || 'tienda') === categoryId &&
     (!query.trim() || [store.storeName, store.tagline, store.slug].some((value) =>
@@ -113,21 +103,7 @@ export function CategoryDirectoryPage({ categoryId, onNavigate }: CategoryDirect
         </div> : <div className="rounded-2xl border border-dashed border-[#DCE5D9] bg-white p-10 text-center text-sm text-[#778078]">{query ? 'No encontramos comercios con ese nombre.' : 'Todavía no hay comercios publicados en esta categoría.'}</div>}
         {filtered.length > visibleCount && <div className="mt-5 text-center"><button onClick={() => setVisibleCount((count) => count + 20)} className="rounded-full bg-[#267A45] px-6 py-3 text-sm font-bold text-white">Ver 20 comercios más</button></div>}
       </section>
-      {filteredDirectory.length > 0 && <section className="pb-6">
-        <div className="mb-4"><h2 className="text-lg font-extrabold">Comercios del directorio</h2><p className="text-xs text-[#7A847A]">Negocios afiliados que todavía no tienen tienda virtual.</p></div>
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {filteredDirectory.map((business) => {
-            const mapUrl = business.googleMapsUrl || (business.latitude != null && business.longitude != null
-              ? `https://www.google.com/maps/search/?api=1&query=${business.latitude},${business.longitude}`
-              : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent((business.address || '') + ', ' + (business.city || ''))}`);
-            const whatsapp = (business.whatsappNumber || business.phone || '').replace(/\D/g, '');
-            return <article key={business.id} className="flex min-h-28 items-center gap-3 rounded-2xl border border-[#E5EAE3] bg-white p-3">
-              {business.logoUrl ? <ResilientImage src={business.logoUrl} alt={business.name} fallbackTitle={business.name} className="h-16 w-16 shrink-0 rounded-xl bg-[#F2F5F0] object-contain p-1"/> : <span className="grid h-16 w-16 shrink-0 place-items-center rounded-xl bg-[#EEF4EB]"><Store className="h-7 w-7 text-[#267A45]"/></span>}
-              <span className="min-w-0 flex-1"><span className="block truncate text-sm font-extrabold">{business.name}</span><span className="mt-1 block text-[10px] font-bold uppercase text-[#267A45]">Solo directorio</span><span className="mt-1 block line-clamp-2 text-xs text-[#7A847A]">{business.address}{business.city ? ', ' + business.city : ''}</span><span className="mt-2 flex flex-wrap gap-2">{mapUrl && <a href={mapUrl} target="_blank" rel="noreferrer" className="text-[11px] font-bold text-[#267A45] underline">Ubicación</a>}{whatsapp && <a href={`https://wa.me/${whatsapp}`} target="_blank" rel="noreferrer" className="text-[11px] font-bold text-[#267A45] underline">WhatsApp</a>}<a href={`https://oberr.app/delivery?business=${business.id}`} target="_blank" rel="noreferrer" className="text-[11px] font-bold text-[#267A45] underline">Ver en Ober</a></span></span>
-            </article>;
-          })}
-        </div>
-      </section>}
+
     </div>
   </main>;
 }
