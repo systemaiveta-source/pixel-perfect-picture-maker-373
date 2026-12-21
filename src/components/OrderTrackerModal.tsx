@@ -9,7 +9,7 @@ import {
   X,
   XCircle,
 } from 'lucide-react';
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { subscribeOrderTracking, updateOrderStatusByAgentToken, updateOrderStatusByOwnerToken, updateOrderStatusRecord } from '../lib/catalogService';
 import type { CatalogConfig, OrderStatus, OrderTrackingRecord } from '../types/catalog';
 import {
@@ -33,6 +33,7 @@ interface OrderTrackerModalProps {
   agentActionToken?: string;
   ownerActionToken?: string;
   isStoreOwner?: boolean;
+  onOberDeliveryReady?: () => void;
 }
 
 const TRACKING_STEPS: { status: OrderStatus; label: string }[] = [
@@ -58,6 +59,7 @@ export function OrderTrackerModal({
   agentActionToken = '',
   ownerActionToken = '',
   isStoreOwner = false,
+  onOberDeliveryReady,
 }: OrderTrackerModalProps) {
   const [activeOrderId, setActiveOrderId] = useState(
     initialOrderId || recentOrderIds[0] || ''
@@ -72,6 +74,7 @@ export function OrderTrackerModal({
   const [agentNote, setAgentNote] = useState('');
   const [agentUpdating, setAgentUpdating] = useState(false);
   const [agentError, setAgentError] = useState('');
+  const notifiedOberDeliveryFor = useRef('');
 
   useEffect(() => {
     // Keep the customer's latest order observable even while the tracker panel
@@ -108,6 +111,12 @@ export function OrderTrackerModal({
       (rec) => {
         setTracking(rec);
         setLoading(false);
+        const deliveryStatus = rec?.oberDelivery?.status || '';
+        const dispatchedStatuses = ['searching', 'accepted', 'at_pickup', 'picked_up', 'in_transit', 'no_driver'];
+        if (!isStoreOwner && !agentActionToken && !ownerActionToken && rec?.id && dispatchedStatuses.includes(deliveryStatus) && notifiedOberDeliveryFor.current !== rec.id) {
+          notifiedOberDeliveryFor.current = rec.id;
+          onOberDeliveryReady?.();
+        }
       },
       () => {
         setError('No se pudo consultar el estado del pedido.');
@@ -116,7 +125,7 @@ export function OrderTrackerModal({
     );
 
     return () => unsubscribe();
-  }, [open, activeOrderId, storeSlug, isStoreOwner, agentActionToken, ownerActionToken]);
+  }, [open, activeOrderId, storeSlug, isStoreOwner, agentActionToken, ownerActionToken, onOberDeliveryReady]);
 
   if (!open) return null;
 
