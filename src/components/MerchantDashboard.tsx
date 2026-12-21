@@ -15,6 +15,7 @@ import {
   LogOut,
   MessageCircle,
   Megaphone,
+  MapPin,
   Package,
   Palette,
   Plus,
@@ -93,6 +94,7 @@ import {
 import { ResilientImage } from './ResilientImage';
 import { StudioEditor, type StudioTab } from './StudioEditor';
 import { StoreCheckoutSettings } from './StoreCheckoutSettings';
+import { StorePickupLocationEditor } from './StorePickupLocationEditor';
 import { STORE_CATEGORIES } from '../data/storeCategories';
 import { supabase } from '../lib/supabase';
 import { StoreMembershipStatus } from './StoreMembershipStatus';
@@ -120,7 +122,7 @@ interface MerchantDashboardProps {
   onNavigate: (path: string) => void;
 }
 
-type DashboardSection = 'overview' | 'orders' | 'agents' | 'checkout' | 'membership' | 'advertising' | 'accounting' | 'pos' | 'editor' | 'team' | 'branches';
+type DashboardSection = 'overview' | 'orders' | 'agents' | 'checkout' | 'location' | 'membership' | 'advertising' | 'accounting' | 'pos' | 'editor' | 'team' | 'branches';
 
 export function MerchantDashboard({
   profile,
@@ -182,7 +184,7 @@ export function MerchantDashboard({
     if (params.has('pedido') && params.has('accion')) return 'orders';
     try {
       const saved = window.sessionStorage.getItem(dashboardSectionKey);
-      const allowed: DashboardSection[] = ['overview', 'orders', 'agents', 'checkout', 'membership', 'advertising', 'accounting', 'pos', 'editor', 'team', 'branches'];
+      const allowed: DashboardSection[] = ['overview', 'orders', 'agents', 'checkout', 'location', 'membership', 'advertising', 'accounting', 'pos', 'editor', 'team', 'branches'];
       if (saved && allowed.includes(saved as DashboardSection)) return saved as DashboardSection;
     } catch {
       // Keep the dashboard usable when session storage is unavailable.
@@ -2014,6 +2016,14 @@ export function MerchantDashboard({
               <Truck className="w-4 h-4" />
               <span>Pagos, pasarelas y envíos</span>
             </button>}
+            {(isAdmin || store?.ownerUid === profile.uid) && <button
+              type="button"
+              onClick={() => setSection('location')}
+              className={`min-h-[40px] px-4 py-2 inline-flex items-center gap-2 text-xs font-semibold rounded-lg border border-emerald-700/20 bg-emerald-50 text-emerald-800 hover:bg-emerald-100 dark:border-emerald-300/20 dark:bg-emerald-950/40 dark:text-emerald-200 dark:hover:bg-emerald-900/50 cursor-pointer ${section === 'location' ? 'ring-2 ring-emerald-600/30' : ''}`}
+            >
+              <MapPin className="w-4 h-4" />
+              <span>Ubicación GPS de la tienda</span>
+            </button>}
             {canAccessModule('advanced', 'view') && <button
               type="button"
               onClick={() => {
@@ -2121,7 +2131,7 @@ export function MerchantDashboard({
           </section>
         )}
 
-        {section === 'checkout' && store && (
+        {section === 'location' && store && (\n          <section className="space-y-4 rounded-2xl border border-emerald-200 bg-white p-4 shadow-sm dark:border-emerald-900 dark:bg-slate-900 sm:p-6">\n            <div><h2 className="text-xl font-bold text-slate-900 dark:text-slate-100">Ubicación GPS de la tienda</h2><p className="mt-1 text-sm text-slate-600 dark:text-slate-300">Registra y guarda el punto fijo de recogida para que Ober pueda recibir pedidos aunque el teléfono del comercio esté apagado o la aplicación esté cerrada.</p></div>\n            <StorePickupLocationEditor key={store.id} store={store} onSaved={() => { void loadStoreData(store.slug); }} />\n          </section>\n        )}\n\n        {section === 'checkout' && store && (
           <StoreCheckoutSettings
             key={store.id}
             store={store}
