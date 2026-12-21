@@ -147,7 +147,6 @@ export function MerchantDashboard({
   const [storeModuleTools, setStoreModuleTools] = useState<Record<string, boolean> | null>(null);
   const [hasModularEntitlements, setHasModularEntitlements] = useState(false);
   const [moduleEntitlementsError, setModuleEntitlementsError] = useState(false);
-  const isBasicPlan = store?.membershipPlanId === 'initial';
   const canAccessModule = (module: string, action = 'view') => {
     if (isAdmin) return true;
     const toolKey = module === 'branches' ? 'multiStore' : module;
@@ -207,6 +206,7 @@ export function MerchantDashboard({
   const [accountingEntry, setAccountingEntry] = useState<{ tab: 'overview' | 'inventory'; notice: string }>({ tab: 'overview', notice: '' });
 
   const [store, setStore] = useState<StoreRecord | null>(null);
+  const isBasicPlan = store?.membershipPlanId === 'initial';
   const [settings, setSettings] = useState<StoreSettingsRecord | null>(null);
   const [config, setConfig] = useState<CatalogConfig | null>(null);
   const [categories, setCategories] = useState<CategoryRecord[]>([]);
