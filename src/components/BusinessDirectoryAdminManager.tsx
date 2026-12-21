@@ -160,7 +160,7 @@ export function BusinessDirectoryAdminManager() {
 
   const save = async (event: FormEvent) => {
     event.preventDefault();
-    if (form.business_name.trim().length < 2 || !form.address.trim() || !form.city.trim()) {
+    if (!form.store_id && (form.business_name.trim().length < 2 || !form.address.trim() || !form.city.trim())) {
       setFeedback('Completa el nombre comercial, dirección y ciudad.');
       return;
     }
