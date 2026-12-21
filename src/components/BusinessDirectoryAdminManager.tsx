@@ -126,6 +126,18 @@ export function BusinessDirectoryAdminManager() {
     }
   };
 
+  const captureBusinessGps = () => {
+    if (!navigator.geolocation) { setFeedback('Este dispositivo no permite capturar GPS.'); return; }
+    setFeedback('Obteniendo ubicación GPS del establecimiento…');
+    navigator.geolocation.getCurrentPosition((position) => {
+      setField('latitude', String(position.coords.latitude));
+      setField('longitude', String(position.coords.longitude));
+      setFeedback('Ubicación GPS capturada. Verifica que estés físicamente en el establecimiento.');
+    }, (error) => {
+      setFeedback(error.code === error.PERMISSION_DENIED ? 'No se concedió permiso de ubicación.' : 'No se pudo obtener la ubicación GPS. Puedes pegar el enlace de Google Maps o escribir las coordenadas.');
+    }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
+  };
+
   const handleLogo = async (file?: File) => {
     if (!file) return;
     if (!['image/jpeg','image/png','image/webp'].includes(file.type) || file.size > 5 * 1024 * 1024) {
@@ -237,6 +249,7 @@ export function BusinessDirectoryAdminManager() {
           <label className="text-xs space-y-1">Enlace de Google Maps<input value={form.google_maps_url} onChange={e => handleMapUrl(e.target.value)} placeholder="https://maps.google.com/..." className="w-full rounded-lg border border-black/15 px-3 py-2 text-sm" /></label>
           <label className="text-xs space-y-1">Latitud<input value={form.latitude} onChange={e => setField('latitude',e.target.value)} placeholder="12.1364" className="w-full rounded-lg border border-black/15 px-3 py-2 text-sm" /></label>
           <label className="text-xs space-y-1">Longitud<input value={form.longitude} onChange={e => setField('longitude',e.target.value)} placeholder="-86.2514" className="w-full rounded-lg border border-black/15 px-3 py-2 text-sm" /></label>
+          <div className="flex items-end"><button type="button" onClick={captureBusinessGps} className="min-h-10 rounded-lg border border-[#1B5E3A] px-3 py-2 text-xs font-semibold text-[#1B5E3A]">Capturar GPS del establecimiento</button></div>
           <label className="text-xs space-y-1 md:col-span-2">Descripción<textarea value={form.description} onChange={e => setField('description',e.target.value)} rows={2} className="w-full rounded-lg border border-black/15 px-3 py-2 text-sm" /></label>
           <div className="md:col-span-2 flex flex-wrap items-center gap-3">
             {form.logo_url && <img src={form.logo_url} alt="Logotipo" className="h-16 w-16 rounded-lg object-cover border" />}
