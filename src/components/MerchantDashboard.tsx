@@ -147,6 +147,7 @@ export function MerchantDashboard({
   const [storeModuleTools, setStoreModuleTools] = useState<Record<string, boolean> | null>(null);
   const [hasModularEntitlements, setHasModularEntitlements] = useState(false);
   const [moduleEntitlementsError, setModuleEntitlementsError] = useState(false);
+  const isBasicPlan = store?.membershipPlanId === 'initial';
   const canAccessModule = (module: string, action = 'view') => {
     if (isAdmin) return true;
     const toolKey = module === 'branches' ? 'multiStore' : module;
@@ -1591,7 +1592,7 @@ export function MerchantDashboard({
     );
   }
 
-  if (section === 'editor') {
+  if (section === 'editor' && store && canAccessModule('store', 'edit')) {
     return (
       <div className="merchant-dashboard-shell min-h-screen bg-[#FAF9F6]">
         <div className="sticky top-0 z-40 flex min-h-12 items-center justify-end border-b border-black/10 bg-white px-4 py-2 shadow-sm">
@@ -2000,7 +2001,7 @@ export function MerchantDashboard({
               <ShoppingBag className="w-4 h-4" />
               <span className="tabular-nums">Pedidos ({activeOrderCount})</span>
             </button>}
-            {isAdmin || store?.ownerUid === profile.uid ? <button
+            {(isAdmin || store?.ownerUid === profile.uid) && (!isBasicPlan || isAdmin) ? <button
               type="button"
               onClick={() => setSection('agents')}
               className={`min-h-[40px] px-4 py-2 inline-flex items-center gap-2 text-xs font-medium rounded-lg cursor-pointer ${
@@ -2011,14 +2012,14 @@ export function MerchantDashboard({
               <span>Agentes ({agents.length}/{planLimits.maxAgents})</span>
             </button> : null}
             
-            {(isAdmin || store?.ownerUid === profile.uid) && <button type="button" onClick={() => setSection('advertising')} className={'min-h-[40px] px-4 py-2 inline-flex items-center gap-2 text-xs font-medium rounded-lg cursor-pointer ' + (section === 'advertising' ? 'bg-primary text-primary-foreground' : 'text-foreground hover:bg-muted hover:text-foreground')}>
+            {(isAdmin || store?.ownerUid === profile.uid) && (!isBasicPlan || isAdmin) && <button type="button" onClick={() => setSection('advertising')} className={'min-h-[40px] px-4 py-2 inline-flex items-center gap-2 text-xs font-medium rounded-lg cursor-pointer ' + (section === 'advertising' ? 'bg-primary text-primary-foreground' : 'text-foreground hover:bg-muted hover:text-foreground')}>
               <Megaphone className="w-4 h-4" /><span>Publicidad</span>
             </button>}
             {(isAdmin || store?.ownerUid === profile.uid) && <button type="button" onClick={() => setSection('membership')} className={'min-h-[40px] px-4 py-2 inline-flex items-center gap-2 text-xs font-medium rounded-lg cursor-pointer ' + (section === 'membership' ? 'bg-primary text-primary-foreground' : 'text-foreground hover:bg-muted hover:text-foreground')}>
               <ShieldCheck className="w-4 h-4" /><span>Planes, pagos y renovación</span>
             </button>}
             {canAccessModule('branches') && <button type="button" onClick={() => setSection('branches')} className={'min-h-[40px] px-4 py-2 inline-flex items-center gap-2 text-xs font-semibold rounded-lg border border-violet-700/20 bg-violet-50 text-violet-800 hover:bg-violet-100 dark:border-violet-300/20 dark:bg-violet-950/40 dark:text-violet-200 dark:hover:bg-violet-900/50 cursor-pointer ' + (section === 'branches' ? 'ring-2 ring-violet-600/30' : '')}><Building2 className="w-4 h-4" /><span>Multitiendas y sucursales</span></button>}
-            {!isAdmin && store?.ownerUid === profile.uid && <button type="button" onClick={() => setSection('team')} className={'min-h-[40px] px-4 py-2 inline-flex items-center gap-2 text-xs font-medium rounded-lg cursor-pointer ' + (section === 'team' ? 'bg-primary text-primary-foreground' : 'text-foreground hover:bg-muted hover:text-foreground')}>
+            {!isAdmin && store?.ownerUid === profile.uid && !isBasicPlan && <button type="button" onClick={() => setSection('team')} className={'min-h-[40px] px-4 py-2 inline-flex items-center gap-2 text-xs font-medium rounded-lg cursor-pointer ' + (section === 'team' ? 'bg-primary text-primary-foreground' : 'text-foreground hover:bg-muted hover:text-foreground')}>
               <ShieldCheck className="w-4 h-4" /><span>Equipo y permisos</span>
             </button>}
 {(isAdmin || store?.ownerUid === profile.uid) && <button
@@ -2029,7 +2030,7 @@ export function MerchantDashboard({
               <Truck className="w-4 h-4" />
               <span>Pagos, pasarelas y envíos</span>
             </button>}
-            {canAccessModule('advanced', 'view') && <button
+            {canAccessModule('store', 'edit') && <button
               type="button"
               onClick={() => {
                 setEditorInitialTab('products');
@@ -2080,7 +2081,7 @@ export function MerchantDashboard({
         </div>
 
 
-        {section === 'team' && store && !isAdmin && store.ownerUid === profile.uid && (
+        {section === 'team' && store && !isAdmin && store.ownerUid === profile.uid && !isBasicPlan && (
           <StoreTeamRolesManager key={store.id} storeId={store.id} />
         )}
 
@@ -2088,7 +2089,7 @@ export function MerchantDashboard({
           <BusinessBranchesManager key={store.id} store={store} profile={profile} onOpenStore={(slug) => onNavigate(`/panel/${slug}`)} />
         )}
 
-        {section === 'advertising' && store && (
+        {section === 'advertising' && store && (!isBasicPlan || isAdmin) && (
           <AdvertisingCampaignManager store={store} pricing={platformPlans?.advertisingPricing || { category: { day: 5, week: 15, month: 25 }, homepage: { day: 10, week: 20, month: 50 } }} />
         )}
 
@@ -2145,7 +2146,7 @@ export function MerchantDashboard({
           />
         )}
 
-        {section === 'agents' && (
+        {section === 'agents' && (!isBasicPlan || isAdmin) && (
           <section className="rounded-2xl border border-black/10 bg-white p-5 sm:p-7 space-y-6">
             <div>
               <h2 className="text-xl font-semibold">Agentes de WhatsApp</h2>
