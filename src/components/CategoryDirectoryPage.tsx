@@ -16,7 +16,6 @@ interface CategoryDirectoryPageProps {
 
 export function CategoryDirectoryPage({ categoryId, onNavigate }: CategoryDirectoryPageProps) {
   const [stores, setStores] = useState<StoreRecord[]>([]);
-  const [directoryBusinesses, setDirectoryBusinesses] = useState<DirectoryOnlyBusiness[]>([]);
   const [query, setQuery] = useState('');
   const [visibleCount, setVisibleCount] = useState(20);
   const [loading, setLoading] = useState(true);
