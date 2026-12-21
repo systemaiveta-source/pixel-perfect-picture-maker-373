@@ -516,9 +516,10 @@ export function LandingPage({
         </div>
       </footer>
 
-      <nav aria-label="Navegación inferior" className="fixed inset-x-0 bottom-0 z-50 grid grid-cols-4 border-t border-black/[0.07] bg-white/95 px-2 pb-[max(8px,env(safe-area-inset-bottom))] pt-2 backdrop-blur-xl md:hidden">
+      <nav aria-label="Navegación inferior" className="fixed inset-x-0 bottom-0 z-50 grid grid-cols-5 border-t border-black/[0.07] bg-white/95 px-2 pb-[max(8px,env(safe-area-inset-bottom))] pt-2 backdrop-blur-xl md:hidden">
         <button type="button" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })} className="flex min-h-12 flex-col items-center justify-center gap-1 text-[#267A45]"><Home className="h-5 w-5" /><span className="text-[10px] font-bold">Inicio</span></button>
         <button type="button" onClick={() => scrollTo('comercios')} className="flex min-h-12 flex-col items-center justify-center gap-1 text-[#727B73]"><Compass className="h-5 w-5" /><span className="text-[10px] font-semibold">Explorar</span></button>
+        <button type="button" onClick={() => onNavigate('/directorio')} className="flex min-h-12 flex-col items-center justify-center gap-1 text-[#727B73]"><MapPin className="h-5 w-5" /><span className="text-[10px] font-semibold">Directorio</span></button>
         <button type="button" onClick={() => openAccount()} className="flex min-h-12 flex-col items-center justify-center gap-1 text-[#727B73]"><ClipboardList className="h-5 w-5" /><span className="text-[10px] font-semibold">Pedidos</span></button>
         <button type="button" onClick={openAccount} className="flex min-h-12 flex-col items-center justify-center gap-1 text-[#727B73]"><UserRound className="h-5 w-5" /><span className="text-[10px] font-semibold">Perfil</span></button>
       </nav>
