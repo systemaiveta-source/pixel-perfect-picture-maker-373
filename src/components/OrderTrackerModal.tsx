@@ -482,7 +482,7 @@ export function OrderTrackerModal({
                           loading="lazy"
                           allow="geolocation"
                           referrerPolicy="strict-origin-when-cross-origin"
-                          className="w-full h-80 border-0"
+                          className="w-full h-[420px] border-0"
                         />
                       </div>
 
