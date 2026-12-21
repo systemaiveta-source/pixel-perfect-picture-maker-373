@@ -43,7 +43,7 @@ Deno.serve(async (req: Request) => {
     .order("created_at", { ascending: false }).limit(limit);
   if (category) storeQuery = storeQuery.eq("store_category", category);
   if (country) storeQuery = storeQuery.or(`store_country_code.eq.${country},country_code.eq.${country}`);
-  if (search) storeQuery = storeQuery.ilike("store_name", `%${search}%`);
+  if (search) storeQuery = storeQuery.or(`store_name.ilike.%${search}%,store_address.ilike.%${search}%,city.ilike.%${search}%`);
 
   let directoryQuery = admin.from("business_directory_entries")
     .select("id,store_id,business_name,slug,category,description,logo_url,phone,whatsapp_number,address,city,region,country_code,latitude,longitude,google_maps_url,membership_status,membership_expires_at,created_at")
@@ -52,7 +52,7 @@ Deno.serve(async (req: Request) => {
     .order("created_at", { ascending: false }).limit(limit);
   if (category) directoryQuery = directoryQuery.eq("category", category);
   if (country) directoryQuery = directoryQuery.eq("country_code", country);
-  if (search) directoryQuery = directoryQuery.ilike("business_name", `%${search}%`);
+  if (search) directoryQuery = directoryQuery.or(`business_name.ilike.%${search}%,address.ilike.%${search}%,city.ilike.%${search}%`);
 
   const [{ data: stores, error: storeError }, { data: entries, error: directoryError }] = await Promise.all([storeQuery, directoryQuery]);
   if (storeError || directoryError) {
