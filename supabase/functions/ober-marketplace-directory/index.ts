@@ -97,6 +97,6 @@ Deno.serve(async (req: Request) => {
   }));
   const results = [...storeResults, ...directoryResults]
     .sort((a, b) => a.name.localeCompare(b.name, "es"))
-    .slice(0, limit);
+    .slice(0, limit * 2);
   return json({ stores: results, count: results.length, source: "WhatsShop + Ober Directory" });
 });
