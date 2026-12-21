@@ -1622,10 +1622,20 @@ export function MerchantDashboard({
         onExportStoreJson={handleExportStoreJson}
         onImportStoreJson={handleImportStoreJson}
         onOpenPublicStore={() => onNavigate(`/tienda/${store.slug}`)}
-        onExitStudio={inventoryEditProductId ? () => returnToInventory() : handleExitStudio}
+        onExitStudio={inventoryEditProductId && canAccessModule('accounting', 'view') ? () => returnToInventory() : handleExitStudio}
         onSignOut={onSignOut}
         focusProductId={inventoryEditProductId || undefined}
-        onFocusSaved={(product, published) => returnToInventory(`«${product.name}» se guardó correctamente. ${published ? 'Está publicado en la tienda con los datos actualizados.' : 'Queda solo en inventario / POS, sin publicar en la tienda.'}`)}
+        onFocusSaved={(product, published) => {
+          const notice = `«${product.name}» se guardó correctamente. ${published ? 'Está publicado en la tienda con los datos actualizados.' : 'Queda guardado en el catálogo, sin publicar en la tienda.'}`;
+          if (canAccessModule('accounting', 'view')) {
+            returnToInventory(notice);
+          } else {
+            // Saving a catalog product must never require the optional accounting module.
+            setInventoryEditProductId('');
+            setAccountingEntry({ tab: 'overview', notice: '' });
+            setSection('overview');
+          }
+        }}
         />
       </div>
     );
