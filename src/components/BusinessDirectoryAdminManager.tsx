@@ -103,12 +103,12 @@ export function BusinessDirectoryAdminManager() {
   const edit = (entry: DirectoryEntry) => {
     setEditingId(entry.id);
     setForm({
-      store_id: entry.store_id || '', business_name: entry.business_name, slug: entry.slug, category: entry.category,
-      description: entry.description, logo_url: entry.logo_url, phone: entry.phone,
-      whatsapp_number: entry.whatsapp_number, owner_contact_name: entry.owner_contact_name,
-      address: entry.address, city: entry.city, region: entry.region, country_code: entry.country_code,
-      latitude: entry.latitude == null ? '' : String(entry.latitude),
-      longitude: entry.longitude == null ? '' : String(entry.longitude),
+      store_id: entry.store_id || '', business_name: entry.store_id ? (existingStores.find(store => store.id === entry.store_id)?.store_name || '') : entry.business_name, slug: entry.store_id ? (existingStores.find(store => store.id === entry.store_id)?.slug || entry.slug) : entry.slug, category: entry.store_id ? (existingStores.find(store => store.id === entry.store_id)?.store_category || 'tienda') : entry.category,
+      description: entry.store_id ? (existingStores.find(store => store.id === entry.store_id)?.tagline || '') : entry.description, logo_url: entry.store_id ? (existingStores.find(store => store.id === entry.store_id)?.logo_url || '') : entry.logo_url, phone: entry.store_id ? (existingStores.find(store => store.id === entry.store_id)?.whatsapp_number || '') : entry.phone,
+      whatsapp_number: entry.store_id ? (existingStores.find(store => store.id === entry.store_id)?.whatsapp_number || '') : entry.whatsapp_number, owner_contact_name: entry.owner_contact_name,
+      address: entry.store_id ? (existingStores.find(store => store.id === entry.store_id)?.store_address || '') : entry.address, city: entry.store_id ? (existingStores.find(store => store.id === entry.store_id)?.city || '') : entry.city, region: entry.store_id ? (existingStores.find(store => store.id === entry.store_id)?.region || '') : entry.region, country_code: entry.store_id ? (existingStores.find(store => store.id === entry.store_id)?.store_country_code || '+505') : entry.country_code,
+      latitude: entry.store_id ? (existingStores.find(store => store.id === entry.store_id)?.latitude == null ? '' : String(existingStores.find(store => store.id === entry.store_id)?.latitude)) : (entry.latitude == null ? '' : String(entry.latitude)),
+      longitude: entry.store_id ? (existingStores.find(store => store.id === entry.store_id)?.longitude == null ? '' : String(existingStores.find(store => store.id === entry.store_id)?.longitude)) : (entry.longitude == null ? '' : String(entry.longitude)),
       google_maps_url: entry.google_maps_url, registration_source: entry.registration_source,
       membership_plan: entry.membership_plan, membership_status: entry.membership_status,
       membership_expires_at: entry.membership_expires_at ? entry.membership_expires_at.slice(0, 10) : '',
@@ -181,17 +181,17 @@ export function BusinessDirectoryAdminManager() {
       : form.membership_status === 'active' ? membershipExpiry(months) : null;
     const payload = {
       store_id: form.store_id || null,
-      business_name: form.business_name.trim(), slug, category: form.category,
-      description: form.description.trim(), logo_url: form.logo_url.trim(),
-      phone: form.phone.trim(), whatsapp_number: form.whatsapp_number.trim(),
-      owner_contact_name: form.owner_contact_name.trim(), address: form.address.trim(),
-      city: form.city.trim(), region: form.region.trim(), country_code: form.country_code.trim() || '+505',
-      latitude, longitude, google_maps_url: form.google_maps_url.trim(),
+      business_name: form.store_id ? '' : form.business_name.trim(), slug: form.store_id ? ('store-' + form.store_id.replace(/[^a-zA-Z0-9-]/g, '').slice(0, 80)) : slug, category: form.store_id ? '' : form.category,
+      description: form.store_id ? '' : form.description.trim(), logo_url: form.store_id ? '' : form.logo_url.trim(),
+      phone: form.store_id ? '' : form.phone.trim(), whatsapp_number: form.store_id ? '' : form.whatsapp_number.trim(),
+      owner_contact_name: form.store_id ? '' : form.owner_contact_name.trim(), address: form.store_id ? '' : form.address.trim(),
+      city: form.store_id ? '' : form.city.trim(), region: form.store_id ? '' : form.region.trim(), country_code: form.store_id ? '+505' : (form.country_code.trim() || '+505'),
+      latitude: form.store_id ? null : latitude, longitude: form.store_id ? null : longitude, google_maps_url: form.store_id ? '' : form.google_maps_url.trim(),
       registration_source: form.registration_source, membership_plan: form.membership_plan,
       membership_status: form.membership_status, membership_expires_at: expiresAt,
       membership_started_at: form.membership_status === 'active' ? (editingId ? entries.find(entry => entry.id === editingId)?.membership_started_at || new Date().toISOString() : new Date().toISOString()) : null,
       last_payment_amount_usd: form.membership_status === 'active' ? price : null,
-      is_published: Boolean(form.is_published && form.membership_status === 'active'),
+      is_published: form.store_id ? form.membership_status === 'active' : Boolean(form.is_published && form.membership_status === 'active'),
     };
     setSaving(true);
     setFeedback('');
@@ -271,7 +271,7 @@ export function BusinessDirectoryAdminManager() {
           <div className="divide-y divide-black/10">{visibleEntries.map(entry => (
             <article key={entry.id} className="flex flex-col md:flex-row md:items-center gap-3 py-3">
               {entry.logo_url ? <img src={entry.logo_url} alt="" className="h-12 w-12 rounded-lg object-cover" /> : <div className="h-12 w-12 rounded-lg bg-[#F5F4F0] flex items-center justify-center"><Store className="h-5 w-5" /></div>}
-              <div className="min-w-0 flex-1"><p className="text-sm font-semibold">{entry.business_name}</p><p className="text-xs text-[#5C5B57]">{entry.category} · {entry.city}, {entry.region}</p><p className="text-[11px] text-[#5C5B57]">{entry.membership_plan === 'annual' ? '$42 anual' : '$5 mensual'} · {entry.membership_status} · {entry.membership_expires_at ? new Date(entry.membership_expires_at).toLocaleDateString('es-NI') : 'sin vencimiento'}</p></div>
+              <div className="min-w-0 flex-1"><p className="text-sm font-semibold">{entry.store_id ? (existingStores.find(store => store.id === entry.store_id)?.store_name || 'Tienda WhatsShop vinculada') : entry.business_name}</p><p className="text-xs text-[#5C5B57]">{entry.category} · {entry.city}, {entry.region}</p><p className="text-[11px] text-[#5C5B57]">{entry.membership_plan === 'annual' ? '$42 anual' : '$5 mensual'} · {entry.membership_status} · {entry.membership_expires_at ? new Date(entry.membership_expires_at).toLocaleDateString('es-NI') : 'sin vencimiento'}</p></div>
               <div className="flex flex-wrap gap-2"><button type="button" onClick={()=>edit(entry)} className="rounded-lg border border-black/15 px-3 py-2 text-xs">Editar</button>{entry.membership_status !== 'active' && <button type="button" onClick={()=>void setMembership(entry,'active')} className="rounded-lg bg-[#1B5E3A] px-3 py-2 text-xs text-white">Activar pago</button>}{entry.membership_status === 'active' && <button type="button" onClick={()=>void setMembership(entry,'suspended')} className="rounded-lg border border-red-200 px-3 py-2 text-xs text-red-700">Suspender</button>}</div>
             </article>
           ))}</div>
