@@ -282,7 +282,7 @@ export function OnboardingFlow({ user, existingProfile, onComplete, onCancel }: 
     try {
       const dataUrl = await compressImageFile(file, kind === 'logo' ? 512 : 1400);
       setImageProgress(40);
-      const uploaded = await uploadValidatedImage(dataUrl, existingProfile?.storageUsedBytes ?? 0, kind === 'receipt' ? 5 : 20);
+      const uploaded = await uploadValidatedImage(dataUrl, existingProfile?.storageUsedBytes ?? 0, kind === 'receipt' ? 5 : 20, kind === 'receipt' ? 'subscription_receipt' : 'onboarding');
       if (kind === 'logo') { setLogoUrl(uploaded.url); persistOnboardingDraft({ logoUrl: uploaded.url }); setLogoPreview(''); }
       else if (kind === 'hero') { setHeroImageUrl(uploaded.url); persistOnboardingDraft({ heroImageUrl: uploaded.url }); }
       else { setReceiptImageUrl(uploaded.url); persistOnboardingDraft({ receiptImageUrl: uploaded.url }); }
