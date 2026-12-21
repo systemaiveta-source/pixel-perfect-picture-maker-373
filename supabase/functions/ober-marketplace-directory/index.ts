@@ -48,11 +48,7 @@ Deno.serve(async (req: Request) => {
   let directoryQuery = admin.from("business_directory_entries")
     .select("id,store_id,business_name,slug,category,description,logo_url,phone,whatsapp_number,address,city,region,country_code,latitude,longitude,google_maps_url,membership_status,membership_expires_at,created_at")
     .eq("is_published", true).eq("membership_status", "active")
-    .or(`membership_expires_at.is.null,membership_expires_at.gt.${now}`)
-    .order("created_at", { ascending: false }).limit(limit);
-  if (category) directoryQuery = directoryQuery.eq("category", category);
-  if (country) directoryQuery = directoryQuery.eq("country_code", country);
-  if (search) directoryQuery = directoryQuery.or(`business_name.ilike.%${search}%,address.ilike.%${search}%,city.ilike.%${search}%`);
+    .order("created_at", { ascending: false }).limit(500);
 
   const [{ data: stores, error: storeError }, { data: entries, error: directoryError }] = await Promise.all([storeQuery, directoryQuery]);
   if (storeError || directoryError) {
@@ -63,7 +59,15 @@ Deno.serve(async (req: Request) => {
     return json({ error: "No se pudo cargar el directorio de comercios." }, 500);
   }
 
-  const directoryByStore = new Map((entries || []).filter((entry) => entry.store_id).map((entry) => [entry.store_id, entry]));
+  const eligibleEntries = (entries || []).filter((entry) => {
+    const notExpired = !entry.membership_expires_at || new Date(entry.membership_expires_at).getTime() > Date.now();
+    const matchesCategory = !category || entry.category === category;
+    const matchesCountry = !country || entry.country_code === country;
+    const term = search.toLocaleLowerCase();
+    const matchesSearch = !term || [entry.business_name, entry.address, entry.city].some((value) => String(value || "").toLocaleLowerCase().includes(term));
+    return notExpired && matchesCategory && matchesCountry && matchesSearch;
+  });
+  const directoryByStore = new Map(eligibleEntries.filter((entry) => entry.store_id).map((entry) => [entry.store_id, entry]));
   const storeResults = (stores || []).map((store) => {
     const membership = directoryByStore.get(store.id);
     return ({
@@ -79,7 +83,7 @@ Deno.serve(async (req: Request) => {
     directoryMembershipExpiresAt: membership?.membership_expires_at || null,
   });
   });
-  const directoryResults = (entries || []).filter((entry) => !entry.store_id).map((entry) => ({
+  const directoryResults = eligibleEntries.filter((entry) => !entry.store_id).map((entry) => ({
     id: entry.id, name: entry.business_name, slug: entry.slug,
     category: entry.category || "otros", tagline: "", description: entry.description || "",
     logoUrl: entry.logo_url || "", city: entry.city || "", region: entry.region || "",
