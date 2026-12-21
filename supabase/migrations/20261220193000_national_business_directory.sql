@@ -93,3 +93,29 @@ drop trigger if exists business_directory_updated_at on public.business_director
 create trigger business_directory_updated_at
 before update on public.business_directory_entries
 for each row execute function public.set_business_directory_updated_at();
+
+-- Public logos are uploaded only by platform administrators.
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('business-directory-logos', 'business-directory-logos', true, 5242880, array['image/jpeg','image/png','image/webp'])
+on conflict (id) do update set public = excluded.public, file_size_limit = excluded.file_size_limit, allowed_mime_types = excluded.allowed_mime_types;
+
+drop policy if exists business_directory_logos_admin_upload on storage.objects;
+create policy business_directory_logos_admin_upload on storage.objects
+  for insert to authenticated
+  with check (bucket_id = 'business-directory-logos' and private.is_platform_admin());
+
+drop policy if exists business_directory_logos_public_read on storage.objects;
+create policy business_directory_logos_public_read on storage.objects
+  for select to public
+  using (bucket_id = 'business-directory-logos');
+
+drop policy if exists business_directory_logos_admin_update on storage.objects;
+create policy business_directory_logos_admin_update on storage.objects
+  for update to authenticated
+  using (bucket_id = 'business-directory-logos' and private.is_platform_admin())
+  with check (bucket_id = 'business-directory-logos' and private.is_platform_admin());
+
+drop policy if exists business_directory_logos_admin_delete on storage.objects;
+create policy business_directory_logos_admin_delete on storage.objects
+  for delete to authenticated
+  using (bucket_id = 'business-directory-logos' and private.is_platform_admin());
