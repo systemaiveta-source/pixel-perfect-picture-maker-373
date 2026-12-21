@@ -11,6 +11,7 @@ import {
   Eye,
   HardDrive,
   LogOut,
+  MapPin,
   MessageCircle,
   Package,
   QrCode,
