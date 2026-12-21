@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
-import { CheckCircle2, MapPin, Plus, RefreshCw, Store, Upload, X } from 'lucide-react';
+import { Store, Upload } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 
 type DirectoryEntry = {
