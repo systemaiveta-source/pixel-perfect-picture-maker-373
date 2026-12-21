@@ -146,11 +146,15 @@ export function MerchantDashboard({
   const [rolePermissions, setRolePermissions] = useState<Record<string, string[]>>({});
   const [storeModuleTools, setStoreModuleTools] = useState<Record<string, boolean> | null>(null);
   const [hasModularEntitlements, setHasModularEntitlements] = useState(false);
+  const [moduleEntitlementsError, setModuleEntitlementsError] = useState(false);
   const canAccessModule = (module: string, action = 'view') => {
     if (isAdmin) return true;
     const toolKey = module === 'branches' ? 'multiStore' : module;
     const isPlanTool = ['pos', 'accounting', 'multiStore', 'advanced'].includes(toolKey);
-    if (isPlanTool && storeModuleTools?.[toolKey] === false) return false;
+    // Never expose paid modules while the store's active plan is still loading
+    // or when entitlement verification fails. Legacy stores receive their
+    // grandfathered all-tools result from the RPC itself.
+    if (isPlanTool && (storeModuleTools === null || storeModuleTools[toolKey] !== true)) return false;
     return store?.ownerUid === profile.uid || (rolePermissions[module] || []).includes(action);
   };
   // Keep the verification checkout draft across mobile file-picker app switches
@@ -413,6 +417,7 @@ export function MerchantDashboard({
       setError(null);
       setStoreModuleTools(null);
       setHasModularEntitlements(false);
+      setModuleEntitlementsError(false);
       try {
         const [bundle, analytics, agentRows, plans, payments] = await Promise.all([
           getStoreBundle(slug, false),
@@ -432,10 +437,14 @@ export function MerchantDashboard({
         if (!moduleEntitlementsError && moduleEntitlements?.tools) {
           setStoreModuleTools(moduleEntitlements.tools as Record<string, boolean>);
           setHasModularEntitlements(Boolean(moduleEntitlements.is_modular));
+          setModuleEntitlementsError(false);
         } else {
-          // Fail open for legacy stores if the read-only entitlement RPC is temporarily unavailable.
-          setStoreModuleTools({ pos: true, accounting: true, multiStore: true, advanced: true, store: true });
+          // A failed entitlement lookup must not grant paid modules. Existing
+          // stores remain grandfathered because the RPC returns all tools for
+          // stores without a modular-entitlement row.
+          setStoreModuleTools(null);
           setHasModularEntitlements(false);
+          setModuleEntitlementsError(true);
         }
         if (isAdmin || bundle.store.ownerUid === profile.uid) {
           setRolePermissions({ accounting: ['view','create','edit','delete'], sales: ['view','create','edit','delete'], inventory: ['view','create','edit','delete'], settings: ['view','create','edit','delete'] });
@@ -1958,6 +1967,12 @@ export function MerchantDashboard({
           document.body
         )}
 
+        {moduleEntitlementsError && !isAdmin && (
+          <p role="alert" className="mb-3 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-900">
+            No se pudieron verificar los permisos de tu plan. Las herramientas adicionales permanecerán ocultas hasta que se confirme el acceso. Actualiza el panel para volver a intentarlo.
+          </p>
+        )}
+
         {/* Mobile & Desktop Navigation Strip */}
         <div className="merchant-dashboard-nav flex flex-wrap items-center justify-between gap-3">
           <div className="flex w-full flex-wrap items-center gap-1 p-1 bg-card border border-border rounded-xl">
@@ -2025,7 +2040,7 @@ export function MerchantDashboard({
               <Palette className="w-4 h-4" />
               <span>Editar catálogo y fotos</span>
             </button>}
-            {canAccessModule('inventory', 'edit') && <button
+            {canAccessModule('advanced', 'view') && canAccessModule('inventory', 'edit') && <button
               type="button"
               onClick={() => {
                 setEditorInitialTab('import');
