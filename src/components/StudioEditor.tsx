@@ -207,6 +207,7 @@ export function StudioEditor({
   const [csvPreview, setCsvPreview] = useState<Array<{ line: number; product: CatalogProduct; isUpdate: boolean; error?: string }>>([]);
   const [csvMessage, setCsvMessage] = useState<string | null>(null);
 
+  const isLaPasaditaCatalogOnly = store.id === 'la-psadita';
   const categoryExperience = getCategoryExperience(store.storeCategory);
   const isRestaurantStore = store.storeCategory === 'restaurante';
   const editableHeroCards = config.heroDesign?.cards ?? (isRestaurantStore ? [{ icon: '🍔', title: 'Favoritos de la casa', description: 'Hamburguesas y platos preparados al momento' }, { icon: '🍕', title: 'Arma tu pedido', description: 'Elige tamaños y agrega tus extras favoritos' }, { icon: '🛵', title: 'Entrega o retiro', description: 'Selecciona cómo quieres recibir tu pedido al finalizar' }] : store.storeCategory === 'supermercado' ? [{ icon: '🥬', title: 'Frescos del día', description: 'Frutas, verduras y productos seleccionados' }, { icon: '🏷️', title: 'Ofertas y ahorro', description: 'Promociones visibles en cada producto' }, { icon: '🚚', title: 'Entrega o retiro', description: 'Elige la modalidad disponible al finalizar tu compra' }] : [{ icon: '✦', title: 'Productos destacados', description: 'Conoce las novedades y selecciones de este comercio' }, { icon: '✦', title: 'Atención personalizada', description: 'Resuelve tus dudas directamente con el negocio' }, { icon: '✓', title: 'Compra con confianza', description: 'Consulta disponibilidad y detalles de cada artículo' }]);
@@ -1434,8 +1435,9 @@ export function StudioEditor({
                 <div className="flex items-center justify-between gap-3">
                   <div>
                     <h2 className="text-sm font-semibold">
-                      Inventario ({products.length}) · Publicados ({publishedProductCount})
+                      {isLaPasaditaCatalogOnly ? 'Productos del catálogo' : 'Inventario'} ({products.length}) · Publicados ({publishedProductCount})
                     </h2>
+                    {isLaPasaditaCatalogOnly && <p className="mt-1 text-[11px] text-emerald-800">Crea y publica productos directamente aquí. No necesitas Inventario, POS ni Contabilidad.</p>}
                     <p className="text-[11px] text-neutral-500 tabular-nums">
                       Plan {store.plan.toUpperCase()} · Almacenamiento{' '}
                       {(profile.storageUsedBytes / (1024 * 1024)).toFixed(1)} MB /{' '}
@@ -1674,6 +1676,8 @@ export function StudioEditor({
                     <p className="mt-1">{editingProduct.isPublic === true ? 'Al guardar se actualiza este mismo producto en la tienda; no se crea una copia.' : 'Completa los datos y elige «Guardar y publicar» cuando quieras mostrarlo en la tienda.'}</p>
                     <p className="mt-1">SKU {editingProduct.sku || '—'}{editingProduct.categoryData?.brand ? ` · Marca ${editingProduct.categoryData.brand}` : ''}</p>
                   </div>
+                ) : isNewProduct && isLaPasaditaCatalogOnly ? (
+                  <div className="rounded-xl border border-emerald-900/15 bg-emerald-50/50 p-3 text-xs text-slate-700"><p className="font-bold text-slate-900">Producto nuevo del catálogo</p><p className="mt-1">Completa aquí el nombre, categoría, precio, descripción y fotografía. Se guardará directamente en el catálogo de La Pasadita, sin registrarlo en Inventario ni requerir POS o Contabilidad.</p></div>
                 ) : (
                   <div className="rounded-xl border border-emerald-900/15 bg-emerald-50/50 p-3 text-xs text-slate-700"><p className="font-bold text-slate-900">Datos vinculados al inventario</p><p className="mt-1">{editingProduct.name} · {editingProduct.categoryData?.brand ? `${editingProduct.categoryData.brand} · ` : ''}{editingProduct.category} · SKU {editingProduct.sku || '—'}</p><p className="mt-1">Precio: {formatPrice(editingProduct.price, config.currency)} · Existencias: {editingProduct.stockQuantity ?? 'Sin límite'} · IVA: {Number(editingProduct.taxRate || 0)}%</p><p className="mt-1">La información comercial y las existencias se administran desde Inventario. Aquí puedes cargar la fotografía y editar la descripción que verá el cliente.</p></div>
                 )}
@@ -1682,7 +1686,7 @@ export function StudioEditor({
                   {/* Multi-Photo Upload Section */}
                   <div className="space-y-3 pt-2 border-t border-black/10">
                     <div className="flex items-center justify-between">
-                      <div className="min-w-0"><label className="text-sm font-bold text-slate-900">Imagen del producto (opcional)</label><p className="mt-1 text-[11px] text-slate-600">Sube la fotografía que verán los clientes. Los datos comerciales y las existencias se toman del inventario automáticamente.</p></div>
+                      <div className="min-w-0"><label className="text-sm font-bold text-slate-900">Imagen del producto (opcional)</label><p className="mt-1 text-[11px] text-slate-600">{isNewProduct && isLaPasaditaCatalogOnly ? 'Sube la fotografía que verán los clientes. Este producto se crea directamente en el catálogo.' : 'Sube la fotografía que verán los clientes. Los datos comerciales y las existencias se toman del inventario automáticamente.'}</p></div>
                       <button
                         type="button"
                         disabled={uploadingImage || savingProduct}
