@@ -82,13 +82,14 @@ import { BranchPricingAdmin } from './BranchPricingAdmin';
 import { ClosersCRM } from './ClosersCRM';
 import { getProfilePurchaseActivity } from '../utils/customerProfile';
 import { RefreshScreenButton } from './RefreshScreenButton';
+import { BusinessDirectoryAdminManager } from './BusinessDirectoryAdminManager';
 
 interface PlatformAdminPanelProps {
   onNavigate: (path: string) => void;
   onSignOut: () => Promise<void>;
 }
 
-type AdminTab = 'payments' | 'share' | 'users' | 'stores' | 'orders' | 'plans' | 'methods' | 'logs' | 'agents' | 'advertising' | 'live' | 'roles' | 'pwa' | 'customers' | 'branches' | 'closers';
+type AdminTab = 'payments' | 'share' | 'users' | 'stores' | 'orders' | 'plans' | 'methods' | 'logs' | 'agents' | 'advertising' | 'live' | 'roles' | 'pwa' | 'customers' | 'branches' | 'closers' | 'directory';
 
 const ADMIN_SHARE_BASE_KEY = 'catalogo_admin_share_base_url';
 
@@ -813,6 +814,7 @@ export function PlatformAdminPanel({ onNavigate, onSignOut }: PlatformAdminPanel
             { id: 'customers' as AdminTab, icon: Users, label: 'Base de clientes' },
             { id: 'plans' as AdminTab, icon: Package, label: 'Planes y límites' },
             { id: 'branches' as AdminTab, icon: Store, label: 'Sucursales y promociones' },
+            { id: 'directory' as AdminTab, icon: MapPin, label: 'Directorio nacional' },
             { id: 'advertising' as AdminTab, icon: MessageCircle, label: 'Publicidad y tarifas' },
             { id: 'logs' as AdminTab, icon: HardDrive, label: 'Registro de actividad' },
           ].map((item) => (
@@ -839,6 +841,7 @@ export function PlatformAdminPanel({ onNavigate, onSignOut }: PlatformAdminPanel
         {tab === 'pwa' && <PwaInstallAnalytics />}
         {tab === 'customers' && <PlatformCustomersManager />}
         {tab === 'branches' && <BranchPricingAdmin />}
+        {tab === 'directory' && <BusinessDirectoryAdminManager />}
 
         {/* SHARE PLATFORM TAB */}
         {tab === 'share' && (
