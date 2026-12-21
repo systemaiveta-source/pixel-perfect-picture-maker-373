@@ -36,7 +36,7 @@ function mapLink(business: DirectoryBusiness) {
 }
 
 function whatsappLink(business: DirectoryBusiness) {
-  const number = (business.whatsapp_number || business.phone || '').replace(/\\D/g, '');
+  const number = (business.whatsapp_number || business.phone || '').replace(/\D/g, '');
   return number ? `https://wa.me/${number}` : '';
 }
 
