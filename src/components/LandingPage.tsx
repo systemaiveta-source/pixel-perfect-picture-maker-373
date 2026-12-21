@@ -395,6 +395,7 @@ export function LandingPage({
               </section>;
             })}
           </div> : <p className="rounded-2xl border border-dashed border-[#DCE5D9] bg-white p-8 text-center text-sm text-[#778078]">{term ? 'No encontramos comercios con esa búsqueda.' : 'Todavía no hay comercios públicos disponibles.'}</p>}
+          <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#DDE5DA] bg-white p-4"><div><p className="text-sm font-extrabold text-[#273128]">Directorio nacional de Ober</p><p className="mt-1 text-xs text-[#7B847C]">Descubre también comercios afiliados sin tienda virtual.</p></div><a href="https://oberr.app/delivery" target="_blank" rel="noreferrer" className="inline-flex min-h-10 items-center rounded-full bg-[#1B5E3A] px-4 py-2 text-xs font-bold text-white">Abrir directorio</a></div>
           {visibleDirectoryOnlyBusinesses.length > 0 && <section className="mt-7 space-y-3">
             <div><h3 className="text-base font-extrabold text-[#273128]">Comercios afiliados al directorio</h3><p className="mt-1 text-[11px] text-[#858D85]">Negocios locales que puedes localizar y contactar, aunque todavía no tengan tienda virtual.</p></div>
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
