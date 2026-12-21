@@ -385,7 +385,6 @@ export function LandingPage({
             })}
           </div> : <p className="rounded-2xl border border-dashed border-[#DCE5D9] bg-white p-8 text-center text-sm text-[#778078]">{term ? 'No encontramos comercios con esa búsqueda.' : 'Todavía no hay comercios públicos disponibles.'}</p>}
           <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#DDE5DA] bg-white p-4"><div><p className="text-sm font-extrabold text-[#273128]">Directorio de WhatsShop</p><p className="mt-1 text-xs text-[#7B847C]">Busca comercios, consulta su ubicación y contáctalos directamente.</p></div><button type="button" onClick={() => onNavigate('/directorio')} className="inline-flex min-h-10 items-center rounded-full bg-[#1B5E3A] px-4 py-2 text-xs font-bold text-white">Explorar directorio</button></div>
-        </section>}
         </section>
 
         <section id="productos" className="scroll-mt-24 pb-12 sm:pb-16">
