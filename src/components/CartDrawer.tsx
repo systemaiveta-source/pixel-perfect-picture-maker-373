@@ -1,4 +1,4 @@
-import { Check, Copy, MessageCircle, Minus, Plus, ShoppingBag, Trash2, Truck, X } from 'lucide-react';
+import { Check, Copy, MapPin, MessageCircle, Minus, Plus, ShoppingBag, Trash2, Truck, X } from 'lucide-react';
 import { useEffect, useRef, useState, type MouseEvent } from 'react';
 import { makeId } from '../lib/catalogService';
 import type { CartItem, CatalogConfig, CatalogProduct, StoreCheckoutPaymentMethod, StoreCheckoutShippingMethod } from '../types/catalog';
@@ -106,6 +106,7 @@ export function CartDrawer({
   const [addressSearching, setAddressSearching] = useState(false);
   const [gpsTrackingEnabled, setGpsTrackingEnabled] = useState(false);
   const lastWatchPositionRef = useRef<{ latitude: number; longitude: number } | null>(null);
+  const autoLocationRequestedRef = useRef(false);
   const selectedAddressRef = useRef('');
   const savedName = savedProfileContact?.name.trim() || '';
   const savedPhone = savedProfileContact?.phone.trim() || '';
@@ -243,6 +244,46 @@ export function CartDrawer({
     }, { enableHighAccuracy: true, maximumAge: 5000, timeout: 20000 });
     return () => navigator.geolocation.clearWatch(watchId);
   }, [open, customer.deliveryProvider, gpsTrackingEnabled, customer.deliveryLatitude != null, customer.deliveryLongitude != null]);
+
+  // Request location automatically when the cart opens with Ober selected.
+  // The browser still controls the permission prompt; the site cannot enable
+  // the phone's system GPS or grant permission on the customer's behalf.
+  useEffect(() => {
+    if (!open || customer.deliveryProvider !== 'ober') {
+      autoLocationRequestedRef.current = false;
+      return;
+    }
+    if (customer.deliveryLatitude != null && customer.deliveryLongitude != null) return;
+    if (autoLocationRequestedRef.current) return;
+    autoLocationRequestedRef.current = true;
+    if (!navigator.geolocation) {
+      setLocationMessage('Tu navegador no permite obtener la ubicación. Activa la ubicación del teléfono o escribe tu dirección.');
+      return;
+    }
+    setLocationLoading(true);
+    setLocationMessage('Permite el acceso a tu ubicación cuando el teléfono te lo solicite.');
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        const latitude = position.coords.latitude;
+        const longitude = position.coords.longitude;
+        setCustomer(current => ({ ...current, deliveryLatitude: latitude, deliveryLongitude: longitude }));
+        lastWatchPositionRef.current = { latitude, longitude };
+        setGpsTrackingEnabled(true);
+        setLocationMessage('¡Ubicación obtenida! Ober la usará para calcular el delivery.');
+        setLocationLoading(false);
+      },
+      (error) => {
+        const message = error.code === error.PERMISSION_DENIED
+          ? 'No se autorizó el GPS. Pulsa “ACTIVAR MI UBICACIÓN” y permite el acceso en tu navegador.'
+          : error.code === error.POSITION_UNAVAILABLE
+            ? 'No se pudo detectar tu ubicación. Activa la ubicación del teléfono e inténtalo de nuevo.'
+            : 'La ubicación tardó demasiado. Pulsa el botón para intentarlo otra vez o escribe tu dirección.';
+        setLocationMessage(message);
+        setLocationLoading(false);
+      },
+      { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 },
+    );
+  }, [open, customer.deliveryProvider, customer.deliveryLatitude, customer.deliveryLongitude]);
 
   useEffect(() => {
     if (!open) return;
@@ -692,7 +733,7 @@ export function CartDrawer({
                         )}
                         {oberAvailable && (
                           <label className={`flex cursor-pointer items-start gap-3 rounded-lg border p-3 ${customer.deliveryProvider === 'ober' ? 'border-[var(--accent)] bg-[var(--surface-muted)]' : 'border-[var(--hairline)]'}`}>
-                            <input type="radio" name="checkout-delivery-provider" value="ober" checked={customer.deliveryProvider === 'ober'} onChange={() => { try { window.sessionStorage.setItem('whatsshop:preferred-delivery', 'ober'); } catch { /* storage may be disabled */ } setCustomer(current => ({ ...current, deliveryProvider: 'ober' })); if (customer.deliveryLatitude == null) requestCustomerLocation(); }} className="mt-0.5 accent-[var(--accent)]" />
+                            <input type="radio" name="checkout-delivery-provider" value="ober" checked={customer.deliveryProvider === 'ober'} onChange={() => { try { window.sessionStorage.setItem('whatsshop:preferred-delivery', 'ober'); } catch { /* storage may be disabled */ } setCustomer(current => ({ ...current, deliveryProvider: 'ober' })); }} className="mt-0.5 accent-[var(--accent)]" />
                             <span className="flex min-w-0 flex-1 items-start gap-3">
                               <img src="/ober-icon.svg" alt="Ober" className="mt-0.5 h-8 w-8 shrink-0 object-contain" />
                               <span className="min-w-0 flex-1">
@@ -767,10 +808,18 @@ export function CartDrawer({
                         <p className="px-3 py-2 text-[11px] text-[var(--ink-muted)]">Punto de entrega seleccionado. Si cambias la dirección, selecciona nuevamente una sugerencia o actualiza tu GPS.</p>
                       </div>
                     )}
-                    <button type="button" disabled={locationLoading} onClick={requestCustomerLocation} className="min-h-10 rounded-lg border border-[var(--hairline)] px-3 text-xs font-semibold text-[var(--ink)] disabled:opacity-60">
-                      {locationLoading ? 'Obteniendo ubicación…' : customer.deliveryLatitude != null ? 'Actualizar ubicación GPS' : 'Compartir mi ubicación GPS (Ober lo requiere)'}
-                    </button>
-                    {locationMessage && <p role="status" className="text-xs text-[var(--ink-muted)]">{locationMessage}</p>}
+                    {customer.deliveryProvider === 'ober' && (
+                      <div className="space-y-2 rounded-xl border-2 border-amber-500 bg-amber-50 p-3 text-amber-950 shadow-sm">
+                        <p className="text-sm font-extrabold">📍 Para recibir tu pedido con Ober, comparte tu ubicación</p>
+                        <p className="text-xs font-medium">Al entrar al carrito intentamos localizarte automáticamente. Si tu teléfono pide permiso, selecciona “Permitir”.</p>
+                        <button type="button" disabled={locationLoading} onClick={requestCustomerLocation}
+                          className="flex min-h-12 w-full items-center justify-center gap-2 rounded-lg border-2 border-amber-700 bg-amber-500 px-4 py-3 text-sm font-extrabold text-white shadow-md transition-colors hover:bg-amber-600 disabled:cursor-wait disabled:opacity-70">
+                          <MapPin className="h-5 w-5" />
+                          {locationLoading ? 'OBTENIENDO UBICACIÓN…' : customer.deliveryLatitude != null ? 'ACTUALIZAR MI UBICACIÓN' : 'ACTIVAR MI UBICACIÓN'}
+                        </button>
+                        {locationMessage && <p role="status" aria-live="polite" className="text-xs font-semibold">{locationMessage}</p>}
+                      </div>
+                    )}
                   </div>
                   <div className="space-y-1.5">
                     <label htmlFor="checkout-customer-notes" className="block text-xs font-semibold text-[var(--ink)]">Indicaciones adicionales (opcional)</label>
