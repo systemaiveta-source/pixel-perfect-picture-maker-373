@@ -118,6 +118,7 @@ interface MerchantDashboardProps {
   onSignOut: () => Promise<void>;
   signOutLabel?: string;
   onNavigate: (path: string) => void;
+  respectPlanEntitlements?: boolean;
 }
 
 type DashboardSection = 'overview' | 'orders' | 'agents' | 'checkout' | 'membership' | 'advertising' | 'accounting' | 'pos' | 'editor' | 'team' | 'branches';
@@ -134,6 +135,7 @@ export function MerchantDashboard({
   onSignOut,
   signOutLabel,
   onNavigate,
+  respectPlanEntitlements = false,
 }: MerchantDashboardProps) {
   const [selectedSlug, setSelectedSlug] = useState<string>(
     initialSlug || stores[0]?.slug || ''
@@ -148,7 +150,7 @@ export function MerchantDashboard({
   const [hasModularEntitlements, setHasModularEntitlements] = useState(false);
   const [moduleEntitlementsError, setModuleEntitlementsError] = useState(false);
   const canAccessModule = (module: string, action = 'view') => {
-    if (isAdmin) return true;
+    if (isAdmin && !respectPlanEntitlements) return true;
     const toolKey = module === 'branches' ? 'multiStore' : module;
     const isPlanTool = ['pos', 'accounting', 'multiStore', 'advanced'].includes(toolKey);
     // Never expose paid modules while the store's active plan is still loading
@@ -2001,7 +2003,7 @@ export function MerchantDashboard({
               <ShoppingBag className="w-4 h-4" />
               <span className="tabular-nums">Pedidos ({activeOrderCount})</span>
             </button>}
-            {(isAdmin || store?.ownerUid === profile.uid) && (!isBasicPlan || isAdmin) ? <button
+            {(isAdmin || store?.ownerUid === profile.uid) && (!isBasicPlan || (isAdmin && !respectPlanEntitlements)) ? <button
               type="button"
               onClick={() => setSection('agents')}
               className={`min-h-[40px] px-4 py-2 inline-flex items-center gap-2 text-xs font-medium rounded-lg cursor-pointer ${

@@ -111,6 +111,7 @@ export function AdminStoreEditor({ slug, onNavigate, isCloser = false }: AdminSt
         onSignOut={async () => onNavigate(isCloser ? '/closer' : '/admin')}
         signOutLabel="Salir del modo de soporte"
         onNavigate={onNavigate}
+        respectPlanEntitlements={slug === 'la-psadita'}
       />
       </SupportErrorBoundary>
     </div>
