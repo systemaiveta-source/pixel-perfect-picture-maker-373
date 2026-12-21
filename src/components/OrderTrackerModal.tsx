@@ -22,6 +22,7 @@ import {
 } from '../utils/catalogHelpers';
 import { ResilientImage } from './ResilientImage';
 import { OrderReviewForm } from './OrderReviewForm';
+import { OberDriverRatingForm } from './OberDriverRatingForm';
 
 interface OrderTrackerModalProps {
   open: boolean;
@@ -519,6 +520,15 @@ export function OrderTrackerModal({
                   )}
                   {tracking.oberDelivery.status === 'delivered' && (
                     <p className="text-xs font-semibold">Tu pedido fue entregado. ¡Gracias por usar Ober!</p>
+                  )}
+
+                  {tracking.oberDelivery.status === 'delivered' && tracking.oberDelivery.driver && tracking.trackingCode && tracking.storeId && (
+                    <OberDriverRatingForm
+                      trackingCode={tracking.trackingCode}
+                      storeId={tracking.storeId}
+                      driverName={tracking.oberDelivery.driver.name}
+                      alreadyRated={tracking.oberDelivery.rating_submitted}
+                    />
                   )}
                 </section>
               )}
