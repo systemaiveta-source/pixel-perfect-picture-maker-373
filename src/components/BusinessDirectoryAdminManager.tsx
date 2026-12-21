@@ -218,7 +218,7 @@ export function BusinessDirectoryAdminManager() {
     const { error } = await supabase.from('business_directory_entries').update({
       membership_status: status, membership_started_at: status === 'active' ? new Date().toISOString() : entry.membership_started_at,
       membership_expires_at: expires, last_payment_amount_usd: status === 'active' ? price : entry.last_payment_amount_usd,
-      is_published: status === 'active' && entry.is_published,
+      is_published: status === 'active',
     }).eq('id', entry.id);
     if (error) setFeedback(error.message);
     else { setFeedback(`Membresía de ${entry.business_name}: ${status}.`); await load(); }
