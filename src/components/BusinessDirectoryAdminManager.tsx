@@ -180,18 +180,18 @@ export function BusinessDirectoryAdminManager() {
       ? new Date(form.membership_expires_at + 'T23:59:59').toISOString()
       : form.membership_status === 'active' ? membershipExpiry(months) : null;
     const payload = {
-      store_id: form.store_id || null,
-      business_name: form.store_id ? '' : form.business_name.trim(), slug: form.store_id ? ('store-' + form.store_id.replace(/[^a-zA-Z0-9-]/g, '').slice(0, 80)) : slug, category: form.store_id ? '' : form.category,
-      description: form.store_id ? '' : form.description.trim(), logo_url: form.store_id ? '' : form.logo_url.trim(),
-      phone: form.store_id ? '' : form.phone.trim(), whatsapp_number: form.store_id ? '' : form.whatsapp_number.trim(),
-      owner_contact_name: form.store_id ? '' : form.owner_contact_name.trim(), address: form.store_id ? '' : form.address.trim(),
-      city: form.store_id ? '' : form.city.trim(), region: form.store_id ? '' : form.region.trim(), country_code: form.store_id ? '+505' : (form.country_code.trim() || '+505'),
-      latitude: form.store_id ? null : latitude, longitude: form.store_id ? null : longitude, google_maps_url: form.store_id ? '' : form.google_maps_url.trim(),
+      store_id: null,
+      business_name: form.business_name.trim(), slug, category: form.category,
+      description: form.description.trim(), logo_url: form.logo_url.trim(),
+      phone: form.phone.trim(), whatsapp_number: form.whatsapp_number.trim(),
+      owner_contact_name: form.owner_contact_name.trim(), address: form.address.trim(),
+      city: form.city.trim(), region: form.region.trim(), country_code: form.country_code.trim() || '+505',
+      latitude, longitude, google_maps_url: form.google_maps_url.trim(),
       registration_source: form.registration_source, membership_plan: form.membership_plan,
       membership_status: form.membership_status, membership_expires_at: expiresAt,
       membership_started_at: form.membership_status === 'active' ? (editingId ? entries.find(entry => entry.id === editingId)?.membership_started_at || new Date().toISOString() : new Date().toISOString()) : null,
       last_payment_amount_usd: form.membership_status === 'active' ? price : null,
-      is_published: form.store_id ? form.membership_status === 'active' : Boolean(form.is_published && form.membership_status === 'active'),
+      is_published: Boolean(form.is_published && form.membership_status === 'active'),
     };
     setSaving(true);
     setFeedback('');
