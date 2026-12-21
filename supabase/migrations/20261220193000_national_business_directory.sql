@@ -3,7 +3,7 @@
 create table if not exists public.business_directory_entries (
   id uuid primary key default gen_random_uuid(),
   store_id text null references public.stores(id) on delete set null,
-  business_name text not null check (char_length(trim(business_name)) between 2 and 120),
+  business_name text not null default '',
   slug text not null unique,
   category text not null default 'otros',
   description text not null default '',
@@ -119,3 +119,9 @@ drop policy if exists business_directory_logos_admin_delete on storage.objects;
 create policy business_directory_logos_admin_delete on storage.objects
   for delete to authenticated
   using (bucket_id = 'business-directory-logos' and private.is_platform_admin());
+
+alter table public.business_directory_entries
+  drop constraint if exists business_directory_entries_business_name_check;
+alter table public.business_directory_entries
+  add constraint business_directory_business_name_required_for_standalone
+  check (store_id is not null or char_length(trim(business_name)) between 2 and 120);
