@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { Store, Upload } from 'lucide-react';
 import { supabase } from '../lib/supabase';
+import { STORE_CATEGORIES } from '../data/storeCategories';
 
 type DirectoryEntry = {
   id: string;
@@ -40,7 +41,7 @@ const EMPTY_FORM = {
   membership_expires_at: '', is_published: false,
 };
 
-const categories = ['restaurantes','supermercados','farmacias','ropa','ferreterias','tecnologia','repuestos','distribuidoras','floristerias','otros'];
+const categories = STORE_CATEGORIES.map((category) => category.id);
 
 function parseCoordinates(value: string): { latitude: string; longitude: string } | null {
   const patterns = [
@@ -212,7 +213,7 @@ export function BusinessDirectoryAdminManager() {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
           <label className="text-xs space-y-1">Nombre comercial<input required value={form.business_name} onChange={e => setField('business_name',e.target.value)} className="w-full rounded-lg border border-black/15 px-3 py-2 text-sm" /></label>
           <label className="text-xs space-y-1">Identificador / slug<input value={form.slug} onChange={e => setField('slug',e.target.value)} placeholder="Se genera desde el nombre" className="w-full rounded-lg border border-black/15 px-3 py-2 text-sm" /></label>
-          <label className="text-xs space-y-1">Categoría<select value={form.category} onChange={e => setField('category',e.target.value)} className="w-full rounded-lg border border-black/15 px-3 py-2 text-sm">{categories.map(c=><option key={c} value={c}>{c}</option>)}</select></label>
+          <label className="text-xs space-y-1">Categoría<select value={form.category} onChange={e => setField('category',e.target.value)} className="w-full rounded-lg border border-black/15 px-3 py-2 text-sm">{categories.map(c=><option key={c} value={c}>{STORE_CATEGORIES.find(item => item.id === c)?.label || c}</option>)}</select></label>
           <label className="text-xs space-y-1">Teléfono<input value={form.phone} onChange={e => setField('phone',e.target.value)} className="w-full rounded-lg border border-black/15 px-3 py-2 text-sm" /></label>
           <label className="text-xs space-y-1">WhatsApp<input value={form.whatsapp_number} onChange={e => setField('whatsapp_number',e.target.value)} className="w-full rounded-lg border border-black/15 px-3 py-2 text-sm" /></label>
           <label className="text-xs space-y-1">Contacto del comercio<input value={form.owner_contact_name} onChange={e => setField('owner_contact_name',e.target.value)} className="w-full rounded-lg border border-black/15 px-3 py-2 text-sm" /></label>
