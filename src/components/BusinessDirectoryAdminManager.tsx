@@ -138,7 +138,7 @@ export function BusinessDirectoryAdminManager() {
       const path = `business-directory/${crypto.randomUUID()}.${extension}`;
       const { error } = await supabase.storage.from('business-directory-logos').upload(path, file, { upsert: false, contentType: file.type });
       if (error) throw error;
-      const { data } = supabase.storage.from('catalog-media').getPublicUrl(path);
+      const { data } = supabase.storage.from('business-directory-logos').getPublicUrl(path);
       setField('logo_url', data.publicUrl);
       setFeedback('Logotipo cargado correctamente.');
     } catch (error) {
