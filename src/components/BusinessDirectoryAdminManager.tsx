@@ -43,6 +43,12 @@ const EMPTY_FORM = {
 
 const categories = STORE_CATEGORIES.map((category) => category.id);
 
+function membershipExpiry(months: number): string {
+  const date = new Date();
+  date.setMonth(date.getMonth() + months);
+  return date.toISOString();
+}
+
 function parseCoordinates(value: string): { latitude: string; longitude: string } | null {
   const patterns = [
     /@(-?\d{1,2}\.\d+),\s*(-?\d{1,3}\.\d+)/,
@@ -160,7 +166,7 @@ export function BusinessDirectoryAdminManager() {
     const price = form.membership_plan === 'annual' ? 42 : 5;
     const expiresAt = form.membership_expires_at
       ? new Date(form.membership_expires_at + 'T23:59:59').toISOString()
-      : form.membership_status === 'active' ? new Date(Date.now() + months * 30 * 86400000).toISOString() : null;
+      : form.membership_status === 'active' ? membershipExpiry(months) : null;
     const payload = {
       store_id: form.store_id || null,
       business_name: form.business_name.trim(), slug, category: form.category,
@@ -171,7 +177,7 @@ export function BusinessDirectoryAdminManager() {
       latitude, longitude, google_maps_url: form.google_maps_url.trim(),
       registration_source: form.registration_source, membership_plan: form.membership_plan,
       membership_status: form.membership_status, membership_expires_at: expiresAt,
-      membership_started_at: form.membership_status === 'active' ? new Date().toISOString() : null,
+      membership_started_at: form.membership_status === 'active' ? (editingId ? entries.find(entry => entry.id === editingId)?.membership_started_at || new Date().toISOString() : new Date().toISOString()) : null,
       last_payment_amount_usd: form.membership_status === 'active' ? price : null,
       is_published: Boolean(form.is_published && form.membership_status === 'active'),
     };
@@ -195,7 +201,7 @@ export function BusinessDirectoryAdminManager() {
     const months = entry.membership_plan === 'annual' ? 12 : 1;
     const price = entry.membership_plan === 'annual' ? 42 : 5;
     const expires = status === 'active'
-      ? new Date(Date.now() + months * 30 * 86400000).toISOString()
+      ? membershipExpiry(months)
       : entry.membership_expires_at;
     const { error } = await supabase.from('business_directory_entries').update({
       membership_status: status, membership_started_at: status === 'active' ? new Date().toISOString() : entry.membership_started_at,
