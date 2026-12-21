@@ -59,15 +59,18 @@ Deno.serve(async (req: Request) => {
     return json({ error: "No se pudo cargar el directorio de comercios." }, 500);
   }
 
-  const eligibleEntries = (entries || []).filter((entry) => {
-    const notExpired = !entry.membership_expires_at || new Date(entry.membership_expires_at).getTime() > Date.now();
+  const activeEntries = (entries || []).filter((entry) =>
+    !entry.membership_expires_at || new Date(entry.membership_expires_at).getTime() > Date.now()
+  );
+  const eligibleEntries = activeEntries.filter((entry) => {
+    if (entry.store_id) return false;
     const matchesCategory = !category || entry.category === category;
     const matchesCountry = !country || entry.country_code === country;
     const term = search.toLocaleLowerCase();
     const matchesSearch = !term || [entry.business_name, entry.address, entry.city].some((value) => String(value || "").toLocaleLowerCase().includes(term));
-    return notExpired && matchesCategory && matchesCountry && matchesSearch;
+    return matchesCategory && matchesCountry && matchesSearch;
   });
-  const directoryByStore = new Map(eligibleEntries.filter((entry) => entry.store_id).map((entry) => [entry.store_id, entry]));
+  const directoryByStore = new Map(activeEntries.filter((entry) => entry.store_id).map((entry) => [entry.store_id, entry]));
   const storeResults = (stores || []).map((store) => {
     const membership = directoryByStore.get(store.id);
     return ({
