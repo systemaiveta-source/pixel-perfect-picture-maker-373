@@ -84,8 +84,13 @@ BEGIN
       RAISE EXCEPTION 'Selecciona un método de pago habilitado.';
     END IF;
     IF btrim(coalesce(p_receipt_path, '')) = ''
-       OR split_part(p_receipt_path, '/', 1) <> auth.uid()::text THEN
-      RAISE EXCEPTION 'Adjunta el comprobante de pago para continuar.';
+       OR split_part(p_receipt_path, '/', 1) <> auth.uid()::text
+       OR NOT EXISTS (
+         SELECT 1 FROM storage.objects o
+         WHERE o.bucket_id = 'promoter-store-payment-proofs'
+           AND o.name = p_receipt_path
+       ) THEN
+      RAISE EXCEPTION 'Adjunta un comprobante válido guardado de forma privada para continuar.';
     END IF;
   END IF;
 
