@@ -146,6 +146,116 @@ REVOKE ALL ON FUNCTION public.sales_agent_register_directory_business(text,text,
 GRANT EXECUTE ON FUNCTION public.sales_agent_register_directory_business(text,text,text,text,text,text,text,text,text,text,text,text,text,text,double precision,double precision,text,text,text) TO authenticated;
 
 
+-- Allow the assigned promoter to submit a pending subscription request for a store
+-- created for an existing owner. Normal owner checkout keeps its existing quote validation.
+CREATE OR REPLACE FUNCTION public.validate_subscription_payment_request()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+DECLARE
+  v_plan_config jsonb;
+  v_expected_amount numeric;
+  v_is_assigned_promoter boolean := false;
+BEGIN
+  IF NEW.request_type = 'verification' THEN
+    IF NEW.plan <> 'free'
+       OR NOT ((NEW.duration_months = 1 AND NEW.amount_usd = 8)
+            OR (NEW.duration_months = 12 AND NEW.amount_usd = 84)) THEN
+      RAISE EXCEPTION 'El precio o la duración de la verificación no son válidos.';
+    END IF;
+    IF coalesce(NEW.payment_method_id, '') = '' OR NOT EXISTS (
+      SELECT 1 FROM public.platform_settings ps
+      CROSS JOIN LATERAL jsonb_array_elements(ps.payment_methods) m(value)
+      WHERE ps.id = 'plans'
+        AND m.value->>'id' = NEW.payment_method_id
+        AND coalesce((m.value->>'enabled')::boolean, false)
+        AND coalesce((m.value->>'verification')::boolean, false)
+    ) THEN
+      RAISE EXCEPTION 'El método de pago no está habilitado para verificación.';
+    END IF;
+    RETURN NEW;
+  END IF;
+
+  IF coalesce(NEW.subscription_plan_id, '') = '' THEN
+    RAISE EXCEPTION 'Selecciona un plan válido.';
+  END IF;
+
+  SELECT p.value INTO v_plan_config
+  FROM public.platform_settings ps
+  CROSS JOIN LATERAL jsonb_array_elements(
+    CASE WHEN jsonb_typeof(ps.subscription_plans) = 'array'
+      THEN ps.subscription_plans ELSE '[]'::jsonb END
+  ) p(value)
+  WHERE ps.id = 'plans'
+    AND p.value->>'id' = NEW.subscription_plan_id
+    AND coalesce((p.value->>'enabled')::boolean, false)
+  LIMIT 1;
+
+  IF v_plan_config IS NULL THEN
+    RAISE EXCEPTION 'El plan seleccionado no está disponible.';
+  END IF;
+  IF v_plan_config->>'plan' IS DISTINCT FROM NEW.plan THEN
+    RAISE EXCEPTION 'El plan seleccionado no coincide.';
+  END IF;
+
+  SELECT EXISTS (
+    SELECT 1
+    FROM public.stores s
+    JOIN public.sales_agents sa ON sa.id = s.agent_id
+    JOIN public.user_roles ur ON ur.user_id = sa.user_id AND ur.role = 'sales_agent'
+    WHERE s.id = NEW.store_id
+      AND sa.user_id = (SELECT auth.uid())
+      AND sa.status = 'active'
+      AND sa.directory_access_enabled = true
+  ) INTO v_is_assigned_promoter;
+
+  IF v_is_assigned_promoter THEN
+    IF NEW.duration_months NOT IN (1, 12) THEN
+      RAISE EXCEPTION 'La duración del plan no es válida.';
+    END IF;
+    v_expected_amount := CASE
+      WHEN NEW.duration_months = 12 THEN round(
+        (v_plan_config->>'priceUsd')::numeric * 12
+        * (1 - coalesce((v_plan_config->>'annualDiscountPercent')::numeric, 0) / 100), 2
+      )
+      ELSE round((v_plan_config->>'priceUsd')::numeric, 2)
+    END;
+  ELSE
+    v_expected_amount := private.calculate_membership_payment_amount(
+      NEW.store_id, NEW.subscription_plan_id, NEW.duration_months, NEW.promotion_applied
+    );
+  END IF;
+
+  IF NEW.amount_usd IS NULL OR abs(NEW.amount_usd - round(v_expected_amount, 2)) > 0.01 THEN
+    RAISE EXCEPTION 'El precio o la duración del plan no son válidos. Revisa tu selección de promoción.';
+  END IF;
+
+  IF NEW.payment_method_id = 'promoter-cash' THEN
+    IF coalesce(NEW.receipt_image_url, '') <> '' THEN
+      RAISE EXCEPTION 'El pago en efectivo no debe adjuntar un comprobante de transferencia.';
+    END IF;
+    IF NOT v_is_assigned_promoter THEN
+      RAISE EXCEPTION 'El efectivo solo puede ser registrado por el promotor asignado a esta tienda.';
+    END IF;
+  ELSE
+    IF coalesce(NEW.payment_method_id, '') = '' OR NOT EXISTS (
+      SELECT 1 FROM public.platform_settings ps
+      CROSS JOIN LATERAL jsonb_array_elements(ps.payment_methods) m(value)
+      WHERE ps.id = 'plans'
+        AND m.value->>'id' = NEW.payment_method_id
+        AND coalesce((m.value->>'enabled')::boolean, false)
+        AND coalesce((m.value->>'subscriptions')::boolean, false)
+    ) THEN
+      RAISE EXCEPTION 'El método de pago no está habilitado para suscripciones.';
+    END IF;
+  END IF;
+
+  RETURN NEW;
+END;
+$function$;
+
 -- Create a store for the already-registered owner and submit its selected subscription payment atomically.
 CREATE OR REPLACE FUNCTION public.sales_agent_create_store_for_owner(
   p_owner_email text,
@@ -301,7 +411,14 @@ BEGIN
   INSERT INTO public.sales_agent_referrals (agent_id, store_id, owner_uid, referral_code)
   VALUES (v_agent.id, v_store_id, v_profile.uid, v_agent.referral_code);
 
-  v_amount := round(private.calculate_membership_payment_amount(v_store_id, p_subscription_plan_id, v_duration, false), 2);
+  v_amount := round(
+    (v_plan->>'priceUsd')::numeric
+    * CASE WHEN v_duration = 12
+      THEN 12 * (1 - coalesce((v_plan->>'annualDiscountPercent')::numeric, 0) / 100)
+      ELSE v_duration
+    END,
+    2
+  );
   IF v_amount IS NULL OR v_amount <= 0 THEN
     RAISE EXCEPTION 'No se pudo calcular el precio del plan seleccionado.';
   END IF;
