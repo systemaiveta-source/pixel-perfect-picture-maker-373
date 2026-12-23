@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { LogOut, MapPin, Store } from 'lucide-react';
 import { STORE_CATEGORIES } from '../data/storeCategories';
 import { supabase } from '../lib/supabase';
+import { PromoterLocationTracker } from './PromoterLocationTracker';
 
 type Submission = {
   id: string;
@@ -159,6 +160,7 @@ export function BusinessDirectoryPromoterWorkspace({
           </button>
         </header>
 
+        <PromoterLocationTracker userId={userId} />
         {feedback && <p role="status" className="rounded-xl border border-[#DDE6DB] bg-white p-3 text-sm">{feedback}</p>}
 
         <form onSubmit={submit} className="space-y-4 rounded-2xl border border-[#E3EAE1] bg-white p-4 sm:p-6">
