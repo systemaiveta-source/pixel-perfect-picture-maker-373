@@ -36,16 +36,18 @@ Deno.serve(async (req: Request) => {
   const now = new Date().toISOString();
   const admin = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
 
+  // Include primary stores and their separately registered branch stores.
+  // Each row keeps its own id, address and GPS coordinates.
   let storeQuery = admin.from("stores")
-    .select("id,store_name,slug,store_category,tagline,logo_url,city,region,store_address,latitude,longitude,whatsapp_number,store_country_code,country_code,created_at")
-    .eq("published", true).eq("status", "active").eq("is_business_branch", false)
+    .select("id,store_name,slug,store_category,tagline,logo_url,city,region,store_address,latitude,longitude,whatsapp_number,store_country_code,country_code,is_business_branch,created_at")
+    .eq("published", true).eq("status", "active")
     .or(`subscription_expires_at.is.null,subscription_expires_at.gt.${now}`)
     .order("created_at", { ascending: false }).limit(limit);
   if (category) storeQuery = storeQuery.eq("store_category", category);
   if (country) storeQuery = storeQuery.or(`store_country_code.eq.${country},country_code.eq.${country}`);
   if (search) storeQuery = storeQuery.ilike("store_name", `%${search}%`);
 
-  let directoryQuery = admin.from("business_directory_entries")
+  const directoryQuery = admin.from("business_directory_entries")
     .select("id,store_id,business_name,slug,category,description,logo_url,phone,whatsapp_number,address,city,region,country_code,latitude,longitude,google_maps_url,membership_status,membership_expires_at,created_at")
     .eq("is_published", true).eq("membership_status", "active")
     .order("created_at", { ascending: false }).limit(500);
@@ -74,17 +76,18 @@ Deno.serve(async (req: Request) => {
   const storeResults = (stores || []).map((store) => {
     const membership = directoryByStore.get(store.id);
     return ({
-    id: store.id, name: store.store_name, slug: store.slug,
-    category: store.store_category || "tienda", tagline: store.tagline || "",
-    description: store.tagline || "", logoUrl: store.logo_url || "",
-    city: store.city || "", region: store.region || "", address: store.store_address || "",
-    latitude: store.latitude, longitude: store.longitude,
-    phone: store.whatsapp_number || "", whatsappNumber: store.whatsapp_number || "",
-    googleMapsUrl: "", countryCode: store.store_country_code || store.country_code || "",
-    hasStore: true, source: "whatsshop",
-    directoryMembership: membership?.membership_status || null,
-    directoryMembershipExpiresAt: membership?.membership_expires_at || null,
-  });
+      id: store.id, name: store.store_name, slug: store.slug,
+      category: store.store_category || "tienda", tagline: store.tagline || "",
+      description: store.tagline || "", logoUrl: store.logo_url || "",
+      city: store.city || "", region: store.region || "", address: store.store_address || "",
+      latitude: store.latitude, longitude: store.longitude,
+      phone: store.whatsapp_number || "", whatsappNumber: store.whatsapp_number || "",
+      googleMapsUrl: "", countryCode: store.store_country_code || store.country_code || "",
+      hasStore: true, source: "whatsshop",
+      isBusinessBranch: Boolean(store.is_business_branch),
+      directoryMembership: membership?.membership_status || null,
+      directoryMembershipExpiresAt: membership?.membership_expires_at || null,
+    });
   });
   const directoryResults = eligibleEntries.filter((entry) => !entry.store_id).map((entry) => ({
     id: entry.id, name: entry.business_name, slug: entry.slug,
@@ -93,10 +96,10 @@ Deno.serve(async (req: Request) => {
     address: entry.address || "", latitude: entry.latitude, longitude: entry.longitude,
     phone: entry.phone || "", whatsappNumber: entry.whatsapp_number || "",
     googleMapsUrl: entry.google_maps_url || "", countryCode: entry.country_code || "",
-    hasStore: false, source: "directory",
+    hasStore: false, source: "directory", isBusinessBranch: false,
   }));
   const results = [...storeResults, ...directoryResults]
     .sort((a, b) => a.name.localeCompare(b.name, "es"))
     .slice(0, limit * 2);
-  return json({ stores: results, count: results.length, source: "WhatsShop + Ober Directory" });
+  return json({ stores: results, count: results.length, source: "WhatsShop Go" });
 });
