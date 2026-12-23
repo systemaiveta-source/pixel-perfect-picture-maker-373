@@ -227,8 +227,8 @@ export function BusinessDirectoryAdminManager() {
   return (
     <section className="space-y-5">
       <div className="rounded-xl border border-black/10 bg-white p-5 space-y-2">
-        <div className="flex items-center gap-2"><Store className="h-5 w-5 text-[#1B5E3A]" /><h2 className="text-base font-semibold">Directorio nacional de comercios</h2></div>
-        <p className="text-xs text-[#5C5B57]">Administra comercios sin tienda WhatsShop y afiliaciones adicionales al directorio. Los comercios con tienda publicada ya aparecen automáticamente en el directorio compartido.</p>
+        <div className="flex items-center gap-2"><Store className="h-5 w-5 text-[#1B5E3A]" /><h2 className="text-base font-semibold">WhatsShop Go · Comercios afiliados</h2></div>
+        <p className="text-xs text-[#5C5B57]">Administra comercios independientes y afiliaciones de WhatsShop Go. Los comercios con tienda publicada aparecen automáticamente en el mismo espacio compartido.</p>
         <div className="flex flex-wrap gap-3 text-xs"><span className="rounded-lg bg-[#F5F4F0] px-3 py-2">Membresía mensual: <b>$5 USD</b></span><span className="rounded-lg bg-[#F5F4F0] px-3 py-2">Anual: <b>$42 USD</b> (30% menos)</span></div>
       </div>
 

@@ -81,7 +81,7 @@ export function NationalBusinessDirectoryPage({ onNavigate, slug }: NationalBusi
           <div className="mx-auto flex max-w-5xl items-center gap-3">
             <button onClick={() => onNavigate('/directorio')} aria-label="Volver al directorio" className="grid h-10 w-10 place-items-center rounded-full border border-[#E2E8E0]"><ArrowLeft className="h-5 w-5" /></button>
             <img src="/whatsshop-logo.svg" alt="WhatsShop" className="h-8 w-auto" />
-            <span className="text-sm font-extrabold text-[#1B5E3A]">Directorio</span>
+            <span className="text-sm font-extrabold text-[#1B5E3A]">WhatsShop Go</span>
           </div>
         </header>
         <div className="mx-auto max-w-5xl px-4 py-6 sm:py-10">
@@ -100,7 +100,7 @@ export function NationalBusinessDirectoryPage({ onNavigate, slug }: NationalBusi
                   {whatsappLink(selectedBusiness) && <a href={whatsappLink(selectedBusiness)} target="_blank" rel="noreferrer" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-[#16834A] px-7 py-3 text-sm font-extrabold text-white shadow-sm transition hover:bg-[#116D3D]"><MessageCircle className="h-5 w-5" />Contactar por WhatsApp</a>}
                   {selectedBusiness.phone && <a href={`tel:${selectedBusiness.phone.replace(/[^+0-9]/g, '')}`} className="inline-flex min-h-12 items-center justify-center rounded-full border border-[#DDE6DB] px-6 py-3 text-sm font-bold text-[#31543B]">Llamar al comercio</a>}
                 </div>
-                <p className="text-xs text-[#899389]">Información comercial publicada en el Directorio de WhatsShop.</p>
+                <p className="text-xs text-[#899389]">Información comercial publicada en WhatsShop Go.</p>
               </div>
             </article>}
         </div>
@@ -112,14 +112,14 @@ export function NationalBusinessDirectoryPage({ onNavigate, slug }: NationalBusi
     <main className="min-h-screen bg-[#F7F8F5] pb-14 text-[#202820]">
       <header className="border-b border-[#E5EAE3] bg-white px-4 py-3">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3">
-          <button onClick={() => onNavigate('/')} className="flex items-center gap-2"><img src="/whatsshop-logo.svg" alt="WhatsShop" className="h-8 w-auto" /><span className="hidden text-xs font-bold text-[#6B786B] sm:inline">Directorio comercial</span></button>
+          <button onClick={() => onNavigate('/')} className="flex items-center gap-2"><img src="/whatsshop-logo.svg" alt="WhatsShop" className="h-8 w-auto" /><span className="hidden text-xs font-bold text-[#6B786B] sm:inline">WhatsShop Go</span></button>
           <button onClick={() => onNavigate('/')} className="rounded-full border border-[#DDE6DB] px-4 py-2 text-xs font-bold text-[#31543B]">Volver a WhatsShop</button>
         </div>
       </header>
       <section className="relative overflow-hidden bg-[#064B3B] px-4 py-12 text-white sm:py-16">
         <div className="pointer-events-none absolute -right-20 -top-28 h-80 w-80 rounded-full border-[35px] border-white/5" />
         <div className="relative mx-auto max-w-6xl">
-          <p className="text-xs font-extrabold uppercase tracking-[.24em] text-[#B8DCC2]">WhatsShop · Directorio Nacional</p>
+          <p className="text-xs font-extrabold uppercase tracking-[.24em] text-[#B8DCC2]">WhatsShop Go · Descubre todo lo que hay cerca</p>
           <h1 className="mt-3 max-w-3xl text-4xl font-black leading-tight tracking-tight sm:text-6xl">Encuentra el lugar que estás buscando.</h1>
           <p className="mt-4 max-w-2xl text-sm leading-6 text-white/75 sm:text-base">Descubre comercios, conoce dónde están y comunícate directamente con ellos por WhatsApp.</p>
           <label className="mt-7 flex min-h-14 max-w-2xl items-center gap-3 rounded-2xl bg-white px-4 text-[#244A36] shadow-xl">
@@ -139,7 +139,7 @@ export function NationalBusinessDirectoryPage({ onNavigate, slug }: NationalBusi
         <section>
           {loading ? <div className="rounded-3xl bg-white p-12 text-center text-sm text-[#778477]">Cargando directorio…</div>
             : error ? <div className="rounded-3xl bg-white p-12 text-center text-sm text-[#778477]">{error}</div>
-            : filteredBusinesses.length === 0 ? <div className="rounded-3xl border border-dashed border-[#D9E4D6] bg-white p-12 text-center"><Store className="mx-auto h-10 w-10 text-[#A5B7A2]" /><h3 className="mt-3 text-lg font-extrabold">Todavía no hay comercios publicados</h3><p className="mt-1 text-sm text-[#778477]">Pronto encontrarás más negocios en el Directorio de WhatsShop.</p></div>
+            : filteredBusinesses.length === 0 ? <div className="rounded-3xl border border-dashed border-[#D9E4D6] bg-white p-12 text-center"><Store className="mx-auto h-10 w-10 text-[#A5B7A2]" /><h3 className="mt-3 text-lg font-extrabold">Todavía no hay comercios publicados</h3><p className="mt-1 text-sm text-[#778477]">Pronto encontrarás más negocios en WhatsShop Go.</p></div>
             : <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
               {filteredBusinesses.map((business) => <button key={business.id} onClick={() => onNavigate(`/directorio/${business.slug}`)} className="group overflow-hidden rounded-3xl border border-[#E2E9DF] bg-white text-left shadow-sm transition hover:-translate-y-1 hover:shadow-lg">
                 {business.logo_url ? <ResilientImage src={business.logo_url} alt={business.business_name} fallbackTitle={business.business_name} className="h-48 w-full bg-[#EDF3EA] object-cover transition duration-500 group-hover:scale-[1.02]" /> : <div className="grid h-48 place-items-center bg-[#EAF2E7]"><Store className="h-14 w-14 text-[#8AA58B]" /></div>}
