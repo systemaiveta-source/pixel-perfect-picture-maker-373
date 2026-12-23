@@ -3,6 +3,7 @@ import { Copy, RefreshCw, UserCheck, UserMinus, Link as LinkIcon } from 'lucide-
 import { supabase } from '../lib/supabase';
 import { AdminStoreAttribution } from './AdminStoreAttribution';
 import { PromoterLocationTrackingAdmin } from './PromoterLocationTrackingAdmin';
+import { AdminSalesAgentDashboardView } from './AdminSalesAgentDashboardView';
 
 type Agent = { id:string; user_id:string; name:string; email:string; phone:string; referral_code:string; referral_url:string|null; status:'active'|'blocked'|'disabled'|'deleted'; directory_access_enabled:boolean; created_at:string };
 type Withdrawal = { id:string; agent_id:string; amount_usd:number; status:string; bank_name_snapshot:string; account_holder_snapshot:string; account_number_snapshot:string; created_at:string };
@@ -21,6 +22,7 @@ export function SalesAgentsManager() {
   const [globalRates,setGlobalRates]=useState<Record<string,number>>({free:30,pro:30,business:30,enterprise:30});
   const [busy,setBusy]=useState(false);
   const [message,setMessage]=useState('');
+  const [selectedAgentPanel,setSelectedAgentPanel]=useState<string|null>(null);
 
   const load=useCallback(async()=>{
     setBusy(true);setMessage('');
@@ -141,6 +143,7 @@ export function SalesAgentsManager() {
     {message&&<p role="status" className="rounded-lg border border-black/10 bg-white p-3 text-xs">{message}</p>}
     <AdminStoreAttribution />
     <PromoterLocationTrackingAdmin />
+    {selectedAgentPanel && <AdminSalesAgentDashboardView userId={selectedAgentPanel} onClose={() => setSelectedAgentPanel(null)} />}
     <section className="rounded-xl border border-emerald-800/20 bg-white p-4 space-y-3">
       <div><h3 className="text-sm font-semibold">Comisiones generales por plan</h3><p className="mt-1 text-xs text-[#5C5B57]">Estos porcentajes se aplican a todos los promotores cuando el administrador general confirma el pago de una membresía. Puedes cambiarlos cuando quieras; no alteran comisiones ya generadas.</p></div>
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
@@ -169,7 +172,7 @@ export function SalesAgentsManager() {
       <h3 className="text-sm font-semibold">Promotores y comisiones ({agents.length})</h3>
       {!agents.length?<p className="text-xs text-[#5C5B57]">Todavía no hay promotores asignados.</p>:agents.map(agent=><article key={agent.id} className="rounded-lg border border-black/10 p-3 space-y-3">
         <div className="flex flex-wrap items-start justify-between gap-2"><div><p className="text-sm font-semibold">{agent.name}</p><p className="text-xs text-[#5C5B57]">{agent.email} · {agent.phone||'Sin teléfono'}</p><p className="text-[11px] mt-1">{agent.status} · Código: <strong>{agent.referral_code}</strong></p></div>
-          <select aria-label={`Estado de ${agent.name}`} value={agent.status} disabled={busy} onChange={e=>void changeStatus(agent,e.target.value as Agent['status'])} className="rounded-lg border border-black/15 bg-white px-2 py-2 text-xs"><option value="active">Activo</option><option value="blocked">Bloqueado</option><option value="disabled">Desactivado</option><option value="deleted">Archivado</option></select>
+          <div className="flex flex-wrap gap-2"><button type="button" onClick={() => setSelectedAgentPanel(agent.user_id)} className="min-h-9 rounded-lg border border-emerald-800/30 bg-white px-3 py-2 text-xs font-semibold text-emerald-900">Ver panel del agente</button><select aria-label={`Estado de ${agent.name}`} value={agent.status} disabled={busy} onChange={e=>void changeStatus(agent,e.target.value as Agent['status'])} className="rounded-lg border border-black/15 bg-white px-2 py-2 text-xs"><option value="active">Activo</option><option value="blocked">Bloqueado</option><option value="disabled">Desactivado</option><option value="deleted">Archivado</option></select></div>
         </div>
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#1B5E3A]/20 bg-[#F7F7F5] p-3"><div><p className="text-xs font-semibold">Acceso exclusivo al Directorio Nacional</p><p className="text-[11px] text-[#5C5B57]">{agent.directory_access_enabled?'Puede registrar comercios independientes.':'No tiene permiso para registrar comercios.'}</p></div><label className="flex items-center gap-2 text-xs font-semibold"><input type="checkbox" checked={agent.directory_access_enabled} disabled={busy||agent.status!=='active'} onChange={e=>void setDirectoryAccess(agent,e.target.checked)} />Habilitar acceso</label></div>
         <div className="rounded-lg bg-[#F7F7F5] p-3 space-y-2"><p className="text-xs font-semibold inline-flex items-center gap-2"><LinkIcon className="h-3.5 w-3.5"/>Enlace exclusivo</p><p className="break-all text-xs">{linkFor(agent)}</p><button type="button" onClick={()=>void navigator.clipboard.writeText(linkFor(agent))} className="inline-flex items-center gap-2 rounded border border-black/15 bg-white px-3 py-2 text-xs"><Copy className="h-3.5 w-3.5"/>Copiar enlace</button></div>
