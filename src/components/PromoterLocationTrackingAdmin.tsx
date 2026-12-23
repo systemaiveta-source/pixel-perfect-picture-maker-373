@@ -1,10 +1,66 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Activity, ExternalLink, MapPin, RefreshCw } from 'lucide-react';
+import { Activity, MapPin, RefreshCw, Users, Wifi, WifiOff } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 
-type Agent = { id: string; user_id: string; name: string; email: string; status: string };
+type Agent = { id: string; user_id: string; name: string; email: string; phone: string | null; status: string };
 type Point = { id: string; session_id: string; user_id: string; latitude: number; longitude: number; accuracy_meters: number | null; recorded_at: string };
 type Session = { id: string; user_id: string; started_at: string; ended_at: string | null; status: string; last_seen_at: string | null };
+type Entry = { agent: Agent; session: Session; point: Point; online: boolean };
+
+const TILE = 256;
+function project(lat: number, lon: number, zoom: number) {
+  const scale = 2 ** zoom;
+  const safeLat = Math.max(-85.0511, Math.min(85.0511, lat));
+  const sin = Math.sin(safeLat * Math.PI / 180);
+  return { x: ((lon + 180) / 360) * scale, y: (0.5 - Math.log((1 + sin) / (1 - sin)) / (4 * Math.PI)) * scale };
+}
+function mapLayout(entries: Entry[]) {
+  if (!entries.length) {
+    const p = project(12.8654, -85.2072, 7);
+    return { zoom: 7, minX: Math.floor(p.x) - 2, minY: Math.floor(p.y) - 1 };
+  }
+  let zoom = 14, minX = 0, minY = 0;
+  for (; zoom >= 3; zoom--) {
+    const points = entries.map(e => project(e.point.latitude, e.point.longitude, zoom));
+    const xs = points.map(p => p.x), ys = points.map(p => p.y);
+    if (Math.max(...xs) - Math.min(...xs) <= 3.2 && Math.max(...ys) - Math.min(...ys) <= 1.25) {
+      minX = Math.floor((Math.min(...xs) + Math.max(...xs)) / 2) - 2;
+      minY = Math.floor((Math.min(...ys) + Math.max(...ys)) / 2) - 1;
+      break;
+    }
+  }
+  return { zoom: Math.max(3, zoom), minX, minY };
+}
+function NationalMap({ entries, selected, onSelect }: { entries: Entry[]; selected: string; onSelect: (id: string) => void }) {
+  const layout = useMemo(() => mapLayout(entries), [entries]);
+  const world = 2 ** layout.zoom;
+  const tiles = Array.from({ length: 8 }, (_, i) => {
+    const col = i % 4, row = Math.floor(i / 4), rawX = layout.minX + col;
+    return { x: ((rawX % world) + world) % world, y: layout.minY + row, col, row };
+  });
+  return <div className="relative h-[420px] w-full overflow-hidden rounded-xl border border-[#D9E3DB] bg-[#E8EFE8] sm:h-[520px]">
+    <svg viewBox="0 0 1024 512" preserveAspectRatio="xMidYMid meet" className="h-full w-full" role="img" aria-label="Mapa nacional con todos los agentes conectados">
+      <rect width="1024" height="512" fill="#E8EFE8" />
+      {tiles.filter(t => t.y >= 0 && t.y < world).map(t => <image key={t.col + '-' + t.row} href={`https://tile.openstreetmap.org/${layout.zoom}/${t.x}/${t.y}.png`} x={t.col * TILE} y={t.row * TILE} width={TILE} height={TILE} />)}
+      {entries.map(e => {
+        const p = project(e.point.latitude, e.point.longitude, layout.zoom);
+        const x = (p.x - layout.minX) * TILE, y = (p.y - layout.minY) * TILE;
+        const active = selected === e.agent.user_id;
+        return <g key={e.agent.user_id} onClick={() => onSelect(e.agent.user_id)} className="cursor-pointer">
+          <title>{e.agent.name} · {e.online ? 'En línea' : 'Sin señal reciente'}</title>
+          <circle cx={x} cy={y} r={active ? 21 : 18} fill={e.online ? '#176B43' : '#64748B'} stroke="white" strokeWidth="4" />
+          <image href="/whatsshop-app-icon.svg" x={x - 13} y={y - 13} width="26" height="26" />
+          <rect x={x - 76} y={y + 23} width="152" height="24" rx="12" fill="white" stroke={active ? '#176B43' : '#CBD5D0'} strokeWidth={active ? 2 : 1} />
+          <text x={x} y={y + 39} textAnchor="middle" fontSize="11" fontWeight="700" fill="#173B29">{e.agent.name.length > 22 ? e.agent.name.slice(0, 20) + '…' : e.agent.name}</text>
+          <circle cx={x + 14} cy={y - 14} r="5" fill={e.online ? '#22C55E' : '#F59E0B'} stroke="white" strokeWidth="2" />
+        </g>;
+      })}
+    </svg>
+    <div className="absolute bottom-2 left-2 rounded bg-white/95 px-2 py-1 text-[10px] text-slate-600 shadow-sm">Mapa © OpenStreetMap</div>
+    <div className="absolute right-2 top-2 flex gap-3 rounded-lg bg-white/95 px-3 py-2 text-[10px] shadow-sm"><span className="inline-flex items-center gap-1"><i className="h-2 w-2 rounded-full bg-emerald-700" />En línea</span><span className="inline-flex items-center gap-1"><i className="h-2 w-2 rounded-full bg-slate-500" />Sin señal</span></div>
+    {!entries.length && <div className="absolute inset-0 flex items-center justify-center bg-white/35 text-sm text-slate-600">Esperando la primera ubicación GPS de hoy…</div>}
+  </div>;
+}
 
 export function PromoterLocationTrackingAdmin() {
   const [agents, setAgents] = useState<Agent[]>([]);
@@ -13,67 +69,89 @@ export function PromoterLocationTrackingAdmin() {
   const [selected, setSelected] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [now, setNow] = useState(() => Date.now());
-
-  useEffect(() => {
-    const timer = window.setInterval(() => setNow(Date.now()), 15000);
-    return () => window.clearInterval(timer);
-  }, []);
+  const [now, setNow] = useState(Date.now());
 
   const load = useCallback(async () => {
     setLoading(true); setError('');
-    const [a, s, p] = await Promise.all([
-      supabase.from('sales_agents').select('id,user_id,name,email,status').order('name'),
-      supabase.from('promoter_location_sessions').select('id,user_id,started_at,ended_at,status,last_seen_at').order('started_at', { ascending: false }).limit(300),
-      supabase.from('promoter_location_points').select('id,session_id,user_id,latitude,longitude,accuracy_meters,recorded_at').order('recorded_at', { ascending: false }).limit(1000),
+    const start = new Date(); start.setHours(0, 0, 0, 0);
+    const since = start.toISOString();
+    const [a, s] = await Promise.all([
+      supabase.from('sales_agents').select('id,user_id,name,email,phone,status').eq('status', 'active').order('name'),
+      supabase.from('promoter_location_sessions').select('id,user_id,started_at,ended_at,status,last_seen_at').eq('status', 'active').gte('started_at', since).order('started_at', { ascending: false }),
     ]);
-    if (a.error || s.error || p.error) setError(a.error?.message || s.error?.message || p.error?.message || 'No se pudo cargar el seguimiento.');
-    else {
-      setAgents((a.data || []) as Agent[]);
-      setSessions((s.data || []) as Session[]);
-      setPoints((p.data || []) as Point[]);
-      if ((!selected || !a.data?.some(agent => agent.user_id === selected)) && a.data?.length) setSelected(a.data[0].user_id);
+    if (a.error || s.error) { setError(a.error?.message || s.error?.message || 'No se pudo cargar el seguimiento.'); setLoading(false); return; }
+    const active = (s.data || []) as Session[];
+    let nextPoints: Point[] = [];
+    if (active.length) {
+      const p = await supabase.from('promoter_location_points').select('id,session_id,user_id,latitude,longitude,accuracy_meters,recorded_at').in('session_id', active.map(x => x.id)).gte('recorded_at', since).order('recorded_at', { ascending: false }).limit(3000);
+      if (p.error) { setError(p.error.message); setLoading(false); return; }
+      nextPoints = (p.data || []) as Point[];
     }
-    setLoading(false);
-  }, [selected]);
+    const nextAgents = (a.data || []) as Agent[];
+    setAgents(nextAgents); setSessions(active); setPoints(nextPoints);
+    setSelected(current => current && nextAgents.some(agent => agent.user_id === current) ? current : nextAgents[0]?.user_id || '');
+    setNow(Date.now()); setLoading(false);
+  }, []);
 
-  useEffect(() => { void load(); }, [load]);
   useEffect(() => {
-    const channel = supabase.channel('sales-agent-location-admin-live')
+    void load();
+    const timer = window.setInterval(() => { void load(); }, 20000);
+    const channel = supabase.channel('sales-agent-national-live-map')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'promoter_location_points' }, () => { void load(); })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'promoter_location_sessions' }, () => { void load(); })
       .subscribe();
-    return () => { void supabase.removeChannel(channel); };
+    return () => { window.clearInterval(timer); void supabase.removeChannel(channel); };
   }, [load]);
 
-  const selectedAgent = agents.find(agent => agent.user_id === selected);
-  const activeSession = sessions.find(item => item.user_id === selected && item.status === 'active');
-  const latest = useMemo(() => points.find(point => point.user_id === selected && (!activeSession || point.session_id === activeSession.id)), [points, selected, activeSession?.id]);
-  const selectedPoints = points.filter(point => point.user_id === selected && (!activeSession || point.session_id === activeSession.id));
-  const heartbeatAt = activeSession?.last_seen_at || latest?.recorded_at || null;
-  const isFresh = heartbeatAt ? now - new Date(heartbeatAt).getTime() < 120000 : false;
-  const mapUrl = latest ? 'https://maps.google.com/maps?q=' + latest.latitude + ',' + latest.longitude + '&z=16&output=embed' : '';
-  const mapsLink = latest ? 'https://www.google.com/maps/search/?api=1&query=' + latest.latitude + ',' + latest.longitude : '';
+  const entries = useMemo<Entry[]>(() => {
+    const latest = new Map<string, Point>();
+    for (const p of points) if (!latest.has(p.session_id)) latest.set(p.session_id, p);
+    return sessions.flatMap(session => {
+      const agent = agents.find(a => a.user_id === session.user_id);
+      const point = latest.get(session.id);
+      if (!agent || !point) return [];
+      const heartbeat = session.last_seen_at || point.recorded_at;
+      return [{ agent, session, point, online: now - new Date(heartbeat).getTime() < 120000 }];
+    });
+  }, [agents, sessions, points, now]);
 
-  return <section className="rounded-xl border border-emerald-800/20 bg-white p-4 space-y-3">
-    <div className="flex flex-wrap items-center justify-between gap-2"><div><h3 className="text-sm font-semibold inline-flex items-center gap-2"><Activity className="h-4 w-4 text-emerald-700"/>Seguimiento GPS de todos los agentes</h3><p className="mt-1 text-xs text-[#5C5B57]">Todos los agentes registrados aparecen aquí. La ubicación se actualiza cuando el agente está conectado y autorizó el GPS del dispositivo.</p></div><button type="button" onClick={() => void load()} disabled={loading} className="inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-xs"><RefreshCw className="h-3.5 w-3.5"/>Actualizar</button></div>
-    {error && <p role="alert" className="rounded-lg bg-red-50 p-2 text-xs text-red-700">{error}</p>}
-    <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
-      <div className="space-y-2">
-        <label className="block text-xs font-semibold">Seleccionar agente
-          <select value={selected} onChange={e => setSelected(e.target.value)} className="mt-1 w-full rounded-lg border px-3 py-2 text-sm">
-            {agents.map(agent => <option key={agent.user_id} value={agent.user_id}>{agent.name} · {agent.status}</option>)}
-          </select>
-        </label>
-        {!agents.length && <p className="rounded-lg bg-[#F7F7F5] p-3 text-xs text-[#5C5B57]">Todavía no hay agentes registrados.</p>}
-        {selectedAgent && <div className="rounded-lg bg-[#F7F7F5] p-3 text-xs space-y-1"><p className="font-semibold">{selectedAgent.name}</p><p>{selectedAgent.email}</p><p>Estado de cuenta: {selectedAgent.status}</p><p>Seguimiento GPS: {activeSession ? (isFresh ? 'En línea' : 'Sin señal reciente') : latest ? 'Última ubicación recibida; sin sesión activa' : 'Sin señal GPS (permiso pendiente o agente desconectado)'}</p><p>Última señal del dispositivo: {heartbeatAt ? new Date(heartbeatAt).toLocaleString() : 'Sin registros'}</p><p>Última posición GPS: {latest ? new Date(latest.recorded_at).toLocaleString() : 'Sin registros'}</p><p>Precisión GPS: {latest?.accuracy_meters == null ? 'No disponible' : '±' + Math.round(latest.accuracy_meters) + ' m'}</p><p>Puntos de recorrido: {selectedPoints.length}</p></div>}
-        {mapsLink && <a href={mapsLink} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 text-xs font-semibold text-emerald-800 underline">Abrir ubicación en Google Maps <ExternalLink className="h-3.5 w-3.5"/></a>}
+  const chosen = entries.find(e => e.agent.user_id === selected);
+  const history = useMemo(() => chosen ? points.filter(p => p.session_id === chosen.session.id).slice(0, 10) : [], [points, chosen?.session.id]);
+  const online = entries.filter(e => e.online).length;
+  const lost = entries.length - online;
+  const waiting = Math.max(0, sessions.length - entries.length);
+
+  return <section className="space-y-4 rounded-xl border border-emerald-800/20 bg-white p-4">
+    <div className="flex flex-wrap items-center justify-between gap-3"><div><h3 className="inline-flex items-center gap-2 text-sm font-semibold"><Activity className="h-4 w-4 text-emerald-700" />Mapa nacional de agentes en tiempo real</h3><p className="mt-1 text-xs text-[#5C5B57]">Todos los agentes con jornada GPS activa hoy aparecen juntos. Las posiciones se actualizan automáticamente.</p></div><button type="button" onClick={() => void load()} disabled={loading} className="inline-flex items-center gap-2 rounded-lg border border-black/15 px-3 py-2 text-xs disabled:opacity-50"><RefreshCw className="h-3.5 w-3.5" />Actualizar</button></div>
+    {error && <p role="alert" className="rounded-lg bg-red-50 p-3 text-xs text-red-700">{error}</p>}
+    <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+      <div className="rounded-lg bg-[#F3F7F3] p-3"><p className="text-[11px] text-slate-500">Jornadas activas hoy</p><p className="mt-1 text-2xl font-semibold tabular-nums">{sessions.length}</p></div>
+      <div className="rounded-lg bg-[#F3F7F3] p-3"><p className="inline-flex items-center gap-1 text-[11px] text-slate-500"><Wifi className="h-3 w-3" />En línea</p><p className="mt-1 text-2xl font-semibold tabular-nums text-emerald-700">{online}</p></div>
+      <div className="rounded-lg bg-[#F3F7F3] p-3"><p className="inline-flex items-center gap-1 text-[11px] text-slate-500"><WifiOff className="h-3 w-3" />Sin señal reciente</p><p className="mt-1 text-2xl font-semibold tabular-nums">{lost}</p></div>
+      <div className="rounded-lg bg-[#F3F7F3] p-3"><p className="inline-flex items-center gap-1 text-[11px] text-slate-500"><Users className="h-3 w-3" />Esperando GPS</p><p className="mt-1 text-2xl font-semibold tabular-nums">{waiting}</p></div>
+    </div>
+    <NationalMap entries={entries} selected={selected} onSelect={setSelected} />
+    <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]">
+      <div className="space-y-2"><div className="flex items-center justify-between"><h4 className="text-xs font-semibold">Agentes de la jornada ({sessions.length})</h4><span className="text-[10px] text-slate-500">Selecciona para ver detalles</span></div>
+        {!sessions.length && <p className="rounded-lg bg-[#F7F7F5] p-3 text-xs text-[#5C5B57]">Todavía no hay agentes con jornada GPS activa hoy.</p>}
+        {sessions.map(session => {
+          const agent = agents.find(a => a.user_id === session.user_id);
+          const entry = entries.find(e => e.session.id === session.id);
+          if (!agent) return null;
+          return <button key={session.id} type="button" onClick={() => setSelected(agent.user_id)} className={`flex w-full items-center justify-between gap-3 rounded-lg border p-3 text-left ${selected === agent.user_id ? 'border-emerald-700 bg-emerald-50' : 'border-black/10 bg-white'}`}>
+            <span className="flex min-w-0 items-center gap-2"><img src="/whatsshop-app-icon.svg" alt="WhatsShop" className="h-9 w-9 shrink-0 rounded-full border border-emerald-800/15 bg-white p-1" /><span className="min-w-0"><span className="block truncate text-xs font-semibold">{agent.name}</span><span className="block truncate text-[10px] text-slate-500">{agent.email}</span></span></span>
+            <span className={`shrink-0 rounded-full px-2 py-1 text-[10px] font-semibold ${entry?.online ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}`}>{entry ? (entry.online ? 'En línea' : 'Sin señal') : 'Esperando GPS'}</span>
+          </button>;
+        })}
       </div>
-      <div className="min-h-64 overflow-hidden rounded-lg border bg-slate-50">
-        {mapUrl ? <iframe title="Ubicación GPS del agente en Google Maps" src={mapUrl} className="h-72 w-full border-0" loading="lazy" referrerPolicy="no-referrer"/> : <div className="flex h-72 items-center justify-center text-xs text-slate-500"><MapPin className="mr-2 h-4 w-4"/>Este agente todavía no ha compartido su ubicación.</div>}
+      <div className="space-y-3 rounded-lg border border-black/10 bg-[#FAFBFA] p-3"><h4 className="text-xs font-semibold">Información del agente seleccionado</h4>
+        {chosen ? <><div className="flex items-center gap-3"><img src="/whatsshop-app-icon.svg" alt="WhatsShop" className="h-11 w-11 rounded-full border border-emerald-800/15 bg-white p-1" /><div className="min-w-0"><p className="truncate text-sm font-semibold">{chosen.agent.name}</p><p className="truncate text-xs text-slate-500">{chosen.agent.email}</p></div></div>
+          <div className="grid grid-cols-2 gap-2 text-xs"><p><span className="text-slate-500">Teléfono:</span><br />{chosen.agent.phone || 'No registrado'}</p><p><span className="text-slate-500">Estado GPS:</span><br />{chosen.online ? 'En línea' : 'Sin señal reciente'}</p><p><span className="text-slate-500">Inicio jornada:</span><br />{new Date(chosen.session.started_at).toLocaleTimeString()}</p><p><span className="text-slate-500">Última señal:</span><br />{chosen.session.last_seen_at ? new Date(chosen.session.last_seen_at).toLocaleTimeString() : 'Sin señal'}</p><p><span className="text-slate-500">Precisión GPS:</span><br />{chosen.point.accuracy_meters == null ? 'No disponible' : '±' + Math.round(chosen.point.accuracy_meters) + ' m'}</p><p><span className="text-slate-500">Última posición:</span><br />{new Date(chosen.point.recorded_at).toLocaleTimeString()}</p></div>
+          <a href={`https://www.google.com/maps/search/?api=1&query=${chosen.point.latitude},${chosen.point.longitude}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 text-xs font-semibold text-emerald-800 underline"><MapPin className="h-3.5 w-3.5" />Abrir ubicación en Google Maps</a>
+          {history.length > 0 && <div className="space-y-1 border-t border-black/10 pt-2"><p className="text-[11px] font-semibold">Últimos puntos de recorrido</p>{history.map(p => <p key={p.id} className="text-[10px] text-slate-600">{new Date(p.recorded_at).toLocaleTimeString()} · {p.latitude.toFixed(5)}, {p.longitude.toFixed(5)}</p>)}</div>}
+        </> : <p className="text-xs text-slate-500">Selecciona un agente con ubicación disponible para consultar sus datos.</p>}
       </div>
     </div>
-    {selectedPoints.length > 0 && <section className="rounded-lg border border-black/10 p-3 space-y-2"><h4 className="text-xs font-semibold">Recorrido reciente ({selectedPoints.length} puntos recibidos)</h4><ol className="space-y-1">{selectedPoints.slice(0, 10).map((point, index) => <li key={point.id} className="flex flex-wrap items-center justify-between gap-2 border-t border-black/5 pt-2 text-[11px]"><span>{index + 1}. {new Date(point.recorded_at).toLocaleString()} · {point.latitude.toFixed(5)}, {point.longitude.toFixed(5)}{point.accuracy_meters == null ? '' : ' · ±' + Math.round(point.accuracy_meters) + ' m'}</span><a href={'https://www.google.com/maps/search/?api=1&query=' + point.latitude + ',' + point.longitude} target="_blank" rel="noreferrer" className="font-semibold text-emerald-800 underline">Ver punto</a></li>)}</ol></section>}
-    {loading && <p className="text-xs text-slate-500">Actualizando posiciones…</p>}
+    {loading && <p className="text-[11px] text-slate-500">Sincronizando ubicaciones…</p>}
   </section>;
 }
