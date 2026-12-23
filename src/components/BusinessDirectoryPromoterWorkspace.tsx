@@ -350,22 +350,60 @@ export function BusinessDirectoryPromoterWorkspace({
               <p className="text-xs text-[#526452]">Puedes capturar la ubicación desde el establecimiento.{form.latitude != null && form.longitude != null ? ' GPS: ' + form.latitude.toFixed(6) + ', ' + form.longitude.toFixed(6) : ''}</p>
               <button type="button" onClick={captureGps} className="inline-flex items-center gap-2 rounded-lg border bg-white px-3 py-2 text-xs font-semibold"><MapPin className="h-4 w-4" />Capturar GPS</button>
             </div>
-            <div className="rounded-lg bg-[#F5F8F3] px-3 py-2 text-xs">Membresía del Directorio: <b>Mensual · C$100 (US$2.70)</b></div>
+            <div className="rounded-lg bg-[#F5F8F3] px-3 py-2 text-xs">Membresía del Directorio: <b>Mensual · C$100 (US$2.70)</b><span className="block text-[11px] font-normal text-[#697669]">Tasa aplicada: C$37 por US$1.</span></div>
+            <div className="sm:col-span-2 rounded-lg border border-[#DDE6DB] p-3 space-y-2">
+              <label className="block text-xs font-semibold">Método de pago del Directorio
+                <select value={directoryPaymentMethodId} onChange={e => { setDirectoryPaymentMethodId(e.target.value); setDirectoryReceiptPath(''); }} className="mt-1 w-full rounded-lg border bg-white px-3 py-2.5 text-sm font-normal">
+                  <option value="promoter-cash">Efectivo recibido por el promotor · C$100</option>
+                  {paymentMethods.map(method => <option key={method.id} value={method.id}>{method.name}</option>)}
+                </select>
+              </label>
+              {directoryPaymentMethodId === 'promoter-cash' ? <p className="text-[11px] text-emerald-700">El promotor confirma el cobro en efectivo. No requiere comprobante y la membresía se activa al registrar.</p> : <>
+                <p className="text-[11px] text-[#697669]">{paymentMethods.find(method => method.id === directoryPaymentMethodId)?.details} · {paymentMethods.find(method => method.id === directoryPaymentMethodId)?.instructions}</p>
+                <label className="block text-xs font-semibold">Comprobante del Directorio obligatorio *
+                  <input type="file" accept="image/jpeg,image/png,image/webp" disabled={uploadingReceipt} onChange={e => { void uploadPaymentReceipt(e.target.files?.[0], 'directory'); e.target.value = ''; }} className="mt-1 block w-full text-xs font-normal" />
+                </label>
+                {directoryReceiptPath && <p className="text-[11px] font-semibold text-emerald-700">Comprobante adjunto.</p>}
+                <label className="block text-xs font-semibold">Referencia (opcional)
+                  <input value={directoryReferenceNumber} onChange={e => setDirectoryReferenceNumber(e.target.value)} maxLength={120} className="mt-1 w-full rounded-lg border px-3 py-2 text-sm font-normal" />
+                </label>
+              </>}
+            </div>
             <label className="text-xs font-semibold">País / código telefónico
               <input maxLength={5} value={form.country_code} onChange={e => setField('country_code', e.target.value)} className="mt-1 w-full rounded-lg border px-3 py-2.5 text-sm font-normal" />
             </label>
           </div>
 
-          <div className="sm:col-span-2 rounded-xl border border-[#DDE6DB] bg-[#F5F8F3] p-3 space-y-2">
+          <div className="sm:col-span-2 rounded-xl border border-[#DDE6DB] bg-[#F5F8F3] p-3 space-y-3">
+            <h3 className="text-sm font-bold">Crear tienda WhatsShop para este propietario</h3>
             <label className="block text-xs font-semibold">Correo de la cuenta propietaria de WhatsShop *
               <input type="email" value={ownerEmail} onChange={e => setOwnerEmail(e.target.value)} placeholder="propietario@correo.com" className="mt-1 w-full rounded-lg border bg-white px-3 py-2.5 text-sm font-normal" />
             </label>
-            <p className="text-[11px] leading-5 text-[#697669]">Esta opción crea una tienda para una cuenta WhatsShop existente. La tienda queda a nombre del propietario, inicia en el plan Inicial y no se publica automáticamente. La afiliación al Directorio se gestiona por separado y cuesta C$100 al mes.</p>
-            <button type="button" onClick={() => void createStoreForOwner()} disabled={creatingStore || uploading} className="min-h-11 w-full rounded-lg bg-[#174B32] px-4 py-3 text-sm font-bold text-white disabled:opacity-50">
-              {creatingStore ? 'Creando tienda…' : 'Crear tienda WhatsShop para este propietario'}
+            <p className="text-[11px] leading-5 text-[#697669]">El propietario debe haberse registrado primero. El correo seleccionado identifica la cuenta propietaria; no se crea otra cuenta. El plan de tienda se cobra por separado de la membresía del Directorio.</p>
+            <label className="block text-xs font-semibold">Plan de WhatsShop
+              <select value={selectedPlanId} onChange={e => setSelectedPlanId(e.target.value)} className="mt-1 w-full rounded-lg border bg-white px-3 py-2.5 text-sm font-normal">
+                {subscriptionPlans.map(plan => <option key={plan.id} value={plan.id}>{plan.label} · {Number(plan.priceUsd).toFixed(2)} USD / mes</option>)}
+              </select>
+            </label>
+            <p className="rounded-lg bg-white p-3 text-xs">Precio mensual: <b>{Number(subscriptionPlans.find(plan => plan.id === selectedPlanId)?.priceUsd || 0).toFixed(2)} USD</b></p>
+            <label className="block text-xs font-semibold">Método de pago de la tienda
+              <select value={storePaymentMethodId} onChange={e => setStorePaymentMethodId(e.target.value)} className="mt-1 w-full rounded-lg border bg-white px-3 py-2.5 text-sm font-normal">
+                {paymentMethods.map(method => <option key={method.id} value={method.id}>{method.name}</option>)}
+              </select>
+            </label>
+            <p className="text-[11px] text-[#697669]">{paymentMethods.find(method => method.id === storePaymentMethodId)?.details} · {paymentMethods.find(method => method.id === storePaymentMethodId)?.instructions}</p>
+            <label className="block text-xs font-semibold">Comprobante de pago de la tienda obligatorio *
+              <input type="file" accept="image/jpeg,image/png,image/webp" disabled={uploadingReceipt || creatingStore} onChange={e => { void uploadPaymentReceipt(e.target.files?.[0], 'store'); e.target.value = ''; }} className="mt-1 block w-full text-xs font-normal" />
+            </label>
+            {uploadingReceipt ? <p className="text-[11px] text-[#697669]">Subiendo comprobante privado…</p> : storeReceiptPath ? <p className="text-[11px] font-semibold text-emerald-700">Comprobante de tienda adjunto.</p> : <p className="text-[11px] text-amber-700">Adjunta el comprobante antes de enviar.</p>}
+            <label className="block text-xs font-semibold">Número de referencia (opcional)
+              <input value={storeReferenceNumber} onChange={e => setStoreReferenceNumber(e.target.value)} maxLength={120} className="mt-1 w-full rounded-lg border bg-white px-3 py-2.5 text-sm font-normal" />
+            </label>
+            <button type="button" onClick={() => void createStoreForOwner()} disabled={creatingStore || uploading || uploadingReceipt || !subscriptionPlans.length || !paymentMethods.length || !storeReceiptPath} className="min-h-11 w-full rounded-lg bg-[#174B32] px-4 py-3 text-sm font-bold text-white disabled:opacity-50">
+              {creatingStore ? 'Enviando solicitud…' : 'Crear tienda y enviar pago a aprobación'}
             </button>
           </div>
-          <button type="submit" disabled={saving || uploading || creatingStore} className="min-h-11 w-full rounded-lg bg-[#1B5E3A] px-4 py-3 text-sm font-bold text-white disabled:opacity-50">
+          <button type="submit" disabled={saving || uploading || uploadingReceipt || creatingStore} className="min-h-11 w-full rounded-lg bg-[#1B5E3A] px-4 py-3 text-sm font-bold text-white disabled:opacity-50">
             {saving ? 'Registrando comercio…' : 'Registrar únicamente en el Directorio'}
           </button>
           <p className="text-[11px] leading-5 text-[#788578]">El registro no publica el comercio automáticamente. La administración revisa los datos, pagos y membresía antes de activar su ficha pública.</p>
