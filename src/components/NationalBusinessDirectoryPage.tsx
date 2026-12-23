@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, ExternalLink, MapPin, MessageCircle, Search, Store } from 'lucide-react';
 import { STORE_CATEGORIES, getStoreCategoryLabel } from '../data/storeCategories';
 import { ResilientImage } from './ResilientImage';
@@ -49,14 +49,14 @@ export function NationalBusinessDirectoryPage({ onNavigate, slug }: NationalBusi
   const categoriesRef = useRef<HTMLDivElement>(null);
   const [categoryScroll, setCategoryScroll] = useState({ left: false, right: false });
 
-  const updateCategoryScroll = () => {
+  const updateCategoryScroll = useCallback(() => {
     const element = categoriesRef.current;
     if (!element) return;
     setCategoryScroll({
       left: element.scrollLeft > 1,
       right: element.scrollLeft + element.clientWidth < element.scrollWidth - 1,
     });
-  };
+  }, []);
 
   const scrollCategories = (direction: -1 | 1) => {
     const element = categoriesRef.current;
@@ -68,7 +68,7 @@ export function NationalBusinessDirectoryPage({ onNavigate, slug }: NationalBusi
     updateCategoryScroll();
     window.addEventListener('resize', updateCategoryScroll);
     return () => window.removeEventListener('resize', updateCategoryScroll);
-  }, [businesses]);
+  }, [updateCategoryScroll]);
 
   useEffect(() => {
     let active = true;
