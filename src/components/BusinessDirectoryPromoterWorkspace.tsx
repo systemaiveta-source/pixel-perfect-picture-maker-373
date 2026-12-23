@@ -8,6 +8,9 @@ type Submission = {
   id: string;
   business_name: string;
   city: string;
+  phone: string;
+  whatsapp_number: string;
+  owner_contact_name: string;
   membership_status: string;
   is_published: boolean;
   created_at: string;
@@ -41,6 +44,7 @@ export function BusinessDirectoryPromoterWorkspace({
 }) {
   const [form, setForm] = useState(initialForm);
   const [submissions, setSubmissions] = useState<Submission[]>([]);
+  const [referralCode, setReferralCode] = useState('');
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -48,15 +52,20 @@ export function BusinessDirectoryPromoterWorkspace({
 
   const load = useCallback(async () => {
     setLoading(true);
-    const { data, error } = await supabase
-      .from('business_directory_entries')
-      .select('id,business_name,city,membership_status,is_published,created_at')
-      .eq('created_by', userId)
-      .is('store_id', null)
-      .order('created_at', { ascending: false })
-      .limit(100);
-    if (error) setFeedback(error.message);
-    else setSubmissions((data || []) as Submission[]);
+    const [entriesResult, agentResult] = await Promise.all([
+      supabase.from('business_directory_entries')
+        .select('id,business_name,city,phone,whatsapp_number,owner_contact_name,membership_status,is_published,created_at')
+        .eq('created_by', userId)
+        .is('store_id', null)
+        .order('created_at', { ascending: false })
+        .limit(100),
+      supabase.from('sales_agents').select('referral_code').eq('user_id', userId).eq('status', 'active').maybeSingle(),
+    ]);
+    if (entriesResult.error || agentResult.error) setFeedback(entriesResult.error?.message || agentResult.error?.message || 'No se pudo cargar la información del agente.');
+    else {
+      setSubmissions((entriesResult.data || []) as Submission[]);
+      setReferralCode(agentResult.data?.referral_code || '');
+    }
     setLoading(false);
   }, [userId]);
 
@@ -133,6 +142,19 @@ export function BusinessDirectoryPromoterWorkspace({
     await load();
   };
 
+  const inviteToCreateStore = (item: Submission) => {
+    if (!referralCode) {
+      setFeedback('No se encontró el enlace de referido de tu cuenta. Contacta al administrador.');
+      return;
+    }
+    const signupUrl = window.location.origin + '/crear?ref=' + encodeURIComponent(referralCode);
+    const greeting = item.owner_contact_name ? 'Hola ' + item.owner_contact_name + ', ' : 'Hola, ';
+    const message = greeting + 'tu comercio ' + item.business_name + ' ya está registrado para el Directorio Nacional. Si deseas tener también tu propia tienda en WhatsShop, completa el registro desde este enlace: ' + signupUrl + '. Tu cuenta y tu tienda quedarán a tu nombre; este enlace identifica al agente comercial que te está atendiendo.';
+    const phone = (item.whatsapp_number || item.phone || '').replace(/\\D/g, '');
+    const url = phone ? 'https://wa.me/' + phone + '?text=' + encodeURIComponent(message) : 'https://wa.me/?text=' + encodeURIComponent(message);
+    window.open(url, '_blank', 'noopener,noreferrer');
+  };
+
   const captureGps = () => {
     if (!navigator.geolocation) {
       setFeedback('Este dispositivo no permite capturar ubicación GPS.');
@@ -159,7 +181,7 @@ export function BusinessDirectoryPromoterWorkspace({
           <div>
             <p className="text-xs font-semibold text-[#267A45]">WhatsShop · Acceso exclusivo</p>
             <h1 className="text-xl font-black">Registro de comercios del Directorio</h1>
-            <p className="mt-1 text-xs text-[#697669]">Registra comercios independientes. No necesitas crearles una tienda ni un catálogo.</p>
+            <p className="mt-1 text-xs text-[#697669]">Registra comercios independientes y, si el propietario desea una tienda, envíale desde aquí la invitación para completar su propio registro en WhatsShop.</p>
           </div>
           <button type="button" onClick={() => void onSignOut()} className="inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-xs font-semibold">
             <LogOut className="h-4 w-4" />Salir
@@ -236,7 +258,7 @@ export function BusinessDirectoryPromoterWorkspace({
             : !submissions.length ? <p className="text-sm text-[#697669]">Todavía no has registrado comercios.</p>
             : submissions.map(item => <article key={item.id} className="flex flex-wrap items-center justify-between gap-3 border-b py-3 last:border-0">
               <div><p className="text-sm font-semibold">{item.business_name}</p><p className="text-xs text-[#697669]">{item.city} · {new Date(item.created_at).toLocaleDateString()}</p></div>
-              <span className="rounded-full bg-[#F5F8F3] px-3 py-1 text-xs font-semibold">{item.is_published ? 'Publicado' : item.membership_status === 'pending' ? 'Pendiente de revisión' : item.membership_status}</span>
+              <div className="flex flex-wrap items-center gap-2"><span className="rounded-full bg-[#F5F8F3] px-3 py-1 text-xs font-semibold">{item.is_published ? 'Publicado' : item.membership_status === 'pending' ? 'Pendiente de revisión' : item.membership_status}</span><button type="button" onClick={() => inviteToCreateStore(item)} className="rounded-lg bg-[#1B5E3A] px-3 py-2 text-xs font-semibold text-white">Invitar a crear tienda WhatsShop</button></div>
             </article>)}
         </section>
         <p className="text-center text-[11px] text-[#899389]">Área privada para promotores autorizados por WhatsShop.</p>
