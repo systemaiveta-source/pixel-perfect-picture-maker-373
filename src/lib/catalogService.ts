@@ -2044,17 +2044,7 @@ export async function submitResubmittedPaymentReceipt(
 export async function getAllPaymentRequestsForAdmin():Promise<PaymentRequestRecord[]>{
   const {data,error}=await supabase.from('payment_requests').select('*').order('created_at',{ascending:false});
   if(error)throw new Error(error.message);
-  const requests = await Promise.all((data||[]).map(async (row) => {
-    const request = fromSupabaseRow<PaymentRequestRecord>(row);
-    const privateProofPrefix = 'storage://promoter-store-payment-proofs/';
-    if (!request.receiptImageUrl?.startsWith(privateProofPrefix)) return request;
-    const path = request.receiptImageUrl.slice(privateProofPrefix.length);
-    const { data: signed, error: signedError } = await supabase.storage
-      .from('promoter-store-payment-proofs')
-      .createSignedUrl(path, 10 * 60);
-    return { ...request, receiptImageUrl: signedError ? '' : (signed?.signedUrl || '') };
-  }));
-  return requests.sort((a,b)=>{
+  return (data||[]).map(row=>fromSupabaseRow<PaymentRequestRecord>(row)).sort((a,b)=>{
     if(a.status==='pending'&&b.status!=='pending')return -1;
     if(b.status==='pending'&&a.status!=='pending')return 1;
     return String(b.id).localeCompare(String(a.id));
