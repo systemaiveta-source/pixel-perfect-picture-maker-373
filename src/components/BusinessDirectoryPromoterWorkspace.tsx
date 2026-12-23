@@ -1,0 +1,239 @@
+import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { ArrowLeft, LogOut, MapPin, Store, Upload } from 'lucide-react';
+import { STORE_CATEGORIES } from '../data/storeCategories';
+import { supabase } from '../lib/supabase';
+
+type Submission = {
+  id: string;
+  business_name: string;
+  city: string;
+  membership_status: string;
+  is_published: boolean;
+  created_at: string;
+};
+
+const initialForm = {
+  business_name: '',
+  category: 'otros',
+  description: '',
+  logo_url: '',
+  phone: '',
+  whatsapp_number: '',
+  owner_contact_name: '',
+  address: '',
+  city: '',
+  region: '',
+  country_code: '+505',
+  google_maps_url: '',
+  registration_source: 'manual_address' as 'manual_address' | 'whatsapp_location',
+  membership_plan: 'monthly' as 'monthly' | 'annual',
+};
+
+export function BusinessDirectoryPromoterWorkspace({
+  userId,
+  onSignOut,
+}: {
+  userId: string;
+  onSignOut: () => Promise<void>;
+}) {
+  const [form, setForm] = useState(initialForm);
+  const [submissions, setSubmissions] = useState<Submission[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const [feedback, setFeedback] = useState('');
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    const { data, error } = await supabase
+      .from('business_directory_entries')
+      .select('id,business_name,city,membership_status,is_published,created_at')
+      .eq('created_by', userId)
+      .is('store_id', null)
+      .order('created_at', { ascending: false })
+      .limit(100);
+    if (error) setFeedback(error.message);
+    else setSubmissions((data || []) as Submission[]);
+    setLoading(false);
+  }, [userId]);
+
+  useEffect(() => { void load(); }, [load]);
+
+  const setField = (key: keyof typeof initialForm, value: string) =>
+    setForm((current) => ({ ...current, [key]: value }));
+
+  const uploadLogo = async (file?: File) => {
+    if (!file) return;
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 5 * 1024 * 1024) {
+      setFeedback('La imagen debe ser JPG, PNG o WEBP y pesar máximo 5 MB.');
+      return;
+    }
+    setUploading(true);
+    setFeedback('');
+    try {
+      const extension = file.name.split('.').pop()?.toLowerCase() || 'jpg';
+      const path = userId + '/' + crypto.randomUUID() + '.' + extension;
+      const { error } = await supabase.storage.from('business-directory-logos')
+        .upload(path, file, { upsert: false, contentType: file.type });
+      if (error) throw error;
+      const { data } = supabase.storage.from('business-directory-logos').getPublicUrl(path);
+      setField('logo_url', data.publicUrl);
+      setFeedback('Imagen cargada correctamente.');
+    } catch (error) {
+      setFeedback(error instanceof Error ? error.message : 'No se pudo cargar la imagen.');
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const submit = async (event: FormEvent) => {
+    event.preventDefault();
+    if (form.business_name.trim().length < 2 || !form.address.trim() || !form.city.trim()) {
+      setFeedback('Completa el nombre del comercio, la dirección y la ciudad.');
+      return;
+    }
+    setSaving(true);
+    setFeedback('');
+    const slugBase = form.business_name.normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 72);
+    const slug = (slugBase || 'comercio') + '-' + crypto.randomUUID().slice(0, 8);
+    const { error } = await supabase.from('business_directory_entries').insert({
+      store_id: null,
+      business_name: form.business_name.trim(),
+      slug,
+      category: form.category,
+      description: form.description.trim(),
+      logo_url: form.logo_url,
+      phone: form.phone.trim(),
+      whatsapp_number: form.whatsapp_number.trim(),
+      owner_contact_name: form.owner_contact_name.trim(),
+      address: form.address.trim(),
+      city: form.city.trim(),
+      region: form.region.trim(),
+      country_code: form.country_code,
+      google_maps_url: form.google_maps_url.trim(),
+      registration_source: form.registration_source,
+      membership_plan: form.membership_plan,
+      membership_status: 'pending',
+      is_published: false,
+      created_by: userId,
+    });
+    setSaving(false);
+    if (error) {
+      setFeedback(error.message);
+      return;
+    }
+    setForm(initialForm);
+    setFeedback('Comercio registrado. Quedó pendiente de revisión administrativa y activación.');
+    await load();
+  };
+
+  const captureGps = () => {
+    if (!navigator.geolocation) {
+      setFeedback('Este dispositivo no permite capturar ubicación GPS.');
+      return;
+    }
+    setFeedback('Obteniendo ubicación del comercio…');
+    navigator.geolocation.getCurrentPosition((position) => {
+      setForm((current) => ({
+        ...current,
+        registration_source: 'whatsapp_location',
+        google_maps_url: 'https://www.google.com/maps/search/?api=1&query=' + position.coords.latitude + ',' + position.coords.longitude,
+      }));
+      setFeedback('Ubicación capturada. Confirma la dirección antes de registrar.');
+    }, () => setFeedback('No se pudo obtener la ubicación. Puedes pegar el enlace de Google Maps.'), {
+      enableHighAccuracy: true, timeout: 15000, maximumAge: 0,
+    });
+  };
+
+  return (
+    <main className="min-h-screen bg-[#F7F8F5] px-4 py-5 text-[#202820] sm:px-6">
+      <div className="mx-auto max-w-4xl space-y-5">
+        <header className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#E3EAE1] bg-white p-4">
+          <div>
+            <p className="text-xs font-semibold text-[#267A45]">WhatsShop · Acceso exclusivo</p>
+            <h1 className="text-xl font-black">Registro de comercios del Directorio</h1>
+            <p className="mt-1 text-xs text-[#697669]">Registra comercios independientes. No necesitas crearles una tienda ni un catálogo.</p>
+          </div>
+          <button type="button" onClick={() => void onSignOut()} className="inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-xs font-semibold">
+            <LogOut className="h-4 w-4" />Salir
+          </button>
+        </header>
+
+        {feedback && <p role="status" className="rounded-xl border border-[#DDE6DB] bg-white p-3 text-sm">{feedback}</p>}
+
+        <form onSubmit={submit} className="space-y-4 rounded-2xl border border-[#E3EAE1] bg-white p-4 sm:p-6">
+          <div className="flex items-center gap-2"><Store className="h-5 w-5 text-[#267A45]" /><h2 className="text-base font-bold">Datos del comercio</h2></div>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <label className="text-xs font-semibold sm:col-span-2">Nombre del comercio *
+              <input required minLength={2} maxLength={120} value={form.business_name} onChange={e => setField('business_name', e.target.value)} className="mt-1 w-full rounded-lg border px-3 py-2.5 text-sm font-normal" />
+            </label>
+            <label className="text-xs font-semibold">Categoría
+              <select value={form.category} onChange={e => setField('category', e.target.value)} className="mt-1 w-full rounded-lg border px-3 py-2.5 text-sm font-normal">
+                {STORE_CATEGORIES.map(item => <option key={item.id} value={item.id}>{item.emoji} {item.label}</option>)}
+              </select>
+            </label>
+            <label className="text-xs font-semibold">Persona de contacto
+              <input maxLength={100} value={form.owner_contact_name} onChange={e => setField('owner_contact_name', e.target.value)} className="mt-1 w-full rounded-lg border px-3 py-2.5 text-sm font-normal" />
+            </label>
+            <label className="text-xs font-semibold sm:col-span-2">Descripción breve
+              <textarea maxLength={500} rows={3} value={form.description} onChange={e => setField('description', e.target.value)} className="mt-1 w-full rounded-lg border px-3 py-2.5 text-sm font-normal" />
+            </label>
+            <label className="text-xs font-semibold sm:col-span-2">Fotografía o logotipo (opcional)
+              <span className="mt-1 flex flex-wrap items-center gap-3">
+                <input type="file" accept="image/jpeg,image/png,image/webp" disabled={uploading} onChange={e => void uploadLogo(e.target.files?.[0])} className="max-w-full text-xs font-normal" />
+                {uploading && <span className="text-xs text-[#697669]">Subiendo…</span>}
+              </span>
+              {form.logo_url && <span className="mt-2 block text-[11px] font-normal text-emerald-700">Imagen cargada.</span>}
+            </label>
+            <label className="text-xs font-semibold">Teléfono
+              <input maxLength={25} value={form.phone} onChange={e => setField('phone', e.target.value)} className="mt-1 w-full rounded-lg border px-3 py-2.5 text-sm font-normal" />
+            </label>
+            <label className="text-xs font-semibold">WhatsApp
+              <input maxLength={25} value={form.whatsapp_number} onChange={e => setField('whatsapp_number', e.target.value)} className="mt-1 w-full rounded-lg border px-3 py-2.5 text-sm font-normal" />
+            </label>
+            <label className="text-xs font-semibold sm:col-span-2">Dirección del comercio *
+              <input required maxLength={240} value={form.address} onChange={e => setField('address', e.target.value)} className="mt-1 w-full rounded-lg border px-3 py-2.5 text-sm font-normal" />
+            </label>
+            <label className="text-xs font-semibold">Ciudad *
+              <input required maxLength={100} value={form.city} onChange={e => setField('city', e.target.value)} className="mt-1 w-full rounded-lg border px-3 py-2.5 text-sm font-normal" />
+            </label>
+            <label className="text-xs font-semibold">Departamento / Región
+              <input maxLength={100} value={form.region} onChange={e => setField('region', e.target.value)} className="mt-1 w-full rounded-lg border px-3 py-2.5 text-sm font-normal" />
+            </label>
+            <label className="text-xs font-semibold sm:col-span-2">Enlace de Google Maps (opcional)
+              <input type="url" value={form.google_maps_url} onChange={e => setField('google_maps_url', e.target.value)} className="mt-1 w-full rounded-lg border px-3 py-2.5 text-sm font-normal" placeholder="https://maps.google.com/…" />
+            </label>
+            <div className="sm:col-span-2 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-[#F5F8F3] p-3">
+              <p className="text-xs text-[#526452]">Puedes capturar la ubicación desde el establecimiento.</p>
+              <button type="button" onClick={captureGps} className="inline-flex items-center gap-2 rounded-lg border bg-white px-3 py-2 text-xs font-semibold"><MapPin className="h-4 w-4" />Capturar GPS</button>
+            </div>
+            <label className="text-xs font-semibold">Membresía solicitada
+              <select value={form.membership_plan} onChange={e => setField('membership_plan', e.target.value)} className="mt-1 w-full rounded-lg border px-3 py-2.5 text-sm font-normal">
+                <option value="monthly">Mensual</option><option value="annual">Anual</option>
+              </select>
+            </label>
+            <label className="text-xs font-semibold">País / código telefónico
+              <input maxLength={5} value={form.country_code} onChange={e => setField('country_code', e.target.value)} className="mt-1 w-full rounded-lg border px-3 py-2.5 text-sm font-normal" />
+            </label>
+          </div>
+          <button type="submit" disabled={saving || uploading} className="min-h-11 w-full rounded-lg bg-[#1B5E3A] px-4 py-3 text-sm font-bold text-white disabled:opacity-50">
+            {saving ? 'Registrando comercio…' : 'Registrar comercio en el Directorio'}
+          </button>
+          <p className="text-[11px] leading-5 text-[#788578]">El registro no publica el comercio automáticamente. La administración revisa los datos, pagos y membresía antes de activar su ficha pública.</p>
+        </form>
+
+        <section className="space-y-3 rounded-2xl border border-[#E3EAE1] bg-white p-4 sm:p-6">
+          <h2 className="text-base font-bold">Mis comercios registrados</h2>
+          {loading ? <p className="text-sm text-[#697669]">Cargando registros…</p>
+            : !submissions.length ? <p className="text-sm text-[#697669]">Todavía no has registrado comercios.</p>
+            : submissions.map(item => <article key={item.id} className="flex flex-wrap items-center justify-between gap-3 border-b py-3 last:border-0">
+              <div><p className="text-sm font-semibold">{item.business_name}</p><p className="text-xs text-[#697669]">{item.city} · {new Date(item.created_at).toLocaleDateString()}</p></div>
+              <span className="rounded-full bg-[#F5F8F3] px-3 py-1 text-xs font-semibold">{item.is_published ? 'Publicado' : item.membership_status === 'pending' ? 'Pendiente de revisión' : item.membership_status}</span>
+            </article>)}
+        </section>
+        <p className="text-center text-[11px] text-[#899389]">Área privada para promotores autorizados por WhatsShop.</p>
+      </div>
+    </main>
+  );
+}
