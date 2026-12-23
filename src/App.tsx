@@ -360,7 +360,7 @@ function AppContent() {
     if (!user) return <SalesAgentLogin onSuccess={() => window.location.assign('/agente')} onCancel={() => navigate('/')} />;
     if (!isSalesAgent && roleCheckFailed) return roleRetryScreen;
     if (!isSalesAgent) return <div className="min-h-screen bg-[#FAF9F6] flex items-center justify-center p-6"><section className="max-w-md w-full rounded-xl bg-white border border-black/10 p-6 space-y-3"><h1 className="text-lg font-semibold">Acceso de promotor</h1><p className="text-sm text-[#5C5B57]">Esta cuenta todavía no tiene el rol de promotor comercial. El administrador general debe asignarlo desde el panel de usuarios.</p><button type="button" onClick={() => navigate('/')} className="rounded-lg border px-4 py-2 text-sm">Volver al inicio</button></section></div>;
-    return <SalesAgentDashboard onSignOut={handleSignOut} isCloser={isCloser} hasDirectoryAccess={isDirectoryPromoter} />;
+    return <SalesAgentDashboard userId={user.uid} onSignOut={handleSignOut} isCloser={isCloser} hasDirectoryAccess={isDirectoryPromoter} />;
   }
 
   // Digital closer portal: private access enforced by the database role and RLS.
