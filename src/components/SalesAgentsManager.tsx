@@ -3,7 +3,7 @@ import { Copy, RefreshCw, UserCheck, UserMinus, Link as LinkIcon } from 'lucide-
 import { supabase } from '../lib/supabase';
 import { AdminStoreAttribution } from './AdminStoreAttribution';
 
-type Agent = { id:string; user_id:string; name:string; email:string; phone:string; referral_code:string; referral_url:string|null; status:'active'|'blocked'|'disabled'|'deleted'; created_at:string };
+type Agent = { id:string; user_id:string; name:string; email:string; phone:string; referral_code:string; referral_url:string|null; status:'active'|'blocked'|'disabled'|'deleted'; directory_access_enabled:boolean; created_at:string };
 type Withdrawal = { id:string; agent_id:string; amount_usd:number; status:string; bank_name_snapshot:string; account_holder_snapshot:string; account_number_snapshot:string; created_at:string };
 type Account = { uid:string; email:string; owner_name:string; whatsapp_number:string|null };
 type CloserAccess = { id:string; user_id:string; status:'active'|'paused'|'disabled' };
@@ -15,6 +15,7 @@ export function SalesAgentsManager() {
   const [accounts,setAccounts]=useState<Account[]>([]);
   const [withdrawals,setWithdrawals]=useState<Withdrawal[]>([]);
   const [closerAccess,setCloserAccess]=useState<CloserAccess[]>([]);
+  const [directoryAccessOnAssign,setDirectoryAccessOnAssign]=useState<Record<string,boolean>>({});
   const [search,setSearch]=useState('');
   const [globalRates,setGlobalRates]=useState<Record<string,number>>({free:30,pro:30,business:30,enterprise:30});
   const [busy,setBusy]=useState(false);
@@ -24,7 +25,7 @@ export function SalesAgentsManager() {
     setBusy(true);setMessage('');
     try {
       const [a,u,w,g,c]=await Promise.all([
-        supabase.from('sales_agents').select('id,user_id,name,email,phone,referral_code,referral_url,status,created_at').order('created_at',{ascending:false}),
+        supabase.from('sales_agents').select('id,user_id,name,email,phone,referral_code,referral_url,status,directory_access_enabled,created_at').order('created_at',{ascending:false}),
         supabase.from('profiles').select('uid,email,owner_name,whatsapp_number').order('created_at',{ascending:false}),
         supabase.from('sales_agent_withdrawals').select('id,agent_id,amount_usd,status,bank_name_snapshot,account_holder_snapshot,account_number_snapshot,created_at').order('created_at',{ascending:false}),
         supabase.from('sales_agent_default_commissions').select('plan,commission_percent'),
@@ -48,15 +49,32 @@ export function SalesAgentsManager() {
     return ()=>{void supabase.removeChannel(channel);};
   },[load]);
 
-  const setRole=async(userId:string,enabled:boolean)=>{
+  const setRole=async(userId:string,enabled:boolean,grantDirectoryAccess=false)=>{
     setBusy(true);setMessage('');
     try{
       const {data,error}=await supabase.rpc('admin_set_sales_agent_role',{p_user_id:userId,p_enabled:enabled});
       if(error) throw error;
       if(data?.enabled!==enabled) throw new Error('La base de datos no confirmó el cambio de rol.');
-      setMessage(enabled?'Rol de promotor asignado. Se generó su enlace y se configuraron las comisiones iniciales.':'Rol de promotor retirado. Su historial y comisiones se conservaron.');
+      if(enabled && grantDirectoryAccess){
+        const {data:directoryResult,error:directoryError}=await supabase.rpc('admin_set_directory_promoter_access',{p_user_id:userId,p_enabled:true});
+        if(directoryError) throw new Error('El rol de promotor se asignó, pero no se pudo habilitar el Directorio: '+directoryError.message);
+        if(directoryResult?.enabled!==true) throw new Error('El rol se asignó, pero la base de datos no confirmó el acceso al Directorio.');
+      }
+      setMessage(enabled?(grantDirectoryAccess?'Promotor asignado con acceso exclusivo al registro del Directorio.':'Rol de promotor asignado. Se generó su enlace y se configuraron las comisiones iniciales.'):'Rol de promotor retirado. Su historial y comisiones se conservaron.');
       await load();
     }catch(e){setMessage(e instanceof Error?e.message:'No se pudo cambiar el rol.');}
+    finally{setBusy(false);}
+  };
+
+  const setDirectoryAccess=async(agent:Agent,enabled:boolean)=>{
+    setBusy(true);setMessage('');
+    try{
+      const {data,error}=await supabase.rpc('admin_set_directory_promoter_access',{p_user_id:agent.user_id,p_enabled:enabled});
+      if(error) throw error;
+      if(data?.enabled!==enabled) throw new Error('La base de datos no confirmó el permiso del Directorio.');
+      setMessage(enabled?'Acceso exclusivo al registro del Directorio habilitado para '+agent.name+'.':'Acceso al registro del Directorio retirado a '+agent.name+'.');
+      await load();
+    }catch(e){setMessage(e instanceof Error?e.message:'No se pudo actualizar el acceso al Directorio.');}
     finally{setBusy(false);}
   };
 
@@ -137,7 +155,8 @@ export function SalesAgentsManager() {
         const enabled=Boolean(agent&&agent.status!=='disabled'&&agent.status!=='deleted');
         return <article key={account.uid} className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 py-3">
           <div className="min-w-0"><p className="text-sm font-medium">{account.owner_name||'Usuario'}</p><p className="text-xs text-[#5C5B57] break-all">{account.email||'Sin correo'}</p>{agent&&<p className="text-[11px] text-[#5C5B57]">Promotor · {agent.status} · {agent.referral_code}</p>}</div>
-          {enabled?<button type="button" disabled={busy} onClick={()=>void setRole(account.uid,false)} className="min-h-9 shrink-0 rounded-lg border border-red-200 px-3 py-2 text-xs text-red-700 inline-flex items-center gap-2"><UserMinus className="h-3.5 w-3.5"/>Quitar rol</button>:<button type="button" disabled={busy||agent?.status==='deleted'} onClick={()=>void setRole(account.uid,true)} className="min-h-9 shrink-0 rounded-lg bg-[#1B5E3A] px-3 py-2 text-xs text-white inline-flex items-center gap-2"><UserCheck className="h-3.5 w-3.5"/>Asignar promotor</button>}
+          {!enabled&&<label className="flex items-center gap-2 text-[11px] text-[#31543B]"><input type="checkbox" checked={directoryAccessOnAssign[account.uid]===true} onChange={e=>setDirectoryAccessOnAssign(current=>({...current,[account.uid]:e.target.checked}))} />Habilitar también el registro exclusivo en el Directorio</label>}
+          {enabled?<button type="button" disabled={busy} onClick={()=>void setRole(account.uid,false)} className="min-h-9 shrink-0 rounded-lg border border-red-200 px-3 py-2 text-xs text-red-700 inline-flex items-center gap-2"><UserMinus className="h-3.5 w-3.5"/>Quitar rol</button>:<button type="button" disabled={busy||agent?.status==='deleted'} onClick={()=>void setRole(account.uid,true,directoryAccessOnAssign[account.uid]===true)} className="min-h-9 shrink-0 rounded-lg bg-[#1B5E3A] px-3 py-2 text-xs text-white inline-flex items-center gap-2"><UserCheck className="h-3.5 w-3.5"/>Asignar promotor</button>}
         </article>;
       })}
       {!filtered.length&&<p className="py-4 text-xs text-[#5C5B57]">No hay cuentas que coincidan con la búsqueda.</p>}
@@ -150,6 +169,7 @@ export function SalesAgentsManager() {
         <div className="flex flex-wrap items-start justify-between gap-2"><div><p className="text-sm font-semibold">{agent.name}</p><p className="text-xs text-[#5C5B57]">{agent.email} · {agent.phone||'Sin teléfono'}</p><p className="text-[11px] mt-1">{agent.status} · Código: <strong>{agent.referral_code}</strong></p></div>
           <select aria-label={`Estado de ${agent.name}`} value={agent.status} disabled={busy} onChange={e=>void changeStatus(agent,e.target.value as Agent['status'])} className="rounded-lg border border-black/15 bg-white px-2 py-2 text-xs"><option value="active">Activo</option><option value="blocked">Bloqueado</option><option value="disabled">Desactivado</option><option value="deleted">Archivado</option></select>
         </div>
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#1B5E3A]/20 bg-[#F7F7F5] p-3"><div><p className="text-xs font-semibold">Acceso exclusivo al Directorio Nacional</p><p className="text-[11px] text-[#5C5B57]">{agent.directory_access_enabled?'Puede registrar comercios independientes.':'No tiene permiso para registrar comercios.'}</p></div><label className="flex items-center gap-2 text-xs font-semibold"><input type="checkbox" checked={agent.directory_access_enabled} disabled={busy||agent.status!=='active'} onChange={e=>void setDirectoryAccess(agent,e.target.checked)} />Habilitar acceso</label></div>
         <div className="rounded-lg bg-[#F7F7F5] p-3 space-y-2"><p className="text-xs font-semibold inline-flex items-center gap-2"><LinkIcon className="h-3.5 w-3.5"/>Enlace exclusivo</p><p className="break-all text-xs">{linkFor(agent)}</p><button type="button" onClick={()=>void navigator.clipboard.writeText(linkFor(agent))} className="inline-flex items-center gap-2 rounded border border-black/15 bg-white px-3 py-2 text-xs"><Copy className="h-3.5 w-3.5"/>Copiar enlace</button></div>
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#1B5E3A]/20 bg-[#F7F7F5] p-3"><div><p className="text-xs font-semibold">Acceso Closer Digital</p><p className="text-[11px] text-[#5C5B57]">{closerAccess.some(c=>c.user_id===agent.user_id&&c.status==='active')?'Panel de closer habilitado para este promotor.':'El panel de closer está deshabilitado.'}</p></div><div className="flex flex-wrap gap-2">{closerAccess.some(c=>c.user_id===agent.user_id&&c.status==='active')?<><a href={'/admin/closer-workspace?closer='+closerAccess.find(c=>c.user_id===agent.user_id)?.id} className="min-h-9 rounded-lg bg-[#1B5E3A] px-3 py-2 text-xs text-white">Ver panel de este Closer</a><button type="button" disabled={busy} onClick={()=>void setCloserRole(agent,false)} className="min-h-9 rounded-lg border border-red-200 px-3 py-2 text-xs text-red-700">Desactivar closer</button></>:<span className="text-[11px] text-[#5C5B57]">Para agregarlo, utiliza el buscador en Closers Digital.</span>}</div></div>
         <p className="text-xs text-[#5C5B57]">Comisiones aplicadas según la configuración general por plan indicada arriba.</p>
