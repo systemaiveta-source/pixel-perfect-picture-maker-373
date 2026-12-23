@@ -268,7 +268,6 @@ BEGIN
     RAISE EXCEPTION 'Adjunta el comprobante de pago para continuar.';
   END IF;
 
-  v_amount := round((v_plan->>'priceUsd')::numeric, 2);
   v_duration := greatest(1, coalesce((v_plan->>'durationMonths')::integer, 1));
   v_plan_code := coalesce(v_plan->>'plan', 'free');
 
@@ -297,6 +296,19 @@ BEGIN
   INSERT INTO public.sales_agent_referrals (agent_id, store_id, owner_uid, referral_code)
   VALUES (v_agent.id, v_store_id, v_profile.uid, v_agent.referral_code);
 
+  v_amount := round(private.calculate_membership_payment_amount(v_store_id, p_subscription_plan_id, v_duration, false), 2);
+  IF v_amount IS NULL OR v_amount <= 0 THEN
+    RAISE EXCEPTION 'No se pudo calcular el precio del plan seleccionado.';
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM storage.objects o
+    WHERE o.bucket_id = 'promoter-store-payment-proofs'
+      AND o.name = p_receipt_image_path
+      AND split_part(o.name, '/', 1) = auth.uid()::text
+  ) THEN
+    RAISE EXCEPTION 'El comprobante no existe en el almacenamiento privado del promotor.';
+  END IF;
+
   INSERT INTO public.payment_requests (
     uid, owner_name, owner_email, whatsapp_number, store_id, store_name,
     plan, amount_usd, bank_name, bank_account, reference_number,
@@ -307,7 +319,7 @@ BEGIN
     v_profile.uid, v_profile.owner_name, v_profile.email, v_store_whatsapp,
     v_store_id, v_name, v_plan_code, v_amount,
     coalesce(v_method->>'name', ''), coalesce(v_method->>'details', ''),
-    coalesce(p_reference_number, ''), p_receipt_image_path, 'pending',
+    coalesce(p_reference_number, ''), 'storage://promoter-store-payment-proofs/' || p_receipt_image_path, 'pending',
     v_duration, 'subscription', p_payment_method_id,
     coalesce(v_method->>'name', ''), coalesce(v_method->>'checkoutUrl', ''),
     p_subscription_plan_id
