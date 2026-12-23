@@ -298,7 +298,7 @@ export function BusinessDirectoryPromoterWorkspace({
 
           <div className="sm:col-span-2 rounded-xl border border-[#DDE6DB] bg-[#F5F8F3] p-3 space-y-2">
             <label className="block text-xs font-semibold">Correo de la cuenta propietaria de WhatsShop *
-              <input type="email" required value={ownerEmail} onChange={e => setOwnerEmail(e.target.value)} placeholder="propietario@correo.com" className="mt-1 w-full rounded-lg border bg-white px-3 py-2.5 text-sm font-normal" />
+              <input type="email" value={ownerEmail} onChange={e => setOwnerEmail(e.target.value)} placeholder="propietario@correo.com" className="mt-1 w-full rounded-lg border bg-white px-3 py-2.5 text-sm font-normal" />
             </label>
             <p className="text-[11px] leading-5 text-[#697669]">La tienda se creará a nombre de esta cuenta existente. El propietario debe tener su perfil activo y WhatsApp registrado. No se crearán cuentas nuevas ni se asignará la tienda al promotor.</p>
             <button type="button" onClick={() => void createStoreForOwner()} disabled={creatingStore || uploading} className="min-h-11 w-full rounded-lg bg-[#174B32] px-4 py-3 text-sm font-bold text-white disabled:opacity-50">
