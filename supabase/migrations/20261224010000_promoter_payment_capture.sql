@@ -72,13 +72,13 @@ BEGIN
       RAISE EXCEPTION 'El pago en efectivo no requiere comprobante.';
     END IF;
   ELSE
-    SELECT method INTO v_method
+    SELECT methods.item INTO v_method
     FROM public.platform_settings ps,
-         LATERAL jsonb_array_elements(coalesce(ps.payment_methods, '[]'::jsonb)) method
+         LATERAL jsonb_array_elements(coalesce(ps.payment_methods, '[]'::jsonb)) AS methods(item)
     WHERE ps.id = 'plans'
-      AND method->>'id' = p_payment_method_id
-      AND coalesce((method->>'enabled')::boolean, false)
-      AND coalesce((method->>'subscriptions')::boolean, false)
+      AND methods.item->>'id' = p_payment_method_id
+      AND coalesce((methods.item->>'enabled')::boolean, false)
+      AND coalesce((methods.item->>'subscriptions')::boolean, false)
     LIMIT 1;
     IF v_method IS NULL THEN
       RAISE EXCEPTION 'Selecciona un método de pago habilitado.';
@@ -241,24 +241,24 @@ BEGIN
     RAISE EXCEPTION 'El código telefónico del país no es válido.';
   END IF;
 
-  SELECT plan INTO v_plan
+  SELECT plans.item INTO v_plan
   FROM public.platform_settings ps,
-       LATERAL jsonb_array_elements(coalesce(ps.subscription_plans, '[]'::jsonb)) plan
+       LATERAL jsonb_array_elements(coalesce(ps.subscription_plans, '[]'::jsonb)) AS plans(item)
   WHERE ps.id = 'plans'
-    AND plan->>'id' = p_subscription_plan_id
-    AND coalesce((plan->>'enabled')::boolean, false)
-    AND coalesce((plan->>'priceUsd')::numeric, 0) > 0
+    AND plans.item->>'id' = p_subscription_plan_id
+    AND coalesce((plans.item->>'enabled')::boolean, false)
+    AND coalesce((plans.item->>'priceUsd')::numeric, 0) > 0
   LIMIT 1;
   IF v_plan IS NULL THEN
     RAISE EXCEPTION 'Selecciona un plan activo de WhatsShop.';
   END IF;
-  SELECT method INTO v_method
+  SELECT methods.item INTO v_method
   FROM public.platform_settings ps,
-       LATERAL jsonb_array_elements(coalesce(ps.payment_methods, '[]'::jsonb)) method
+       LATERAL jsonb_array_elements(coalesce(ps.payment_methods, '[]'::jsonb)) AS methods(item)
   WHERE ps.id = 'plans'
-    AND method->>'id' = p_payment_method_id
-    AND coalesce((method->>'enabled')::boolean, false)
-    AND coalesce((method->>'subscriptions')::boolean, false)
+    AND methods.item->>'id' = p_payment_method_id
+    AND coalesce((methods.item->>'enabled')::boolean, false)
+    AND coalesce((methods.item->>'subscriptions')::boolean, false)
   LIMIT 1;
   IF v_method IS NULL THEN
     RAISE EXCEPTION 'Selecciona un método de pago habilitado para suscripciones.';
