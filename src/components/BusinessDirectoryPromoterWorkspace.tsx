@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import { ArrowLeft, LogOut, MapPin, Store, Upload } from 'lucide-react';
+import { LogOut, MapPin, Store } from 'lucide-react';
 import { STORE_CATEGORIES } from '../data/storeCategories';
 import { supabase } from '../lib/supabase';
 
@@ -59,7 +59,7 @@ export function BusinessDirectoryPromoterWorkspace({
 
   useEffect(() => { void load(); }, [load]);
 
-  const setField = (key: keyof typeof initialForm, value: string) =>
+  const setField = <K extends keyof typeof initialForm>(key: K, value: (typeof initialForm)[K]) =>
     setForm((current) => ({ ...current, [key]: value }));
 
   const uploadLogo = async (file?: File) => {
@@ -209,7 +209,7 @@ export function BusinessDirectoryPromoterWorkspace({
               <button type="button" onClick={captureGps} className="inline-flex items-center gap-2 rounded-lg border bg-white px-3 py-2 text-xs font-semibold"><MapPin className="h-4 w-4" />Capturar GPS</button>
             </div>
             <label className="text-xs font-semibold">Membresía solicitada
-              <select value={form.membership_plan} onChange={e => setField('membership_plan', e.target.value)} className="mt-1 w-full rounded-lg border px-3 py-2.5 text-sm font-normal">
+              <select value={form.membership_plan} onChange={e => setField('membership_plan', e.target.value as typeof initialForm.membership_plan)} className="mt-1 w-full rounded-lg border px-3 py-2.5 text-sm font-normal">
                 <option value="monthly">Mensual</option><option value="annual">Anual</option>
               </select>
             </label>
