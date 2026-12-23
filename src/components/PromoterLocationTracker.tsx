@@ -75,7 +75,7 @@ export function PromoterLocationTracker({ userId }: { userId: string }) {
           .eq('user_id', userId).eq('status', 'active');
         if (closeError) throw closeError;
         const { data: inserted, error } = await supabase.from('promoter_location_sessions')
-          .insert({ user_id: userId, agent_id: agent.id, status: 'active', started_at: new Date().toISOString(), last_seen_at: new Date().toISOString() })
+          .insert({ user_id: userId, agent_id: agent.id, status: 'active', started_at: new Date().toISOString(), last_seen_at: null })
           .select('id,started_at,status,last_seen_at').single();
         if (error || !inserted) throw error || new Error('No se pudo iniciar el seguimiento GPS.');
         const activeSession = inserted as SessionRow;
@@ -127,10 +127,7 @@ export function PromoterLocationTracker({ userId }: { userId: string }) {
   useEffect(() => {
     if (session?.status !== 'active') return;
     startWatch(session);
-    const heartbeat = window.setInterval(() => {
-      void supabase.from('promoter_location_sessions').update({ last_seen_at: new Date().toISOString() }).eq('id', session.id).eq('status', 'active');
-    }, 30000);
-    return () => { window.clearInterval(heartbeat); stopWatch(); };
+    return () => { stopWatch(); };
   }, [session?.id, session?.status, startWatch, stopWatch]);
 
   return <section className="rounded-xl border border-emerald-800/20 bg-white p-4 space-y-2">
