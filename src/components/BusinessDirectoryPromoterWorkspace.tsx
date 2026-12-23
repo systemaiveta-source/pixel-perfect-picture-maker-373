@@ -146,7 +146,7 @@ export function BusinessDirectoryPromoterWorkspace({
 
 
   const createStoreForOwner = async () => {
-    if (!ownerEmail.trim() || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(ownerEmail.trim())) {
+    if (!ownerEmail.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(ownerEmail.trim())) {
       setFeedback('Escribe el correo de una cuenta ya registrada en WhatsShop.');
       return;
     }
