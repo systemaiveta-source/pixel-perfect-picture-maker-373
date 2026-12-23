@@ -44,7 +44,8 @@ export function PromoterLocationTrackingAdmin() {
   const latest = useMemo(() => points.find(point => point.user_id === selected), [points, selected]);
   const activeSession = sessions.find(item => item.user_id === selected && item.status === 'active');
   const selectedPoints = points.filter(point => point.user_id === selected && (!activeSession || point.session_id === activeSession.id));
-  const isFresh = latest ? Date.now() - new Date(latest.recorded_at).getTime() < 120000 : false;
+  const heartbeatAt = activeSession?.last_seen_at || latest?.recorded_at || null;
+  const isFresh = heartbeatAt ? Date.now() - new Date(heartbeatAt).getTime() < 120000 : false;
   const mapUrl = latest ? 'https://maps.google.com/maps?q=' + latest.latitude + ',' + latest.longitude + '&z=16&output=embed' : '';
   const mapsLink = latest ? 'https://www.google.com/maps/search/?api=1&query=' + latest.latitude + ',' + latest.longitude : '';
 
@@ -58,7 +59,7 @@ export function PromoterLocationTrackingAdmin() {
             {agents.map(agent => <option key={agent.user_id} value={agent.user_id}>{agent.name} · {agent.status}</option>)}
           </select>
         </label>
-        {selectedAgent && <div className="rounded-lg bg-[#F7F7F5] p-3 text-xs space-y-1"><p className="font-semibold">{selectedAgent.name}</p><p>{selectedAgent.email}</p><p>Estado de cuenta: {selectedAgent.status}</p><p>Jornada: {activeSession ? 'Activa' : 'Sin jornada activa'}</p><p>Señal GPS: {isFresh ? 'En línea' : 'Sin señal reciente'}</p><p>Última ubicación: {latest ? new Date(latest.recorded_at).toLocaleString() : 'Sin registros'}</p><p>Precisión GPS: {latest?.accuracy_meters == null ? 'No disponible' : '±' + Math.round(latest.accuracy_meters) + ' m'}</p><p>Puntos de recorrido: {selectedPoints.length}</p></div>}
+        {selectedAgent && <div className="rounded-lg bg-[#F7F7F5] p-3 text-xs space-y-1"><p className="font-semibold">{selectedAgent.name}</p><p>{selectedAgent.email}</p><p>Estado de cuenta: {selectedAgent.status}</p><p>Jornada: {activeSession ? 'Activa' : 'Sin jornada activa'}</p><p>Señal GPS: {isFresh ? 'En línea' : 'Sin señal reciente'}</p><p>Última señal del dispositivo: {heartbeatAt ? new Date(heartbeatAt).toLocaleString() : 'Sin registros'}</p><p>Última posición GPS: {latest ? new Date(latest.recorded_at).toLocaleString() : 'Sin registros'}</p><p>Precisión GPS: {latest?.accuracy_meters == null ? 'No disponible' : '±' + Math.round(latest.accuracy_meters) + ' m'}</p><p>Puntos de recorrido: {selectedPoints.length}</p></div>}
         {mapsLink && <a href={mapsLink} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 text-xs font-semibold text-emerald-800 underline">Abrir ubicación en Google Maps <ExternalLink className="h-3.5 w-3.5"/></a>}
       </div>
       <div className="min-h-64 overflow-hidden rounded-lg border bg-slate-50">
