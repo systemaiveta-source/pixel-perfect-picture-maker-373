@@ -63,7 +63,12 @@ export function PromoterLocationTracker({ userId }: { userId: string }) {
         .eq('user_id', userId).eq('status', 'active')
         .order('started_at', { ascending: false }).limit(1).maybeSingle();
       if (!cancelled && !error && data) {
-        setSession(data as SessionRow);
+        const lastSeen = data.last_seen_at ? new Date(data.last_seen_at).getTime() : new Date(data.started_at).getTime();
+        if (Date.now() - lastSeen > 120000) {
+          await supabase.from('promoter_location_sessions').update({ status: 'completed', ended_at: new Date().toISOString() }).eq('id', data.id);
+        } else {
+          setSession(data as SessionRow);
+        }
       }
     };
     void load();
@@ -71,15 +76,22 @@ export function PromoterLocationTracker({ userId }: { userId: string }) {
   }, [userId, stopWatch]);
 
   useEffect(() => {
-    if (session?.status === 'active') startWatch(session);
-    else stopWatch();
-    return stopWatch;
+    if (session?.status !== 'active') { stopWatch(); return; }
+    startWatch(session);
+    const heartbeat = window.setInterval(() => {
+      void supabase.from('promoter_location_sessions').update({ last_seen_at: new Date().toISOString() }).eq('id', session.id).eq('status', 'active');
+    }, 30000);
+    return () => { window.clearInterval(heartbeat); stopWatch(); };
   }, [session?.id, session?.status, startWatch, stopWatch]);
 
   const start = async () => {
     if (!navigator.geolocation) { setMessage('Este dispositivo no ofrece GPS.'); return; }
     setBusy(true); setMessage('Solicitando permiso de ubicación…');
     navigator.geolocation.getCurrentPosition(async position => {
+      const { error: closeError } = await supabase.from('promoter_location_sessions')
+        .update({ status: 'completed', ended_at: new Date().toISOString(), last_seen_at: new Date().toISOString() })
+        .eq('user_id', userId).eq('status', 'active');
+      if (closeError) { setMessage('No se pudo cerrar una jornada anterior: ' + closeError.message); setBusy(false); return; }
       const { data: agent, error: agentError } = await supabase.from('sales_agents').select('id').eq('user_id', userId).eq('status', 'active').eq('directory_access_enabled', true).single();
       if (agentError || !agent) { setMessage('Tu cuenta no tiene habilitado el seguimiento de promotor del Directorio.'); setBusy(false); return; }
       const { data: inserted, error } = await supabase.from('promoter_location_sessions')
