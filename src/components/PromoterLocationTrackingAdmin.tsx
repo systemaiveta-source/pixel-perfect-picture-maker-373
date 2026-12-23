@@ -17,7 +17,7 @@ export function PromoterLocationTrackingAdmin() {
   const load = useCallback(async () => {
     setLoading(true); setError('');
     const [a, s, p] = await Promise.all([
-      supabase.from('sales_agents').select('id,user_id,name,email,status').order('name'),
+      supabase.from('sales_agents').select('id,user_id,name,email,status').eq('directory_access_enabled', true).order('name'),
       supabase.from('promoter_location_sessions').select('id,user_id,started_at,ended_at,status,last_seen_at').order('started_at', { ascending: false }).limit(300),
       supabase.from('promoter_location_points').select('id,session_id,user_id,latitude,longitude,accuracy_meters,recorded_at').order('recorded_at', { ascending: false }).limit(1000),
     ]);
