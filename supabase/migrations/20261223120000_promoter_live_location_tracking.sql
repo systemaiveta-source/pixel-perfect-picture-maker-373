@@ -82,3 +82,29 @@ begin
     alter publication supabase_realtime add table public.promoter_location_points;
   end if;
 end $$;
+
+-- End an active GPS session immediately when directory promoter access is revoked or the agent is deactivated.
+create or replace function private.end_promoter_location_sessions_on_access_revoked()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if new.status <> 'active' or coalesce(new.directory_access_enabled, false) = false then
+    update public.promoter_location_sessions
+      set status = 'completed',
+          ended_at = coalesce(ended_at, now()),
+          last_seen_at = now()
+    where user_id = new.user_id and status = 'active';
+  end if;
+  return new;
+end;
+$$;
+revoke all on function private.end_promoter_location_sessions_on_access_revoked() from public;
+drop trigger if exists sales_agents_end_location_session_on_access_revoked on public.sales_agents;
+create trigger sales_agents_end_location_session_on_access_revoked
+after update of status, directory_access_enabled on public.sales_agents
+for each row
+when (new.status is distinct from old.status or new.directory_access_enabled is distinct from old.directory_access_enabled)
+execute function private.end_promoter_location_sessions_on_access_revoked();
