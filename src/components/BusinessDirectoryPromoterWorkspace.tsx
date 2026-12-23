@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { LogOut, MapPin, Store } from 'lucide-react';
 import { STORE_CATEGORIES } from '../data/storeCategories';
+import { getSubscriptionConfiguration } from '../lib/catalogService';
+import type { PaymentMethodConfig, SubscriptionPlanConfig } from '../types/catalog';
 import { supabase } from '../lib/supabase';
 import { PromoterLocationTracker } from './PromoterLocationTracker';
 
@@ -47,6 +49,16 @@ export function BusinessDirectoryPromoterWorkspace({
   const [referralCode, setReferralCode] = useState('');
   const [ownerEmail, setOwnerEmail] = useState('');
   const [creatingStore, setCreatingStore] = useState(false);
+  const [subscriptionPlans, setSubscriptionPlans] = useState<SubscriptionPlanConfig[]>([]);
+  const [paymentMethods, setPaymentMethods] = useState<PaymentMethodConfig[]>([]);
+  const [selectedPlanId, setSelectedPlanId] = useState('');
+  const [storePaymentMethodId, setStorePaymentMethodId] = useState('');
+  const [storeReceiptPath, setStoreReceiptPath] = useState('');
+  const [storeReferenceNumber, setStoreReferenceNumber] = useState('');
+  const [directoryPaymentMethodId, setDirectoryPaymentMethodId] = useState('promoter-cash');
+  const [directoryReceiptPath, setDirectoryReceiptPath] = useState('');
+  const [directoryReferenceNumber, setDirectoryReferenceNumber] = useState('');
+  const [uploadingReceipt, setUploadingReceipt] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -62,12 +74,19 @@ export function BusinessDirectoryPromoterWorkspace({
         .order('created_at', { ascending: false })
         .limit(100),
       supabase.from('sales_agents').select('referral_code').eq('user_id', userId).eq('status', 'active').maybeSingle(),
+      getSubscriptionConfiguration(),
     ]);
     if (entriesResult.error || agentResult.error) setFeedback(entriesResult.error?.message || agentResult.error?.message || 'No se pudo cargar la información del agente.');
     else {
       setSubmissions((entriesResult.data || []) as Submission[]);
       setReferralCode(agentResult.data?.referral_code || '');
     }
+    const activePlans = (configurationResult.subscriptionPlans || []).filter(plan => plan.enabled && Number(plan.priceUsd) > 0 && Number(plan.durationMonths) === 1);
+    const activeMethods = (configurationResult.paymentMethods || []).filter(method => method.enabled && method.subscriptions);
+    setSubscriptionPlans(activePlans);
+    setPaymentMethods(activeMethods);
+    setSelectedPlanId(current => activePlans.some(plan => plan.id === current) ? current : (activePlans[0]?.id || ''));
+    setStorePaymentMethodId(current => activeMethods.some(method => method.id === current) ? current : (activeMethods[0]?.id || ''));
     setLoading(false);
   }, [userId]);
 
@@ -97,6 +116,30 @@ export function BusinessDirectoryPromoterWorkspace({
       setFeedback(error instanceof Error ? error.message : 'No se pudo cargar la imagen.');
     } finally {
       setUploading(false);
+    }
+  };
+
+
+  const uploadPaymentReceipt = async (file: File | undefined, target: 'directory' | 'store') => {
+    if (!file) return;
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 5 * 1024 * 1024) {
+      setFeedback('El comprobante debe ser JPG, PNG o WEBP y pesar máximo 5 MB.');
+      return;
+    }
+    setUploadingReceipt(true);
+    setFeedback('');
+    try {
+      const extension = file.name.split('.').pop()?.toLowerCase() || 'jpg';
+      const path = userId + '/' + crypto.randomUUID() + '.' + extension;
+      const { error } = await supabase.storage.from('promoter-store-payment-proofs').upload(path, file, { upsert: false, contentType: file.type });
+      if (error) throw error;
+      if (target === 'directory') setDirectoryReceiptPath(path);
+      else setStoreReceiptPath(path);
+      setFeedback('Comprobante privado cargado correctamente.');
+    } catch (error) {
+      setFeedback(error instanceof Error ? error.message : 'No se pudo cargar el comprobante.');
+    } finally {
+      setUploadingReceipt(false);
     }
   };
 
