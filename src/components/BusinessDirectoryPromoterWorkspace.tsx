@@ -156,7 +156,7 @@ export function BusinessDirectoryPromoterWorkspace({
     }
     setSaving(true);
     setFeedback('');
-    const slugBase = form.business_name.normalize('NFD').replace(/[\\u0300-\\u036f]/g, '')
+    const slugBase = form.business_name.normalize('NFD').replace(/[\u0300-\u036f]/g, '')
       .toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 72);
     const slug = (slugBase || 'comercio') + '-' + crypto.randomUUID().slice(0, 8);
     try {
@@ -217,7 +217,7 @@ export function BusinessDirectoryPromoterWorkspace({
     if (!storeReceiptPath) { setFeedback('Adjunta el comprobante de pago de la tienda.'); return; }
     setCreatingStore(true);
     setFeedback('');
-    const slugBase = form.business_name.normalize('NFD').replace(/[\\u0300-\\u036f]/g, '')
+    const slugBase = form.business_name.normalize('NFD').replace(/[\u0300-\u036f]/g, '')
       .toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 48);
     const slug = (slugBase || 'comercio') + '-' + crypto.randomUUID().slice(0, 8);
     try {
