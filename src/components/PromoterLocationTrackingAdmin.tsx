@@ -41,8 +41,8 @@ export function PromoterLocationTrackingAdmin() {
   }, [load]);
 
   const selectedAgent = agents.find(agent => agent.user_id === selected);
-  const latest = useMemo(() => points.find(point => point.user_id === selected), [points, selected]);
   const activeSession = sessions.find(item => item.user_id === selected && item.status === 'active');
+  const latest = useMemo(() => points.find(point => point.user_id === selected && (!activeSession || point.session_id === activeSession.id)), [points, selected, activeSession?.id]);
   const selectedPoints = points.filter(point => point.user_id === selected && (!activeSession || point.session_id === activeSession.id));
   const heartbeatAt = activeSession?.last_seen_at || latest?.recorded_at || null;
   const isFresh = heartbeatAt ? Date.now() - new Date(heartbeatAt).getTime() < 120000 : false;
@@ -60,13 +60,14 @@ export function PromoterLocationTrackingAdmin() {
           </select>
         </label>
         {!agents.length && <p className="rounded-lg bg-[#F7F7F5] p-3 text-xs text-[#5C5B57]">Todavía no hay agentes registrados.</p>}
-        {selectedAgent && <div className="rounded-lg bg-[#F7F7F5] p-3 text-xs space-y-1"><p className="font-semibold">{selectedAgent.name}</p><p>{selectedAgent.email}</p><p>Estado de cuenta: {selectedAgent.status}</p><p>Seguimiento GPS: {activeSession && isFresh ? 'En línea' : activeSession ? 'Sesión activa sin señal reciente' : 'Sin sesión GPS activa'}</p><p>Última señal del dispositivo: {heartbeatAt ? new Date(heartbeatAt).toLocaleString() : 'Sin registros'}</p><p>Última posición GPS: {latest ? new Date(latest.recorded_at).toLocaleString() : 'Sin registros'}</p><p>Precisión GPS: {latest?.accuracy_meters == null ? 'No disponible' : '±' + Math.round(latest.accuracy_meters) + ' m'}</p><p>Puntos de recorrido: {selectedPoints.length}</p></div>}
+        {selectedAgent && <div className="rounded-lg bg-[#F7F7F5] p-3 text-xs space-y-1"><p className="font-semibold">{selectedAgent.name}</p><p>{selectedAgent.email}</p><p>Estado de cuenta: {selectedAgent.status}</p><p>Seguimiento GPS: {activeSession ? (isFresh ? 'En línea' : 'Sin señal reciente') : latest ? 'Última ubicación recibida; sin sesión activa' : 'Sin señal GPS (permiso pendiente o agente desconectado)'}</p><p>Última señal del dispositivo: {heartbeatAt ? new Date(heartbeatAt).toLocaleString() : 'Sin registros'}</p><p>Última posición GPS: {latest ? new Date(latest.recorded_at).toLocaleString() : 'Sin registros'}</p><p>Precisión GPS: {latest?.accuracy_meters == null ? 'No disponible' : '±' + Math.round(latest.accuracy_meters) + ' m'}</p><p>Puntos de recorrido: {selectedPoints.length}</p></div>}
         {mapsLink && <a href={mapsLink} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 text-xs font-semibold text-emerald-800 underline">Abrir ubicación en Google Maps <ExternalLink className="h-3.5 w-3.5"/></a>}
       </div>
       <div className="min-h-64 overflow-hidden rounded-lg border bg-slate-50">
         {mapUrl ? <iframe title="Ubicación GPS del agente en Google Maps" src={mapUrl} className="h-72 w-full border-0" loading="lazy" referrerPolicy="no-referrer"/> : <div className="flex h-72 items-center justify-center text-xs text-slate-500"><MapPin className="mr-2 h-4 w-4"/>Este agente todavía no ha compartido su ubicación.</div>}
       </div>
     </div>
+    {selectedPoints.length > 0 && <section className="rounded-lg border border-black/10 p-3 space-y-2"><h4 className="text-xs font-semibold">Recorrido reciente ({selectedPoints.length} puntos recibidos)</h4><ol className="space-y-1">{selectedPoints.slice(0, 10).map((point, index) => <li key={point.id} className="flex flex-wrap items-center justify-between gap-2 border-t border-black/5 pt-2 text-[11px]"><span>{index + 1}. {new Date(point.recorded_at).toLocaleString()} · {point.latitude.toFixed(5)}, {point.longitude.toFixed(5)}{point.accuracy_meters == null ? '' : ' · ±' + Math.round(point.accuracy_meters) + ' m'}</span><a href={'https://www.google.com/maps/search/?api=1&query=' + point.latitude + ',' + point.longitude} target="_blank" rel="noreferrer" className="font-semibold text-emerald-800 underline">Ver punto</a></li>)}</ol></section>}
     {loading && <p className="text-xs text-slate-500">Actualizando posiciones…</p>}
   </section>;
 }
