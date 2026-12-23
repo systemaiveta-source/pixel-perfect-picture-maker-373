@@ -11,6 +11,7 @@ export function PromoterLocationTracker({ userId }: { userId: string }) {
   const watchId = useRef<number | null>(null);
   const lastWriteAt = useRef(0);
   const starting = useRef(false);
+  const sessionRef = useRef<SessionRow | null>(null);
 
   const stopWatch = useCallback(() => {
     if (watchId.current !== null && navigator.geolocation) navigator.geolocation.clearWatch(watchId.current);
@@ -79,6 +80,7 @@ export function PromoterLocationTracker({ userId }: { userId: string }) {
           .select('id,started_at,status,last_seen_at').single();
         if (error || !inserted) throw error || new Error('No se pudo iniciar el seguimiento GPS.');
         const activeSession = inserted as SessionRow;
+        sessionRef.current = activeSession;
         setSession(activeSession);
         await writePosition(position, activeSession);
         setMessage('Seguimiento GPS activo. Tu ubicación se comparte con administración mientras estés conectado como agente.');
@@ -110,13 +112,11 @@ export function PromoterLocationTracker({ userId }: { userId: string }) {
         return;
       }
       if (data) {
-        const lastSeen = data.last_seen_at ? new Date(data.last_seen_at).getTime() : new Date(data.started_at).getTime();
-        if (Date.now() - lastSeen <= 120000) {
-          setSession(data as SessionRow);
-          return;
-        }
-        await supabase.from('promoter_location_sessions')
-          .update({ status: 'completed', ended_at: new Date().toISOString() }).eq('id', data.id);
+        // Do not expire a working day merely because the browser was backgrounded
+        // or Android throttled GPS. Reuse the active session when the agent returns.
+        sessionRef.current = data as SessionRow;
+        setSession(data as SessionRow);
+        return;
       }
       if (!cancelled) void beginTracking();
     };
@@ -126,9 +126,38 @@ export function PromoterLocationTracker({ userId }: { userId: string }) {
 
   useEffect(() => {
     if (session?.status !== 'active') return;
+    sessionRef.current = session;
     startWatch(session);
-    return () => { stopWatch(); };
-  }, [session?.id, session?.status, startWatch, stopWatch]);
+
+    // A stationary agent may not trigger watchPosition again. Poll GPS while
+    // the agent app is open so last_seen_at and the map position keep moving.
+    const refreshPosition = () => {
+      const activeSession = sessionRef.current;
+      if (!activeSession || document.visibilityState === 'hidden' || !navigator.geolocation) return;
+      navigator.geolocation.getCurrentPosition(
+        position => { void writePosition(position, activeSession); },
+        error => {
+          if (error.code === error.PERMISSION_DENIED) {
+            setMessage('Permiso GPS denegado. Activa la ubicación para mantener el seguimiento de tu jornada.');
+          } else {
+            setMessage('GPS temporalmente no disponible. Se conservará la última posición hasta recibir una nueva.');
+          }
+        },
+        { enableHighAccuracy: true, maximumAge: 10000, timeout: 20000 }
+      );
+    };
+    const heartbeat = window.setInterval(refreshPosition, 30000);
+    const onVisibility = () => { if (document.visibilityState === 'visible') refreshPosition(); };
+    document.addEventListener('visibilitychange', onVisibility);
+    window.addEventListener('focus', refreshPosition);
+    refreshPosition();
+    return () => {
+      window.clearInterval(heartbeat);
+      document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('focus', refreshPosition);
+      stopWatch();
+    };
+  }, [session?.id, session?.status, startWatch, stopWatch, writePosition]);
 
   return <section className="rounded-xl border border-emerald-800/20 bg-white p-4 space-y-2">
     <div className="flex flex-wrap items-center justify-between gap-3">
@@ -137,6 +166,6 @@ export function PromoterLocationTracker({ userId }: { userId: string }) {
       {!session && <button type="button" disabled={busy} onClick={() => void beginTracking()} className="inline-flex items-center gap-2 rounded-lg bg-[#1B5E3A] px-3 py-2 text-xs font-semibold text-white disabled:opacity-50"><Navigation className="h-3.5 w-3.5"/>{busy ? 'Activando…' : 'Reintentar GPS'}</button>}
     </div>
     {message && <p role="status" aria-live="polite" className="text-xs text-[#526452]"><MapPin className="mr-1 inline h-3.5 w-3.5"/>{message}</p>}
-    <p className="text-[11px] text-[#788578]">El GPS se activa al abrir tu panel de agente, sujeto al permiso del navegador y a que el dispositivo mantenga la ubicación habilitada. Si se pierde la señal o se cierra el navegador, administración verá la última posición y el estado sin señal.</p>
+    <p className="text-[11px] text-[#788578]">La jornada permanece activa mientras tu sesión de agente siga abierta. WhatsShop renueva la ubicación periódicamente aunque estés quieto y reanuda el GPS al volver a la app. Mantén el permiso de ubicación habilitado; Android puede limitar el GPS si cierras el navegador o restringes la app en segundo plano.</p>
   </section>;
 }
