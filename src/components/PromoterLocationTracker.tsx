@@ -9,7 +9,6 @@ export function PromoterLocationTracker({ userId }: { userId: string }) {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const watchId = useRef<number | null>(null);
-  const sessionRef = useRef<SessionRow | null>(null);
   const lastWriteAt = useRef(0);
 
   const stopWatch = useCallback(() => {
@@ -65,7 +64,6 @@ export function PromoterLocationTracker({ userId }: { userId: string }) {
         .order('started_at', { ascending: false }).limit(1).maybeSingle();
       if (!cancelled && !error && data) {
         setSession(data as SessionRow);
-        sessionRef.current = data as SessionRow;
       }
     };
     void load();
@@ -82,8 +80,10 @@ export function PromoterLocationTracker({ userId }: { userId: string }) {
     if (!navigator.geolocation) { setMessage('Este dispositivo no ofrece GPS.'); return; }
     setBusy(true); setMessage('Solicitando permiso de ubicación…');
     navigator.geolocation.getCurrentPosition(async position => {
+      const { data: agent, error: agentError } = await supabase.from('sales_agents').select('id').eq('user_id', userId).eq('status', 'active').eq('directory_access_enabled', true).single();
+      if (agentError || !agent) { setMessage('Tu cuenta no tiene habilitado el seguimiento de promotor del Directorio.'); setBusy(false); return; }
       const { data: inserted, error } = await supabase.from('promoter_location_sessions')
-        .insert({ user_id: userId, status: 'active', started_at: new Date().toISOString(), last_seen_at: new Date().toISOString() })
+        .insert({ user_id: userId, agent_id: agent.id, status: 'active', started_at: new Date().toISOString(), last_seen_at: new Date().toISOString() })
         .select('id,started_at,status,last_seen_at').single();
       if (error || !inserted) {
         setMessage(error?.message || 'No se pudo iniciar la jornada.');
@@ -91,7 +91,6 @@ export function PromoterLocationTracker({ userId }: { userId: string }) {
         return;
       }
       const activeSession = inserted as SessionRow;
-      setSession(activeSession); sessionRef.current = activeSession;
       await writePosition(position, activeSession);
       setMessage('Jornada iniciada y ubicación GPS compartida.');
       setBusy(false);
@@ -108,7 +107,7 @@ export function PromoterLocationTracker({ userId }: { userId: string }) {
       .update({ status: 'completed', ended_at: new Date().toISOString(), last_seen_at: new Date().toISOString() })
       .eq('id', session.id).eq('user_id', userId);
     if (error) setMessage('No se pudo cerrar la jornada: ' + error.message);
-    else { stopWatch(); setSession(null); sessionRef.current = null; setMessage('Jornada finalizada.'); }
+    else { stopWatch(); setSession(null); setMessage('Jornada finalizada.'); }
     setBusy(false);
   };
 
