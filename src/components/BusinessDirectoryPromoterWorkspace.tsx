@@ -257,12 +257,13 @@ export function BusinessDirectoryPromoterWorkspace({
             <label className="text-xs font-semibold sm:col-span-2">Descripción breve
               <textarea maxLength={500} rows={3} value={form.description} onChange={e => setField('description', e.target.value)} className="mt-1 w-full rounded-lg border px-3 py-2.5 text-sm font-normal" />
             </label>
-            <label className="text-xs font-semibold sm:col-span-2">Fotografía o logotipo (opcional)
-              <span className="mt-1 flex flex-wrap items-center gap-3">
+            <label className="text-xs font-semibold sm:col-span-2">Logo del comercio (opcional)
+              <span className="mt-1 block text-[11px] font-normal text-[#697669]">Selecciona una imagen directamente desde la galería o los archivos de tu teléfono. No necesitas pegar ningún enlace. Formatos: JPG, PNG o WEBP; máximo 5 MB.</span>
+              <span className="mt-2 flex flex-wrap items-center gap-3">
                 <input type="file" accept="image/jpeg,image/png,image/webp" disabled={uploading} onChange={e => void uploadLogo(e.target.files?.[0])} className="max-w-full text-xs font-normal" />
-                {uploading && <span className="text-xs text-[#697669]">Subiendo…</span>}
+                {uploading && <span className="text-xs text-[#697669]">Subiendo logo…</span>}
               </span>
-              {form.logo_url && <span className="mt-2 block text-[11px] font-normal text-emerald-700">Imagen cargada.</span>}
+              {form.logo_url && <span className="mt-2 flex items-center gap-3 text-[11px] font-normal text-emerald-700"><img src={form.logo_url} alt="Vista previa del logo del comercio" className="h-16 w-16 rounded-lg border object-contain bg-white" />Logo cargado correctamente.</span>}
             </label>
             <label className="text-xs font-semibold">Teléfono
               <input maxLength={25} value={form.phone} onChange={e => setField('phone', e.target.value)} className="mt-1 w-full rounded-lg border px-3 py-2.5 text-sm font-normal" />
