@@ -62,7 +62,6 @@ export function LandingPage({
   user, profile: _profile, stores, isAdmin, authLoading, onSignOut, onNavigate,
 }: LandingPageProps) {
   const [directory, setDirectory] = useState<StoreRecord[]>([]);
-  const [directoryOnlyBusinesses, setDirectoryOnlyBusinesses] = useState<Array<{id:string;name:string;category:string;description?:string;logoUrl?:string;phone?:string;whatsappNumber?:string;address?:string;city?:string;region?:string;latitude?:number|null;longitude?:number|null;googleMapsUrl?:string;countryCode?:string;hasStore?:boolean}>>([]);
   const [marketplaceProducts, setMarketplaceProducts] = useState<PublicMarketplaceProduct[]>([]);
   const [marketplaceQuery, setMarketplaceQuery] = useState('');
   const [countryFilter, setCountryFilter] = useState('all');
@@ -111,14 +110,9 @@ export function LandingPage({
     let refreshTimer: ReturnType<typeof setTimeout> | undefined;
     const loadMarketplace = async () => {
       try {
-        const [list, directoryResponse] = await Promise.all([
-          getPublicStoresDirectory(),
-          fetch('https://uozukxwezkqpfhjlzwjz.supabase.co/functions/v1/ober-marketplace-directory?limit=100', { headers: { Accept: 'application/json' } }),
-        ]);
-        const directoryPayload = await directoryResponse.json().catch(() => ({})) as { stores?: Array<{id:string;name:string;category:string;description?:string;logoUrl?:string;phone?:string;whatsappNumber?:string;address?:string;city?:string;region?:string;latitude?:number|null;longitude?:number|null;googleMapsUrl?:string;countryCode?:string;hasStore?:boolean}> };
+        const list = await getPublicStoresDirectory();
         if (!active) return;
         setDirectory(list);
-        setDirectoryOnlyBusinesses(Array.isArray(directoryPayload.stores) ? directoryPayload.stores.filter((item) => item.hasStore === false) : []);
         const products = await getPublicMarketplaceProducts(list.map((store) => store.id)).catch(() => []);
         if (active) setMarketplaceProducts(products);
       } catch {
@@ -231,12 +225,6 @@ export function LandingPage({
   }, [matchingStores, buyerCoordinates]);
 
   const storeById = useMemo(() => new Map(directory.map((store) => [store.id, store])), [directory]);
-
-  const visibleDirectoryOnlyBusinesses = useMemo(() => directoryOnlyBusinesses.filter((business) =>
-    (marketplaceCategory === 'Todo' || business.category === marketplaceCategory) &&
-    (countryFilter === 'all' || (business.countryCode || '').toUpperCase() === countryFilter.toUpperCase()) &&
-    (!marketplaceQuery.trim() || [business.name, business.category, business.description, business.address, business.city].some((value) => String(value || '').toLocaleLowerCase().includes(marketplaceQuery.trim().toLocaleLowerCase())))
-  ), [directoryOnlyBusinesses, marketplaceCategory, countryFilter, marketplaceQuery]);
 
   const findNearbyStores = () => {
     if (!navigator.geolocation) { setNearbyStatus('Este dispositivo no permite compartir ubicación.'); return; }
@@ -395,22 +383,8 @@ export function LandingPage({
               </section>;
             })}
           </div> : <p className="rounded-2xl border border-dashed border-[#DCE5D9] bg-white p-8 text-center text-sm text-[#778078]">{term ? 'No encontramos comercios con esa búsqueda.' : 'Todavía no hay comercios públicos disponibles.'}</p>}
-          <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#DDE5DA] bg-white p-4"><div><p className="text-sm font-extrabold text-[#273128]">Directorio nacional de Ober</p><p className="mt-1 text-xs text-[#7B847C]">Descubre también comercios afiliados sin tienda virtual.</p></div><a href="https://oberr.app/delivery" target="_blank" rel="noreferrer" className="inline-flex min-h-10 items-center rounded-full bg-[#1B5E3A] px-4 py-2 text-xs font-bold text-white">Abrir directorio</a></div>
-          {visibleDirectoryOnlyBusinesses.length > 0 && <section className="mt-7 space-y-3">
-            <div><h3 className="text-base font-extrabold text-[#273128]">Comercios afiliados al directorio</h3><p className="mt-1 text-[11px] text-[#858D85]">Negocios locales que puedes localizar y contactar, aunque todavía no tengan tienda virtual.</p></div>
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {visibleDirectoryOnlyBusinesses.map((business) => {
-                const mapUrl = business.googleMapsUrl || (business.latitude != null && business.longitude != null
-                  ? `https://www.google.com/maps/search/?api=1&query=${business.latitude},${business.longitude}`
-                  : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent((business.address || '') + ', ' + (business.city || ''))}`);
-                const whatsapp = (business.whatsappNumber || business.phone || '').replace(/\D/g, '');
-                return <article key={business.id} className="flex min-h-24 items-center gap-3 rounded-2xl border border-[#E7EAE5] bg-white p-3">
-                  {business.logoUrl ? <ResilientImage src={business.logoUrl} alt={business.name} fallbackTitle={business.name} className="h-14 w-14 shrink-0 rounded-xl bg-[#F3F5F1] object-contain p-1"/> : <span className="grid h-14 w-14 shrink-0 place-items-center rounded-xl bg-[#EEF4EB] text-[#267A45]"><Store className="h-7 w-7"/></span>}
-                  <div className="min-w-0 flex-1"><p className="truncate text-sm font-extrabold text-[#273128]">{business.name}</p><p className="text-[10px] font-bold uppercase text-[#267A45]">Solo directorio · {categoryLabel(business.category)}</p><p className="mt-1 line-clamp-2 text-xs text-[#7B847C]">{[business.address,business.city,business.region].filter(Boolean).join(', ')}</p><div className="mt-2 flex flex-wrap gap-3"><a href={mapUrl} target="_blank" rel="noreferrer" className="text-[11px] font-bold text-[#267A45] underline">Ubicación</a>{whatsapp && <a href={`https://wa.me/${whatsapp}`} target="_blank" rel="noreferrer" className="text-[11px] font-bold text-[#267A45] underline">WhatsApp</a>}<a href={`https://oberr.app/delivery?business=${business.id}`} target="_blank" rel="noreferrer" className="text-[11px] font-bold text-[#267A45] underline">Ver en Ober</a></div></div>
-                </article>;
-              })}
-            </div>
-          </section>}
+          <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#DDE5DA] bg-white p-4"><div><p className="text-sm font-extrabold text-[#273128]">Directorio Nacional de WhatsShop</p><p className="mt-1 text-xs text-[#7B847C]">Descubre comercios afiliados, con o sin tienda virtual.</p></div><button type="button" onClick={() => onNavigate('/directorio')} className="inline-flex min-h-10 items-center rounded-full bg-[#1B5E3A] px-4 py-2 text-xs font-bold text-white">Abrir directorio</button></div>
+
         </section>
 
         <section id="productos" className="scroll-mt-24 pb-12 sm:pb-16">
