@@ -4,6 +4,7 @@ const SalesAgentLogin = lazy(() => import('./components/SalesAgentLogin').then(m
 const AdminEmailAccess = lazy(() => import('./components/AdminEmailAccess').then(m => ({ default: m.AdminEmailAccess })));
 const DeviceLink = lazy(() => import('./components/DeviceLink').then(m => ({ default: m.DeviceLink })));
 const CategoryDirectoryPage = lazy(() => import('./components/CategoryDirectoryPage').then(m => ({ default: m.CategoryDirectoryPage })));
+const NationalBusinessDirectoryPage = lazy(() => import('./components/NationalBusinessDirectoryPage').then(m => ({ default: m.NationalBusinessDirectoryPage })));
 const MerchantDashboard = lazy(() => import('./components/MerchantDashboard').then(m => ({ default: m.MerchantDashboard })));
 const OnboardingFlow = lazy(() => import('./components/OnboardingFlow').then(m => ({ default: m.OnboardingFlow })));
 const PlatformAdminPanel = lazy(() => import('./components/PlatformAdminPanel').then(m => ({ default: m.PlatformAdminPanel })));
@@ -26,7 +27,7 @@ const ADMIN_EMAIL = 'systemaiveta@gmail.com';
 
 
 function isCustomerFacingPath(path: string): boolean {
-  return path === '/' || path.startsWith('/tienda/') || path.startsWith('/categoria/') || path.startsWith('/seguimiento/') || path.startsWith('/comprobante/');
+  return path === '/' || path === '/directorio' || path.startsWith('/directorio/') || path.startsWith('/tienda/') || path.startsWith('/categoria/') || path.startsWith('/seguimiento/') || path.startsWith('/comprobante/');
 }
 
 function normalizePath(raw: string): string {
@@ -357,6 +358,12 @@ function AppContent() {
   if (proofMatch) {
     const trackingToken = new URLSearchParams(window.location.search).get('token') || '';
     return <OrderPaymentProofPage orderId={proofMatch[1]} trackingToken={trackingToken} />;
+  }
+
+  // WhatsShop national business directory: informational listings only, with direct WhatsApp contact.
+  const nationalDirectoryMatch = path.match(/^\/directorio(?:\/([a-z0-9-]{2,90}))?$/i);
+  if (nationalDirectoryMatch) {
+    return <NationalBusinessDirectoryPage slug={nationalDirectoryMatch[1]?.toLowerCase()} onNavigate={navigate} />;
   }
 
   // Category storefront: independent directory for each business type.
