@@ -9,6 +9,7 @@ const MerchantDashboard = lazy(() => import('./components/MerchantDashboard').th
 const OnboardingFlow = lazy(() => import('./components/OnboardingFlow').then(m => ({ default: m.OnboardingFlow })));
 const PlatformAdminPanel = lazy(() => import('./components/PlatformAdminPanel').then(m => ({ default: m.PlatformAdminPanel })));
 const SalesAgentDashboard = lazy(() => import('./components/SalesAgentDashboard').then(m => ({ default: m.SalesAgentDashboard })));
+const BusinessDirectoryPromoterWorkspace = lazy(() => import('./components/BusinessDirectoryPromoterWorkspace').then(m => ({ default: m.BusinessDirectoryPromoterWorkspace })));
 const ClosersCRM = lazy(() => import('./components/ClosersCRM').then(m => ({ default: m.ClosersCRM })));
 const CloserWorkspace = lazy(() => import('./components/CloserWorkspace').then(m => ({ default: m.CloserWorkspace })));
 const CustomerProfilePage = lazy(() => import('./components/CustomerProfilePage').then(m => ({ default: m.CustomerProfilePage })));
@@ -49,6 +50,7 @@ function AppContent() {
   const [stores, setStores] = useState<StoreRecord[]>([]);
   const [isAdmin, setIsAdmin] = useState(false);
   const [isSalesAgent, setIsSalesAgent] = useState(false);
+  const [isDirectoryPromoter, setIsDirectoryPromoter] = useState(false);
   const [isCloser, setIsCloser] = useState(false);
   // True when a promoter/closer role check failed for a temporary reason (network/RPC),
   // so the portal offers a retry instead of reporting missing permissions.
@@ -143,6 +145,7 @@ function AppContent() {
       setStores([]);
       setIsAdmin(false);
       setIsSalesAgent(false);
+      setIsDirectoryPromoter(false);
       setIsCloser(false);
       setRoleCheckFailed(false);
       setAccountLoadError(false);
@@ -153,10 +156,11 @@ function AppContent() {
     if (blockUi) setAccountLoading(true);
     setAccountLoadError(false);
 
-    const [adminCheck, agentCheck, closerCheck, accountData] = await Promise.allSettled([
+    const [adminCheck, agentCheck, closerCheck, directoryCheck, accountData] = await Promise.allSettled([
       supabase.rpc('is_platform_admin'),
       supabase.rpc('is_sales_agent'),
       supabase.rpc('is_whatsapp_closer'),
+      supabase.rpc('is_directory_promoter'),
       Promise.allSettled([getProfile(currentUser.uid), getUserStores(currentUser.uid)] as const),
     ]);
     let resolvedAdmin = adminCheck.status === 'fulfilled' && !adminCheck.value.error && adminCheck.value.data === true;
@@ -172,9 +176,11 @@ function AppContent() {
     // session and flag the failure, so a temporary error never locks a promoter out.
     const agentFailed = agentCheck.status !== 'fulfilled' || Boolean(agentCheck.value.error);
     const closerFailed = closerCheck.status !== 'fulfilled' || Boolean(closerCheck.value.error);
+    const directoryFailed = directoryCheck.status !== 'fulfilled' || Boolean(directoryCheck.value.error);
     if (!agentFailed) setIsSalesAgent(agentCheck.value.data === true);
     if (!closerFailed) setIsCloser(closerCheck.value.data === true);
-    setRoleCheckFailed(agentFailed || closerFailed);
+    if (!directoryFailed) setIsDirectoryPromoter(directoryCheck.value.data === true);
+    setRoleCheckFailed(agentFailed || closerFailed || directoryFailed);
     try {
       if (accountData.status === 'rejected') throw accountData.reason;
       const [profileResult, storesResult] = accountData.value;
@@ -281,11 +287,11 @@ function AppContent() {
   useEffect(() => {
     // The recovery link signs the user in; they must stay on /restablecer until the new password is saved.
     if (path === '/restablecer') return;
-    if (user && isCloser && !isAdmin && !authLoading && !accountLoading && !isCustomerFacingPath(path) && path !== '/closer' && path !== '/admin/tienda/whatshop') {
+    if (user && isCloser && !isAdmin && !authLoading && !accountLoading && !isCustomerFacingPath(path) && path !== '/closer' && path !== '/promotor-directorio' && path !== '/admin/tienda/whatshop') {
       navigate('/closer');
       return;
     }
-    if (user && isSalesAgent && !isAdmin && !authLoading && !accountLoading && !isCustomerFacingPath(path) && path !== '/agente' && !(isCloser && (path === '/closer' || path === '/admin/tienda/whatshop'))) {
+    if (user && isSalesAgent && !isAdmin && !authLoading && !accountLoading && !isCustomerFacingPath(path) && path !== '/agente' && path !== '/promotor-directorio' && !(isCloser && (path === '/closer' || path === '/admin/tienda/whatshop'))) {
       navigate('/agente');
     }
   }, [user, isSalesAgent, isCloser, isAdmin, authLoading, accountLoading, path, navigate]);
@@ -300,6 +306,7 @@ function AppContent() {
     setStores([]);
     setIsAdmin(false);
     setIsSalesAgent(false);
+    setIsDirectoryPromoter(false);
     setIsCloser(false);
     if (
       path === '/panel' ||
@@ -333,6 +340,15 @@ function AppContent() {
 
   if (path === '/acceso-dispositivo') return <DeviceLink user={user} onBack={() => navigate(user ? '/panel' : '/login')} />;
 
+  // Exclusive directory registration area; the server-side role check and RLS enforce access.
+  if (path === '/promotor-directorio') {
+    if (authLoading || (user && accountLoading)) return <div className="min-h-screen flex items-center justify-center p-6"><p className="text-sm">Verificando sesión…</p></div>;
+    if (!user) return <SalesAgentLogin onSuccess={() => window.location.assign('/promotor-directorio')} onCancel={() => navigate('/')} />;
+    if (!isDirectoryPromoter && roleCheckFailed) return roleRetryScreen;
+    if (!isDirectoryPromoter) return <div className="min-h-screen flex items-center justify-center p-6"><section className="max-w-md rounded-xl border bg-white p-6 space-y-3"><h1 className="font-semibold">Acceso exclusivo al Directorio</h1><p className="text-sm text-[#5C5B57]">Tu cuenta no tiene habilitado el permiso para registrar comercios. El administrador general debe activarlo desde la gestión de promotores.</p><button onClick={() => navigate('/agente')} className="border rounded-lg px-4 py-2 text-sm">Volver al área de promotores</button></section></div>;
+    return <BusinessDirectoryPromoterWorkspace userId={user.uid} onSignOut={handleSignOut} />;
+  }
+
   // Promoter portal uses the same normal email/password account as every WhatsShop user.
   if (path === '/agente') {
     if (authLoading || (user && accountLoading)) {
@@ -341,7 +357,7 @@ function AppContent() {
     if (!user) return <SalesAgentLogin onSuccess={() => window.location.assign('/agente')} onCancel={() => navigate('/')} />;
     if (!isSalesAgent && roleCheckFailed) return roleRetryScreen;
     if (!isSalesAgent) return <div className="min-h-screen bg-[#FAF9F6] flex items-center justify-center p-6"><section className="max-w-md w-full rounded-xl bg-white border border-black/10 p-6 space-y-3"><h1 className="text-lg font-semibold">Acceso de promotor</h1><p className="text-sm text-[#5C5B57]">Esta cuenta todavía no tiene el rol de promotor comercial. El administrador general debe asignarlo desde el panel de usuarios.</p><button type="button" onClick={() => navigate('/')} className="rounded-lg border px-4 py-2 text-sm">Volver al inicio</button></section></div>;
-    return <SalesAgentDashboard onSignOut={handleSignOut} isCloser={isCloser} />;
+    return <SalesAgentDashboard onSignOut={handleSignOut} isCloser={isCloser} hasDirectoryAccess={isDirectoryPromoter} />;
   }
 
   // Digital closer portal: private access enforced by the database role and RLS.
