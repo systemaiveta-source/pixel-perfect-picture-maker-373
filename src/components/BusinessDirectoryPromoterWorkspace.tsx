@@ -45,6 +45,8 @@ export function BusinessDirectoryPromoterWorkspace({
   const [form, setForm] = useState(initialForm);
   const [submissions, setSubmissions] = useState<Submission[]>([]);
   const [referralCode, setReferralCode] = useState('');
+  const [ownerEmail, setOwnerEmail] = useState('');
+  const [creatingStore, setCreatingStore] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -142,6 +144,53 @@ export function BusinessDirectoryPromoterWorkspace({
     await load();
   };
 
+
+  const createStoreForOwner = async () => {
+    if (!ownerEmail.trim() || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(ownerEmail.trim())) {
+      setFeedback('Escribe el correo de una cuenta ya registrada en WhatsShop.');
+      return;
+    }
+    if (form.business_name.trim().length < 2 || !form.address.trim() || !form.city.trim()) {
+      setFeedback('Completa el nombre del comercio, la dirección y la ciudad antes de crear la tienda.');
+      return;
+    }
+    if (!form.whatsapp_number.trim()) {
+      setFeedback('Completa el WhatsApp del comercio.');
+      return;
+    }
+    setCreatingStore(true);
+    setFeedback('');
+    const slugBase = form.business_name.normalize('NFD').replace(/[\\u0300-\\u036f]/g, '')
+      .toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 48);
+    const slug = (slugBase || 'comercio') + '-' + crypto.randomUUID().slice(0, 8);
+    try {
+      const { data, error } = await supabase.rpc('sales_agent_create_store_for_owner', {
+        p_owner_email: ownerEmail.trim().toLowerCase(),
+        p_store_name: form.business_name.trim(),
+        p_slug: slug,
+        p_store_category: form.category,
+        p_logo_url: form.logo_url,
+        p_store_address: form.address.trim(),
+        p_city: form.city.trim(),
+        p_region: form.region.trim(),
+        p_country_code: form.country_code,
+        p_store_whatsapp: form.whatsapp_number.trim(),
+        p_latitude: form.latitude,
+        p_longitude: form.longitude,
+      });
+      if (error) throw error;
+      const row = Array.isArray(data) ? data[0] : data;
+      if (!row?.store_id || !row?.store_slug) throw new Error('La base de datos no confirmó la creación de la tienda.');
+      setFeedback('Tienda creada correctamente para el propietario. Enlace: /tienda/' + row.store_slug + '. Se creó en el plan Inicial y no se publicó automáticamente.');
+      setOwnerEmail('');
+      await load();
+    } catch (error) {
+      setFeedback(error instanceof Error ? error.message : 'No se pudo crear la tienda.');
+    } finally {
+      setCreatingStore(false);
+    }
+  };
+
   const inviteToCreateStore = (item: Submission) => {
     if (!referralCode) {
       setFeedback('No se encontró el enlace de referido de tu cuenta. Contacta al administrador.');
@@ -181,7 +230,7 @@ export function BusinessDirectoryPromoterWorkspace({
           <div>
             <p className="text-xs font-semibold text-[#267A45]">WhatsShop · Acceso exclusivo</p>
             <h1 className="text-xl font-black">Registro de comercios del Directorio</h1>
-            <p className="mt-1 text-xs text-[#697669]">Registra comercios independientes y, si el propietario desea una tienda, envíale desde aquí la invitación para completar su propio registro en WhatsShop.</p>
+            <p className="mt-1 text-xs text-[#697669]">Registra comercios en el Directorio o crea directamente una tienda WhatsShop para un propietario que ya tenga una cuenta activa.</p>
           </div>
           <button type="button" onClick={() => void onSignOut()} className="inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-xs font-semibold">
             <LogOut className="h-4 w-4" />Salir
@@ -246,8 +295,18 @@ export function BusinessDirectoryPromoterWorkspace({
               <input maxLength={5} value={form.country_code} onChange={e => setField('country_code', e.target.value)} className="mt-1 w-full rounded-lg border px-3 py-2.5 text-sm font-normal" />
             </label>
           </div>
-          <button type="submit" disabled={saving || uploading} className="min-h-11 w-full rounded-lg bg-[#1B5E3A] px-4 py-3 text-sm font-bold text-white disabled:opacity-50">
-            {saving ? 'Registrando comercio…' : 'Registrar comercio en el Directorio'}
+
+          <div className="sm:col-span-2 rounded-xl border border-[#DDE6DB] bg-[#F5F8F3] p-3 space-y-2">
+            <label className="block text-xs font-semibold">Correo de la cuenta propietaria de WhatsShop *
+              <input type="email" value={ownerEmail} onChange={e => setOwnerEmail(e.target.value)} placeholder="propietario@correo.com" className="mt-1 w-full rounded-lg border bg-white px-3 py-2.5 text-sm font-normal" />
+            </label>
+            <p className="text-[11px] leading-5 text-[#697669]">La tienda se creará a nombre de esta cuenta existente. El propietario debe tener su perfil activo y WhatsApp registrado. No se crearán cuentas nuevas ni se asignará la tienda al promotor.</p>
+            <button type="button" onClick={() => void createStoreForOwner()} disabled={creatingStore || uploading} className="min-h-11 w-full rounded-lg bg-[#174B32] px-4 py-3 text-sm font-bold text-white disabled:opacity-50">
+              {creatingStore ? 'Creando tienda…' : 'Crear tienda WhatsShop para este propietario'}
+            </button>
+          </div>
+          <button type="submit" disabled={saving || uploading || creatingStore} className="min-h-11 w-full rounded-lg bg-[#1B5E3A] px-4 py-3 text-sm font-bold text-white disabled:opacity-50">
+            {saving ? 'Registrando comercio…' : 'Registrar únicamente en el Directorio'}
           </button>
           <p className="text-[11px] leading-5 text-[#788578]">El registro no publica el comercio automáticamente. La administración revisa los datos, pagos y membresía antes de activar su ficha pública.</p>
         </form>
@@ -266,3 +325,4 @@ export function BusinessDirectoryPromoterWorkspace({
     </main>
   );
 }
+
