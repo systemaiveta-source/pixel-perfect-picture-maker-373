@@ -43,3 +43,4 @@ export function SalesAgentDashboard({ userId, onSignOut, isCloser = false, hasDi
  {data?.withdrawals.map(w=><p key={w.id} className="border-t py-2 text-xs">${Number(w.amount_usd).toFixed(2)} USD · {w.status} · {new Date(w.created_at).toLocaleDateString()} {w.admin_note||''} {w.payment_reference||''}</p>)}
  </section></div>}
  </section></div></main>;
+}
