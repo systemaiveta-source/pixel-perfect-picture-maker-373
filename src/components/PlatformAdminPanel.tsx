@@ -1153,22 +1153,29 @@ export function PlatformAdminPanel({ onNavigate, onSignOut }: PlatformAdminPanel
                       className="p-4 rounded-xl border border-black/10 bg-[#FAF9F6] flex flex-col lg:flex-row lg:items-center justify-between gap-4"
                     >
                       <div className="flex items-start gap-4 min-w-0">
-                        <button
-                          type="button"
-                          onClick={() => setPreviewReceiptReq(req)}
-                          className="w-20 h-20 rounded-lg overflow-hidden border border-black/15 bg-white shrink-0 relative group cursor-pointer"
-                          title="Ampliar comprobante"
-                        >
-                          <ResilientImage
-                            src={req.receiptImageUrl}
-                            alt={`Comprobante de ${req.storeName}`}
-                            fallbackTitle="Comprobante"
-                            className="w-full h-full object-cover"
-                          />
-                          <span className="absolute inset-0 bg-black/35 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-white">
-                            <Eye className="w-4 h-4" />
-                          </span>
-                        </button>
+                        {req.paymentMethodId === 'promoter-cash' ? (
+                          <div className="w-20 h-20 rounded-lg border border-emerald-200 bg-emerald-50 shrink-0 flex flex-col items-center justify-center gap-1 text-emerald-800">
+                            <CreditCard className="w-6 h-6" />
+                            <span className="text-[9px] font-bold text-center leading-tight">EFECTIVO</span>
+                          </div>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => setPreviewReceiptReq(req)}
+                            className="w-20 h-20 rounded-lg overflow-hidden border border-black/15 bg-white shrink-0 relative group cursor-pointer"
+                            title="Ampliar comprobante"
+                          >
+                            <ResilientImage
+                              src={req.receiptImageUrl}
+                              alt={`Comprobante de ${req.storeName}`}
+                              fallbackTitle="Comprobante"
+                              className="w-full h-full object-cover"
+                            />
+                            <span className="absolute inset-0 bg-black/35 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-white">
+                              <Eye className="w-4 h-4" />
+                            </span>
+                          </button>
+                        )}
 
                         <div className="space-y-1 min-w-0">
                           <div className="flex flex-wrap items-center gap-2 text-xs">
@@ -1188,8 +1195,9 @@ export function PlatformAdminPanel({ onNavigate, onSignOut }: PlatformAdminPanel
                             {req.ownerName} · {req.ownerEmail} · {req.whatsappNumber}
                           </p>
                           <p className="text-[11px] text-[#5C5B57] font-mono-num">
-                            {req.paymentMethodName || req.bankName} · {req.bankAccount}{req.paymentCheckoutUrl ? ` · Checkout: ${req.paymentCheckoutUrl}` : ''}
-                            {req.referenceNumber ? ` · Ref: ${req.referenceNumber}` : ' · Sin referencia escrita'}
+                            {req.paymentMethodName || req.bankName} · {req.paymentMethodId === 'promoter-cash' ? 'El promotor declara haber recibido el efectivo; falta confirmación administrativa' : req.bankAccount}
+                            {req.paymentCheckoutUrl ? ` · Checkout: ${req.paymentCheckoutUrl}` : ''}
+                            {req.referenceNumber ? ` · Ref: ${req.referenceNumber}` : req.paymentMethodId === 'promoter-cash' ? '' : ' · Sin referencia escrita'}
                           </p>
                           <p
                             className={`text-xs font-medium ${
@@ -1249,7 +1257,7 @@ export function PlatformAdminPanel({ onNavigate, onSignOut }: PlatformAdminPanel
                                 className="min-h-[36px] px-3.5 py-1.5 inline-flex items-center gap-1 text-xs font-medium rounded-lg bg-[#1B5E3A] text-white hover:opacity-90 disabled:opacity-50 cursor-pointer"
                               >
                                 <CheckCircle2 className="w-3.5 h-3.5" />
-                                <span>{isBusy ? 'Procesando...' : req.requestType === 'verification' ? 'Confirmar pago recibido y aprobar insignia' : req.requestType === 'catalog_addon' || req.requestType === 'tool_addon' ? 'Confirmar pago y activar complemento' : 'Confirmar pago y activar'}</span>
+                                <span>{isBusy ? 'Procesando...' : req.requestType === 'verification' ? 'Confirmar pago recibido y aprobar insignia' : req.requestType === 'catalog_addon' || req.requestType === 'tool_addon' ? 'Confirmar pago y activar complemento' : req.paymentMethodId === 'promoter-cash' ? 'Confirmar efectivo recibido y activar tienda' : 'Confirmar pago y activar'}</span>
                               </button>
                             </div>
                           </>
@@ -2059,12 +2067,20 @@ export function PlatformAdminPanel({ onNavigate, onSignOut }: PlatformAdminPanel
               </section>
             )}
             <div className="p-4 bg-[#FAF9F6] flex items-center justify-center max-h-[65vh] overflow-auto">
-              <ResilientImage
-                src={previewReceiptReq.receiptImageUrl}
-                alt={`Comprobante de ${previewReceiptReq.storeName}`}
-                fallbackTitle="Comprobante de depósito"
-                className="max-h-[58vh] w-auto rounded-lg border border-black/10 object-contain"
-              />
+              {previewReceiptReq.paymentMethodId === 'promoter-cash' ? (
+                <div className="max-w-md rounded-xl border border-emerald-200 bg-white p-6 text-center space-y-2">
+                  <CreditCard className="mx-auto h-10 w-10 text-emerald-700" />
+                  <p className="text-sm font-bold text-emerald-900">Pago en efectivo declarado por el promotor</p>
+                  <p className="text-xs leading-5 text-[#5C5B57]">Confirma la recepción real del efectivo antes de aprobar. La tienda permanecerá privada y sin membresía activa hasta que confirmes.</p>
+                </div>
+              ) : (
+                <ResilientImage
+                  src={previewReceiptReq.receiptImageUrl}
+                  alt={`Comprobante de ${previewReceiptReq.storeName}`}
+                  fallbackTitle="Comprobante de depósito"
+                  className="max-h-[58vh] w-auto rounded-lg border border-black/10 object-contain"
+                />
+              )}
             </div>
             <div className="px-4 py-3 border-t border-black/10 flex items-center justify-end gap-2 bg-white">
               {previewReceiptReq.status === 'pending' && (
@@ -2083,7 +2099,7 @@ export function PlatformAdminPanel({ onNavigate, onSignOut }: PlatformAdminPanel
                     onClick={() => handleApprovePayment(previewReceiptReq)}
                     className="min-h-[38px] px-4 py-1.5 text-xs font-medium rounded-lg bg-[#1B5E3A] text-white hover:opacity-90 cursor-pointer"
                   >
-                    {processingPaymentId === previewReceiptReq.id ? 'Procesando aprobación…' : previewReceiptReq.requestType === 'verification' ? 'Confirmar pago recibido y aprobar insignia azul' : previewReceiptReq.requestType === 'catalog_addon' || previewReceiptReq.requestType === 'tool_addon' ? 'Confirmar pago y activar complemento' : 'Confirmar pago y activar tienda'}
+                    {processingPaymentId === previewReceiptReq.id ? 'Procesando aprobación…' : previewReceiptReq.requestType === 'verification' ? 'Confirmar pago recibido y aprobar insignia azul' : previewReceiptReq.requestType === 'catalog_addon' || previewReceiptReq.requestType === 'tool_addon' ? 'Confirmar pago y activar complemento' : previewReceiptReq.paymentMethodId === 'promoter-cash' ? 'Confirmar efectivo recibido y activar tienda' : 'Confirmar pago y activar tienda'}
                   </button>
                 </>
               )}
