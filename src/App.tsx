@@ -312,7 +312,10 @@ function AppContent() {
       path === '/panel' ||
       path.startsWith('/panel/') ||
       path === '/crear' ||
-      path === '/admin'
+      path === '/admin' ||
+      path === '/promotor-directorio' ||
+      path === '/agente' ||
+      path === '/closer'
     ) {
       navigate('/');
     }
