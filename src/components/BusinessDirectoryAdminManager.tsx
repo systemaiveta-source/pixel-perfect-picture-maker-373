@@ -13,6 +13,7 @@ type DirectoryPaymentHistory = {
   exchange_rate_nio_per_usd: number | null;
   payment_method: string;
   reference_number: string;
+  receipt_image_url: string;
   status: string;
   admin_note: string;
   reviewed_at: string | null;
@@ -111,7 +112,7 @@ export function BusinessDirectoryAdminManager() {
     const [{ data, error }, { data: stores, error: storesError }, { data: payments, error: paymentsError }] = await Promise.all([
       supabase.from('business_directory_entries').select('*').order('created_at', { ascending: false }).limit(500),
       supabase.from('stores').select('id,store_name,slug,store_category,tagline,logo_url,whatsapp_number,store_address,city,region,store_country_code,latitude,longitude').eq('is_business_branch', false).order('store_name').limit(1000),
-      supabase.from('business_directory_payment_requests').select('id,directory_entry_id,plan,duration_months,amount_usd,amount_nio,exchange_rate_nio_per_usd,payment_method,reference_number,status,admin_note,reviewed_at,created_at').order('created_at', { ascending: false }).limit(2000),
+      supabase.from('business_directory_payment_requests').select('id,directory_entry_id,plan,duration_months,amount_usd,amount_nio,exchange_rate_nio_per_usd,payment_method,reference_number,receipt_image_url,status,admin_note,reviewed_at,created_at').order('created_at', { ascending: false }).limit(2000),
     ]);
     if (error) setFeedback(error.message);
     else setEntries((data || []) as DirectoryEntry[]);
@@ -133,6 +134,15 @@ export function BusinessDirectoryAdminManager() {
 
   const setField = (key: keyof typeof EMPTY_FORM, value: string | boolean) =>
     setForm((current) => ({ ...current, [key]: value }));
+
+  const openPaymentReceipt = async (path: string) => {
+    const { data, error } = await supabase.storage.from('promoter-store-payment-proofs').createSignedUrl(path, 300);
+    if (error || !data?.signedUrl) {
+      setFeedback(error?.message || 'No se pudo abrir el comprobante.');
+      return;
+    }
+    window.open(data.signedUrl, '_blank', 'noopener,noreferrer');
+  };
 
   const reset = () => { setEditingId(null); setForm({ ...EMPTY_FORM }); };
 
@@ -310,7 +320,7 @@ export function BusinessDirectoryAdminManager() {
               {entry.logo_url ? <img src={entry.logo_url} alt="" className="h-12 w-12 rounded-lg object-cover" /> : <div className="h-12 w-12 rounded-lg bg-[#F5F4F0] flex items-center justify-center"><Store className="h-5 w-5" /></div>}
               <div className="min-w-0 flex-1"><p className="text-sm font-semibold">{entry.store_id ? (existingStores.find(store => store.id === entry.store_id)?.store_name || 'Tienda WhatsShop vinculada') : entry.business_name}</p><p className="text-xs text-[#5C5B57]">{entry.category} · {entry.city}, {entry.region}</p><p className="text-[11px] text-[#5C5B57]">C$100 (US$2.70) mensual · Registrado: {new Date(entry.created_at).toLocaleDateString('es-NI')} · Vence: {entry.membership_expires_at ? new Date(entry.membership_expires_at).toLocaleDateString('es-NI') : 'pendiente de activar'}</p>
                 {(() => { const days = daysUntilExpiry(entry.membership_expires_at, now); return days === null ? <p className="text-[11px] text-[#5C5B57]">Sin período activo.</p> : days < 0 ? <p className="text-[11px] font-semibold text-red-700">Vencido hace {Math.abs(days)} día(s). No visible al público hasta renovar.</p> : days <= 7 ? <p className="text-[11px] font-semibold text-amber-700">Aviso: vence {days === 0 ? 'hoy' : `en ${days} día(s)`}. Contactar al comercio para solicitar C$100 (US$2.70).</p> : <p className="text-[11px] text-[#5C5B57]">Restan {days} día(s) para el vencimiento · {entry.membership_status}</p>; })()}</div>
-              {paymentHistory.filter(payment => payment.directory_entry_id === entry.id).length > 0 && <details className="w-full rounded-lg border border-black/10 bg-[#FAFAF8] px-3 py-2"><summary className="cursor-pointer text-[11px] font-semibold">Historial de pagos ({paymentHistory.filter(payment => payment.directory_entry_id === entry.id).length})</summary><div className="mt-2 space-y-2">{paymentHistory.filter(payment => payment.directory_entry_id === entry.id).map(payment => <div key={payment.id} className="border-t border-black/10 pt-2 text-[11px]"><p className="font-semibold">{payment.amount_nio == null ? 'Importe histórico' : 'C$' + Number(payment.amount_nio).toFixed(2)} · US${Number(payment.amount_usd).toFixed(2)} · {payment.status === 'approved' ? 'Confirmado' : payment.status}</p><p>{new Date(payment.reviewed_at || payment.created_at).toLocaleString('es-NI')} · {payment.payment_method === 'admin_confirmed' ? 'Confirmación administrativa' : payment.payment_method}</p>{payment.exchange_rate_nio_per_usd != null && <p>Tasa aplicada: C${Number(payment.exchange_rate_nio_per_usd).toFixed(2)} por US$1</p>}{payment.reference_number && <p>Referencia: {payment.reference_number}</p>}{payment.admin_note && <p>{payment.admin_note}</p>}</div>)}</div></details>}
+              {paymentHistory.filter(payment => payment.directory_entry_id === entry.id).length > 0 && <details className="w-full rounded-lg border border-black/10 bg-[#FAFAF8] px-3 py-2"><summary className="cursor-pointer text-[11px] font-semibold">Historial de pagos ({paymentHistory.filter(payment => payment.directory_entry_id === entry.id).length})</summary><div className="mt-2 space-y-2">{paymentHistory.filter(payment => payment.directory_entry_id === entry.id).map(payment => <div key={payment.id} className="border-t border-black/10 pt-2 text-[11px]"><p className="font-semibold">{payment.amount_nio == null ? 'Importe histórico' : 'C$' + Number(payment.amount_nio).toFixed(2)} · US${Number(payment.amount_usd).toFixed(2)} · {payment.status === 'approved' ? 'Confirmado' : payment.status}</p><p>{new Date(payment.reviewed_at || payment.created_at).toLocaleString('es-NI')} · {payment.payment_method === 'admin_confirmed' ? 'Confirmación administrativa' : payment.payment_method === 'promoter-cash' ? 'Efectivo recibido por promotor' : payment.payment_method}</p>{payment.exchange_rate_nio_per_usd != null && <p>Tasa aplicada: C${Number(payment.exchange_rate_nio_per_usd).toFixed(2)} por US$1</p>}{payment.reference_number && <p>Referencia: {payment.reference_number}</p>}{payment.receipt_image_url && <button type="button" onClick={() => void openPaymentReceipt(payment.receipt_image_url)} className="font-semibold text-emerald-800 underline">Ver comprobante</button>}{payment.admin_note && <p>{payment.admin_note}</p>}</div>)}</div></details>}
               <div className="flex flex-wrap gap-2"><button type="button" onClick={()=>edit(entry)} className="rounded-lg border border-black/15 px-3 py-2 text-xs">Editar</button><button type="button" onClick={()=>void setMembership(entry,'active')} className="rounded-lg bg-[#1B5E3A] px-3 py-2 text-xs text-white">{entry.membership_status === 'active' ? 'Registrar renovación C$100' : 'Activar pago C$100'}</button>{entry.membership_status === 'active' && <button type="button" onClick={()=>void setMembership(entry,'suspended')} className="rounded-lg border border-red-200 px-3 py-2 text-xs text-red-700">Suspender</button>}</div>
             </article>
           ))}</div>
