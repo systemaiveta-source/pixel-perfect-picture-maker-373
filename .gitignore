@@ -6,3 +6,6 @@ coverage/
 *.log
 .env*
 !.env.example
+
+# User uploads and runtime-generated files must never be committed.
+uploads/
