@@ -62,7 +62,6 @@ export function LandingPage({
   user, profile: _profile, stores, isAdmin, authLoading, onSignOut, onNavigate,
 }: LandingPageProps) {
   const [directory, setDirectory] = useState<StoreRecord[]>([]);
-  const [directoryOnlyBusinesses, setDirectoryOnlyBusinesses] = useState<Array<{id:string;name:string;category:string;description?:string;logoUrl?:string;phone?:string;whatsappNumber?:string;address?:string;city?:string;region?:string;latitude?:number|null;longitude?:number|null;googleMapsUrl?:string;countryCode?:string;hasStore?:boolean}>>([]);
   const [marketplaceProducts, setMarketplaceProducts] = useState<PublicMarketplaceProduct[]>([]);
   const [marketplaceQuery, setMarketplaceQuery] = useState('');
   const [countryFilter, setCountryFilter] = useState('all');
