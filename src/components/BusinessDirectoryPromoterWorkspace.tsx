@@ -210,6 +210,11 @@ export function BusinessDirectoryPromoterWorkspace({
       setFeedback('Completa el WhatsApp del comercio.');
       return;
     }
+    const selectedPlan = subscriptionPlans.find(plan => plan.id === selectedPlanId && plan.enabled);
+    const selectedMethod = paymentMethods.find(method => method.id === storePaymentMethodId && method.enabled && method.subscriptions);
+    if (!selectedPlan) { setFeedback('Selecciona un plan activo de WhatsShop.'); return; }
+    if (!selectedMethod) { setFeedback('Selecciona un método de pago habilitado.'); return; }
+    if (!storeReceiptPath) { setFeedback('Adjunta el comprobante de pago de la tienda.'); return; }
     setCreatingStore(true);
     setFeedback('');
     const slugBase = form.business_name.normalize('NFD').replace(/[\\u0300-\\u036f]/g, '')
@@ -229,12 +234,18 @@ export function BusinessDirectoryPromoterWorkspace({
         p_store_whatsapp: form.whatsapp_number.trim(),
         p_latitude: form.latitude,
         p_longitude: form.longitude,
+        p_subscription_plan_id: selectedPlan.id,
+        p_payment_method_id: selectedMethod.id,
+        p_receipt_image_path: storeReceiptPath,
+        p_reference_number: storeReferenceNumber.trim(),
       });
       if (error) throw error;
       const row = Array.isArray(data) ? data[0] : data;
-      if (!row?.store_id || !row?.store_slug) throw new Error('La base de datos no confirmó la creación de la tienda.');
-      setFeedback('Tienda creada correctamente para el propietario. Enlace: /tienda/' + row.store_slug + '. Se creó con el plan Inicial y no se publicó automáticamente.');
+      if (!row?.store_id || !row?.store_slug || !row?.payment_request_id) throw new Error('La base de datos no confirmó la tienda y su solicitud de pago.');
+      setFeedback('Tienda creada para el propietario con el plan ' + selectedPlan.label + '. Solicitud enviada a Administración; la tienda seguirá privada hasta la aprobación. Enlace: /tienda/' + row.store_slug);
       setOwnerEmail('');
+      setStoreReceiptPath('');
+      setStoreReferenceNumber('');
       await load();
     } catch (error) {
       setFeedback(error instanceof Error ? error.message : 'No se pudo crear la tienda.');
