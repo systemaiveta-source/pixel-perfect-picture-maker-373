@@ -66,7 +66,7 @@ export function BusinessDirectoryPromoterWorkspace({
 
   const load = useCallback(async () => {
     setLoading(true);
-    const [entriesResult, agentResult] = await Promise.all([
+    const [entriesResult, agentResult, configurationResult] = await Promise.all([
       supabase.from('business_directory_entries')
         .select('id,business_name,city,phone,whatsapp_number,owner_contact_name,membership_status,is_published,created_at')
         .eq('created_by', userId)
@@ -149,42 +149,51 @@ export function BusinessDirectoryPromoterWorkspace({
       setFeedback('Completa el nombre del comercio, la dirección y la ciudad.');
       return;
     }
-    setSaving(true);
-    setFeedback('');
-    const slugBase = form.business_name.normalize('NFD').replace(/[\u0300-\u036f]/g, '')
-      .toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 72);
-    const slug = (slugBase || 'comercio') + '-' + crypto.randomUUID().slice(0, 8);
-    const { error } = await supabase.from('business_directory_entries').insert({
-      store_id: null,
-      business_name: form.business_name.trim(),
-      slug,
-      category: form.category,
-      description: form.description.trim(),
-      logo_url: form.logo_url,
-      phone: form.phone.trim(),
-      whatsapp_number: form.whatsapp_number.trim(),
-      owner_contact_name: form.owner_contact_name.trim(),
-      address: form.address.trim(),
-      city: form.city.trim(),
-      region: form.region.trim(),
-      country_code: form.country_code,
-      google_maps_url: form.google_maps_url.trim(),
-      latitude: form.latitude,
-      longitude: form.longitude,
-      registration_source: form.registration_source,
-      membership_plan: form.membership_plan,
-      membership_status: 'pending',
-      is_published: false,
-      created_by: userId,
-    });
-    setSaving(false);
-    if (error) {
-      setFeedback(error.message);
+    const isCash = directoryPaymentMethodId === 'promoter-cash';
+    if (!isCash && !directoryReceiptPath) {
+      setFeedback('Adjunta el comprobante para el pago del Directorio.');
       return;
     }
-    setForm(initialForm);
-    setFeedback('Comercio registrado. Quedó pendiente de revisión administrativa y activación.');
-    await load();
+    setSaving(true);
+    setFeedback('');
+    const slugBase = form.business_name.normalize('NFD').replace(/[\\u0300-\\u036f]/g, '')
+      .toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 72);
+    const slug = (slugBase || 'comercio') + '-' + crypto.randomUUID().slice(0, 8);
+    try {
+      const { data, error } = await supabase.rpc('sales_agent_register_directory_business', {
+        p_business_name: form.business_name.trim(),
+        p_slug: slug,
+        p_category: form.category,
+        p_description: form.description.trim(),
+        p_logo_url: form.logo_url,
+        p_phone: form.phone.trim(),
+        p_whatsapp_number: form.whatsapp_number.trim(),
+        p_owner_contact_name: form.owner_contact_name.trim(),
+        p_address: form.address.trim(),
+        p_city: form.city.trim(),
+        p_region: form.region.trim(),
+        p_country_code: form.country_code,
+        p_google_maps_url: form.google_maps_url.trim(),
+        p_registration_source: form.registration_source,
+        p_latitude: form.latitude,
+        p_longitude: form.longitude,
+        p_payment_method_id: directoryPaymentMethodId,
+        p_receipt_path: isCash ? '' : directoryReceiptPath,
+        p_reference_number: directoryReferenceNumber.trim(),
+      });
+      if (error) throw error;
+      setForm(initialForm);
+      setDirectoryReceiptPath('');
+      setDirectoryReferenceNumber('');
+      setFeedback(isCash
+        ? 'Comercio registrado. Efectivo C$100 recibido por el promotor; membresía del Directorio activada.'
+        : 'Comercio registrado. Comprobante enviado y pago del Directorio pendiente de aprobación administrativa.');
+      await load();
+    } catch (error) {
+      setFeedback(error instanceof Error ? error.message : 'No se pudo registrar el comercio.');
+    } finally {
+      setSaving(false);
+    }
   };
 
 
