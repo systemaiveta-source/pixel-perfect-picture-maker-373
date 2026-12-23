@@ -25,7 +25,7 @@ const initialForm = {
   region: '',
   country_code: '+505',
   google_maps_url: '',
-  registration_source: 'manual_address' as 'manual_address' | 'whatsapp_location',
+  registration_source: 'manual_address' as const,
   membership_plan: 'monthly' as 'monthly' | 'annual',
 };
 
@@ -137,7 +137,6 @@ export function BusinessDirectoryPromoterWorkspace({
     navigator.geolocation.getCurrentPosition((position) => {
       setForm((current) => ({
         ...current,
-        registration_source: 'whatsapp_location',
         google_maps_url: 'https://www.google.com/maps/search/?api=1&query=' + position.coords.latitude + ',' + position.coords.longitude,
       }));
       setFeedback('Ubicación capturada. Confirma la dirección antes de registrar.');
