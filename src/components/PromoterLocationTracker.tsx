@@ -170,7 +170,6 @@ export function PromoterLocationTracker({ userId }: { userId: string }) {
     return () => {
       window.clearInterval(heartbeat);
       document.removeEventListener('visibilitychange', onVisibility);
-      document.removeEventListener('visibilitychange', onVisibility);
       window.removeEventListener('focus', onFocus);
       releaseWakeLock();
       stopWatch();
