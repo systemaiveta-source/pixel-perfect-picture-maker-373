@@ -359,7 +359,7 @@ export function BusinessDirectoryPromoterWorkspace({
                 </select>
               </label>
               {directoryPaymentMethodId === 'promoter-cash' ? <p className="text-[11px] text-emerald-700">El promotor confirma el cobro en efectivo. No requiere comprobante y la membresía se activa al registrar.</p> : <>
-                <p className="text-[11px] text-[#697669]">{paymentMethods.find(method => method.id === directoryPaymentMethodId)?.details} · {paymentMethods.find(method => method.id === directoryPaymentMethodId)?.instructions}</p>
+                <p className="text-[11px] text-[#697669]">{paymentMethods.find(method => method.id === directoryPaymentMethodId)?.details} · {paymentMethods.find(method => method.id === directoryPaymentMethodId)?.instructions} {paymentMethods.find(method => method.id === directoryPaymentMethodId)?.walletAddress && <span className="block break-all">Billetera: {paymentMethods.find(method => method.id === directoryPaymentMethodId)?.walletAddress} · {paymentMethods.find(method => method.id === directoryPaymentMethodId)?.cryptoNetwork}</span>}</p>
                 <label className="block text-xs font-semibold">Comprobante del Directorio obligatorio *
                   <input type="file" accept="image/jpeg,image/png,image/webp" disabled={uploadingReceipt} onChange={e => { void uploadPaymentReceipt(e.target.files?.[0], 'directory'); e.target.value = ''; }} className="mt-1 block w-full text-xs font-normal" />
                 </label>
@@ -391,7 +391,7 @@ export function BusinessDirectoryPromoterWorkspace({
                 {paymentMethods.map(method => <option key={method.id} value={method.id}>{method.name}</option>)}
               </select>
             </label>
-            <p className="text-[11px] text-[#697669]">{paymentMethods.find(method => method.id === storePaymentMethodId)?.details} · {paymentMethods.find(method => method.id === storePaymentMethodId)?.instructions}</p>
+            <p className="text-[11px] text-[#697669]">{paymentMethods.find(method => method.id === storePaymentMethodId)?.details} · {paymentMethods.find(method => method.id === storePaymentMethodId)?.instructions} {paymentMethods.find(method => method.id === storePaymentMethodId)?.walletAddress && <span className="block break-all">Billetera: {paymentMethods.find(method => method.id === storePaymentMethodId)?.walletAddress} · {paymentMethods.find(method => method.id === storePaymentMethodId)?.cryptoNetwork} · {paymentMethods.find(method => method.id === storePaymentMethodId)?.cryptoCurrency}</span>}</p>
             <label className="block text-xs font-semibold">Comprobante de pago de la tienda obligatorio *
               <input type="file" accept="image/jpeg,image/png,image/webp" disabled={uploadingReceipt || creatingStore} onChange={e => { void uploadPaymentReceipt(e.target.files?.[0], 'store'); e.target.value = ''; }} className="mt-1 block w-full text-xs font-normal" />
             </label>
