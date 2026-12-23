@@ -14,6 +14,7 @@ const CustomerProfilePage = lazy(() => import('./components/CustomerProfilePage'
 const AdminStoreEditor = lazy(() => import('./components/AdminStoreEditor').then(m => ({ default: m.AdminStoreEditor })));
 const PublicStorePage = lazy(() => import('./components/PublicStorePage').then(m => ({ default: m.PublicStorePage })));
 const OrderPaymentProofPage = lazy(() => import('./components/OrderPaymentProofPage').then(m => ({ default: m.OrderPaymentProofPage })));
+const BusinessDiscoveryPage = lazy(() => import('./components/BusinessDiscoveryPage').then(m => ({ default: m.BusinessDiscoveryPage })));
 import { LandingPage } from './components/LandingPage';
 import { useSearchMetadata } from './components/SearchMetadata';
 import { getProfile, getUserStores } from './lib/catalogService';
@@ -26,7 +27,7 @@ const ADMIN_EMAIL = 'systemaiveta@gmail.com';
 
 
 function isCustomerFacingPath(path: string): boolean {
-  return path === '/' || path.startsWith('/tienda/') || path.startsWith('/categoria/') || path.startsWith('/seguimiento/') || path.startsWith('/comprobante/');
+  return path === '/' || path === '/comercios' || path.startsWith('/tienda/') || path.startsWith('/categoria/') || path.startsWith('/seguimiento/') || path.startsWith('/comprobante/');
 }
 
 function normalizePath(raw: string): string {
@@ -358,6 +359,9 @@ function AppContent() {
     const trackingToken = new URLSearchParams(window.location.search).get('token') || '';
     return <OrderPaymentProofPage orderId={proofMatch[1]} trackingToken={trackingToken} />;
   }
+
+  // Independent public directory of businesses, separate from storefronts and Ober Eats.
+  if (path === '/comercios') return <BusinessDiscoveryPage onNavigate={navigate} />;
 
   // Category storefront: independent directory for each business type.
   const categoryMatch = path.match(/^\/categoria\/([a-z0-9-]{2,60})$/i);
