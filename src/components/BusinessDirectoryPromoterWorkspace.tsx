@@ -28,6 +28,8 @@ const initialForm = {
   google_maps_url: '',
   registration_source: 'manual_address' as const,
   membership_plan: 'monthly' as 'monthly' | 'annual',
+  latitude: null as number | null,
+  longitude: null as number | null,
 };
 
 export function BusinessDirectoryPromoterWorkspace({
@@ -113,6 +115,8 @@ export function BusinessDirectoryPromoterWorkspace({
       region: form.region.trim(),
       country_code: form.country_code,
       google_maps_url: form.google_maps_url.trim(),
+      latitude: form.latitude,
+      longitude: form.longitude,
       registration_source: form.registration_source,
       membership_plan: form.membership_plan,
       membership_status: 'pending',
@@ -139,6 +143,8 @@ export function BusinessDirectoryPromoterWorkspace({
       setForm((current) => ({
         ...current,
         google_maps_url: 'https://www.google.com/maps/search/?api=1&query=' + position.coords.latitude + ',' + position.coords.longitude,
+        latitude: position.coords.latitude,
+        longitude: position.coords.longitude,
       }));
       setFeedback('Ubicación capturada. Confirma la dirección antes de registrar.');
     }, () => setFeedback('No se pudo obtener la ubicación. Puedes pegar el enlace de Google Maps.'), {
@@ -206,7 +212,7 @@ export function BusinessDirectoryPromoterWorkspace({
               <input type="url" value={form.google_maps_url} onChange={e => setField('google_maps_url', e.target.value)} className="mt-1 w-full rounded-lg border px-3 py-2.5 text-sm font-normal" placeholder="https://maps.google.com/…" />
             </label>
             <div className="sm:col-span-2 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-[#F5F8F3] p-3">
-              <p className="text-xs text-[#526452]">Puedes capturar la ubicación desde el establecimiento.</p>
+              <p className="text-xs text-[#526452]">Puedes capturar la ubicación desde el establecimiento.{form.latitude != null && form.longitude != null ? ' GPS: ' + form.latitude.toFixed(6) + ', ' + form.longitude.toFixed(6) : ''}</p>
               <button type="button" onClick={captureGps} className="inline-flex items-center gap-2 rounded-lg border bg-white px-3 py-2 text-xs font-semibold"><MapPin className="h-4 w-4" />Capturar GPS</button>
             </div>
             <label className="text-xs font-semibold">Membresía solicitada
