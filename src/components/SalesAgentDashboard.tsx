@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { Copy, LogOut, RefreshCw, Wallet } from 'lucide-react';
 import { supabase } from '../lib/supabase';
+import { PromoterLocationTracker } from './PromoterLocationTracker';
 
 type DashboardData = {
  agent: { id: string; name: string; email: string; phone: string; referral_code: string };
@@ -10,7 +11,7 @@ type DashboardData = {
  withdrawals: { id: string; amount_usd: number; status: string; created_at: string; admin_note?: string; payment_reference?: string }[];
 };
 
-export function SalesAgentDashboard({ onSignOut, isCloser = false, hasDirectoryAccess = false }: { onSignOut: () => Promise<void>; isCloser?: boolean; hasDirectoryAccess?: boolean }) {
+export function SalesAgentDashboard({ userId, onSignOut, isCloser = false, hasDirectoryAccess = false }: { userId: string; onSignOut: () => Promise<void>; isCloser?: boolean; hasDirectoryAccess?: boolean }) {
  const [data,setData]=useState<DashboardData|null>(null);
  const [bank,setBank]=useState(''); const [holder,setHolder]=useState(''); const [account,setAccount]=useState(''); const [currency,setCurrency]=useState('NIO'); const [amount,setAmount]=useState('');
  const [busy,setBusy]=useState(false); const [error,setError]=useState('');
@@ -26,6 +27,7 @@ export function SalesAgentDashboard({ onSignOut, isCloser = false, hasDirectoryA
  if(error&&!data)return <main className="sales-agent-dashboard min-h-screen bg-[#FAF9F6] p-5 flex items-center justify-center"><section className="max-w-md w-full rounded-xl bg-white border border-black/10 p-6 space-y-3"><h1 className="text-lg font-semibold">Acceso de promotor</h1><p className="text-sm text-red-700">{error}</p><button onClick={()=>void onSignOut()} className="rounded-lg border px-4 py-2 text-sm">Cerrar sesión</button></section></main>;
  return <main className="sales-agent-dashboard min-h-screen bg-[#FAF9F6] text-[#171716] p-4 sm:p-7"><div className="max-w-5xl mx-auto space-y-5">
  <header className="flex flex-wrap items-center justify-between gap-3"><div><p className="text-xs text-[#5C5B57]">WhatsShop · Área de promotores</p><h1 className="text-2xl font-semibold">Hola, {data?.agent.name||'Promotor'}</h1></div><div className="flex gap-2">{hasDirectoryAccess&&<a href="/promotor-directorio" className="rounded-lg bg-[#1B5E3A] text-white px-3 py-2 text-xs inline-flex items-center">Registrar comercios en Directorio</a>}{isCloser&&<a href="/closer" className="rounded-lg bg-[#1B5E3A] text-white px-3 py-2 text-xs inline-flex items-center">Abrir panel Closer Digital</a>}<button onClick={()=>void load()} disabled={busy} className="rounded-lg border bg-white px-3 py-2 text-xs inline-flex items-center gap-2"><RefreshCw className="h-4 w-4"/>Actualizar</button><button onClick={()=>void onSignOut()} className="rounded-lg border bg-white px-3 py-2 text-xs inline-flex items-center gap-2"><LogOut className="h-4 w-4"/>Salir</button></div></header>
+ <PromoterLocationTracker userId={userId} />
  {error&&<p className="rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-800">{error}</p>}
  <section className="grid grid-cols-1 sm:grid-cols-3 gap-3"><article className="rounded-xl border bg-white p-4"><p className="text-xs text-[#5C5B57]">Comisiones generadas</p><p className="mt-2 text-2xl font-semibold tabular-nums">${total.toFixed(2)}</p></article><article className="rounded-xl border bg-white p-4"><p className="text-xs text-[#5C5B57]">Saldo disponible estimado</p><p className="mt-2 text-2xl font-semibold tabular-nums">${available.toFixed(2)}</p></article><article className="rounded-xl border bg-white p-4"><p className="text-xs text-[#5C5B57]">Tiendas referidas</p><p className="mt-2 text-2xl font-semibold tabular-nums">{data?.referrals.length||0}</p></article></section>
  <section className="rounded-xl border bg-white p-4 space-y-2"><h2 className="text-sm font-semibold">Tu enlace exclusivo</h2><p className="text-xs text-[#5C5B57]">Comparte este enlace. La comisión se genera únicamente cuando se aprueba el pago de una membresía.</p><div className="flex flex-col sm:flex-row gap-2"><input readOnly value={url} className="min-w-0 flex-1 rounded-lg border bg-[#FAF9F6] px-3 py-2 text-xs"/><button onClick={()=>void navigator.clipboard.writeText(url)} className="rounded-lg bg-[#1B5E3A] text-white px-4 py-2 text-xs inline-flex items-center justify-center gap-2"><Copy className="h-4 w-4"/>Copiar enlace</button></div></section>
