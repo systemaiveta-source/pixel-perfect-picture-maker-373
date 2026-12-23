@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, ExternalLink, MapPin, MessageCircle, Search, Store } from 'lucide-react';
 import { STORE_CATEGORIES, getStoreCategoryLabel } from '../data/storeCategories';
 import { ResilientImage } from './ResilientImage';
@@ -46,6 +46,29 @@ export function NationalBusinessDirectoryPage({ onNavigate, slug }: NationalBusi
   const [category, setCategory] = useState('all');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const categoriesRef = useRef<HTMLDivElement>(null);
+  const [categoryScroll, setCategoryScroll] = useState({ left: false, right: false });
+
+  const updateCategoryScroll = () => {
+    const element = categoriesRef.current;
+    if (!element) return;
+    setCategoryScroll({
+      left: element.scrollLeft > 1,
+      right: element.scrollLeft + element.clientWidth < element.scrollWidth - 1,
+    });
+  };
+
+  const scrollCategories = (direction: -1 | 1) => {
+    const element = categoriesRef.current;
+    if (!element) return;
+    element.scrollBy({ left: direction * Math.max(240, element.clientWidth * 0.65), behavior: 'smooth' });
+  };
+
+  useEffect(() => {
+    updateCategoryScroll();
+    window.addEventListener('resize', updateCategoryScroll);
+    return () => window.removeEventListener('resize', updateCategoryScroll);
+  }, [businesses]);
 
   useEffect(() => {
     let active = true;
@@ -129,9 +152,13 @@ export function NationalBusinessDirectoryPage({ onNavigate, slug }: NationalBusi
       <div className="mx-auto max-w-6xl px-4">
         <section className="py-7">
           <div className="mb-4 flex items-center justify-between gap-3"><div><h2 className="text-xl font-black">Explora por categoría</h2><p className="mt-1 text-xs text-[#778477]">Encuentra negocios por tipo de servicio.</p></div><span className="text-xs font-semibold text-[#778477]">{filteredBusinesses.length} comercios</span></div>
-          <div className="flex gap-2 overflow-x-auto pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <div className="flex items-center gap-2">
+            <button type="button" onClick={() => scrollCategories(-1)} disabled={!categoryScroll.left} aria-label="Ver categorías anteriores" className="hidden h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#DDE6DB] bg-white text-[#1B5E3A] shadow-sm transition hover:bg-[#F2F7F1] disabled:cursor-not-allowed disabled:opacity-30 lg:flex"><ArrowLeft className="h-5 w-5" /></button>
+            <div ref={categoriesRef} onScroll={updateCategoryScroll} className="flex min-w-0 flex-1 gap-2 overflow-x-auto pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             <button onClick={() => setCategory('all')} className={`shrink-0 rounded-full border px-4 py-2 text-xs font-bold ${category === 'all' ? 'border-[#1B5E3A] bg-[#1B5E3A] text-white' : 'border-[#DDE6DB] bg-white text-[#526452]'}`}>Todos</button>
             {STORE_CATEGORIES.map((item) => <button key={item.id} onClick={() => setCategory(item.id)} className={`shrink-0 rounded-full border px-4 py-2 text-xs font-bold ${category === item.id ? 'border-[#1B5E3A] bg-[#1B5E3A] text-white' : 'border-[#DDE6DB] bg-white text-[#526452]'}`}>{item.emoji} {item.label}</button>)}
+            </div>
+            <button type="button" onClick={() => scrollCategories(1)} disabled={!categoryScroll.right} aria-label="Ver más categorías" className="hidden h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#DDE6DB] bg-white text-[#1B5E3A] shadow-sm transition hover:bg-[#F2F7F1] disabled:cursor-not-allowed disabled:opacity-30 lg:flex"><ArrowRight className="h-5 w-5" /></button>
           </div>
         </section>
         <section>
