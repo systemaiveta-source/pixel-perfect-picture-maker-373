@@ -1,8 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, ArrowRight, ExternalLink, MapPin, MessageCircle, Search, Store } from 'lucide-react';
 import { STORE_CATEGORIES, getStoreCategoryLabel } from '../data/storeCategories';
-import { getPublicStoresDirectory } from '../lib/catalogService';
-import type { StoreRecord } from '../types/catalog';
 import { ResilientImage } from './ResilientImage';
 import { supabase } from '../lib/supabase';
 
@@ -29,26 +27,6 @@ interface NationalBusinessDirectoryPageProps {
   slug?: string;
 }
 
-function fromStore(store: StoreRecord): DirectoryBusiness {
-  return {
-    id: `store:${store.id}`,
-    business_name: store.storeName,
-    slug: store.slug,
-    category: store.storeCategory || 'tienda',
-    description: store.tagline || '',
-    logo_url: store.logoUrl || '',
-    phone: store.whatsappNumber || '',
-    whatsapp_number: store.whatsappNumber || '',
-    address: store.storeAddress || '',
-    city: store.city || '',
-    region: store.region || '',
-    country_code: store.storeCountryCode || store.countryCode || '+505',
-    latitude: store.latitude ?? null,
-    longitude: store.longitude ?? null,
-    google_maps_url: '',
-  };
-}
-
 function mapLink(business: DirectoryBusiness) {
   if (business.google_maps_url) return business.google_maps_url;
   if (business.latitude != null && business.longitude != null) {
@@ -73,32 +51,14 @@ export function NationalBusinessDirectoryPage({ onNavigate, slug }: NationalBusi
     let active = true;
     const load = async () => {
       setLoading(true);
-      const [directoryResponse, storesResponse] = await Promise.allSettled([
-        supabase.functions.invoke('whatsshop-business-directory', { body: slug ? { slug } : {} }),
-        getPublicStoresDirectory(),
-      ]);
+      const { data, error: requestError } = await supabase.functions.invoke('whatsshop-business-directory', { body: slug ? { slug } : {} });
       if (!active) return;
-
-      const directoryFailed = directoryResponse.status === 'rejected' ||
-        (directoryResponse.status === 'fulfilled' && Boolean(directoryResponse.value.error));
-      const storeFailed = storesResponse.status === 'rejected';
-      const directoryRows = directoryResponse.status === 'fulfilled' && !directoryResponse.value.error &&
-        Array.isArray(directoryResponse.value.data?.businesses)
-        ? directoryResponse.value.data.businesses as DirectoryBusiness[]
-        : [];
-      const storeRows = storesResponse.status === 'fulfilled'
-        ? storesResponse.value.map(fromStore)
-        : [];
-
-      // A store can also have a directory membership row. The store's canonical
-      // public profile wins so the same business never appears twice.
-      const storeSlugs = new Set(storeRows.map((item) => item.slug));
-      const standaloneRows = directoryRows.filter((item) => !storeSlugs.has(item.slug));
-      setBusinesses([...storeRows, ...standaloneRows]);
-
-      if (directoryFailed && storeFailed) {
+      if (requestError) {
         setError('No pudimos cargar el directorio. Intenta nuevamente.');
+        setBusinesses([]);
       } else {
+        const rows = Array.isArray(data?.businesses) ? data.businesses as DirectoryBusiness[] : [];
+        setBusinesses(rows);
         setError('');
       }
       setLoading(false);
