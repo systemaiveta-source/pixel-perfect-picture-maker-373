@@ -12,6 +12,7 @@ export function PromoterLocationTracker({ userId }: { userId: string }) {
   const lastWriteAt = useRef(0);
   const starting = useRef(false);
   const sessionRef = useRef<SessionRow | null>(null);
+  const wakeLockRef = useRef<{ release: () => Promise<void> } | null>(null);
 
   const stopWatch = useCallback(() => {
     if (watchId.current !== null && navigator.geolocation) navigator.geolocation.clearWatch(watchId.current);
@@ -146,15 +147,32 @@ export function PromoterLocationTracker({ userId }: { userId: string }) {
         { enableHighAccuracy: true, maximumAge: 10000, timeout: 20000 }
       );
     };
+    const requestWakeLock = async () => {
+      const api = (navigator as Navigator & { wakeLock?: { request: (type: 'screen') => Promise<{ release: () => Promise<void> }> } }).wakeLock;
+      if (!api || document.visibilityState !== 'visible' || wakeLockRef.current) return;
+      try { wakeLockRef.current = await api.request('screen'); } catch { /* Device or browser may not support screen wake lock. */ }
+    };
+    const releaseWakeLock = () => {
+      const lock = wakeLockRef.current;
+      wakeLockRef.current = null;
+      if (lock) void lock.release();
+    };
     const heartbeat = window.setInterval(refreshPosition, 30000);
-    const onVisibility = () => { if (document.visibilityState === 'visible') refreshPosition(); };
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') { void requestWakeLock(); refreshPosition(); }
+      else releaseWakeLock();
+    };
+    const onFocus = () => { void requestWakeLock(); refreshPosition(); };
     document.addEventListener('visibilitychange', onVisibility);
-    window.addEventListener('focus', refreshPosition);
+    window.addEventListener('focus', onFocus);
+    void requestWakeLock();
     refreshPosition();
     return () => {
       window.clearInterval(heartbeat);
       document.removeEventListener('visibilitychange', onVisibility);
-      window.removeEventListener('focus', refreshPosition);
+      document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('focus', onFocus);
+      releaseWakeLock();
       stopWatch();
     };
   }, [session?.id, session?.status, startWatch, stopWatch, writePosition]);
@@ -166,6 +184,6 @@ export function PromoterLocationTracker({ userId }: { userId: string }) {
       {!session && <button type="button" disabled={busy} onClick={() => void beginTracking()} className="inline-flex items-center gap-2 rounded-lg bg-[#1B5E3A] px-3 py-2 text-xs font-semibold text-white disabled:opacity-50"><Navigation className="h-3.5 w-3.5"/>{busy ? 'Activando…' : 'Reintentar GPS'}</button>}
     </div>
     {message && <p role="status" aria-live="polite" className="text-xs text-[#526452]"><MapPin className="mr-1 inline h-3.5 w-3.5"/>{message}</p>}
-    <p className="text-[11px] text-[#788578]">La jornada permanece activa mientras tu sesión de agente siga abierta. WhatsShop renueva la ubicación periódicamente aunque estés quieto y reanuda el GPS al volver a la app. Mantén el permiso de ubicación habilitado; Android puede limitar el GPS si cierras el navegador o restringes la app en segundo plano.</p>
+    <p className="text-[11px] text-[#788578]">La jornada permanece activa mientras tu sesión de agente siga abierta. WhatsShop renueva el GPS cada 30 segundos aunque estés quieto y solicita mantener la pantalla encendida mientras la app está visible. Mantén el permiso de ubicación habilitado; Android puede limitar el GPS si cierras el navegador o restringes la app en segundo plano.</p>
   </section>;
 }
