@@ -13,6 +13,12 @@ export function PromoterLocationTrackingAdmin() {
   const [selected, setSelected] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [now, setNow] = useState(() => Date.now());
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 15000);
+    return () => window.clearInterval(timer);
+  }, []);
 
   const load = useCallback(async () => {
     setLoading(true); setError('');
@@ -45,7 +51,7 @@ export function PromoterLocationTrackingAdmin() {
   const latest = useMemo(() => points.find(point => point.user_id === selected && (!activeSession || point.session_id === activeSession.id)), [points, selected, activeSession?.id]);
   const selectedPoints = points.filter(point => point.user_id === selected && (!activeSession || point.session_id === activeSession.id));
   const heartbeatAt = activeSession?.last_seen_at || latest?.recorded_at || null;
-  const isFresh = heartbeatAt ? Date.now() - new Date(heartbeatAt).getTime() < 120000 : false;
+  const isFresh = heartbeatAt ? now - new Date(heartbeatAt).getTime() < 120000 : false;
   const mapUrl = latest ? 'https://maps.google.com/maps?q=' + latest.latitude + ',' + latest.longitude + '&z=16&output=embed' : '';
   const mapsLink = latest ? 'https://www.google.com/maps/search/?api=1&query=' + latest.latitude + ',' + latest.longitude : '';
 
