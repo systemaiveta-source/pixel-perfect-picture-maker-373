@@ -47,7 +47,7 @@ drop policy if exists promoter_location_sessions_own_insert on public.promoter_l
 create policy promoter_location_sessions_own_insert on public.promoter_location_sessions
   for insert to authenticated with check (
     user_id = (select auth.uid())
-    and exists (select 1 from public.sales_agents sa where sa.user_id = (select auth.uid()) and sa.status = 'active')
+    and exists (select 1 from public.sales_agents sa where sa.user_id = (select auth.uid()) and sa.status = 'active' and sa.directory_access_enabled = true)
   );
 drop policy if exists promoter_location_sessions_own_update on public.promoter_location_sessions;
 create policy promoter_location_sessions_own_update on public.promoter_location_sessions
