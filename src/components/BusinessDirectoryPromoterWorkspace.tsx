@@ -38,6 +38,21 @@ type DirectoryMatch = {
   longitude: number | null;
 };
 
+// Store phone values in international E.164 form using the selected country calling code.
+// Promoters enter only the national number; already-international values are preserved.
+const normalizeDirectoryPhone = (value: string, countryCode: string) => {
+  const trimmed = value.trim();
+  if (!trimmed) return '';
+  const digits = trimmed.replace(/\\D/g, '');
+  if (!digits) return '';
+  if (trimmed.startsWith('+')) return '+' + digits;
+  if (digits.startsWith('00')) return '+' + digits.slice(2);
+  const callingCode = countryCode.replace(/\\D/g, '');
+  if (!callingCode) return '+' + digits;
+  if (digits.startsWith(callingCode) && digits.length > callingCode.length + 5) return '+' + digits;
+  return '+' + callingCode + digits;
+};
+
 const initialForm = {
   business_name: '',
   category: 'otros',
@@ -262,8 +277,8 @@ export function BusinessDirectoryPromoterWorkspace({
         p_category: form.category,
         p_description: form.description.trim(),
         p_logo_url: form.logo_url,
-        p_phone: form.phone.trim(),
-        p_whatsapp_number: form.whatsapp_number.trim(),
+        p_phone: normalizeDirectoryPhone(form.phone, form.country_code),
+        p_whatsapp_number: normalizeDirectoryPhone(form.whatsapp_number, form.country_code),
         p_owner_contact_name: form.owner_contact_name.trim(),
         p_address: form.address.trim(),
         p_city: form.city.trim(),
@@ -359,7 +374,7 @@ export function BusinessDirectoryPromoterWorkspace({
         p_city: form.city.trim(),
         p_region: form.region.trim(),
         p_country_code: form.country_code,
-        p_store_whatsapp: form.whatsapp_number.trim(),
+        p_store_whatsapp: normalizeDirectoryPhone(form.whatsapp_number, form.country_code),
         p_latitude: form.latitude,
         p_longitude: form.longitude,
         p_subscription_plan_id: selectedPlan.id,
@@ -465,10 +480,10 @@ export function BusinessDirectoryPromoterWorkspace({
               {form.logo_url && <span className="mt-2 flex items-center gap-3 text-[11px] font-normal text-emerald-700"><img src={form.logo_url} alt="Vista previa del logo del comercio" className="h-16 w-16 rounded-lg border object-contain bg-white" />Logo cargado correctamente.</span>}
             </label>
             <label className="text-xs font-semibold">Teléfono
-              <input maxLength={25} value={form.phone} onChange={e => setField('phone', e.target.value)} className="mt-1 w-full rounded-lg border px-3 py-2.5 text-sm font-normal" />
+              <input type="tel" inputMode="tel" autoComplete="tel-national" maxLength={25} placeholder="Número sin código de país" value={form.phone} onChange={e => setField('phone', e.target.value)} className="mt-1 w-full rounded-lg border px-3 py-2.5 text-sm font-normal" />
             </label>
             <label className="text-xs font-semibold">WhatsApp
-              <input maxLength={25} value={form.whatsapp_number} onChange={e => setField('whatsapp_number', e.target.value)} className="mt-1 w-full rounded-lg border px-3 py-2.5 text-sm font-normal" />
+              <input type="tel" inputMode="tel" autoComplete="tel-national" maxLength={25} placeholder="Número sin código de país" value={form.whatsapp_number} onChange={e => setField('whatsapp_number', e.target.value)} className="mt-1 w-full rounded-lg border px-3 py-2.5 text-sm font-normal" />
             </label>
             <label className="text-xs font-semibold sm:col-span-2">Dirección del comercio *
               <input required maxLength={240} value={form.address} onChange={e => setField('address', e.target.value)} className="mt-1 w-full rounded-lg border px-3 py-2.5 text-sm font-normal" />
@@ -507,6 +522,7 @@ export function BusinessDirectoryPromoterWorkspace({
             </div>
             <label className="text-xs font-semibold">País / código telefónico
               <input maxLength={5} value={form.country_code} onChange={e => setField('country_code', e.target.value)} className="mt-1 w-full rounded-lg border px-3 py-2.5 text-sm font-normal" />
+              <span className="mt-1 block text-[11px] font-normal text-[#697669]">El código seleccionado se agrega automáticamente. Ingresa Teléfono y WhatsApp sin repetir el prefijo internacional.</span>
             </label>
           </div>
 
