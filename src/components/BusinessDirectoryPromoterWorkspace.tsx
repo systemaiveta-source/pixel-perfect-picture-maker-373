@@ -203,8 +203,16 @@ export function BusinessDirectoryPromoterWorkspace({
         .upload(path, file, { upsert: false, contentType: file.type });
       if (error) throw error;
       const { data } = supabase.storage.from('business-directory-logos').getPublicUrl(path);
+      if (!data.publicUrl) throw new Error('El almacenamiento no devolvió la dirección pública de la imagen.');
+      // Confirm the uploaded object is actually readable before marking it as ready.
+      await new Promise<void>((resolve, reject) => {
+        const preview = new window.Image();
+        preview.onload = () => resolve();
+        preview.onerror = () => reject(new Error('La imagen se subió, pero no se pudo leer desde el Directorio. Vuelve a intentarlo.'));
+        preview.src = data.publicUrl;
+      });
       setField('logo_url', data.publicUrl);
-      setFeedback('Imagen cargada correctamente.');
+      setFeedback('Imagen subida y verificada. Esta vista previa es la que se guardará en el comercio.');
     } catch (error) {
       setFeedback(error instanceof Error ? error.message : 'No se pudo cargar la imagen.');
     } finally {
@@ -460,7 +468,7 @@ export function BusinessDirectoryPromoterWorkspace({
                 <input type="file" accept="image/jpeg,image/png,image/webp" disabled={uploading} onChange={e => { void uploadLogo(e.target.files?.[0]); e.target.value = ''; }} className="max-w-full text-xs font-normal" />
                 {uploading && <span className="text-xs text-[#697669]">Subiendo logo…</span>}
               </span>
-              {form.logo_url && <span className="mt-2 flex items-center gap-3 text-[11px] font-normal text-emerald-700"><img src={form.logo_url} alt="Vista previa del logo del comercio" className="h-16 w-16 rounded-lg border object-contain bg-white" />Logo cargado correctamente.</span>}
+              {form.logo_url && <span className="mt-3 flex flex-wrap items-center gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs font-normal text-emerald-800"><img src={form.logo_url} alt="Vista previa del logo que se guardará en el Directorio" className="h-24 w-24 shrink-0 rounded-lg border border-emerald-200 bg-white p-1 object-contain" /><span className="min-w-0"><strong className="block">Imagen lista para guardar</strong><span className="mt-1 block">Esta es la imagen que se asociará al comercio. Si no aparece, no continúes hasta volver a cargarla.</span></span></span>}
             </label>
             <label className="text-xs font-semibold">Teléfono
               <input type="tel" inputMode="tel" autoComplete="tel-national" maxLength={25} placeholder="Número sin código de país" value={form.phone} onChange={e => setField('phone', e.target.value)} className="mt-1 w-full rounded-lg border px-3 py-2.5 text-sm font-normal" />
