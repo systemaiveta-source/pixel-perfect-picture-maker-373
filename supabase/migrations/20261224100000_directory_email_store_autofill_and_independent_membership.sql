@@ -230,12 +230,14 @@ begin
   where lower(e.owner_email) = v_email
     and e.store_id is not null;
 
-  if v_matches = 0 and v_global_linked > 0 then
+  if v_global_linked > 0 then
     raise exception 'Este correo ya tiene una tienda WhatsShop vinculada al Directorio. No se creará una segunda tienda.';
-  elsif v_matches = 0 and v_global_matches > 0 then
-    raise exception 'Este comercio está registrado en el Directorio por otro promotor o por administración. Solicita que administración vincule la tienda para conservar la atribución correcta.';
   elsif v_matches > 1 then
     raise exception 'Este correo tiene más de un comercio en el Directorio. Debes identificar cuál comercio deseas convertir en tienda.';
+  elsif v_matches = 0 and v_global_matches > 0 then
+    raise exception 'Este comercio está registrado por otro promotor. Solicita que administración autorice o realice la vinculación para conservar la atribución correcta.';
+  elsif v_global_matches > v_matches then
+    raise exception 'Hay otro registro del Directorio con este correo. Administración debe revisar la duplicidad antes de crear la tienda.';
   elsif v_matches = 1 then
     select * into v_entry
     from public.business_directory_entries e
