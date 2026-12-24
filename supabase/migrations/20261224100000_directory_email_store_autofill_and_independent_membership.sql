@@ -153,7 +153,7 @@ begin
       raise exception 'Este comercio del Directorio ya tiene una tienda WhatsShop vinculada.';
     end if;
 
-    v_name := left(btrim(v_entry.business_name), 80);
+    v_name := btrim(v_entry.business_name);
     v_category := coalesce(nullif(v_entry.category, ''), 'tienda');
     v_logo := coalesce(v_entry.logo_url, '');
     v_address := btrim(v_entry.address);
