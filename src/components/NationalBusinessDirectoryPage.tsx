@@ -37,7 +37,8 @@ function mapLink(business: DirectoryBusiness) {
 
 function whatsappLink(business: DirectoryBusiness) {
   const number = (business.whatsapp_number || business.phone || '').replace(/\\D/g, '');
-  return number ? `https://wa.me/${number}` : '';
+  const message = '¡Hola! 👋 Me gustaría obtener información sobre su negocio. Encontré su contacto a través de WhatsShop. 😊';
+  return number ? `https://wa.me/${number}?text=${encodeURIComponent(message)}` : '';
 }
 
 export function NationalBusinessDirectoryPage({ onNavigate, slug }: NationalBusinessDirectoryPageProps) {
