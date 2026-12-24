@@ -8,6 +8,54 @@ create index if not exists business_directory_owner_email_idx
   on public.business_directory_entries (lower(owner_email))
   where owner_email <> '';
 
+-- Existing root stores receive a pending Directory affiliation. They remain hidden until the
+-- separate Directory monthly payment is confirmed; their WhatsShop subscription is untouched.
+insert into public.business_directory_entries (
+  store_id, business_name, slug, category, description, logo_url, phone,
+  whatsapp_number, owner_contact_name, owner_email, address, city, region,
+  country_code, latitude, longitude, google_maps_url, registration_source,
+  membership_status, membership_plan, membership_started_at, membership_expires_at,
+  last_payment_amount_usd, last_payment_amount_nio, is_published, created_by,
+  created_at, updated_at
+)
+select
+  s.id,
+  s.store_name,
+  'store-' || substr(md5(s.id), 1, 16),
+  coalesce(nullif(s.store_category, ''), 'tienda'),
+  coalesce(s.tagline, ''),
+  coalesce(s.logo_url, ''),
+  coalesce(s.whatsapp_number, ''),
+  coalesce(s.whatsapp_number, ''),
+  coalesce(p.owner_name, ''),
+  coalesce(lower(p.email), ''),
+  coalesce(s.store_address, ''),
+  coalesce(s.city, ''),
+  coalesce(s.region, ''),
+  coalesce(nullif(s.store_country_code, ''), nullif(s.country_code, ''), '+505'),
+  s.latitude,
+  s.longitude,
+  '',
+  'manual_address',
+  'pending',
+  'monthly',
+  null,
+  null,
+  null,
+  null,
+  false,
+  null,
+  now(),
+  now()
+from public.stores s
+left join public.profiles p on p.uid = s.owner_uid
+where coalesce(s.is_business_branch, false) = false
+  and not exists (
+    select 1
+    from public.business_directory_entries e
+    where e.store_id = s.id
+  );
+
 -- Promoters may see all of their own directory records, including records already linked to a store.
 drop policy if exists business_directory_promoter_select_own on public.business_directory_entries;
 create policy business_directory_promoter_select_own
