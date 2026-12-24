@@ -31,6 +31,7 @@ type DirectoryEntry = {
   phone: string;
   whatsapp_number: string;
   owner_contact_name: string;
+  owner_email: string;
   address: string;
   city: string;
   region: string;
@@ -51,7 +52,7 @@ type DirectoryEntry = {
 
 const EMPTY_FORM = {
   store_id: '', business_name: '', slug: '', category: 'otros', description: '', logo_url: '',
-  phone: '', whatsapp_number: '', owner_contact_name: '', address: '', city: '',
+  phone: '', whatsapp_number: '', owner_contact_name: '', owner_email: '', address: '', city: '',
   region: '', country_code: '+505', latitude: '', longitude: '', google_maps_url: '',
   registration_source: 'admin_visit' as DirectoryEntry['registration_source'],
   membership_plan: 'monthly' as DirectoryEntry['membership_plan'],
@@ -151,7 +152,7 @@ export function BusinessDirectoryAdminManager() {
     setForm({
       store_id: entry.store_id || '', business_name: entry.store_id ? (existingStores.find(store => store.id === entry.store_id)?.store_name || '') : entry.business_name, slug: entry.store_id ? (existingStores.find(store => store.id === entry.store_id)?.slug || entry.slug) : entry.slug, category: entry.store_id ? (existingStores.find(store => store.id === entry.store_id)?.store_category || 'tienda') : entry.category,
       description: entry.store_id ? (existingStores.find(store => store.id === entry.store_id)?.tagline || '') : entry.description, logo_url: entry.store_id ? (existingStores.find(store => store.id === entry.store_id)?.logo_url || '') : entry.logo_url, phone: entry.store_id ? (existingStores.find(store => store.id === entry.store_id)?.whatsapp_number || '') : entry.phone,
-      whatsapp_number: entry.store_id ? (existingStores.find(store => store.id === entry.store_id)?.whatsapp_number || '') : entry.whatsapp_number, owner_contact_name: entry.owner_contact_name,
+      whatsapp_number: entry.store_id ? (existingStores.find(store => store.id === entry.store_id)?.whatsapp_number || '') : entry.whatsapp_number, owner_contact_name: entry.owner_contact_name, owner_email: entry.owner_email || '',
       address: entry.store_id ? (existingStores.find(store => store.id === entry.store_id)?.store_address || '') : entry.address, city: entry.store_id ? (existingStores.find(store => store.id === entry.store_id)?.city || '') : entry.city, region: entry.store_id ? (existingStores.find(store => store.id === entry.store_id)?.region || '') : entry.region, country_code: entry.store_id ? (existingStores.find(store => store.id === entry.store_id)?.store_country_code || '+505') : entry.country_code,
       latitude: entry.store_id ? (existingStores.find(store => store.id === entry.store_id)?.latitude == null ? '' : String(existingStores.find(store => store.id === entry.store_id)?.latitude)) : (entry.latitude == null ? '' : String(entry.latitude)),
       longitude: entry.store_id ? (existingStores.find(store => store.id === entry.store_id)?.longitude == null ? '' : String(existingStores.find(store => store.id === entry.store_id)?.longitude)) : (entry.longitude == null ? '' : String(entry.longitude)),
@@ -232,7 +233,7 @@ export function BusinessDirectoryAdminManager() {
       business_name: form.store_id ? '' : form.business_name.trim(), slug: form.store_id ? ('store-' + form.store_id.replace(/[^a-zA-Z0-9-]/g, '').slice(0, 80)) : slug, category: form.store_id ? '' : form.category,
       description: form.store_id ? '' : form.description.trim(), logo_url: form.store_id ? '' : form.logo_url.trim(),
       phone: form.store_id ? '' : form.phone.trim(), whatsapp_number: form.store_id ? '' : form.whatsapp_number.trim(),
-      owner_contact_name: form.store_id ? '' : form.owner_contact_name.trim(), address: form.store_id ? '' : form.address.trim(),
+      owner_contact_name: form.store_id ? '' : form.owner_contact_name.trim(), owner_email: form.owner_email.trim().toLowerCase(), address: form.store_id ? '' : form.address.trim(),
       city: form.store_id ? '' : form.city.trim(), region: form.store_id ? '' : form.region.trim(), country_code: form.store_id ? '+505' : (form.country_code.trim() || '+505'),
       latitude: form.store_id ? null : latitude, longitude: form.store_id ? null : longitude, google_maps_url: form.store_id ? '' : form.google_maps_url.trim(),
       registration_source: form.registration_source, membership_plan: 'monthly',
@@ -289,6 +290,7 @@ export function BusinessDirectoryAdminManager() {
           <label className="text-xs space-y-1">Teléfono<input value={form.phone} onChange={e => setField('phone',e.target.value)} className="w-full rounded-lg border border-black/15 px-3 py-2 text-sm" /></label>
           <label className="text-xs space-y-1">WhatsApp<input value={form.whatsapp_number} onChange={e => setField('whatsapp_number',e.target.value)} className="w-full rounded-lg border border-black/15 px-3 py-2 text-sm" /></label>
           <label className="text-xs space-y-1">Contacto del comercio<input value={form.owner_contact_name} onChange={e => setField('owner_contact_name',e.target.value)} className="w-full rounded-lg border border-black/15 px-3 py-2 text-sm" /></label>
+          <label className="text-xs space-y-1">Correo electrónico del propietario<input type="email" value={form.owner_email} onChange={e => setField('owner_email',e.target.value)} placeholder="propietario@correo.com" className="w-full rounded-lg border border-black/15 px-3 py-2 text-sm" /></label>
           <label className="text-xs space-y-1 md:col-span-2">Dirección exacta<input required value={form.address} onChange={e => setField('address',e.target.value)} className="w-full rounded-lg border border-black/15 px-3 py-2 text-sm" /></label>
           <label className="text-xs space-y-1">Ciudad<input required value={form.city} onChange={e => setField('city',e.target.value)} className="w-full rounded-lg border border-black/15 px-3 py-2 text-sm" /></label>
           <label className="text-xs space-y-1">Departamento / región<input value={form.region} onChange={e => setField('region',e.target.value)} className="w-full rounded-lg border border-black/15 px-3 py-2 text-sm" /></label>
