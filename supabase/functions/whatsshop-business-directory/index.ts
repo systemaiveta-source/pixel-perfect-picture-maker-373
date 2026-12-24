@@ -43,41 +43,34 @@ Deno.serve(async (request: Request) => {
   if (filters.category && !validFilter(filters.category, 60)) return json({ error: "Categoría inválida." }, 400);
 
   const storeSlug = filters.slug?.startsWith("tienda--") ? filters.slug.slice("tienda--".length) : undefined;
-  const isStoreLookup = Boolean(filters.slug?.startsWith("tienda--"));
+  const isLegacyStoreLookup = Boolean(storeSlug);
   const now = new Date().toISOString();
 
   const directoryQuery = new URLSearchParams({
-    select: "id,business_name,slug,category,description,logo_url,phone,whatsapp_number,address,city,region,country_code,latitude,longitude,google_maps_url",
-    store_id: "is.null",
+    select: "id,business_name,slug,category,description,logo_url,phone,whatsapp_number,address,city,region,country_code,latitude,longitude,google_maps_url,stores!left(store_name,store_category,tagline,logo_url,whatsapp_number,store_address,city,region,store_country_code,country_code,latitude,longitude)",
     membership_status: "eq.active",
     is_published: "eq.true",
     order: "business_name.asc",
-    limit: "300",
-    or: `(membership_expires_at.is.null,membership_expires_at.gt.${now})`,
-  });
-  if (filters.slug && !isStoreLookup) directoryQuery.set("slug", `eq.${filters.slug}`);
-  if (filters.category) directoryQuery.set("category", `eq.${filters.category}`);
-
-  const storesQuery = new URLSearchParams({
-    select: "id,store_name,slug,store_category,tagline,logo_url,whatsapp_number,store_address,city,region,store_country_code,country_code,latitude,longitude",
-    published: "eq.true",
-    status: "eq.active",
-    is_business_branch: "eq.false",
-    order: "store_name.asc",
     limit: "500",
-    or: `(subscription_expires_at.is.null,subscription_expires_at.gt.${now})`,
+    membership_expires_at: `gt.${now}`,
+  });
+  if (filters.slug && !isLegacyStoreLookup) directoryQuery.set("slug", `eq.${filters.slug}`);
+
+  // Legacy store URLs are resolved only through an active Directory affiliation.
+  // The store's own subscription/publication status is intentionally independent.
+  const storesQuery = new URLSearchParams({
+    select: "id,store_name,slug,business_directory_entries!inner(business_name,slug,category,description,logo_url,phone,whatsapp_number,address,city,region,country_code,latitude,longitude,google_maps_url,membership_status,is_published,membership_expires_at)",
+    "business_directory_entries.membership_status": "eq.active",
+    "business_directory_entries.is_published": "eq.true",
+    "business_directory_entries.membership_expires_at": `gt.${now}`,
+    limit: "1",
   });
   if (storeSlug) storesQuery.set("slug", `eq.${storeSlug}`);
-  if (filters.category) storesQuery.set("store_category", `eq.${filters.category}`);
 
   const headers = { apikey: serviceKey, Authorization: `Bearer ${serviceKey}`, Accept: "application/json" };
-  const requests: Promise<Response>[] = [];
-  if (!isStoreLookup) {
-    requests.push(fetch(`${supabaseUrl}/rest/v1/business_directory_entries?${directoryQuery.toString()}`, { headers }));
-  }
-  if (!filters.slug || isStoreLookup) {
-    requests.push(fetch(`${supabaseUrl}/rest/v1/stores?${storesQuery.toString()}`, { headers }));
-  }
+  const requests: Promise<Response>[] = [
+    fetch(`${supabaseUrl}/rest/v1/${isLegacyStoreLookup ? "stores?" + storesQuery.toString() : "business_directory_entries?" + directoryQuery.toString()}`, { headers }),
+  ];
 
   const responses = await Promise.all(requests);
   if (responses.some((response) => !response.ok)) {
@@ -91,28 +84,54 @@ Deno.serve(async (request: Request) => {
   const directoryRows = rawRows.find((rows) => Array.isArray(rows) && rows.some((row: Record<string, unknown>) => "business_name" in row)) as Array<Record<string, unknown>> | undefined;
   const storeRows = rawRows.find((rows) => Array.isArray(rows) && rows.some((row: Record<string, unknown>) => "store_name" in row)) as Array<Record<string, unknown>> | undefined;
 
-  const businesses: Array<Record<string, unknown>> = [
-    ...(storeRows || []).map((store) => ({
-      id: `store:${store.id}`,
-      business_name: store.store_name,
-      slug: `tienda--${store.slug}`,
-      category: store.store_category || "tienda",
-      description: store.tagline || "",
-      logo_url: store.logo_url || "",
-      phone: store.whatsapp_number || "",
-      whatsapp_number: store.whatsapp_number || "",
-      address: store.store_address || "",
-      city: store.city || "",
-      region: store.region || "",
-      country_code: store.store_country_code || store.country_code || "+505",
-      latitude: store.latitude ?? null,
-      longitude: store.longitude ?? null,
-      google_maps_url: "",
-    })),
-    ...(directoryRows || []),
-  ];
+  const businesses: Array<Record<string, unknown>> = isLegacyStoreLookup
+    ? (storeRows || []).flatMap((store) => {
+        const linkedEntries = store.business_directory_entries as Array<Record<string, unknown>> | Record<string, unknown> | undefined;
+        const linkedEntry = Array.isArray(linkedEntries) ? linkedEntries[0] : linkedEntries;
+        if (!linkedEntry) return [];
+        return [{
+          id: linkedEntry.id || `store:${store.id}`,
+          business_name: linkedEntry.business_name || store.store_name,
+          slug: `tienda--${store.slug}`,
+          category: linkedEntry.category || "tienda",
+          description: linkedEntry.description || "",
+          logo_url: linkedEntry.logo_url || "",
+          phone: linkedEntry.phone || "",
+          whatsapp_number: linkedEntry.whatsapp_number || "",
+          address: linkedEntry.address || "",
+          city: linkedEntry.city || "",
+          region: linkedEntry.region || "",
+          country_code: linkedEntry.country_code || "+505",
+          latitude: linkedEntry.latitude ?? null,
+          longitude: linkedEntry.longitude ?? null,
+          google_maps_url: linkedEntry.google_maps_url || "",
+        }];
+      })
+    : (directoryRows || []).map((entry) => {
+        const linkedStoreData = entry.stores as Array<Record<string, unknown>> | Record<string, unknown> | undefined;
+        const linkedStore = Array.isArray(linkedStoreData) ? linkedStoreData[0] : linkedStoreData;
+        return {
+          ...entry,
+          business_name: entry.business_name || linkedStore?.store_name || "",
+          category: entry.category || linkedStore?.store_category || "tienda",
+          description: entry.description || linkedStore?.tagline || "",
+          logo_url: entry.logo_url || linkedStore?.logo_url || "",
+          phone: entry.phone || linkedStore?.whatsapp_number || "",
+          whatsapp_number: entry.whatsapp_number || linkedStore?.whatsapp_number || "",
+          address: entry.address || linkedStore?.store_address || "",
+          city: entry.city || linkedStore?.city || "",
+          region: entry.region || linkedStore?.region || "",
+          country_code: entry.country_code || linkedStore?.store_country_code || linkedStore?.country_code || "+505",
+          latitude: entry.latitude ?? linkedStore?.latitude ?? null,
+          longitude: entry.longitude ?? linkedStore?.longitude ?? null,
+          google_maps_url: entry.google_maps_url || "",
+        };
+      });
 
   let filtered = businesses;
+  if (filters.category) {
+    filtered = filtered.filter((business) => String(business.category || "") === filters.category);
+  }
   if (filters.search) {
     const term = filters.search.trim().toLocaleLowerCase().slice(0, 80);
     filtered = filtered.filter((business) =>

@@ -31,6 +31,7 @@ type DirectoryEntry = {
   phone: string;
   whatsapp_number: string;
   owner_contact_name: string;
+  owner_email: string;
   address: string;
   city: string;
   region: string;
@@ -51,7 +52,7 @@ type DirectoryEntry = {
 
 const EMPTY_FORM = {
   store_id: '', business_name: '', slug: '', category: 'otros', description: '', logo_url: '',
-  phone: '', whatsapp_number: '', owner_contact_name: '', address: '', city: '',
+  phone: '', whatsapp_number: '', owner_contact_name: '', owner_email: '', address: '', city: '',
   region: '', country_code: '+505', latitude: '', longitude: '', google_maps_url: '',
   registration_source: 'admin_visit' as DirectoryEntry['registration_source'],
   membership_plan: 'monthly' as DirectoryEntry['membership_plan'],
@@ -128,7 +129,7 @@ export function BusinessDirectoryAdminManager() {
   const visibleEntries = useMemo(() => {
     const q = search.trim().toLocaleLowerCase();
     return q ? entries.filter((entry) =>
-      [entry.business_name, existingStores.find(store => store.id === entry.store_id)?.store_name, entry.category, entry.city, entry.address].some((value) => String(value || '').toLocaleLowerCase().includes(q))
+      [entry.business_name, existingStores.find(store => store.id === entry.store_id)?.store_name, entry.owner_email, entry.category, entry.city, entry.address].some((value) => String(value || '').toLocaleLowerCase().includes(q))
     ) : entries;
   }, [entries, search, existingStores]);
 
@@ -151,7 +152,7 @@ export function BusinessDirectoryAdminManager() {
     setForm({
       store_id: entry.store_id || '', business_name: entry.store_id ? (existingStores.find(store => store.id === entry.store_id)?.store_name || '') : entry.business_name, slug: entry.store_id ? (existingStores.find(store => store.id === entry.store_id)?.slug || entry.slug) : entry.slug, category: entry.store_id ? (existingStores.find(store => store.id === entry.store_id)?.store_category || 'tienda') : entry.category,
       description: entry.store_id ? (existingStores.find(store => store.id === entry.store_id)?.tagline || '') : entry.description, logo_url: entry.store_id ? (existingStores.find(store => store.id === entry.store_id)?.logo_url || '') : entry.logo_url, phone: entry.store_id ? (existingStores.find(store => store.id === entry.store_id)?.whatsapp_number || '') : entry.phone,
-      whatsapp_number: entry.store_id ? (existingStores.find(store => store.id === entry.store_id)?.whatsapp_number || '') : entry.whatsapp_number, owner_contact_name: entry.owner_contact_name,
+      whatsapp_number: entry.store_id ? (existingStores.find(store => store.id === entry.store_id)?.whatsapp_number || '') : entry.whatsapp_number, owner_contact_name: entry.owner_contact_name, owner_email: entry.owner_email || '',
       address: entry.store_id ? (existingStores.find(store => store.id === entry.store_id)?.store_address || '') : entry.address, city: entry.store_id ? (existingStores.find(store => store.id === entry.store_id)?.city || '') : entry.city, region: entry.store_id ? (existingStores.find(store => store.id === entry.store_id)?.region || '') : entry.region, country_code: entry.store_id ? (existingStores.find(store => store.id === entry.store_id)?.store_country_code || '+505') : entry.country_code,
       latitude: entry.store_id ? (existingStores.find(store => store.id === entry.store_id)?.latitude == null ? '' : String(existingStores.find(store => store.id === entry.store_id)?.latitude)) : (entry.latitude == null ? '' : String(entry.latitude)),
       longitude: entry.store_id ? (existingStores.find(store => store.id === entry.store_id)?.longitude == null ? '' : String(existingStores.find(store => store.id === entry.store_id)?.longitude)) : (entry.longitude == null ? '' : String(entry.longitude)),
@@ -232,7 +233,7 @@ export function BusinessDirectoryAdminManager() {
       business_name: form.store_id ? '' : form.business_name.trim(), slug: form.store_id ? ('store-' + form.store_id.replace(/[^a-zA-Z0-9-]/g, '').slice(0, 80)) : slug, category: form.store_id ? '' : form.category,
       description: form.store_id ? '' : form.description.trim(), logo_url: form.store_id ? '' : form.logo_url.trim(),
       phone: form.store_id ? '' : form.phone.trim(), whatsapp_number: form.store_id ? '' : form.whatsapp_number.trim(),
-      owner_contact_name: form.store_id ? '' : form.owner_contact_name.trim(), address: form.store_id ? '' : form.address.trim(),
+      owner_contact_name: form.store_id ? '' : form.owner_contact_name.trim(), owner_email: form.owner_email.trim().toLowerCase(), address: form.store_id ? '' : form.address.trim(),
       city: form.store_id ? '' : form.city.trim(), region: form.store_id ? '' : form.region.trim(), country_code: form.store_id ? '+505' : (form.country_code.trim() || '+505'),
       latitude: form.store_id ? null : latitude, longitude: form.store_id ? null : longitude, google_maps_url: form.store_id ? '' : form.google_maps_url.trim(),
       registration_source: form.registration_source, membership_plan: 'monthly',
@@ -274,7 +275,7 @@ export function BusinessDirectoryAdminManager() {
     <section className="space-y-5">
       <div className="rounded-xl border border-black/10 bg-white p-5 space-y-2">
         <div className="flex items-center gap-2"><Store className="h-5 w-5 text-[#1B5E3A]" /><h2 className="text-base font-semibold">Directorio nacional de comercios</h2></div>
-        <p className="text-xs text-[#5C5B57]">Administra comercios sin tienda WhatsShop y afiliaciones adicionales al directorio. Los comercios con tienda publicada ya aparecen automáticamente en el directorio compartido.</p>
+        <p className="text-xs text-[#5C5B57]">Administra comercios independientes y afiliaciones adicionales de tiendas WhatsShop. Los comercios que también tienen tienda deben mantener ambas membresías por separado; pagar WhatsShop no activa el Directorio.</p>
         <div className="flex flex-wrap gap-3 text-xs"><span className="rounded-lg bg-[#F5F4F0] px-3 py-2">Membresía mensual: <b>C$100 (US$2.70) por comercio</b></span><span className="rounded-lg bg-[#F5F4F0] px-3 py-2">Aviso administrativo: <b>7 días antes</b></span></div>
         <div className="rounded-lg border border-[#E8D8A7] bg-[#FFF9E9] px-3 py-2 text-xs text-[#725719]">{entries.filter(entry => { const d = daysUntilExpiry(entry.membership_expires_at, now); return entry.membership_status === 'active' && d !== null && d >= 0 && d <= 7; }).length} membresías por vencer en los próximos 7 días · {entries.filter(entry => { const d = daysUntilExpiry(entry.membership_expires_at, now); return entry.membership_status === 'active' && d !== null && d < 0; }).length} vencidas sin renovación.</div>
       </div>
@@ -282,13 +283,14 @@ export function BusinessDirectoryAdminManager() {
       <form onSubmit={save} className="rounded-xl border border-black/10 bg-white p-5 space-y-4">
         <div className="flex items-center justify-between gap-3"><h3 className="text-sm font-semibold">{editingId ? 'Editar comercio' : 'Incorporar comercio al directorio'}</h3>{editingId && <button type="button" onClick={reset} className="text-xs underline">Cancelar edición</button>}</div>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-          <label className="text-xs space-y-1 md:col-span-2">Vincular tienda WhatsShop (opcional)<select value={form.store_id} onChange={e => { const id=e.target.value; setField('store_id',id); const store=existingStores.find(item=>item.id===id); if(store) setForm(current=>({...current,store_id:id,business_name:store.store_name,slug:store.slug,category:store.store_category||'tienda',description:store.tagline||'',logo_url:store.logo_url||'',phone:store.whatsapp_number||'',whatsapp_number:store.whatsapp_number||'',address:store.store_address||'',city:store.city||'',region:store.region||'',country_code:store.store_country_code||'+505',latitude:store.latitude==null?'':String(store.latitude),longitude:store.longitude==null?'':String(store.longitude)})); }} className="w-full rounded-lg border border-black/15 px-3 py-2 text-sm"><option value="">Comercio independiente (sin tienda)</option>{existingStores.map(store=><option key={store.id} value={store.id}>{store.store_name} · {store.slug}</option>)}</select><span className="text-[11px] text-[#5C5B57]">Las tiendas ya aparecen en el directorio automáticamente. Esta vinculación registra su membresía adicional del directorio.</span></label>
+          <label className="text-xs space-y-1 md:col-span-2">Vincular tienda WhatsShop (opcional)<select value={form.store_id} onChange={e => { const id=e.target.value; setField('store_id',id); const store=existingStores.find(item=>item.id===id); if(store) setForm(current=>({...current,store_id:id,business_name:store.store_name,slug:store.slug,category:store.store_category||'tienda',description:store.tagline||'',logo_url:store.logo_url||'',phone:store.whatsapp_number||'',whatsapp_number:store.whatsapp_number||'',address:store.store_address||'',city:store.city||'',region:store.region||'',country_code:store.store_country_code||'+505',latitude:store.latitude==null?'':String(store.latitude),longitude:store.longitude==null?'':String(store.longitude)})); }} className="w-full rounded-lg border border-black/15 px-3 py-2 text-sm"><option value="">Comercio independiente (sin tienda)</option>{existingStores.map(store=><option key={store.id} value={store.id}>{store.store_name} · {store.slug}</option>)}</select><span className="text-[11px] text-[#5C5B57]">Vincular una tienda no la publica automáticamente. Requiere una membresía independiente y activa del Directorio; el plan de WhatsShop se cobra por separado.</span></label>
           <label className="text-xs space-y-1">Nombre comercial<input required value={form.business_name} onChange={e => setField('business_name',e.target.value)} className="w-full rounded-lg border border-black/15 px-3 py-2 text-sm" /></label>
           <label className="text-xs space-y-1">Identificador / slug<input value={form.slug} onChange={e => setField('slug',e.target.value)} placeholder="Se genera desde el nombre" className="w-full rounded-lg border border-black/15 px-3 py-2 text-sm" /></label>
           <label className="text-xs space-y-1">Categoría<select value={form.category} onChange={e => setField('category',e.target.value)} className="w-full rounded-lg border border-black/15 px-3 py-2 text-sm">{categories.map(c=><option key={c} value={c}>{STORE_CATEGORIES.find(item => item.id === c)?.label || c}</option>)}</select></label>
           <label className="text-xs space-y-1">Teléfono<input value={form.phone} onChange={e => setField('phone',e.target.value)} className="w-full rounded-lg border border-black/15 px-3 py-2 text-sm" /></label>
           <label className="text-xs space-y-1">WhatsApp<input value={form.whatsapp_number} onChange={e => setField('whatsapp_number',e.target.value)} className="w-full rounded-lg border border-black/15 px-3 py-2 text-sm" /></label>
           <label className="text-xs space-y-1">Contacto del comercio<input value={form.owner_contact_name} onChange={e => setField('owner_contact_name',e.target.value)} className="w-full rounded-lg border border-black/15 px-3 py-2 text-sm" /></label>
+          <label className="text-xs space-y-1">Correo electrónico del propietario<input type="email" value={form.owner_email} onChange={e => setField('owner_email',e.target.value)} placeholder="propietario@correo.com" className="w-full rounded-lg border border-black/15 px-3 py-2 text-sm" /></label>
           <label className="text-xs space-y-1 md:col-span-2">Dirección exacta<input required value={form.address} onChange={e => setField('address',e.target.value)} className="w-full rounded-lg border border-black/15 px-3 py-2 text-sm" /></label>
           <label className="text-xs space-y-1">Ciudad<input required value={form.city} onChange={e => setField('city',e.target.value)} className="w-full rounded-lg border border-black/15 px-3 py-2 text-sm" /></label>
           <label className="text-xs space-y-1">Departamento / región<input value={form.region} onChange={e => setField('region',e.target.value)} className="w-full rounded-lg border border-black/15 px-3 py-2 text-sm" /></label>

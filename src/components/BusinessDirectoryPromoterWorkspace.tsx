@@ -8,6 +8,7 @@ import { PromoterLocationTracker } from './PromoterLocationTracker';
 
 type Submission = {
   id: string;
+  owner_email: string;
   business_name: string;
   city: string;
   phone: string;
@@ -16,6 +17,25 @@ type Submission = {
   membership_status: string;
   is_published: boolean;
   created_at: string;
+};
+
+type DirectoryMatch = {
+  id: string;
+  store_id: string | null;
+  business_name: string;
+  category: string;
+  description: string;
+  logo_url: string;
+  phone: string;
+  whatsapp_number: string;
+  owner_contact_name: string;
+  address: string;
+  city: string;
+  region: string;
+  country_code: string;
+  google_maps_url: string;
+  latitude: number | null;
+  longitude: number | null;
 };
 
 const initialForm = {
@@ -48,6 +68,8 @@ export function BusinessDirectoryPromoterWorkspace({
   const [submissions, setSubmissions] = useState<Submission[]>([]);
   const [referralCode, setReferralCode] = useState('');
   const [ownerEmail, setOwnerEmail] = useState('');
+  const [directoryMatch, setDirectoryMatch] = useState<DirectoryMatch | null>(null);
+  const [directoryLookupStatus, setDirectoryLookupStatus] = useState<'idle' | 'searching' | 'found' | 'not_found' | 'multiple' | 'linked'>('idle');
   const [creatingStore, setCreatingStore] = useState(false);
   const [subscriptionPlans, setSubscriptionPlans] = useState<SubscriptionPlanConfig[]>([]);
   const [paymentMethods, setPaymentMethods] = useState<PaymentMethodConfig[]>([]);
@@ -68,7 +90,7 @@ export function BusinessDirectoryPromoterWorkspace({
     setLoading(true);
     const [entriesResult, agentResult, configurationResult] = await Promise.all([
       supabase.from('business_directory_entries')
-        .select('id,business_name,city,phone,whatsapp_number,owner_contact_name,membership_status,is_published,created_at')
+        .select('id,owner_email,business_name,city,phone,whatsapp_number,owner_contact_name,membership_status,is_published,created_at')
         .eq('created_by', userId)
         .is('store_id', null)
         .order('created_at', { ascending: false })
@@ -91,6 +113,62 @@ export function BusinessDirectoryPromoterWorkspace({
   }, [userId]);
 
   useEffect(() => { void load(); }, [load]);
+
+  useEffect(() => {
+    const email = ownerEmail.trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      setDirectoryMatch(null);
+      setDirectoryLookupStatus('idle');
+      return;
+    }
+    let active = true;
+    setDirectoryLookupStatus('searching');
+    const timer = window.setTimeout(async () => {
+      const { data, error } = await supabase.rpc('sales_agent_lookup_directory_business_by_email', {
+        p_owner_email: email,
+      });
+      if (!active) return;
+      if (error) {
+        setDirectoryMatch(null);
+        setDirectoryLookupStatus('idle');
+        setFeedback('No se pudo consultar el Directorio para ese correo: ' + error.message);
+        return;
+      }
+      if ((data || []).length > 1) {
+        setDirectoryMatch(null);
+        setDirectoryLookupStatus('multiple');
+        return;
+      }
+      const match = (data || [])[0] as DirectoryMatch | undefined;
+      if (!match) {
+        setDirectoryMatch(null);
+        setDirectoryLookupStatus('not_found');
+        return;
+      }
+      setDirectoryMatch(match);
+      setDirectoryLookupStatus(match.store_id ? 'linked' : 'found');
+      if (!match.store_id) {
+        setForm(current => ({
+          ...current,
+          business_name: match.business_name || '',
+          category: match.category || 'otros',
+          description: match.description || '',
+          logo_url: match.logo_url || '',
+          phone: match.phone || '',
+          whatsapp_number: match.whatsapp_number || '',
+          owner_contact_name: match.owner_contact_name || '',
+          address: match.address || '',
+          city: match.city || '',
+          region: match.region || '',
+          country_code: match.country_code || '+505',
+          google_maps_url: match.google_maps_url || '',
+          latitude: match.latitude ?? null,
+          longitude: match.longitude ?? null,
+        }));
+      }
+    }, 350);
+    return () => { active = false; window.clearTimeout(timer); };
+  }, [ownerEmail, userId]);
 
   const setField = <K extends keyof typeof initialForm>(key: K, value: (typeof initialForm)[K]) =>
     setForm((current) => ({ ...current, [key]: value }));
@@ -145,6 +223,10 @@ export function BusinessDirectoryPromoterWorkspace({
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
+    if (directoryLookupStatus === 'searching' || directoryLookupStatus === 'multiple' || directoryMatch) {
+      setFeedback('Ya existe una coincidencia de este correo en el Directorio o la búsqueda aún no termina. Usa el registro existente para crear la tienda y evita duplicar el comercio.');
+      return;
+    }
     if (form.business_name.trim().length < 2 || !form.address.trim() || !form.city.trim()) {
       setFeedback('Completa el nombre del comercio, la dirección y la ciudad.');
       return;
@@ -174,7 +256,7 @@ export function BusinessDirectoryPromoterWorkspace({
       .toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 72);
     const slug = (slugBase || 'comercio') + '-' + crypto.randomUUID().slice(0, 8);
     try {
-      const { data, error } = await supabase.rpc('sales_agent_register_directory_business', {
+      const { data, error } = await supabase.rpc('sales_agent_register_directory_business_with_email', {
         p_business_name: form.business_name.trim(),
         p_slug: slug,
         p_category: form.category,
@@ -194,9 +276,33 @@ export function BusinessDirectoryPromoterWorkspace({
         p_payment_method_id: directoryPaymentMethodId,
         p_receipt_path: isCash ? '' : directoryReceiptPath,
         p_reference_number: directoryReferenceNumber.trim(),
+        p_owner_email: ownerEmail.trim().toLowerCase(),
       });
       if (error) throw error;
-      setForm(initialForm);
+      const createdEntry = (Array.isArray(data) ? data[0] : data) as Record<string, unknown> | null;
+      if (ownerEmail.trim() && createdEntry?.entry_id) {
+        setDirectoryMatch({
+          id: String(createdEntry.entry_id),
+          store_id: null,
+          business_name: form.business_name,
+          category: form.category,
+          description: form.description,
+          logo_url: form.logo_url,
+          phone: form.phone,
+          whatsapp_number: form.whatsapp_number,
+          owner_contact_name: form.owner_contact_name,
+          address: form.address,
+          city: form.city,
+          region: form.region,
+          country_code: form.country_code,
+          google_maps_url: form.google_maps_url,
+          latitude: form.latitude,
+          longitude: form.longitude,
+        });
+        setDirectoryLookupStatus('found');
+      } else {
+        setForm(initialForm);
+      }
       setDirectoryReceiptPath('');
       setDirectoryReferenceNumber('');
       setFeedback(isCash
@@ -212,6 +318,14 @@ export function BusinessDirectoryPromoterWorkspace({
 
 
   const createStoreForOwner = async () => {
+    if (directoryLookupStatus === 'multiple') {
+      setFeedback('Este correo tiene más de un comercio registrado en el Directorio. Debes resolver esa coincidencia antes de crear la tienda.');
+      return;
+    }
+    if (directoryMatch?.store_id) {
+      setFeedback('Este comercio ya tiene una tienda WhatsShop vinculada. No se creará una segunda tienda.');
+      return;
+    }
     if (!ownerEmail.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(ownerEmail.trim())) {
       setFeedback('Escribe el correo de una cuenta ya registrada en WhatsShop.');
       return;
@@ -220,7 +334,7 @@ export function BusinessDirectoryPromoterWorkspace({
       setFeedback('Completa el nombre del comercio, la dirección y la ciudad antes de crear la tienda.');
       return;
     }
-    if (!form.whatsapp_number.trim()) {
+    if (!form.whatsapp_number.trim() && !directoryMatch) {
       setFeedback('Completa el WhatsApp del comercio.');
       return;
     }
@@ -235,7 +349,7 @@ export function BusinessDirectoryPromoterWorkspace({
       .toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 48);
     const slug = (slugBase || 'comercio') + '-' + crypto.randomUUID().slice(0, 8);
     try {
-      const { data, error } = await supabase.rpc('sales_agent_create_store_for_owner', {
+      const { data, error } = await supabase.rpc('sales_agent_create_store_for_owner_from_directory', {
         p_owner_email: ownerEmail.trim().toLowerCase(),
         p_store_name: form.business_name.trim(),
         p_slug: slug,
@@ -257,6 +371,10 @@ export function BusinessDirectoryPromoterWorkspace({
       const row = Array.isArray(data) ? data[0] : data;
       if (!row?.store_id || !row?.store_slug || !row?.payment_request_id) throw new Error('La base de datos no confirmó la tienda y su solicitud de pago.');
       setFeedback('Tienda creada para el propietario con el plan ' + selectedPlan.label + '. Solicitud enviada a Administración; la tienda seguirá privada hasta la aprobación. Enlace: /tienda/' + row.store_slug);
+      if (directoryMatch) {
+        setDirectoryMatch({ ...directoryMatch, store_id: row.store_id });
+        setDirectoryLookupStatus('linked');
+      }
       setOwnerEmail('');
       setStoreReceiptPath('');
       setStoreReferenceNumber('');
@@ -331,6 +449,10 @@ export function BusinessDirectoryPromoterWorkspace({
             <label className="text-xs font-semibold">Persona de contacto
               <input maxLength={100} value={form.owner_contact_name} onChange={e => setField('owner_contact_name', e.target.value)} className="mt-1 w-full rounded-lg border px-3 py-2.5 text-sm font-normal" />
             </label>
+            <label className="text-xs font-semibold sm:col-span-2">Correo electrónico del propietario (para vincular la tienda WhatsShop)
+              <input type="email" value={ownerEmail} onChange={e => { if (directoryMatch) setForm(initialForm); setDirectoryMatch(null); setDirectoryLookupStatus('idle'); setOwnerEmail(e.target.value); }} placeholder="propietario@correo.com" className="mt-1 w-full rounded-lg border px-3 py-2.5 text-sm font-normal" />
+              <span className="mt-1 block text-[11px] font-normal text-[#697669]">Usa el mismo correo de la cuenta WhatsShop. Al ingresarlo, buscaremos los datos del comercio en el Directorio.</span>
+            </label>
             <label className="text-xs font-semibold sm:col-span-2">Descripción breve
               <textarea maxLength={500} rows={3} value={form.description} onChange={e => setField('description', e.target.value)} className="mt-1 w-full rounded-lg border px-3 py-2.5 text-sm font-normal" />
             </label>
@@ -390,10 +512,12 @@ export function BusinessDirectoryPromoterWorkspace({
 
           <div className="sm:col-span-2 rounded-xl border border-[#DDE6DB] bg-[#F5F8F3] p-3 space-y-3">
             <h3 className="text-sm font-bold">Crear tienda WhatsShop para este propietario</h3>
-            <label className="block text-xs font-semibold">Correo de la cuenta propietaria de WhatsShop *
-              <input type="email" value={ownerEmail} onChange={e => setOwnerEmail(e.target.value)} placeholder="propietario@correo.com" className="mt-1 w-full rounded-lg border bg-white px-3 py-2.5 text-sm font-normal" />
-            </label>
-            <p className="text-[11px] leading-5 text-[#697669]">El propietario debe haberse registrado primero. El correo seleccionado identifica la cuenta propietaria; no se crea otra cuenta. El plan de tienda se cobra por separado de la membresía del Directorio.</p>
+            <p className="text-[11px] leading-5 text-[#697669]">El correo del propietario se captura en los datos del comercio. Si existe un registro del Directorio con ese correo, sus datos se cargan automáticamente. El plan de tienda se cobra por separado de la membresía del Directorio.</p>
+            {directoryLookupStatus === 'searching' && <p role="status" className="text-xs text-[#697669]">Buscando comercio en el Directorio…</p>}
+            {directoryLookupStatus === 'found' && <p role="status" className="text-xs font-semibold text-emerald-700">Datos cargados desde el Directorio. Al crear la tienda quedará vinculada a esa afiliación. Si necesitas corregirlos, edita primero el registro del Directorio.</p>}
+            {directoryLookupStatus === 'linked' && <p role="status" className="text-xs font-semibold text-emerald-700">Este comercio ya tiene una tienda WhatsShop vinculada. No se creará otra.</p>}
+            {directoryLookupStatus === 'not_found' && <p role="status" className="text-xs text-amber-700">No hay un registro del Directorio disponible para este promotor con ese correo. Se usarán los datos manuales; si ya existe una ficha o tienda, solicita a administración vincularla para evitar duplicados.</p>}
+            {directoryLookupStatus === 'multiple' && <p role="alert" className="text-xs font-semibold text-red-700">Hay varios comercios del Directorio con ese correo. No se creará una tienda para evitar vincular el comercio equivocado.</p>}
             <label className="block text-xs font-semibold">Plan de WhatsShop
               <select value={selectedPlanId} onChange={e => setSelectedPlanId(e.target.value)} className="mt-1 w-full rounded-lg border bg-white px-3 py-2.5 text-sm font-normal">
                 {subscriptionPlans.map(plan => <option key={plan.id} value={plan.id}>{plan.label} · {Number(plan.priceUsd).toFixed(2)} USD / mes</option>)}
@@ -413,7 +537,7 @@ export function BusinessDirectoryPromoterWorkspace({
             <label className="block text-xs font-semibold">Número de referencia (opcional)
               <input value={storeReferenceNumber} onChange={e => setStoreReferenceNumber(e.target.value)} maxLength={120} className="mt-1 w-full rounded-lg border bg-white px-3 py-2.5 text-sm font-normal" />
             </label>
-            <button type="button" onClick={() => void createStoreForOwner()} disabled={creatingStore || uploading || uploadingReceipt || !subscriptionPlans.length || !paymentMethods.length || !storeReceiptPath} className="min-h-11 w-full rounded-lg bg-[#174B32] px-4 py-3 text-sm font-bold text-white disabled:opacity-50">
+            <button type="button" onClick={() => void createStoreForOwner()} disabled={creatingStore || uploading || uploadingReceipt || !subscriptionPlans.length || !paymentMethods.length || !storeReceiptPath || directoryLookupStatus === 'searching' || directoryLookupStatus === 'multiple' || Boolean(directoryMatch?.store_id)} className="min-h-11 w-full rounded-lg bg-[#174B32] px-4 py-3 text-sm font-bold text-white disabled:opacity-50">
               {creatingStore ? 'Enviando solicitud…' : 'Crear tienda y enviar pago a aprobación'}
             </button>
           </div>
