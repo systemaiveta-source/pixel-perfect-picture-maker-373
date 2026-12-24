@@ -42,6 +42,20 @@ type DirectoryMatch = {
 
 // Store phone values in international E.164 form using the selected country calling code.
 // Promoters enter only the national number; already-international values are preserved.
+const getActionErrorMessage = (error: unknown, fallback: string) => {
+  if (error instanceof Error) return error.message;
+  if (error && typeof error === 'object') {
+    const value = error as { message?: unknown; details?: unknown; hint?: unknown; code?: unknown };
+    const message = typeof value.message === 'string' ? value.message : '';
+    const details = typeof value.details === 'string' ? value.details : '';
+    const hint = typeof value.hint === 'string' ? value.hint : '';
+    const code = typeof value.code === 'string' ? value.code : '';
+    const diagnostic = [message, details, hint].filter(Boolean).join(' ');
+    return diagnostic ? (code ? diagnostic + ' (código ' + code + ')' : diagnostic) : fallback;
+  }
+  return fallback;
+};
+
 const normalizeDirectoryPhone = (value: string, countryCode: string) => {
   const trimmed = value.trim();
   if (!trimmed) return '';
@@ -473,7 +487,7 @@ export function BusinessDirectoryPromoterWorkspace({
       setBannerUrl('');
       refreshAfterSuccessfulCreation('¡Tienda creada con éxito! Se envió la solicitud del plan ' + selectedPlan.label + ' a Administración. La tienda permanecerá privada hasta la aprobación. Enlace: /tienda/' + row.store_slug);
     } catch (error) {
-      setFeedback(error instanceof Error ? error.message : 'No se pudo crear la tienda.');
+      setFeedback(getActionErrorMessage(error, 'No se pudo crear la tienda.'));
     } finally {
       setCreatingStore(false);
     }
