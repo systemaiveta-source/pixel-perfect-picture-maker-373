@@ -9,6 +9,7 @@ import {
   getRadiusClass,
   getStockLabel,
   parseRestaurantExtras,
+  isVeterinaryServiceProduct,
 } from '../utils/catalogHelpers';
 import { ResilientImage } from './ResilientImage';
 import { getCategoryExperience } from '../data/categoryExperiences';
@@ -79,10 +80,10 @@ export function ProductModal({
   const requestOnlyCategories = new Set([
     'viajes', 'inmobiliaria', 'hoteles', 'vehiculos', 'servicios', 'clinicas', 'talleres',
     'construccion', 'transporte', 'educacion', 'eventos', 'fotografia',
-    'lavanderia', 'opticas', 'mascotas', 'imprenta',
+    'lavanderia', 'opticas', 'imprenta',
   ]);
   const layoutRequestOnly = ['property-portal','vehicle-market','travel-booking','hotel-booking','service-booking'].includes(config.storefrontLayout || '');
-  const isRequestOnly = requestOnlyCategories.has(config.storeCategory || '') || layoutRequestOnly;
+  const isRequestOnly = requestOnlyCategories.has(config.storeCategory || '') || layoutRequestOnly || (config.storeCategory === 'mascotas' && isVeterinaryServiceProduct(product));
   const requestLabel = config.storeCategory === 'vehiculos' || config.storefrontLayout === 'vehicle-market'
     ? 'Consultar este vehículo'
     : config.storefrontLayout === 'property-portal' || config.storeCategory === 'inmobiliaria'
@@ -95,7 +96,9 @@ export function ProductModal({
         ? 'Solicitar cita o información'
         : config.storeCategory === 'talleres'
           ? 'Solicitar servicio'
-          : 'Solicitar información';
+          : config.storeCategory === 'mascotas'
+            ? 'Solicitar atención'
+            : 'Solicitar información';
   const directWhatsAppUrl = buildSingleProductWhatsAppUrl(
     config,
     product,
