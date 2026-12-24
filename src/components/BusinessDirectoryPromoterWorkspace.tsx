@@ -36,6 +36,8 @@ type DirectoryMatch = {
   google_maps_url: string;
   latitude: number | null;
   longitude: number | null;
+  membership_status: string;
+  membership_expires_at: string | null;
 };
 
 // Store phone values in international E.164 form using the selected country calling code.
@@ -84,6 +86,8 @@ export function BusinessDirectoryPromoterWorkspace({
   const [referralCode, setReferralCode] = useState('');
   const [ownerEmail, setOwnerEmail] = useState('');
   const [directoryMatch, setDirectoryMatch] = useState<DirectoryMatch | null>(null);
+  const [bannerUrl, setBannerUrl] = useState('');
+  const [uploadingBanner, setUploadingBanner] = useState(false);
   const [directoryLookupStatus, setDirectoryLookupStatus] = useState<'idle' | 'searching' | 'found' | 'not_found' | 'multiple' | 'linked'>('idle');
   const [creatingStore, setCreatingStore] = useState(false);
   const [subscriptionPlans, setSubscriptionPlans] = useState<SubscriptionPlanConfig[]>([]);
@@ -244,6 +248,36 @@ export function BusinessDirectoryPromoterWorkspace({
   };
 
 
+  const uploadBanner = async (file?: File) => {
+    if (!file) return;
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 5 * 1024 * 1024) {
+      setFeedback('El banner debe ser JPG, PNG o WEBP y pesar máximo 5 MB.');
+      return;
+    }
+    setUploadingBanner(true);
+    setFeedback('');
+    try {
+      const extension = file.name.split('.').pop()?.toLowerCase() || 'jpg';
+      const path = userId + '/banner-' + crypto.randomUUID() + '.' + extension;
+      const { error } = await supabase.storage.from('business-directory-logos').upload(path, file, { upsert: false, contentType: file.type });
+      if (error) throw error;
+      const { data } = supabase.storage.from('business-directory-logos').getPublicUrl(path);
+      if (!data.publicUrl) throw new Error('El almacenamiento no devolvió la dirección pública del banner.');
+      await new Promise<void>((resolve, reject) => {
+        const preview = new window.Image();
+        preview.onload = () => resolve();
+        preview.onerror = () => reject(new Error('El banner se subió, pero no se pudo leer. Vuelve a intentarlo.'));
+        preview.src = data.publicUrl;
+      });
+      setBannerUrl(data.publicUrl);
+      setFeedback('Banner subido y verificado correctamente.');
+    } catch (error) {
+      setFeedback(error instanceof Error ? error.message : 'No se pudo cargar el banner.');
+    } finally {
+      setUploadingBanner(false);
+    }
+  };
+
   const uploadPaymentReceipt = async (file: File | undefined, target: 'directory' | 'store') => {
     if (!file) return;
     if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 5 * 1024 * 1024) {
@@ -378,12 +412,26 @@ export function BusinessDirectoryPromoterWorkspace({
     if (!selectedPlan) { setFeedback('Selecciona un plan activo de WhatsShop.'); return; }
     if (!selectedMethod) { setFeedback('Selecciona un método de pago habilitado.'); return; }
     if (!storeReceiptPath) { setFeedback('Adjunta el comprobante de pago de la tienda.'); return; }
+    if (!bannerUrl) { setFeedback('Adjunta la imagen del banner del comercio antes de crear la tienda.'); return; }
+    const directoryMembershipActive = !!directoryMatch && directoryMatch.membership_status === 'active' && (!directoryMatch.membership_expires_at || new Date(directoryMatch.membership_expires_at).getTime() > Date.now());
+    if (directoryMatch && !directoryMembershipActive && directoryPaymentMethodId !== 'promoter-cash' && !directoryReceiptPath) {
+      setFeedback('La membresía del Directorio no está activa. Adjunta el comprobante del pago del Directorio para continuar.'); return;
+    }
     setCreatingStore(true);
     setFeedback('');
     const slugBase = form.business_name.normalize('NFD').replace(/[\u0300-\u036f]/g, '')
       .toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 48);
     const slug = (slugBase || 'comercio') + '-' + crypto.randomUUID().slice(0, 8);
     try {
+      if (directoryMatch && !directoryMembershipActive) {
+        const { error: directoryPaymentError } = await supabase.rpc('sales_agent_submit_existing_directory_membership_payment', {
+          p_entry_id: directoryMatch.id,
+          p_payment_method_id: directoryPaymentMethodId,
+          p_receipt_path: directoryPaymentMethodId === 'promoter-cash' ? '' : directoryReceiptPath,
+          p_reference_number: directoryReferenceNumber.trim(),
+        });
+        if (directoryPaymentError) throw directoryPaymentError;
+      }
       const { data, error } = await supabase.rpc('sales_agent_create_store_for_owner_from_directory', {
         p_owner_email: ownerEmail.trim().toLowerCase(),
         p_store_name: form.business_name.trim(),
@@ -401,6 +449,7 @@ export function BusinessDirectoryPromoterWorkspace({
         p_payment_method_id: selectedMethod.id,
         p_receipt_image_path: storeReceiptPath,
         p_reference_number: storeReferenceNumber.trim(),
+        p_banner_url: bannerUrl,
       });
       if (error) throw error;
       const row = Array.isArray(data) ? data[0] : data;
@@ -413,6 +462,7 @@ export function BusinessDirectoryPromoterWorkspace({
       setDirectoryReferenceNumber('');
       setStoreReceiptPath('');
       setStoreReferenceNumber('');
+      setBannerUrl('');
       refreshAfterSuccessfulCreation('¡Tienda creada con éxito! Se envió la solicitud del plan ' + selectedPlan.label + ' a Administración. La tienda permanecerá privada hasta la aprobación. Enlace: /tienda/' + row.store_slug);
     } catch (error) {
       setFeedback(error instanceof Error ? error.message : 'No se pudo crear la tienda.');
@@ -522,7 +572,7 @@ export function BusinessDirectoryPromoterWorkspace({
               <button type="button" onClick={captureGps} className="inline-flex items-center gap-2 rounded-lg border bg-white px-3 py-2 text-xs font-semibold"><MapPin className="h-4 w-4" />Capturar GPS</button>
             </div>
             <div className="rounded-lg bg-[#F5F8F3] px-3 py-2 text-xs">Membresía del Directorio: <b>Mensual · C$100 (US$2.70)</b><span className="block text-[11px] font-normal text-[#697669]">Tasa aplicada: C$37 por US$1.</span></div>
-            <div className="sm:col-span-2 rounded-lg border border-[#DDE6DB] p-3 space-y-2">
+            {(!directoryMatch || directoryMatch.membership_status !== 'active' || (directoryMatch.membership_expires_at && new Date(directoryMatch.membership_expires_at).getTime() <= Date.now())) && <div className="sm:col-span-2 rounded-lg border border-[#DDE6DB] p-3 space-y-2">
               <label className="block text-xs font-semibold">Método de pago del Directorio
                 <select value={directoryPaymentMethodId} onChange={e => { setDirectoryPaymentMethodId(e.target.value); setDirectoryReceiptPath(''); }} className="mt-1 w-full rounded-lg border bg-white px-3 py-2.5 text-sm font-normal">
                   <option value="promoter-cash">Efectivo recibido por el promotor · C$100</option>
@@ -539,7 +589,7 @@ export function BusinessDirectoryPromoterWorkspace({
                   <input value={directoryReferenceNumber} onChange={e => setDirectoryReferenceNumber(e.target.value)} maxLength={120} className="mt-1 w-full rounded-lg border px-3 py-2 text-sm font-normal" />
                 </label>
               </>}
-            </div>
+            </div>}
             <label className="text-xs font-semibold">País / código telefónico
               <input maxLength={5} value={form.country_code} onChange={e => setField('country_code', e.target.value)} className="mt-1 w-full rounded-lg border px-3 py-2.5 text-sm font-normal" />
               <span className="mt-1 block text-[11px] font-normal text-[#697669]">El código seleccionado se agrega automáticamente. Ingresa Teléfono y WhatsApp sin repetir el prefijo internacional.</span>
@@ -551,6 +601,8 @@ export function BusinessDirectoryPromoterWorkspace({
             <p className="text-[11px] leading-5 text-[#697669]">El correo del propietario se captura en los datos del comercio. Si existe un registro del Directorio con ese correo, sus datos se cargan automáticamente. El plan de tienda se cobra por separado de la membresía del Directorio.</p>
             {directoryLookupStatus === 'searching' && <p role="status" className="text-xs text-[#697669]">Buscando comercio en el Directorio…</p>}
             {directoryLookupStatus === 'found' && <p role="status" className="text-xs font-semibold text-emerald-700">Datos cargados desde el Directorio. Al crear la tienda quedará vinculada a esa afiliación. Si necesitas corregirlos, edita primero el registro del Directorio.</p>}
+            {directoryMatch && directoryMatch.membership_status === 'active' && (!directoryMatch.membership_expires_at || new Date(directoryMatch.membership_expires_at).getTime() > Date.now()) && <p role="status" className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-xs font-semibold text-emerald-800">Directorio activo. No necesitas volver a pagar ni adjuntar otro comprobante del Directorio; solo se solicitará el pago del plan de la tienda.</p>}
+            {directoryMatch && (directoryMatch.membership_status !== 'active' || (directoryMatch.membership_expires_at && new Date(directoryMatch.membership_expires_at).getTime() <= Date.now())) && <p role="status" className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs font-semibold text-amber-800">Directorio no activo ({directoryMatch.membership_status}). Selecciona el método de pago del Directorio y adjunta su comprobante; este pago se registrará por separado del plan de la tienda.</p>}
             {directoryLookupStatus === 'linked' && <p role="status" className="text-xs font-semibold text-emerald-700">Este comercio ya tiene una tienda WhatsShop vinculada. No se creará otra.</p>}
             {directoryLookupStatus === 'not_found' && <p role="status" className="text-xs text-amber-700">No hay un registro del Directorio disponible para este promotor con ese correo. Se usarán los datos manuales; si ya existe una ficha o tienda, solicita a administración vincularla para evitar duplicados.</p>}
             {directoryLookupStatus === 'multiple' && <p role="alert" className="text-xs font-semibold text-red-700">Hay varios comercios del Directorio con ese correo. No se creará una tienda para evitar vincular el comercio equivocado.</p>}
@@ -560,12 +612,26 @@ export function BusinessDirectoryPromoterWorkspace({
               </select>
             </label>
             <p className="rounded-lg bg-white p-3 text-xs">Precio mensual: <b>{Number(subscriptionPlans.find(plan => plan.id === selectedPlanId)?.priceUsd || 0).toFixed(2)} USD</b></p>
+            {directoryMatch && (directoryMatch.membership_status !== 'active' || (directoryMatch.membership_expires_at && new Date(directoryMatch.membership_expires_at).getTime() <= Date.now())) && <div className="space-y-2 rounded-lg border border-amber-200 bg-white p-3">
+              <label className="block text-xs font-semibold">Método de pago del Directorio · C$100
+                <select value={directoryPaymentMethodId} onChange={e => { setDirectoryPaymentMethodId(e.target.value); setDirectoryReceiptPath(''); }} className="mt-1 w-full rounded-lg border bg-white px-3 py-2.5 text-sm font-normal">
+                  <option value="promoter-cash">Efectivo recibido por el promotor · C$100</option>
+                  {paymentMethods.map(method => <option key={method.id} value={method.id}>{method.name}</option>)}
+                </select>
+              </label>
+              {directoryPaymentMethodId !== 'promoter-cash' && <><p className="text-[11px] text-[#697669]">{paymentMethods.find(method => method.id === directoryPaymentMethodId)?.details} · {paymentMethods.find(method => method.id === directoryPaymentMethodId)?.instructions}</p><label className="block text-xs font-semibold">Comprobante del Directorio *<input type="file" accept="image/jpeg,image/png,image/webp" disabled={uploadingReceipt || creatingStore} onChange={e => { void uploadPaymentReceipt(e.target.files?.[0], 'directory'); e.target.value = ''; }} className="mt-2 block w-full rounded-xl border px-3 py-2 text-sm" /></label>{directoryReceiptPath && <p className="text-[11px] font-semibold text-emerald-700">Comprobante del Directorio adjunto.</p>}</>}
+              <label className="block text-xs font-semibold">Referencia del Directorio (opcional)<input value={directoryReferenceNumber} onChange={e => setDirectoryReferenceNumber(e.target.value)} maxLength={120} className="mt-1 w-full rounded-lg border px-3 py-2 text-sm font-normal" /></label>
+            </div>}
             <label className="block text-xs font-semibold">Método de pago de la tienda
               <select value={storePaymentMethodId} onChange={e => setStorePaymentMethodId(e.target.value)} className="mt-1 w-full rounded-lg border bg-white px-3 py-2.5 text-sm font-normal">
                 {paymentMethods.map(method => <option key={method.id} value={method.id}>{method.name}</option>)}
               </select>
             </label>
             <p className="text-[11px] text-[#697669]">{paymentMethods.find(method => method.id === storePaymentMethodId)?.details} · {paymentMethods.find(method => method.id === storePaymentMethodId)?.instructions} {paymentMethods.find(method => method.id === storePaymentMethodId)?.walletAddress && <span className="block break-all">Billetera: {paymentMethods.find(method => method.id === storePaymentMethodId)?.walletAddress} · {paymentMethods.find(method => method.id === storePaymentMethodId)?.cryptoNetwork} · {paymentMethods.find(method => method.id === storePaymentMethodId)?.cryptoCurrency}</span>}</p>
+            <label className="block text-xs font-semibold">Banner de la tienda obligatorio *
+              <input type="file" accept="image/jpeg,image/png,image/webp" disabled={uploadingBanner || creatingStore} onChange={e => { void uploadBanner(e.target.files?.[0]); e.target.value = ''; }} className="mt-2 block w-full cursor-pointer rounded-xl border border-[#1B5E3A]/30 bg-white px-3 py-2 text-sm font-semibold text-[#1B5E3A]" />
+            </label>
+            {uploadingBanner ? <p className="text-[11px] text-[#697669]">Subiendo banner…</p> : bannerUrl ? <img src={bannerUrl} alt="Vista previa del banner de la tienda" className="h-28 w-full rounded-lg border object-cover" /> : <p className="text-[11px] text-amber-700">Falta adjuntar el banner de la tienda.</p>}
             <label className="block text-xs font-semibold">Comprobante de pago de la tienda obligatorio *
               <input type="file" accept="image/jpeg,image/png,image/webp" disabled={uploadingReceipt || creatingStore} onChange={e => { void uploadPaymentReceipt(e.target.files?.[0], 'store'); e.target.value = ''; }} className="mt-2 block w-full cursor-pointer rounded-xl border border-[#1B5E3A]/30 bg-white px-3 py-2 text-sm font-semibold text-[#1B5E3A] shadow-sm file:mr-3 file:cursor-pointer file:rounded-lg file:border-0 file:bg-[#1B5E3A] file:px-4 file:py-2 file:text-xs file:font-semibold file:text-white hover:file:bg-[#164B30] disabled:cursor-not-allowed disabled:opacity-60" />
             </label>
@@ -573,7 +639,7 @@ export function BusinessDirectoryPromoterWorkspace({
             <label className="block text-xs font-semibold">Número de referencia (opcional)
               <input value={storeReferenceNumber} onChange={e => setStoreReferenceNumber(e.target.value)} maxLength={120} className="mt-1 w-full rounded-lg border bg-white px-3 py-2.5 text-sm font-normal" />
             </label>
-            <button type="button" onClick={() => void createStoreForOwner()} aria-busy={creatingStore} disabled={creatingStore || uploading || uploadingReceipt} className="min-h-11 w-full rounded-lg bg-[#174B32] px-4 py-3 text-sm font-bold text-white disabled:opacity-50">
+            <button type="button" onClick={() => void createStoreForOwner()} aria-busy={creatingStore} disabled={creatingStore || uploading || uploadingReceipt || uploadingBanner} className="min-h-11 w-full rounded-lg bg-[#174B32] px-4 py-3 text-sm font-bold text-white disabled:opacity-50">
               {creatingStore ? 'Creando tienda…' : 'Crear tienda'}
             </button>
           </div>
