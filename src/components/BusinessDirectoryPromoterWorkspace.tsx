@@ -596,7 +596,7 @@ export function BusinessDirectoryPromoterWorkspace({
             </label>
           </div>
 
-          <div className="sm:col-span-2 rounded-xl border border-[#DDE6DB] bg-[#F5F8F3] p-3 space-y-3">
+          <div id="crear-tienda-whatsapp" className="sm:col-span-2 scroll-mt-4 rounded-xl border border-[#DDE6DB] bg-[#F5F8F3] p-3 space-y-3">
             <h3 className="text-sm font-bold">Crear tienda WhatsShop para este propietario</h3>
             <p className="text-[11px] leading-5 text-[#697669]">El correo del propietario se captura en los datos del comercio. Si existe un registro del Directorio con ese correo, sus datos se cargan automáticamente. El plan de tienda se cobra por separado de la membresía del Directorio.</p>
             {directoryLookupStatus === 'searching' && <p role="status" className="text-xs text-[#697669]">Buscando comercio en el Directorio…</p>}
