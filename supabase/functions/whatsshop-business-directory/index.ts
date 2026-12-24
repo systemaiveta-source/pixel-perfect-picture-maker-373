@@ -59,10 +59,13 @@ Deno.serve(async (request: Request) => {
   if (filters.category) directoryQuery.set("category", `eq.${filters.category}`);
 
   const storesQuery = new URLSearchParams({
-    select: "id,store_name,slug,store_category,tagline,logo_url,whatsapp_number,store_address,city,region,store_country_code,country_code,latitude,longitude",
+    select: "id,store_name,slug,store_category,tagline,logo_url,whatsapp_number,store_address,city,region,store_country_code,country_code,latitude,longitude,business_directory_entries!inner(membership_status,is_published,membership_expires_at)",
     published: "eq.true",
     status: "eq.active",
     is_business_branch: "eq.false",
+    "business_directory_entries.membership_status": "eq.active",
+    "business_directory_entries.is_published": "eq.true",
+    "business_directory_entries.or": `(membership_expires_at.is.null,membership_expires_at.gt.${now})`,
     order: "store_name.asc",
     limit: "500",
     or: `(subscription_expires_at.is.null,subscription_expires_at.gt.${now})`,
