@@ -171,6 +171,9 @@ begin
     v_latitude := v_entry.latitude;
     v_longitude := v_entry.longitude;
     v_description := coalesce(v_entry.description, '');
+    v_slug := trim(both '-' from regexp_replace(lower(v_name), '[^a-z0-9]+', '-', 'g'));
+    if v_slug = '' then v_slug := 'comercio'; end if;
+    v_slug := left(v_slug, 48) || '-' || substr(gen_random_uuid()::text, 1, 8);
   end if;
 
   select * into v_created
