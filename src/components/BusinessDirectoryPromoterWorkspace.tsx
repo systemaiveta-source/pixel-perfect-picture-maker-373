@@ -294,7 +294,6 @@ export function BusinessDirectoryPromoterWorkspace({
         p_owner_email: ownerEmail.trim().toLowerCase(),
       });
       if (error) throw error;
-      const createdEntry = (Array.isArray(data) ? data[0] : data) as Record<string, unknown> | null;
       setForm(initialForm);
       setOwnerEmail('');
       setDirectoryMatch(null);
