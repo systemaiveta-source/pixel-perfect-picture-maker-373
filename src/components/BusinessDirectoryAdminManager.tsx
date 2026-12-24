@@ -228,30 +228,67 @@ export function BusinessDirectoryAdminManager() {
       ? new Date(form.membership_expires_at + 'T23:59:59').toISOString()
       : existingEntry?.membership_expires_at
         || (form.membership_status === 'active' ? membershipExpiryFrom(new Date()) : null);
+    // Persist the edited profile on the Directory record for both standalone
+    // businesses and stores linked to WhatsShop. Emptying these fields for linked
+    // stores caused edits (including the uploaded logo URL) to be discarded.
     const payload = {
       store_id: form.store_id || null,
-      business_name: form.store_id ? '' : form.business_name.trim(), slug: form.store_id ? ('store-' + form.store_id.replace(/[^a-zA-Z0-9-]/g, '').slice(0, 80)) : slug, category: form.store_id ? '' : form.category,
-      description: form.store_id ? '' : form.description.trim(), logo_url: form.store_id ? '' : form.logo_url.trim(),
-      phone: form.store_id ? '' : form.phone.trim(), whatsapp_number: form.store_id ? '' : form.whatsapp_number.trim(),
-      owner_contact_name: form.store_id ? '' : form.owner_contact_name.trim(), owner_email: form.owner_email.trim().toLowerCase(), address: form.store_id ? '' : form.address.trim(),
-      city: form.store_id ? '' : form.city.trim(), region: form.store_id ? '' : form.region.trim(), country_code: form.store_id ? '+505' : (form.country_code.trim() || '+505'),
-      latitude: form.store_id ? null : latitude, longitude: form.store_id ? null : longitude, google_maps_url: form.store_id ? '' : form.google_maps_url.trim(),
-      registration_source: form.registration_source, membership_plan: 'monthly',
-      membership_status: form.membership_status, membership_expires_at: expiresAt,
+      business_name: form.business_name.trim(),
+      slug: form.store_id ? (existingEntry?.slug || ('store-' + form.store_id.replace(/[^a-zA-Z0-9-]/g, '').slice(0, 80))) : slug,
+      category: form.category,
+      description: form.description.trim(),
+      logo_url: form.logo_url.trim(),
+      phone: form.phone.trim(),
+      whatsapp_number: form.whatsapp_number.trim(),
+      owner_contact_name: form.owner_contact_name.trim(),
+      owner_email: form.owner_email.trim().toLowerCase(),
+      address: form.address.trim(),
+      city: form.city.trim(),
+      region: form.region.trim(),
+      country_code: form.country_code.trim() || '+505',
+      latitude, longitude,
+      google_maps_url: form.google_maps_url.trim(),
+      registration_source: form.registration_source,
+      membership_plan: 'monthly',
+      membership_status: form.membership_status,
+      membership_expires_at: expiresAt,
       membership_started_at: startedAt,
       last_payment_amount_usd: existingEntry?.last_payment_amount_usd ?? null,
       last_payment_amount_nio: existingEntry?.last_payment_amount_nio ?? null,
-      is_published: form.store_id ? form.membership_status === 'active' : Boolean(form.is_published && form.membership_status === 'active'),
+      is_published: Boolean(form.is_published && form.membership_status === 'active'),
     };
+    const linkedStorePayload = form.store_id ? {
+      store_name: form.business_name.trim(),
+      store_category: form.category,
+      tagline: form.description.trim(),
+      logo_url: form.logo_url.trim(),
+      whatsapp_number: form.whatsapp_number.trim() || form.phone.trim(),
+      store_address: form.address.trim(),
+      city: form.city.trim(),
+      region: form.region.trim(),
+      store_country_code: form.country_code.trim() || '+505',
+      latitude, longitude,
+    } : null;
     setSaving(true);
     setFeedback('');
     try {
+      if (editingId && linkedStorePayload && form.store_id) {
+        const { data: storeUpdated, error: storeError } = await supabase
+          .from('stores')
+          .update(linkedStorePayload)
+          .eq('id', form.store_id)
+          .select('id')
+          .maybeSingle();
+        if (storeError) throw storeError;
+        if (!storeUpdated) throw new Error('No se pudo actualizar la tienda vinculada. Verifica los permisos de administración.');
+      }
       const query = supabase.from('business_directory_entries');
       const result = editingId
-        ? await query.update(payload).eq('id', editingId)
-        : await query.insert(payload);
+        ? await query.update(payload).eq('id', editingId).select('id').maybeSingle()
+        : await query.insert(payload).select('id').single();
       if (result.error) throw result.error;
-      setFeedback(editingId ? 'Comercio actualizado.' : 'Comercio incorporado al directorio.');
+      if (editingId && !result.data) throw new Error('No se encontró la ficha del Directorio para guardar los cambios.');
+      setFeedback(editingId ? 'Comercio actualizado correctamente.' : 'Comercio incorporado al directorio.');
       reset();
       await load();
     } catch (error) {
