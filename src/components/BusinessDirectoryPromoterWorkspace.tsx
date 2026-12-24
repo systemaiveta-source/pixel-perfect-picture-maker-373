@@ -294,35 +294,17 @@ export function BusinessDirectoryPromoterWorkspace({
         p_owner_email: ownerEmail.trim().toLowerCase(),
       });
       if (error) throw error;
-      const createdEntry = (Array.isArray(data) ? data[0] : data) as Record<string, unknown> | null;
-      if (ownerEmail.trim() && createdEntry?.entry_id) {
-        setDirectoryMatch({
-          id: String(createdEntry.entry_id),
-          store_id: null,
-          business_name: form.business_name,
-          category: form.category,
-          description: form.description,
-          logo_url: form.logo_url,
-          phone: form.phone,
-          whatsapp_number: form.whatsapp_number,
-          owner_contact_name: form.owner_contact_name,
-          address: form.address,
-          city: form.city,
-          region: form.region,
-          country_code: form.country_code,
-          google_maps_url: form.google_maps_url,
-          latitude: form.latitude,
-          longitude: form.longitude,
-        });
-        setDirectoryLookupStatus('found');
-      } else {
-        setForm(initialForm);
-      }
+      setForm(initialForm);
+      setOwnerEmail('');
+      setDirectoryMatch(null);
+      setDirectoryLookupStatus('idle');
       setDirectoryReceiptPath('');
       setDirectoryReferenceNumber('');
+      setStoreReceiptPath('');
+      setStoreReferenceNumber('');
       setFeedback(isCash
-        ? 'Comercio registrado. Efectivo C$100 recibido por el promotor; membresía del Directorio activada.'
-        : 'Comercio registrado. Comprobante enviado y pago del Directorio pendiente de aprobación administrativa.');
+        ? '¡Directorio creado con éxito! Efectivo C$100 recibido por el promotor; membresía del Directorio activada.'
+        : '¡Directorio creado con éxito! El comprobante fue enviado y el pago está pendiente de aprobación administrativa.');
       await load();
     } catch (error) {
       setFeedback(error instanceof Error ? error.message : 'No se pudo registrar el comercio.');
@@ -385,14 +367,15 @@ export function BusinessDirectoryPromoterWorkspace({
       if (error) throw error;
       const row = Array.isArray(data) ? data[0] : data;
       if (!row?.store_id || !row?.store_slug || !row?.payment_request_id) throw new Error('La base de datos no confirmó la tienda y su solicitud de pago.');
-      setFeedback('Tienda creada para el propietario con el plan ' + selectedPlan.label + '. Solicitud enviada a Administración; la tienda seguirá privada hasta la aprobación. Enlace: /tienda/' + row.store_slug);
-      if (directoryMatch) {
-        setDirectoryMatch({ ...directoryMatch, store_id: row.store_id });
-        setDirectoryLookupStatus('linked');
-      }
+      setForm(initialForm);
       setOwnerEmail('');
+      setDirectoryMatch(null);
+      setDirectoryLookupStatus('idle');
+      setDirectoryReceiptPath('');
+      setDirectoryReferenceNumber('');
       setStoreReceiptPath('');
       setStoreReferenceNumber('');
+      setFeedback('¡Tienda creada con éxito! Se envió la solicitud del plan ' + selectedPlan.label + ' a Administración. La tienda permanecerá privada hasta la aprobación. Enlace: /tienda/' + row.store_slug);
       await load();
     } catch (error) {
       setFeedback(error instanceof Error ? error.message : 'No se pudo crear la tienda.');
@@ -474,7 +457,7 @@ export function BusinessDirectoryPromoterWorkspace({
             <label className="text-xs font-semibold sm:col-span-2">Logo del comercio (opcional)
               <span className="mt-1 block text-[11px] font-normal text-[#697669]">Selecciona una imagen directamente desde la galería o los archivos de tu teléfono. No necesitas pegar ningún enlace. Formatos: JPG, PNG o WEBP; máximo 5 MB.</span>
               <span className="mt-2 flex flex-wrap items-center gap-3">
-                <input type="file" accept="image/jpeg,image/png,image/webp" disabled={uploading} onChange={e => void uploadLogo(e.target.files?.[0])} className="max-w-full text-xs font-normal" />
+                <input type="file" accept="image/jpeg,image/png,image/webp" disabled={uploading} onChange={e => { void uploadLogo(e.target.files?.[0]); e.target.value = ''; }} className="max-w-full text-xs font-normal" />
                 {uploading && <span className="text-xs text-[#697669]">Subiendo logo…</span>}
               </span>
               {form.logo_url && <span className="mt-2 flex items-center gap-3 text-[11px] font-normal text-emerald-700"><img src={form.logo_url} alt="Vista previa del logo del comercio" className="h-16 w-16 rounded-lg border object-contain bg-white" />Logo cargado correctamente.</span>}
