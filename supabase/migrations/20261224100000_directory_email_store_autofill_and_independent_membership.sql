@@ -232,6 +232,17 @@ begin
     v_slug := left(v_slug, 48) || '-' || substr(gen_random_uuid()::text, 1, 8);
   end if;
 
+  if exists (
+    select 1
+    from public.profiles p
+    join public.stores s on s.owner_uid = p.uid
+    where lower(p.email) = v_email
+      and lower(s.store_name) = lower(v_name)
+      and coalesce(s.is_business_branch, false) = false
+  ) then
+    raise exception 'Ya existe una tienda WhatsShop con ese nombre para este propietario. Solicita que administración la vincule en lugar de crear otra.';
+  end if;
+
   select * into v_created
   from public.sales_agent_create_store_for_owner(
     v_email, v_name, v_slug, v_category, v_logo, v_address, v_city,
