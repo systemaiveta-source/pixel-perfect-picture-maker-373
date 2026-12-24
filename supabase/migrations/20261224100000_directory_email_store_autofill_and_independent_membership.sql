@@ -226,8 +226,7 @@ begin
          is_published = false,
          updated_at = now()
    where membership_status = 'active'
-     and membership_expires_at is not null
-     and membership_expires_at <= now();
+     and (membership_expires_at is null or membership_expires_at <= now());
 
   get diagnostics v_count = row_count;
   return v_count;
