@@ -167,7 +167,7 @@ begin
     v_city := btrim(v_entry.city);
     v_region := coalesce(v_entry.region, '');
     v_country_code := coalesce(nullif(v_entry.country_code, ''), '+505');
-    v_whatsapp := coalesce(nullif(btrim(v_entry.whatsapp_number), ''), nullif(btrim(v_entry.phone), ''), v_whatsapp);
+    v_whatsapp := coalesce(nullif(btrim(v_entry.whatsapp_number), ''), v_whatsapp);
     v_latitude := v_entry.latitude;
     v_longitude := v_entry.longitude;
     v_description := coalesce(v_entry.description, '');
