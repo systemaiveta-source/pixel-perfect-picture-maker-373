@@ -188,7 +188,7 @@ begin
   select count(*) into v_matches
   from public.business_directory_entries e
   where lower(e.owner_email) = v_email
-    and e.created_by = auth.uid();
+    and (e.created_by = auth.uid() or e.created_by is null);
 
   select count(*) into v_global_matches
   from public.business_directory_entries e
@@ -209,7 +209,7 @@ begin
     select * into v_entry
     from public.business_directory_entries e
     where lower(e.owner_email) = v_email
-      and e.created_by = auth.uid()
+      and (e.created_by = auth.uid() or e.created_by is null)
     for update;
 
     if v_entry.store_id is not null then
