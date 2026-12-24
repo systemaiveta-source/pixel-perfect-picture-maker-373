@@ -124,11 +124,9 @@ export function BusinessDirectoryPromoterWorkspace({
     let active = true;
     setDirectoryLookupStatus('searching');
     const timer = window.setTimeout(async () => {
-      const { data, error } = await supabase.from('business_directory_entries')
-        .select('id,store_id,business_name,category,description,logo_url,phone,whatsapp_number,owner_contact_name,address,city,region,country_code,google_maps_url,latitude,longitude')
-        .or(`created_by.eq.${userId},created_by.is.null`)
-        .eq('owner_email', email)
-        .limit(2);
+      const { data, error } = await supabase.rpc('sales_agent_lookup_directory_business_by_email', {
+        p_owner_email: email,
+      });
       if (!active) return;
       if (error) {
         setDirectoryMatch(null);
