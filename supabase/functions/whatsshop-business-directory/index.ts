@@ -55,7 +55,6 @@ Deno.serve(async (request: Request) => {
     or: `(membership_expires_at.is.null,membership_expires_at.gt.${now})`,
   });
   if (filters.slug && !isLegacyStoreLookup) directoryQuery.set("slug", `eq.${filters.slug}`);
-  if (filters.category) directoryQuery.set("category", `eq.${filters.category}`);
 
   // Legacy store URLs are resolved only through an active Directory affiliation.
   // The store's own subscription/publication status is intentionally independent.
@@ -130,6 +129,9 @@ Deno.serve(async (request: Request) => {
       });
 
   let filtered = businesses;
+  if (filters.category) {
+    filtered = filtered.filter((business) => String(business.category || "") === filters.category);
+  }
   if (filters.search) {
     const term = filters.search.trim().toLocaleLowerCase().slice(0, 80);
     filtered = filtered.filter((business) =>
