@@ -114,6 +114,7 @@ declare
   v_email text := lower(btrim(coalesce(p_owner_email, '')));
   v_entry public.business_directory_entries%rowtype;
   v_matches integer := 0;
+  v_global_matches integer := 0;
   v_name text := btrim(coalesce(p_store_name, ''));
   v_slug text := lower(btrim(coalesce(p_slug, '')));
   v_category text := lower(btrim(coalesce(p_store_category, '')));
@@ -140,7 +141,13 @@ begin
   where lower(e.owner_email) = v_email
     and e.created_by = auth.uid();
 
-  if v_matches > 1 then
+  select count(*) into v_global_matches
+  from public.business_directory_entries e
+  where lower(e.owner_email) = v_email;
+
+  if v_matches = 0 and v_global_matches > 0 then
+    raise exception 'Este comercio está registrado en el Directorio por otro promotor o por administración. Solicita que administración vincule la tienda para conservar la atribución correcta.';
+  elsif v_matches > 1 then
     raise exception 'Este correo tiene más de un comercio en el Directorio. Debes identificar cuál comercio deseas convertir en tienda.';
   elsif v_matches = 1 then
     select * into v_entry
