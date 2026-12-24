@@ -52,7 +52,7 @@ Deno.serve(async (request: Request) => {
     is_published: "eq.true",
     order: "business_name.asc",
     limit: "500",
-    or: `(membership_expires_at.is.null,membership_expires_at.gt.${now})`,
+    membership_expires_at: `gt.${now}`,
   });
   if (filters.slug && !isLegacyStoreLookup) directoryQuery.set("slug", `eq.${filters.slug}`);
 
@@ -62,7 +62,7 @@ Deno.serve(async (request: Request) => {
     select: "id,store_name,slug,business_directory_entries!inner(business_name,slug,category,description,logo_url,phone,whatsapp_number,address,city,region,country_code,latitude,longitude,google_maps_url,membership_status,is_published,membership_expires_at)",
     "business_directory_entries.membership_status": "eq.active",
     "business_directory_entries.is_published": "eq.true",
-    "business_directory_entries.or": `(membership_expires_at.is.null,membership_expires_at.gt.${now})`,
+    "business_directory_entries.membership_expires_at": `gt.${now}`,
     limit: "1",
   });
   if (storeSlug) storesQuery.set("slug", `eq.${storeSlug}`);
