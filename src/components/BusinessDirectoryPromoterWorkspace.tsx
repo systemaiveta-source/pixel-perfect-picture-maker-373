@@ -126,7 +126,7 @@ export function BusinessDirectoryPromoterWorkspace({
     const timer = window.setTimeout(async () => {
       const { data, error } = await supabase.from('business_directory_entries')
         .select('id,store_id,business_name,category,description,logo_url,phone,whatsapp_number,owner_contact_name,address,city,region,country_code,google_maps_url,latitude,longitude')
-        .eq('created_by', userId)
+        .or(`created_by.eq.${userId},created_by.is.null`)
         .eq('owner_email', email)
         .limit(2);
       if (!active) return;
