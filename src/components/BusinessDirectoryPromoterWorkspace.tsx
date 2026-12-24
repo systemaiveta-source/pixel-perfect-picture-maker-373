@@ -535,7 +535,7 @@ export function BusinessDirectoryPromoterWorkspace({
               <input maxLength={100} value={form.owner_contact_name} onChange={e => setField('owner_contact_name', e.target.value)} className="mt-1 w-full rounded-lg border px-3 py-2.5 text-sm font-normal" />
             </label>
             <label className="text-xs font-semibold sm:col-span-2">Correo electrónico del propietario (para vincular la tienda WhatsShop)
-              <input type="email" value={ownerEmail} onChange={e => { if (directoryMatch) setForm(initialForm); setDirectoryMatch(null); setDirectoryLookupStatus('idle'); setOwnerEmail(e.target.value); }} placeholder="propietario@correo.com" className="mt-1 w-full rounded-lg border px-3 py-2.5 text-sm font-normal" />
+              <input type="email" value={ownerEmail} onChange={e => { if (directoryMatch) setForm(initialForm); setDirectoryMatch(null); setDirectoryLookupStatus('idle'); setBannerUrl(''); setOwnerEmail(e.target.value); }} placeholder="propietario@correo.com" className="mt-1 w-full rounded-lg border px-3 py-2.5 text-sm font-normal" />
               <span className="mt-1 block text-[11px] font-normal text-[#697669]">Usa el mismo correo de la cuenta WhatsShop. Al ingresarlo, buscaremos los datos del comercio en el Directorio.</span>
             </label>
             <label className="text-xs font-semibold sm:col-span-2">Descripción breve
@@ -572,7 +572,7 @@ export function BusinessDirectoryPromoterWorkspace({
               <button type="button" onClick={captureGps} className="inline-flex items-center gap-2 rounded-lg border bg-white px-3 py-2 text-xs font-semibold"><MapPin className="h-4 w-4" />Capturar GPS</button>
             </div>
             <div className="rounded-lg bg-[#F5F8F3] px-3 py-2 text-xs">Membresía del Directorio: <b>Mensual · C$100 (US$2.70)</b><span className="block text-[11px] font-normal text-[#697669]">Tasa aplicada: C$37 por US$1.</span></div>
-            {(!directoryMatch || directoryMatch.membership_status !== 'active' || (directoryMatch.membership_expires_at && new Date(directoryMatch.membership_expires_at).getTime() <= Date.now())) && <div className="sm:col-span-2 rounded-lg border border-[#DDE6DB] p-3 space-y-2">
+            {!directoryMatch && <div className="sm:col-span-2 rounded-lg border border-[#DDE6DB] p-3 space-y-2">
               <label className="block text-xs font-semibold">Método de pago del Directorio
                 <select value={directoryPaymentMethodId} onChange={e => { setDirectoryPaymentMethodId(e.target.value); setDirectoryReceiptPath(''); }} className="mt-1 w-full rounded-lg border bg-white px-3 py-2.5 text-sm font-normal">
                   <option value="promoter-cash">Efectivo recibido por el promotor · C$100</option>
