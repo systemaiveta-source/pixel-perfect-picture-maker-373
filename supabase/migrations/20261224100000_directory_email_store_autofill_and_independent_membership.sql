@@ -190,6 +190,28 @@ grant execute on function public.sales_agent_lookup_directory_business_by_email(
 -- If the record is already linked, do not create a duplicate store.
 create or replace function public.sales_agent_create_store_for_owner_from_directory(
   p_owner_email text,
+  end if;
+
+  return query
+  select e.id, e.store_id, e.business_name, e.category, e.description,
+         e.logo_url, e.phone, e.whatsapp_number, e.owner_contact_name,
+         e.address, e.city, e.region, e.country_code, e.google_maps_url,
+         e.latitude, e.longitude
+  from public.business_directory_entries e
+  where lower(e.owner_email) = v_email
+    and (e.created_by = auth.uid() or e.created_by is null)
+  order by e.created_at desc
+  limit 2;
+end;
+$function$;
+
+revoke all on function public.sales_agent_lookup_directory_business_by_email(text) from public;
+grant execute on function public.sales_agent_lookup_directory_business_by_email(text) to authenticated;
+
+-- Create the store using the directory record as the source of truth when one exists.
+-- If the record is already linked, do not create a duplicate store.
+create or replace function public.sales_agent_create_store_for_owner_from_directory(
+  p_owner_email text,
     raise exception 'Escribe un correo válido.';
   end if;
 
@@ -371,26 +393,3 @@ begin
          is_published = false,
          updated_at = now()
    where membership_status = 'active'
-     and (membership_expires_at is null or membership_expires_at <= now());
-
-  get diagnostics v_count = row_count;
-  return v_count;
-end;
-$function$;
-
-revoke all on function public.expire_business_directory_memberships() from public;
-grant execute on function public.expire_business_directory_memberships() to service_role;
-
-do $schedule$
-begin
-  if not exists (
-    select 1 from cron.job where jobname = 'expire_business_directory_memberships'
-  ) then
-    perform cron.schedule(
-      'expire_business_directory_memberships',
-      '* * * * *',
-      'select public.expire_business_directory_memberships();'
-    );
-  end if;
-end;
-$schedule$;
