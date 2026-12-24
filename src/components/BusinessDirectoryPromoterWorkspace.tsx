@@ -43,11 +43,11 @@ type DirectoryMatch = {
 const normalizeDirectoryPhone = (value: string, countryCode: string) => {
   const trimmed = value.trim();
   if (!trimmed) return '';
-  const digits = trimmed.replace(/\\D/g, '');
+  const digits = trimmed.replace(/\D/g, '');
   if (!digits) return '';
   if (trimmed.startsWith('+')) return '+' + digits;
   if (digits.startsWith('00')) return '+' + digits.slice(2);
-  const callingCode = countryCode.replace(/\\D/g, '');
+  const callingCode = countryCode.replace(/\D/g, '');
   if (!callingCode) return '+' + digits;
   if (digits.startsWith(callingCode) && digits.length > callingCode.length + 5) return '+' + digits;
   return '+' + callingCode + digits;
@@ -409,7 +409,7 @@ export function BusinessDirectoryPromoterWorkspace({
     const signupUrl = window.location.origin + '/crear?ref=' + encodeURIComponent(referralCode);
     const greeting = item.owner_contact_name ? 'Hola ' + item.owner_contact_name + ', ' : 'Hola, ';
     const message = greeting + 'tu comercio ' + item.business_name + ' ya está registrado para el Directorio Nacional. Si deseas tener también tu propia tienda en WhatsShop, completa el registro desde este enlace: ' + signupUrl + '. Tu cuenta y tu tienda quedarán a tu nombre; este enlace identifica al agente comercial que te está atendiendo.';
-    const phone = (item.whatsapp_number || item.phone || '').replace(/\\D/g, '');
+    const phone = (item.whatsapp_number || item.phone || '').replace(/\D/g, '');
     const url = phone ? 'https://wa.me/' + phone + '?text=' + encodeURIComponent(message) : 'https://wa.me/?text=' + encodeURIComponent(message);
     window.open(url, '_blank', 'noopener,noreferrer');
   };
