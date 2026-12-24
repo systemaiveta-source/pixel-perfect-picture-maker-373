@@ -12,7 +12,7 @@ import {
   X,
 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
-import type { CatalogConfig, CatalogProduct } from '../types/catalog';
+import type { CatalogConfig, CatalogProduct, StoreWeeklyHours, StoreWeekday } from '../types/catalog';
 import type { PublicRatingSummary } from '../lib/catalogService';
 import {
   buildSocialPreviewUrl,
@@ -22,6 +22,7 @@ import {
   getEffectivePublicUrl,
   getRadiusClass,
   sanitizePhoneDigits,
+  isVeterinaryServiceProduct,
 } from '../utils/catalogHelpers';
 import { ResilientImage } from './ResilientImage';
 import { getCategoryExperience } from '../data/categoryExperiences';
@@ -35,6 +36,7 @@ interface StorefrontViewProps {
   openingTime?: string | null;
   closingTime?: string | null;
   storeTimezone?: string;
+  weeklyHours?: StoreWeeklyHours | null;
   isVerified?: boolean;
   storeRating?: PublicRatingSummary;
   categoryNames?: string[];
@@ -57,6 +59,7 @@ export function StorefrontView({
   openingTime = null,
   closingTime = null,
   storeTimezone = 'America/Managua',
+  weeklyHours = null,
   isVerified = false,
   storeRating,
   categoryNames,
@@ -78,28 +81,54 @@ export function StorefrontView({
   const [copiedLink, setCopiedLink] = useState(false);
   const [storeIsOpen, setStoreIsOpen] = useState<boolean | null>(null);
   useEffect(() => {
-    if (!openingTime || !closingTime) { setStoreIsOpen(null); return; }
+    if (!weeklyHours && (!openingTime || !closingTime)) { setStoreIsOpen(null); return; }
     const updateStatus = () => {
       try {
         const parts = new Intl.DateTimeFormat('en-GB', {
-          timeZone: storeTimezone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+          timeZone: storeTimezone, weekday: 'long', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
         }).formatToParts(new Date());
+        const weekday = String(parts.find((part) => part.type === 'weekday')?.value || '').toLowerCase() as StoreWeekday;
         const hour = Number(parts.find((part) => part.type === 'hour')?.value || 0);
         const minute = Number(parts.find((part) => part.type === 'minute')?.value || 0);
         const nowMinutes = hour * 60 + minute;
-        const [openHour, openMinute] = openingTime.slice(0, 5).split(':').map(Number);
-        const [closeHour, closeMinute] = closingTime.slice(0, 5).split(':').map(Number);
+        if (weeklyHours) {
+          const days: StoreWeekday[] = ['monday','tuesday','wednesday','thursday','friday','saturday','sunday'];
+          const dayIndex = days.indexOf(weekday);
+          const previousDay = days[(dayIndex + 6) % 7];
+          const today = weeklyHours[weekday];
+          const yesterday = weeklyHours[previousDay];
+          const toMinutes = (value: string) => {
+            const [h, m] = value.slice(0, 5).split(':').map(Number);
+            return h * 60 + m;
+          };
+          let isOpen = false;
+          if (today?.enabled && today.open && today.close) {
+            const open = toMinutes(today.open);
+            const close = toMinutes(today.close);
+            if (open < close) isOpen = nowMinutes >= open && nowMinutes < close;
+            else if (open > close) isOpen = nowMinutes >= open;
+          }
+          if (!isOpen && yesterday?.enabled && yesterday.open && yesterday.close) {
+            const open = toMinutes(yesterday.open);
+            const close = toMinutes(yesterday.close);
+            if (open > close && nowMinutes < close) isOpen = true;
+          }
+          setStoreIsOpen(isOpen);
+          return;
+        }
+        const [openHour, openMinute] = openingTime!.slice(0, 5).split(':').map(Number);
+        const [closeHour, closeMinute] = closingTime!.slice(0, 5).split(':').map(Number);
         const openMinutes = openHour * 60 + openMinute;
         const closeMinutes = closeHour * 60 + closeMinute;
-        setStoreIsOpen(openMinutes <= closeMinutes
+        setStoreIsOpen(openMinutes < closeMinutes
           ? nowMinutes >= openMinutes && nowMinutes < closeMinutes
-          : nowMinutes >= openMinutes || nowMinutes < closeMinutes);
+          : openMinutes > closeMinutes && (nowMinutes >= openMinutes || nowMinutes < closeMinutes));
       } catch { setStoreIsOpen(null); }
     };
     updateStatus();
     const timer = window.setInterval(updateStatus, 30000);
     return () => window.clearInterval(timer);
-  }, [openingTime, closingTime, storeTimezone]);
+  }, [openingTime, closingTime, storeTimezone, weeklyHours]);
 
   const radius = getRadiusClass(config.cardRadius);
   const categoryExperience = getCategoryExperience(config.storeCategory);
@@ -199,7 +228,7 @@ export function StorefrontView({
   const shareableStoreUrl = buildSocialPreviewUrl(config);
   const whatsappShareUrl = buildWhatsAppShareCatalogUrl(config, shareableStoreUrl);
 
-  const requestOnlyCategories = new Set(['viajes', 'inmobiliaria', 'hoteles', 'vehiculos', 'renta-autos', 'servicios', 'clinicas', 'talleres', 'construccion', 'transporte', 'educacion', 'eventos', 'fotografia', 'lavanderia', 'opticas', 'mascotas', 'imprenta']);
+  const requestOnlyCategories = new Set(['viajes', 'inmobiliaria', 'hoteles', 'vehiculos', 'renta-autos', 'servicios', 'clinicas', 'talleres', 'construccion', 'transporte', 'educacion', 'eventos', 'fotografia', 'lavanderia', 'opticas', 'imprenta']);
   const categoryAction = requestOnlyCategories.has(config.storeCategory || '')
     ? (config.storeCategory === 'inmobiliaria' ? 'Ver propiedad' : config.storeCategory === 'vehiculos' ? 'Ver vehículo' : config.storeCategory === 'renta-autos' ? 'Consultar renta' : config.storeCategory === 'hoteles' ? 'Ver habitación' : config.storeCategory === 'viajes' ? 'Consultar paquete' : config.storeCategory === 'clinicas' ? 'Ver servicio' : 'Solicitar información')
     : config.storeCategory === 'restaurante' || config.storeCategory === 'panaderia'
@@ -540,12 +569,15 @@ export function StorefrontView({
                     {items.length > 1 && <span className="shrink-0 text-[10px] text-[var(--ink-muted)]">Desliza para ver más <span aria-hidden="true">← →</span></span>}
                   </div>
                   <div className={`catalog-products-carousel catalog-products-layout catalog-products-layout--${productDisplayMode}`} data-product-display={productDisplayMode} aria-label={`Productos de ${section}`}>
-                    {items.map((product) => (
-                      <CategoryProductCard key={product.id} product={product} config={config} categoryId={config.storeCategory} layout={activeLayout} radius={radius}
-                        categoryAction={activeLayout === 'property-portal' ? 'Ver propiedad' : activeLayout === 'vehicle-market' ? 'Consultar vehículo' : activeLayout === 'travel-booking' ? 'Consultar paquete' : activeLayout === 'hotel-booking' ? 'Consultar habitación' : activeLayout === 'rental-car-booking' ? 'Consultar renta' : activeLayout === 'service-booking' ? 'Solicitar información' : categoryAction}
-                        requestOnly={requestOnlyCategories.has(config.storeCategory || '') || ['property-portal','vehicle-market','rental-car-booking','travel-booking','hotel-booking','service-booking'].includes(activeLayout)}
-                        onOpen={handleOpenProduct} onQuickAdd={onQuickAdd} onShare={(item) => void handleShareProduct(item)} />
-                    ))}
+                    {items.map((product) => {
+                      const veterinaryService = config.storeCategory === 'mascotas' && isVeterinaryServiceProduct(product);
+                      return (
+                        <CategoryProductCard key={product.id} product={product} config={config} categoryId={config.storeCategory} layout={activeLayout} radius={radius}
+                          categoryAction={veterinaryService ? 'Solicitar atención' : activeLayout === 'property-portal' ? 'Ver propiedad' : activeLayout === 'vehicle-market' ? 'Consultar vehículo' : activeLayout === 'travel-booking' ? 'Consultar paquete' : activeLayout === 'hotel-booking' ? 'Consultar habitación' : activeLayout === 'rental-car-booking' ? 'Consultar renta' : activeLayout === 'service-booking' ? 'Solicitar información' : categoryAction}
+                          requestOnly={requestOnlyCategories.has(config.storeCategory || '') || veterinaryService || ['property-portal','vehicle-market','rental-car-booking','travel-booking','hotel-booking','service-booking'].includes(activeLayout)}
+                          onOpen={handleOpenProduct} onQuickAdd={onQuickAdd} onShare={(item) => void handleShareProduct(item)} />
+                      );
+                    })}
                   </div>
                 </section>
               ))}

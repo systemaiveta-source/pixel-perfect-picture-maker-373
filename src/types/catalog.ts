@@ -10,6 +10,9 @@ export type StockStatus = 'available' | 'preorder' | 'out_of_stock';
 export type UserPlanId = 'free' | 'pro' | 'business' | 'enterprise';
 export type AccountStatus = 'active' | 'suspended';
 export type StoreStatus = 'active' | 'pending_approval' | 'suspended';
+export type StoreWeekday = 'monday' | 'tuesday' | 'wednesday' | 'thursday' | 'friday' | 'saturday' | 'sunday';
+export interface StoreDayHours { enabled: boolean; open: string; close: string; }
+export type StoreWeeklyHours = Record<StoreWeekday, StoreDayHours>;
 export type PaymentRequestStatus = 'pending' | 'approved' | 'rejected';
 export type OrderStatus =
   | 'pending'
@@ -167,6 +170,7 @@ export interface StoreRecord {
   openingTime?: string | null;
   closingTime?: string | null;
   storeTimezone?: string;
+  weeklyHours?: StoreWeeklyHours | null;
   storeAddress?: string;
   city?: string;
   region?: string;

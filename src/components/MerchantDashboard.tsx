@@ -75,6 +75,8 @@ import type {
   PlatformSettingsRecord,
   ProductRecord,
   StoreRecord,
+  StoreWeeklyHours,
+  StoreWeekday,
   StoreAgentRecord,
   StoreSettingsRecord,
   UserProfile,
@@ -93,6 +95,27 @@ import {
 import { ResilientImage } from './ResilientImage';
 import { StudioEditor, type StudioTab } from './StudioEditor';
 import { StoreCheckoutSettings } from './StoreCheckoutSettings';
+
+const STORE_WEEKDAYS: Array<{ key: StoreWeekday; label: string }> = [
+  { key: 'monday', label: 'Lunes' },
+  { key: 'tuesday', label: 'Martes' },
+  { key: 'wednesday', label: 'Miércoles' },
+  { key: 'thursday', label: 'Jueves' },
+  { key: 'friday', label: 'Viernes' },
+  { key: 'saturday', label: 'Sábado' },
+  { key: 'sunday', label: 'Domingo' },
+];
+
+function getInitialWeeklyHours(store: StoreRecord | null | undefined): StoreWeeklyHours {
+  if (store?.weeklyHours && typeof store.weeklyHours === 'object') return store.weeklyHours;
+  const enabled = Boolean(store?.openingTime && store?.closingTime);
+  return Object.fromEntries(STORE_WEEKDAYS.map(({ key }) => [key, {
+    enabled,
+    open: store?.openingTime?.slice(0, 5) || '',
+    close: store?.closingTime?.slice(0, 5) || '',
+  }])) as StoreWeeklyHours;
+}
+
 import { STORE_CATEGORIES } from '../data/storeCategories';
 import { supabase } from '../lib/supabase';
 import { StoreMembershipStatus } from './StoreMembershipStatus';
@@ -305,40 +328,44 @@ export function MerchantDashboard({
   const [error, setError] = useState<string | null>(null);
   const [savingStoreCategory, setSavingStoreCategory] = useState(false);
   const [storeCategoryMessage, setStoreCategoryMessage] = useState<string | null>(null);
-  const [openingTime, setOpeningTime] = useState('');
-  const [closingTime, setClosingTime] = useState('');
+  const [weeklyHours, setWeeklyHours] = useState<StoreWeeklyHours>(() => getInitialWeeklyHours(null));
   const [savingHours, setSavingHours] = useState(false);
   const [hoursMessage, setHoursMessage] = useState<string | null>(null);
 
   useEffect(() => {
-    setOpeningTime(store?.openingTime?.slice(0, 5) || '');
-    setClosingTime(store?.closingTime?.slice(0, 5) || '');
+    setWeeklyHours(getInitialWeeklyHours(store));
     setHoursMessage(null);
-  }, [store?.id, store?.openingTime, store?.closingTime]);
+  }, [store?.id, store?.openingTime, store?.closingTime, store?.weeklyHours]);
 
   const handleSaveStoreHours = async () => {
     if (!store || savingHours) return;
-    if (Boolean(openingTime) !== Boolean(closingTime)) {
-      setHoursMessage('Agrega ambas horas o deja los dos campos vacíos para desactivar el horario automático.');
-      return;
-    }
-    if (openingTime && closingTime && openingTime === closingTime) {
-      setHoursMessage('La hora de apertura y cierre no pueden ser iguales.');
-      return;
+    for (const { key, label } of STORE_WEEKDAYS) {
+      const day = weeklyHours[key];
+      if (!day?.enabled) continue;
+      if (!day.open || !day.close) {
+        setHoursMessage(`Completa la apertura y el cierre de ${label}, o desactiva ese día.`);
+        return;
+      }
+      if (day.open === day.close) {
+        setHoursMessage(`La apertura y el cierre de ${label} no pueden ser iguales.`);
+        return;
+      }
     }
     setSavingHours(true);
     setHoursMessage(null);
     try {
       const timezone = store.storeTimezone || Intl.DateTimeFormat().resolvedOptions().timeZone || 'America/Managua';
+      const firstOpenDay = STORE_WEEKDAYS.map(({ key }) => weeklyHours[key]).find((day) => day?.enabled && day.open && day.close);
       const { data, error: updateError } = await supabase.from('stores').update({
-        opening_time: openingTime || null,
-        closing_time: closingTime || null,
+        weekly_hours: weeklyHours,
+        opening_time: firstOpenDay?.open || null,
+        closing_time: firstOpenDay?.close || null,
         store_timezone: timezone,
       }).eq('id', store.id).select('id').maybeSingle();
       if (updateError) throw updateError;
       if (!data) throw new Error('No se guardó el horario. Verifica que tengas permiso para administrar esta tienda.');
-      setStore((current) => current ? { ...current, openingTime: openingTime || null, closingTime: closingTime || null, storeTimezone: timezone } : current);
-      setHoursMessage(openingTime ? 'Horario guardado. La tienda cambiará automáticamente entre Abierto y Cerrado.' : 'Horario automático desactivado.');
+      setStore((current) => current ? { ...current, weeklyHours, openingTime: firstOpenDay?.open || null, closingTime: firstOpenDay?.close || null, storeTimezone: timezone } : current);
+      setHoursMessage('Horario semanal guardado. La tienda mostrará Abierto o Cerrado según el día y la hora configurados.');
     } catch (cause) {
       setHoursMessage(cause instanceof Error ? cause.message : 'No se pudo guardar el horario.');
     } finally { setSavingHours(false); }
@@ -1847,17 +1874,28 @@ export function MerchantDashboard({
             <div className="flex items-start gap-3">
               <div className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-emerald-50 text-emerald-700"><Clock className="h-5 w-5" /></div>
               <div className="min-w-0 flex-1">
-                <h2 className="text-sm font-bold text-[#173D2B]">Horario de apertura y cierre</h2>
-                <p className="mt-1 text-xs text-[#66736A]">Define el horario diario. WhatsShop mostrará automáticamente “Abierto” o “Cerrado” en tu tienda pública según esta hora y su zona horaria.</p>
-                <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
-                  <label className="text-xs font-semibold text-[#34463A]">Hora de apertura
-                    <input type="time" value={openingTime} onChange={(event) => setOpeningTime(event.target.value)} className="mt-1.5 min-h-11 w-full rounded-lg border border-[#D7E0D8] bg-white px-3 text-sm text-[#20251F]" />
-                  </label>
-                  <label className="text-xs font-semibold text-[#34463A]">Hora de cierre
-                    <input type="time" value={closingTime} onChange={(event) => setClosingTime(event.target.value)} className="mt-1.5 min-h-11 w-full rounded-lg border border-[#D7E0D8] bg-white px-3 text-sm text-[#20251F]" />
-                  </label>
+                <h2 className="text-sm font-bold text-[#173D2B]">Días y horarios de atención</h2>
+                <p className="mt-1 text-xs text-[#66736A]">Configura cada día por separado. Puedes cerrar un día o establecer horas distintas para cada jornada.</p>
+                <div className="mt-4 space-y-2">
+                  {STORE_WEEKDAYS.map(({ key, label }) => {
+                    const day = weeklyHours[key] || { enabled: false, open: '', close: '' };
+                    return (
+                      <div key={key} className="grid grid-cols-1 items-center gap-2 rounded-lg border border-[#E4EAE5] bg-[#FAFCFA] p-3 sm:grid-cols-[minmax(110px,1fr)_minmax(110px,1fr)_minmax(110px,1fr)]">
+                        <label className="flex min-h-9 items-center gap-2 text-xs font-semibold text-[#34463A]">
+                          <input type="checkbox" checked={day.enabled} onChange={(event) => setWeeklyHours((current) => ({ ...current, [key]: { ...day, enabled: event.target.checked } }))} className="h-4 w-4 accent-[#17643D]" />
+                          {label}
+                        </label>
+                        <label className="text-[11px] font-medium text-[#66736A]">Abre
+                          <input type="time" disabled={!day.enabled} value={day.open} onChange={(event) => setWeeklyHours((current) => ({ ...current, [key]: { ...day, open: event.target.value } }))} className="mt-1 min-h-10 w-full rounded-lg border border-[#D7E0D8] bg-white px-2 text-sm text-[#20251F] disabled:opacity-40" />
+                        </label>
+                        <label className="text-[11px] font-medium text-[#66736A]">Cierra
+                          <input type="time" disabled={!day.enabled} value={day.close} onChange={(event) => setWeeklyHours((current) => ({ ...current, [key]: { ...day, close: event.target.value } }))} className="mt-1 min-h-10 w-full rounded-lg border border-[#D7E0D8] bg-white px-2 text-sm text-[#20251F] disabled:opacity-40" />
+                        </label>
+                      </div>
+                    );
+                  })}
                 </div>
-                <p className="mt-2 text-[11px] text-[#68766C]">Zona horaria: {store.storeTimezone || 'America/Managua'} · También admite horarios que pasan de medianoche.</p>
+                <p className="mt-2 text-[11px] text-[#68766C]">Zona horaria: {store.storeTimezone || 'America/Managua'} · Se admiten turnos que pasan de medianoche.</p>
                 <div className="mt-3 flex flex-wrap items-center gap-3">
                   <button type="button" onClick={() => void handleSaveStoreHours()} disabled={savingHours} className="min-h-10 rounded-lg bg-[#17643D] px-4 py-2 text-xs font-bold text-white disabled:opacity-60">{savingHours ? 'Guardando…' : 'Guardar horario'}</button>
                   {hoursMessage && <p role="status" className="text-xs text-[#315B3E]">{hoursMessage}</p>}
