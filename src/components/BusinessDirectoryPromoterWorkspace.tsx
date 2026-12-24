@@ -149,6 +149,20 @@ export function BusinessDirectoryPromoterWorkspace({
       setFeedback('Completa el nombre del comercio, la dirección y la ciudad.');
       return;
     }
+    // The form intentionally uses noValidate so optional browser-native fields
+    // cannot silently prevent this handler from running on mobile browsers.
+    const mapsUrl = form.google_maps_url.trim();
+    if (mapsUrl) {
+      try {
+        const parsedMapsUrl = new URL(mapsUrl);
+        if (parsedMapsUrl.protocol !== 'https:' && parsedMapsUrl.protocol !== 'http:') {
+          throw new Error('invalid protocol');
+        }
+      } catch {
+        setFeedback('El enlace de Google Maps debe ser una dirección válida que comience con https:// o http://.');
+        return;
+      }
+    }
     const isCash = directoryPaymentMethodId === 'promoter-cash';
     if (!isCash && !directoryReceiptPath) {
       setFeedback('Adjunta el comprobante para el pago del Directorio.');
@@ -301,9 +315,9 @@ export function BusinessDirectoryPromoterWorkspace({
         </header>
 
         <PromoterLocationTracker userId={userId} />
-        {feedback && <p role="status" className="rounded-xl border border-[#DDE6DB] bg-white p-3 text-sm">{feedback}</p>}
+        {feedback && <p role="status" aria-live="polite" className="rounded-xl border border-[#DDE6DB] bg-white p-3 text-sm">{feedback}</p>}
 
-        <form onSubmit={submit} className="space-y-4 rounded-2xl border border-[#E3EAE1] bg-white p-4 sm:p-6">
+        <form noValidate onSubmit={submit} className="space-y-4 rounded-2xl border border-[#E3EAE1] bg-white p-4 sm:p-6">
           <div className="flex items-center gap-2"><Store className="h-5 w-5 text-[#267A45]" /><h2 className="text-base font-bold">Datos del comercio</h2></div>
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="text-xs font-semibold sm:col-span-2">Nombre del comercio *
@@ -403,7 +417,7 @@ export function BusinessDirectoryPromoterWorkspace({
               {creatingStore ? 'Enviando solicitud…' : 'Crear tienda y enviar pago a aprobación'}
             </button>
           </div>
-          <button type="submit" disabled={saving || uploading || uploadingReceipt || creatingStore} className="min-h-11 w-full rounded-lg bg-[#1B5E3A] px-4 py-3 text-sm font-bold text-white disabled:opacity-50">
+          <button type="submit" aria-busy={saving} disabled={saving || uploading || uploadingReceipt || creatingStore} className="min-h-11 w-full rounded-lg bg-[#1B5E3A] px-4 py-3 text-sm font-bold text-white disabled:opacity-50">
             {saving ? 'Registrando comercio…' : 'Registrar únicamente en el Directorio'}
           </button>
           <p className="text-[11px] leading-5 text-[#788578]">El registro no publica el comercio automáticamente. La administración revisa los datos, pagos y membresía antes de activar su ficha pública.</p>
