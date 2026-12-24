@@ -225,6 +225,10 @@ export function BusinessDirectoryPromoterWorkspace({
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
+    if (directoryLookupStatus === 'searching' || directoryLookupStatus === 'multiple' || directoryMatch) {
+      setFeedback('Ya existe una coincidencia de este correo en el Directorio o la búsqueda aún no termina. Usa el registro existente para crear la tienda y evita duplicar el comercio.');
+      return;
+    }
     if (form.business_name.trim().length < 2 || !form.address.trim() || !form.city.trim()) {
       setFeedback('Completa el nombre del comercio, la dirección y la ciudad.');
       return;
@@ -512,7 +516,7 @@ export function BusinessDirectoryPromoterWorkspace({
             <h3 className="text-sm font-bold">Crear tienda WhatsShop para este propietario</h3>
             <p className="text-[11px] leading-5 text-[#697669]">El correo del propietario se captura en los datos del comercio. Si existe un registro del Directorio con ese correo, sus datos se cargan automáticamente. El plan de tienda se cobra por separado de la membresía del Directorio.</p>
             {directoryLookupStatus === 'searching' && <p role="status" className="text-xs text-[#697669]">Buscando comercio en el Directorio…</p>}
-            {directoryLookupStatus === 'found' && <p role="status" className="text-xs font-semibold text-emerald-700">Datos cargados desde el Directorio. Al crear la tienda quedará vinculada a esa afiliación.</p>}
+            {directoryLookupStatus === 'found' && <p role="status" className="text-xs font-semibold text-emerald-700">Datos cargados desde el Directorio. Al crear la tienda quedará vinculada a esa afiliación. Si necesitas corregirlos, edita primero el registro del Directorio.</p>}
             {directoryLookupStatus === 'linked' && <p role="status" className="text-xs font-semibold text-emerald-700">Este comercio ya tiene una tienda WhatsShop vinculada. No se creará otra.</p>}
             {directoryLookupStatus === 'not_found' && <p role="status" className="text-xs text-amber-700">No hay un registro del Directorio con ese correo. Se utilizarán los datos ingresados manualmente; la tienda necesitará una afiliación independiente para aparecer en el Directorio.</p>}
             {directoryLookupStatus === 'multiple' && <p role="alert" className="text-xs font-semibold text-red-700">Hay varios comercios del Directorio con ese correo. No se creará una tienda para evitar vincular el comercio equivocado.</p>}
