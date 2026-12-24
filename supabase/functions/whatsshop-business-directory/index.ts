@@ -47,7 +47,7 @@ Deno.serve(async (request: Request) => {
   const now = new Date().toISOString();
 
   const directoryQuery = new URLSearchParams({
-    select: "id,business_name,slug,category,description,logo_url,phone,whatsapp_number,address,city,region,country_code,latitude,longitude,google_maps_url",
+    select: "id,business_name,slug,category,description,logo_url,phone,whatsapp_number,address,city,region,country_code,latitude,longitude,google_maps_url,stores!left(store_name,store_category,tagline,logo_url,whatsapp_number,store_address,city,region,store_country_code,country_code,latitude,longitude)",
     membership_status: "eq.active",
     is_published: "eq.true",
     order: "business_name.asc",
@@ -108,7 +108,26 @@ Deno.serve(async (request: Request) => {
           google_maps_url: linkedEntry.google_maps_url || "",
         }];
       })
-    : (directoryRows || []);
+    : (directoryRows || []).map((entry) => {
+        const linkedStoreData = entry.stores as Array<Record<string, unknown>> | Record<string, unknown> | undefined;
+        const linkedStore = Array.isArray(linkedStoreData) ? linkedStoreData[0] : linkedStoreData;
+        return {
+          ...entry,
+          business_name: entry.business_name || linkedStore?.store_name || "",
+          category: entry.category || linkedStore?.store_category || "tienda",
+          description: entry.description || linkedStore?.tagline || "",
+          logo_url: entry.logo_url || linkedStore?.logo_url || "",
+          phone: entry.phone || linkedStore?.whatsapp_number || "",
+          whatsapp_number: entry.whatsapp_number || linkedStore?.whatsapp_number || "",
+          address: entry.address || linkedStore?.store_address || "",
+          city: entry.city || linkedStore?.city || "",
+          region: entry.region || linkedStore?.region || "",
+          country_code: entry.country_code || linkedStore?.store_country_code || linkedStore?.country_code || "+505",
+          latitude: entry.latitude ?? linkedStore?.latitude ?? null,
+          longitude: entry.longitude ?? linkedStore?.longitude ?? null,
+          google_maps_url: entry.google_maps_url || "",
+        };
+      });
 
   let filtered = businesses;
   if (filters.search) {
