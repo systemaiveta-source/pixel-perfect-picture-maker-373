@@ -275,7 +275,7 @@ export function BusinessDirectoryAdminManager() {
     <section className="space-y-5">
       <div className="rounded-xl border border-black/10 bg-white p-5 space-y-2">
         <div className="flex items-center gap-2"><Store className="h-5 w-5 text-[#1B5E3A]" /><h2 className="text-base font-semibold">Directorio nacional de comercios</h2></div>
-        <p className="text-xs text-[#5C5B57]">Administra comercios independientes y afiliaciones adicionales de tiendas WhatsShop. Tener una tienda activa no incluye la membresía del Directorio: cada comercio debe pagar ambas por separado para aparecer aquí.</p>
+        <p className="text-xs text-[#5C5B57]">Administra comercios independientes y afiliaciones adicionales de tiendas WhatsShop. Los comercios que también tienen tienda deben mantener ambas membresías por separado; pagar WhatsShop no activa el Directorio.</p>
         <div className="flex flex-wrap gap-3 text-xs"><span className="rounded-lg bg-[#F5F4F0] px-3 py-2">Membresía mensual: <b>C$100 (US$2.70) por comercio</b></span><span className="rounded-lg bg-[#F5F4F0] px-3 py-2">Aviso administrativo: <b>7 días antes</b></span></div>
         <div className="rounded-lg border border-[#E8D8A7] bg-[#FFF9E9] px-3 py-2 text-xs text-[#725719]">{entries.filter(entry => { const d = daysUntilExpiry(entry.membership_expires_at, now); return entry.membership_status === 'active' && d !== null && d >= 0 && d <= 7; }).length} membresías por vencer en los próximos 7 días · {entries.filter(entry => { const d = daysUntilExpiry(entry.membership_expires_at, now); return entry.membership_status === 'active' && d !== null && d < 0; }).length} vencidas sin renovación.</div>
       </div>
