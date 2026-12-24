@@ -59,7 +59,7 @@ Deno.serve(async (request: Request) => {
   if (filters.category) directoryQuery.set("category", `eq.${filters.category}`);
 
   const storesQuery = new URLSearchParams({
-    select: "id,store_name,slug,store_category,tagline,logo_url,whatsapp_number,store_address,city,region,store_country_code,country_code,latitude,longitude,business_directory_entries!inner(membership_status,is_published,membership_expires_at)",
+    select: "id,store_name,slug,store_category,tagline,logo_url,whatsapp_number,store_address,city,region,store_country_code,country_code,latitude,longitude,business_directory_entries!inner(business_name,category,description,logo_url,phone,whatsapp_number,address,city,region,country_code,latitude,longitude,google_maps_url,membership_status,is_published,membership_expires_at)",
     published: "eq.true",
     status: "eq.active",
     is_business_branch: "eq.false",
@@ -95,23 +95,28 @@ Deno.serve(async (request: Request) => {
   const storeRows = rawRows.find((rows) => Array.isArray(rows) && rows.some((row: Record<string, unknown>) => "store_name" in row)) as Array<Record<string, unknown>> | undefined;
 
   const businesses: Array<Record<string, unknown>> = [
-    ...(storeRows || []).map((store) => ({
-      id: `store:${store.id}`,
-      business_name: store.store_name,
-      slug: `tienda--${store.slug}`,
-      category: store.store_category || "tienda",
-      description: store.tagline || "",
-      logo_url: store.logo_url || "",
-      phone: store.whatsapp_number || "",
-      whatsapp_number: store.whatsapp_number || "",
-      address: store.store_address || "",
-      city: store.city || "",
-      region: store.region || "",
-      country_code: store.store_country_code || store.country_code || "+505",
-      latitude: store.latitude ?? null,
-      longitude: store.longitude ?? null,
-      google_maps_url: "",
-    })),
+    ...(storeRows || []).map((store) => {
+      const linkedEntry = Array.isArray(store.business_directory_entries)
+        ? store.business_directory_entries[0]
+        : store.business_directory_entries;
+      return {
+        id: `store:${store.id}`,
+        business_name: linkedEntry?.business_name || store.store_name,
+        slug: `tienda--${store.slug}`,
+        category: linkedEntry?.category || store.store_category || "tienda",
+        description: linkedEntry?.description || store.tagline || "",
+        logo_url: linkedEntry?.logo_url || store.logo_url || "",
+        phone: linkedEntry?.phone || store.whatsapp_number || "",
+        whatsapp_number: linkedEntry?.whatsapp_number || store.whatsapp_number || "",
+        address: linkedEntry?.address || store.store_address || "",
+        city: linkedEntry?.city || store.city || "",
+        region: linkedEntry?.region || store.region || "",
+        country_code: linkedEntry?.country_code || store.store_country_code || store.country_code || "+505",
+        latitude: linkedEntry?.latitude ?? store.latitude ?? null,
+        longitude: linkedEntry?.longitude ?? store.longitude ?? null,
+        google_maps_url: linkedEntry?.google_maps_url || "",
+      };
+    }),
     ...(directoryRows || []),
   ];
 
