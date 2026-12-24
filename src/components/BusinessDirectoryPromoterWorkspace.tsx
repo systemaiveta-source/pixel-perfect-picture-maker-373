@@ -134,6 +134,14 @@ export function BusinessDirectoryPromoterWorkspace({
   useEffect(() => { void load(); }, [load]);
 
   useEffect(() => {
+    if (window.location.hash !== '#crear-tienda-whatsapp') return;
+    const timer = window.setTimeout(() => {
+      document.getElementById('crear-tienda-whatsapp')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 80);
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  useEffect(() => {
     try {
       const message = window.sessionStorage.getItem('whatsshop-promoter-success');
       if (message) {
