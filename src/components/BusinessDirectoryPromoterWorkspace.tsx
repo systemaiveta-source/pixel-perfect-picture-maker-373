@@ -336,7 +336,7 @@ export function BusinessDirectoryPromoterWorkspace({
       setFeedback('Completa el nombre del comercio, la dirección y la ciudad antes de crear la tienda.');
       return;
     }
-    if (!form.whatsapp_number.trim()) {
+    if (!form.whatsapp_number.trim() && !directoryMatch) {
       setFeedback('Completa el WhatsApp del comercio.');
       return;
     }
