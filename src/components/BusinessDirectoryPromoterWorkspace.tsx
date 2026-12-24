@@ -448,7 +448,7 @@ export function BusinessDirectoryPromoterWorkspace({
               <input maxLength={100} value={form.owner_contact_name} onChange={e => setField('owner_contact_name', e.target.value)} className="mt-1 w-full rounded-lg border px-3 py-2.5 text-sm font-normal" />
             </label>
             <label className="text-xs font-semibold sm:col-span-2">Correo electrónico del propietario (para vincular la tienda WhatsShop)
-              <input type="email" value={ownerEmail} onChange={e => setOwnerEmail(e.target.value)} placeholder="propietario@correo.com" className="mt-1 w-full rounded-lg border px-3 py-2.5 text-sm font-normal" />
+              <input type="email" value={ownerEmail} onChange={e => { if (directoryMatch) setForm(initialForm); setDirectoryMatch(null); setDirectoryLookupStatus('idle'); setOwnerEmail(e.target.value); }} placeholder="propietario@correo.com" className="mt-1 w-full rounded-lg border px-3 py-2.5 text-sm font-normal" />
               <span className="mt-1 block text-[11px] font-normal text-[#697669]">Usa el mismo correo de la cuenta WhatsShop. Al ingresarlo, buscaremos los datos del comercio en el Directorio.</span>
             </label>
             <label className="text-xs font-semibold sm:col-span-2">Descripción breve
