@@ -129,7 +129,7 @@ export function BusinessDirectoryAdminManager() {
   const visibleEntries = useMemo(() => {
     const q = search.trim().toLocaleLowerCase();
     return q ? entries.filter((entry) =>
-      [entry.business_name, existingStores.find(store => store.id === entry.store_id)?.store_name, entry.category, entry.city, entry.address].some((value) => String(value || '').toLocaleLowerCase().includes(q))
+      [entry.business_name, existingStores.find(store => store.id === entry.store_id)?.store_name, entry.owner_email, entry.category, entry.city, entry.address].some((value) => String(value || '').toLocaleLowerCase().includes(q))
     ) : entries;
   }, [entries, search, existingStores]);
 
