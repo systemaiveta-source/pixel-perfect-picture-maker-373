@@ -130,6 +130,29 @@ export function BusinessDirectoryPromoterWorkspace({
   useEffect(() => { void load(); }, [load]);
 
   useEffect(() => {
+    try {
+      const message = window.sessionStorage.getItem('whatsshop-promoter-success');
+      if (message) {
+        window.sessionStorage.removeItem('whatsshop-promoter-success');
+        setFeedback(message);
+      }
+    } catch {
+      // The registration flow still works when browser storage is unavailable.
+    }
+  }, []);
+
+  const refreshAfterSuccessfulCreation = (message: string) => {
+    setFeedback(message);
+    try {
+      window.sessionStorage.setItem('whatsshop-promoter-success', message);
+      window.setTimeout(() => window.location.reload(), 1000);
+    } catch {
+      // Keep the success message visible and refresh the list when storage is blocked.
+      void load();
+    }
+  };
+
+  useEffect(() => {
     const email = ownerEmail.trim().toLowerCase();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       setDirectoryMatch(null);
@@ -302,6 +325,10 @@ export function BusinessDirectoryPromoterWorkspace({
         p_owner_email: ownerEmail.trim().toLowerCase(),
       });
       if (error) throw error;
+      const registration = data as { entry_id?: string; payment_request_id?: string } | null;
+      if (!registration?.entry_id || !registration?.payment_request_id) {
+        throw new Error('WhatsShop no confirmó la creación del registro del Directorio. No se limpiaron los datos para que puedas revisar e intentarlo de nuevo.');
+      }
       setForm(initialForm);
       setOwnerEmail('');
       setDirectoryMatch(null);
@@ -310,10 +337,9 @@ export function BusinessDirectoryPromoterWorkspace({
       setDirectoryReferenceNumber('');
       setStoreReceiptPath('');
       setStoreReferenceNumber('');
-      setFeedback(isCash
+      refreshAfterSuccessfulCreation(isCash
         ? '¡Directorio creado con éxito! Efectivo C$100 recibido por el promotor; membresía del Directorio activada.'
         : '¡Directorio creado con éxito! El comprobante fue enviado y el pago está pendiente de aprobación administrativa.');
-      await load();
     } catch (error) {
       setFeedback(error instanceof Error ? error.message : 'No se pudo registrar el comercio.');
     } finally {
@@ -323,6 +349,10 @@ export function BusinessDirectoryPromoterWorkspace({
 
 
   const createStoreForOwner = async () => {
+    if (directoryLookupStatus === 'searching') {
+      setFeedback('Estamos verificando el correo del propietario. Espera un momento y vuelve a pulsar Crear tienda.');
+      return;
+    }
     if (directoryLookupStatus === 'multiple') {
       setFeedback('Este correo tiene más de un comercio registrado en el Directorio. Debes resolver esa coincidencia antes de crear la tienda.');
       return;
@@ -383,8 +413,7 @@ export function BusinessDirectoryPromoterWorkspace({
       setDirectoryReferenceNumber('');
       setStoreReceiptPath('');
       setStoreReferenceNumber('');
-      setFeedback('¡Tienda creada con éxito! Se envió la solicitud del plan ' + selectedPlan.label + ' a Administración. La tienda permanecerá privada hasta la aprobación. Enlace: /tienda/' + row.store_slug);
-      await load();
+      refreshAfterSuccessfulCreation('¡Tienda creada con éxito! Se envió la solicitud del plan ' + selectedPlan.label + ' a Administración. La tienda permanecerá privada hasta la aprobación. Enlace: /tienda/' + row.store_slug);
     } catch (error) {
       setFeedback(error instanceof Error ? error.message : 'No se pudo crear la tienda.');
     } finally {
@@ -544,12 +573,12 @@ export function BusinessDirectoryPromoterWorkspace({
             <label className="block text-xs font-semibold">Número de referencia (opcional)
               <input value={storeReferenceNumber} onChange={e => setStoreReferenceNumber(e.target.value)} maxLength={120} className="mt-1 w-full rounded-lg border bg-white px-3 py-2.5 text-sm font-normal" />
             </label>
-            <button type="button" onClick={() => void createStoreForOwner()} disabled={creatingStore || uploading || uploadingReceipt || !subscriptionPlans.length || !paymentMethods.length || !storeReceiptPath || directoryLookupStatus === 'searching' || directoryLookupStatus === 'multiple' || Boolean(directoryMatch?.store_id)} className="min-h-11 w-full rounded-lg bg-[#174B32] px-4 py-3 text-sm font-bold text-white disabled:opacity-50">
-              {creatingStore ? 'Enviando solicitud…' : 'Crear tienda y enviar pago a aprobación'}
+            <button type="button" onClick={() => void createStoreForOwner()} aria-busy={creatingStore} disabled={creatingStore || uploading || uploadingReceipt} className="min-h-11 w-full rounded-lg bg-[#174B32] px-4 py-3 text-sm font-bold text-white disabled:opacity-50">
+              {creatingStore ? 'Creando tienda…' : 'Crear tienda'}
             </button>
           </div>
           <button type="submit" aria-busy={saving} disabled={saving || uploading || uploadingReceipt || creatingStore} className="min-h-11 w-full rounded-lg bg-[#1B5E3A] px-4 py-3 text-sm font-bold text-white disabled:opacity-50">
-            {saving ? 'Registrando comercio…' : 'Registrar únicamente en el Directorio'}
+            {saving ? 'Creando directorio…' : 'Crear directorio'}
           </button>
           <p className="text-[11px] leading-5 text-[#788578]">El registro no publica el comercio automáticamente. La administración revisa los datos, pagos y membresía antes de activar su ficha pública.</p>
         </form>
