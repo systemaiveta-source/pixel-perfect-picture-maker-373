@@ -96,9 +96,8 @@ Deno.serve(async (request: Request) => {
 
   const businesses: Array<Record<string, unknown>> = [
     ...(storeRows || []).map((store) => {
-      const linkedEntry = Array.isArray(store.business_directory_entries)
-        ? store.business_directory_entries[0]
-        : store.business_directory_entries;
+      const linkedEntries = store.business_directory_entries as Array<Record<string, unknown>> | Record<string, unknown> | undefined;
+      const linkedEntry = Array.isArray(linkedEntries) ? linkedEntries[0] : linkedEntries;
       return {
         id: `store:${store.id}`,
         business_name: linkedEntry?.business_name || store.store_name,
