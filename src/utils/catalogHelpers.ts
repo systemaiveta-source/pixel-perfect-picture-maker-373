@@ -9,6 +9,14 @@ import type {
 import { getCategoryExperience } from '../data/categoryExperiences';
 import { getRestaurantSelectedOptions, getRestaurantSelectionPrice, getRestaurantUnitBasePrice, parseRestaurantOptionGroups } from './restaurantOptions';
 
+export function isVeterinaryServiceProduct(product: Pick<CatalogProduct, 'name' | 'categoryData'>): boolean {
+  const data = product.categoryData || {};
+  const explicitType = [data.itemType, data.item_type, data.productType, data.product_type, data.serviceType, data.service_type]
+    .some((value) => /^(service|servicio)$/i.test(String(value || '').trim()));
+  return explicitType || Boolean(String(data.service_duration || '').trim() || String(data.service_type || '').trim())
+    || /^(consulta|servicio|atenci[oó]n)\b/i.test(String(product.name || '').trim());
+}
+
 export const DEFAULT_PUBLIC_APP_ORIGIN = 'https://whatsshop.app';
 export const SOCIAL_PREVIEW_FUNCTION_URL = 'https://uozukxwezkqpfhjlzwjz.supabase.co/functions/v1/social-preview';
 
