@@ -7,10 +7,11 @@ import type { StoreRecord, UserProfile } from '../types/catalog';
 interface AdminStoreEditorProps {
   slug: string;
   onNavigate: (path: string) => void;
+  onSignOut: () => Promise<void>;
   isCloser?: boolean;
 }
 
-export function AdminStoreEditor({ slug, onNavigate, isCloser = false }: AdminStoreEditorProps) {
+export function AdminStoreEditor({ slug, onNavigate, onSignOut, isCloser = false }: AdminStoreEditorProps) {
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [store, setStore] = useState<StoreRecord | null>(null);
   const [loading, setLoading] = useState(true);
@@ -108,8 +109,8 @@ export function AdminStoreEditor({ slug, onNavigate, isCloser = false }: AdminSt
         onRefreshStores={async () => {}}
         onUpdateProfileLocal={(patch) => setProfile((current) => current ? { ...current, ...patch } : current)}
         onCreateNewStore={() => onNavigate(isCloser ? '/closer' : '/admin')}
-        onSignOut={async () => onNavigate(isCloser ? '/closer' : '/admin')}
-        signOutLabel="Salir del modo de soporte"
+        onSignOut={onSignOut}
+        signOutLabel="Cerrar sesión"
         onNavigate={onNavigate}
         respectPlanEntitlements={slug === 'la-psadita'}
       />
