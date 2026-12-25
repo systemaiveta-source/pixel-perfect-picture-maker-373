@@ -38,7 +38,7 @@ const money = (price: number, currency?: string) => {
 
 const normalizeSearchText = (value: unknown) => String(value || '')
   .normalize('NFD')
-  .replace(/[\\u0300-\\u036f]/g, '')
+  .replace(/[\u0300-\u036f]/g, '')
   .toLocaleLowerCase('es')
   .replace(/[^a-z0-9]+/g, ' ')
   .trim();
@@ -60,7 +60,7 @@ const CATEGORY_SEARCH_ALIASES: Record<string, string[]> = {
 };
 
 const searchTokensMatch = (query: string, fields: unknown[]) => {
-  const tokens = normalizeSearchText(query).split(/\\s+/).filter(Boolean);
+  const tokens = normalizeSearchText(query).split(/\s+/).filter(Boolean);
   if (!tokens.length) return true;
   const searchable = normalizeSearchText(fields.filter(Boolean).join(' '));
   return tokens.every((token) => searchable.includes(token));
