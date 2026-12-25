@@ -31,11 +31,10 @@ export function AdminSalesAgentDashboardView({ userId, onClose }: { userId: stri
   const total = (data?.commissions || []).filter(item => item.status !== 'reversed')
     .reduce((sum, item) => sum + Number(item.commission_amount_usd || 0), 0);
   const totalNio = (data?.commissions || []).filter(item => item.status !== 'reversed')
-    .reduce((sum, item) => sum + Number(item.commission_amount_nio || 0), 0);
+    .reduce((sum, item) => sum + (Number(item.commission_amount_nio || 0) > 0 ? Number(item.commission_amount_nio) : Number(item.commission_amount_usd || 0) * 37), 0);
   const available = (data?.commissions || []).filter(item => item.status === 'available')
     .reduce((sum, item) => sum + Number(item.commission_amount_usd || 0), 0);
-  const availableNio = (data?.commissions || []).filter(item => item.status === 'available')
-    .reduce((sum, item) => sum + Number(item.commission_amount_nio || 0), 0);
+  const availableNio = available * 37;
 
   return (
     <section className="rounded-xl border-2 border-emerald-800/20 bg-white p-4 sm:p-5 space-y-4">
@@ -59,7 +58,7 @@ export function AdminSalesAgentDashboardView({ userId, onClose }: { userId: stri
           <p>Código de referido: {data.agent.referral_code}</p>
         </div>
         <div className="grid gap-3 sm:grid-cols-3">
-          <article className="rounded-lg border p-3"><p className="text-xs text-[#5C5B57]">Comisiones generadas</p><p className="mt-1 text-xl font-semibold tabular-nums">C${totalNio.toFixed(2)}</p><p className="text-[11px] text-[#5C5B57]">Equivalente histórico: ${total.toFixed(2)} USD</p></article>
+          <article className="rounded-lg border p-3"><p className="text-xs text-[#5C5B57]">Comisiones generadas</p><p className="mt-1 text-xl font-semibold tabular-nums">C${totalNio.toFixed(2)}</p><p className="text-[11px] text-[#5C5B57]">Equivalente de retiro: ${total.toFixed(2)} USD</p></article>
           <article className="rounded-lg border p-3"><p className="text-xs text-[#5C5B57]">Saldo disponible</p><p className="mt-1 text-xl font-semibold tabular-nums">C${availableNio.toFixed(2)}</p><p className="text-[11px] text-[#5C5B57]">Equivalente para retiro: ${available.toFixed(2)} USD</p></article>
           <article className="rounded-lg border p-3"><p className="text-xs text-[#5C5B57]">Tiendas referidas</p><p className="mt-1 text-xl font-semibold tabular-nums">{data.referrals.length}</p></article>
         </div>
