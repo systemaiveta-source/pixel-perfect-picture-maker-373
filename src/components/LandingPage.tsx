@@ -1,6 +1,6 @@
 import {
   ArrowRight, ChevronLeft, ChevronRight, ClipboardList, Compass, Heart, Home, LayoutDashboard,
-  LogIn, LogOut, MapPin, Plus, Search, ShoppingBag, Smartphone, Store, UserRound, Share2, X,
+  LogIn, MapPin, Plus, Search, ShoppingBag, Smartphone, Store, UserRound, X,
 } from 'lucide-react';
 import type { AppUser } from '../types/auth';
 import { useEffect, useMemo, useRef, useState, type PointerEvent, type MouseEvent, type WheelEvent } from 'react';
@@ -59,7 +59,7 @@ const distanceBetween = (store: StoreRecord, buyer: { latitude: number; longitud
 };
 
 export function LandingPage({
-  user, profile: _profile, stores, isAdmin, authLoading, onSignOut, onNavigate,
+  user, profile: _profile, stores, authLoading, onNavigate,
 }: LandingPageProps) {
   const [directory, setDirectory] = useState<StoreRecord[]>([]);
   const [marketplaceProducts, setMarketplaceProducts] = useState<PublicMarketplaceProduct[]>([]);
