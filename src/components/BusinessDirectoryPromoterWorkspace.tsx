@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import { LogOut, MapPin, Store } from 'lucide-react';
+import { ArrowLeft, ExternalLink, LogOut, MapPin, MessageCircle, Store } from 'lucide-react';
 import { STORE_CATEGORIES } from '../data/storeCategories';
 import { getSubscriptionConfiguration } from '../lib/catalogService';
 import type { PaymentMethodConfig, SubscriptionPlanConfig } from '../types/catalog';
@@ -529,11 +529,11 @@ export function BusinessDirectoryPromoterWorkspace({
     <main className="min-h-screen bg-[#F7F8F5] px-4 py-5 text-[#202820] sm:px-6">
       <div className="mx-auto max-w-4xl space-y-5">
         <header className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#E3EAE1] bg-white p-4">
-          <div>
+          <div className="flex min-w-0 items-center gap-3"><button type="button" onClick={() => window.location.assign('/agente')} aria-label="Volver al panel de promotores" title="Volver atrás" className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border"><ArrowLeft className="h-5 w-5" /></button><div>
             <p className="text-xs font-semibold text-[#267A45]">WhatsShop · Acceso exclusivo</p>
             <h1 className="text-xl font-black">Registro de comercios del Directorio</h1>
             <p className="mt-1 text-xs text-[#697669]">Registra comercios en el Directorio o crea directamente una tienda WhatsShop para un propietario que ya tenga una cuenta activa.</p>
-          </div>
+          </div></div>
           <button type="button" onClick={() => void onSignOut()} className="inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-xs font-semibold">
             <LogOut className="h-4 w-4" />Salir
           </button>
@@ -677,7 +677,7 @@ export function BusinessDirectoryPromoterWorkspace({
             : !submissions.length ? <p className="text-sm text-[#697669]">Todavía no has registrado comercios.</p>
             : submissions.map(item => <article key={item.id} className="flex flex-wrap items-center justify-between gap-3 border-b py-3 last:border-0">
               <div><p className="text-sm font-semibold">{item.business_name}</p><p className="text-xs text-[#697669]">{item.city} · {new Date(item.created_at).toLocaleDateString()}</p></div>
-              <div className="flex flex-wrap items-center gap-2"><span className="rounded-full bg-[#F5F8F3] px-3 py-1 text-xs font-semibold">{item.is_published ? 'Publicado' : item.membership_status === 'pending' ? 'Pendiente de revisión' : item.membership_status}</span><button type="button" onClick={() => inviteToCreateStore(item)} className="rounded-lg bg-[#1B5E3A] px-3 py-2 text-xs font-semibold text-white">Invitar a crear tienda WhatsShop</button></div>
+              <div className="flex flex-wrap items-center gap-2"><span className="rounded-full bg-[#F5F8F3] px-3 py-1 text-xs font-semibold">{item.is_published ? 'Publicado' : item.membership_status === 'pending' ? 'Pendiente de revisión' : item.membership_status}</span>{(item.whatsapp_number || item.phone) && <a href={`https://wa.me/${(item.whatsapp_number || item.phone).replace(/\\D/g, '')}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 rounded-lg border border-[#1B5E3A]/20 px-3 py-2 text-xs font-semibold text-[#1B5E3A]"><MessageCircle className="h-3.5 w-3.5"/>WhatsApp</a>}<button type="button" onClick={() => inviteToCreateStore(item)} className="rounded-lg bg-[#1B5E3A] px-3 py-2 text-xs font-semibold text-white">Invitar a crear tienda WhatsShop</button></div>
             </article>)}
         </section>
         <p className="text-center text-[11px] text-[#899389]">Área privada para promotores autorizados por WhatsShop.</p>
