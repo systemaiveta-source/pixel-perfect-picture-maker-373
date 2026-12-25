@@ -128,6 +128,7 @@ import { CategoryWorkspace } from './CategoryWorkspace';
 import { BusinessBranchesManager } from './BusinessBranchesManager';
 import { ActivePromotionBanner } from './ActivePromotionBanner';
 import { RefreshScreenButton } from './RefreshScreenButton';
+import { StorePickupLocationEditor } from './StorePickupLocationEditor';
 
 interface MerchantDashboardProps {
   profile: UserProfile;
@@ -2275,6 +2276,11 @@ export function MerchantDashboard({
               activeOrders={activeOrderCount}
               onOpenProducts={() => { setEditorInitialTab('products'); setSection('editor'); }}
               onOpenOrders={() => setSection('orders')}
+            />
+            <StorePickupLocationEditor
+              key={store.id}
+              store={store}
+              onSaved={() => { void onRefreshStores(); }}
             />
             {/* 4 KPI Cards */}
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
