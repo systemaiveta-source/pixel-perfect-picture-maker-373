@@ -29,9 +29,15 @@ Deno.serve(async (req: Request) => {
   if (!url || !serviceKey) return json({ error: "Marketplace service unavailable." }, 503);
 
   const params = new URL(req.url).searchParams;
-  // Ober must receive storefronts only. The combined directory view remains
-  // available to WhatsShop Go when the request originates from WhatsShop.
-  const includeDirectoryEntries = origin === "https://whatsshop.app" || origin === "https://www.whatsshop.app";
+  // Explicit scope keeps each Ober experience separate. Ober Eats requests
+  // stores_only; Ober's general destination search requests all. WhatsShop Go
+  // retains its historical combined result by default.
+  const isOberOrigin = origin === "https://oberr.app" || origin === "https://www.oberr.app";
+  const isWhatsShopOrigin = origin === "https://whatsshop.app" || origin === "https://www.whatsshop.app";
+  const requestedScope = params.get("scope");
+  const includeDirectoryEntries = isOberOrigin
+    ? requestedScope === "all"
+    : isWhatsShopOrigin && requestedScope !== "stores_only";
   const search = (params.get("q") || "").trim().slice(0, 60).replace(/[%,()]/g, "");
   const category = (params.get("category") || "").trim().slice(0, 40);
   const country = (params.get("country") || "").trim().toUpperCase().slice(0, 4);
