@@ -22,7 +22,7 @@ function Harness() {
   const [entry, setEntry] = useState({ tab: 'inventory' as const, notice: '' });
   const back = (notice = '') => { setEditId(''); setEntry({ tab: 'inventory', notice }); };
   if (editId) return <StudioEditor store={store} profile={profile} config={storeToCatalogConfig(store, settings)} products={records.map(recordToCatalogProduct)} categories={categories}
-    planLimits={getPlanLimits('free')} saveStatus="idle" initialTab="products" onUpdateConfig={() => {}}
+    planLimits={getPlanLimits('free')} saveStatus="idle" initialTab="products" allowAdvanced={false} onUpdateConfig={() => {}}
     onSaveProduct={async (product: CatalogProduct, isNew: boolean) => { const saved = await upsertProductRecord(store, product, isNew); setRecords((c) => c.map((r) => r.id === saved.id ? saved : r)); }}
     onToggleProductPublication={async () => {}} onDeleteProduct={async () => {}} onDuplicateProduct={async () => {}} onImportProducts={async () => {}} onApplyCsvProducts={async () => {}}
     onSaveCategory={async () => {}} onDeleteCategory={async () => {}} onStorageAdded={() => {}} onExportStoreJson={() => {}} onImportStoreJson={async () => {}} onOpenPublicStore={() => {}}
