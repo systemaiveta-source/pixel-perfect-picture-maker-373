@@ -29,6 +29,9 @@ Deno.serve(async (req: Request) => {
   if (!url || !serviceKey) return json({ error: "Marketplace service unavailable." }, 503);
 
   const params = new URL(req.url).searchParams;
+  // Ober must receive storefronts only. The combined directory view remains
+  // available to WhatsShop Go when the request originates from WhatsShop.
+  const includeDirectoryEntries = origin === "https://whatsshop.app" || origin === "https://www.whatsshop.app";
   const search = (params.get("q") || "").trim().slice(0, 60).replace(/[%,()]/g, "");
   const category = (params.get("category") || "").trim().slice(0, 40);
   const country = (params.get("country") || "").trim().toUpperCase().slice(0, 4);
@@ -52,7 +55,13 @@ Deno.serve(async (req: Request) => {
     .eq("is_published", true).eq("membership_status", "active")
     .order("created_at", { ascending: false }).limit(500);
 
-  const [{ data: stores, error: storeError }, { data: entries, error: directoryError }] = await Promise.all([storeQuery, directoryQuery]);
+  const directoryResult = includeDirectoryEntries
+    ? await directoryQuery
+    : { data: [], error: null };
+  const [{ data: stores, error: storeError }, { data: entries, error: directoryError }] = await Promise.all([
+    storeQuery,
+    Promise.resolve(directoryResult),
+  ]);
   if (storeError || directoryError) {
     console.error("Ober marketplace directory query failed", {
       storeCode: storeError?.code, directoryCode: directoryError?.code,
@@ -89,7 +98,7 @@ Deno.serve(async (req: Request) => {
       directoryMembershipExpiresAt: membership?.membership_expires_at || null,
     });
   });
-  const directoryResults = eligibleEntries.filter((entry) => !entry.store_id).map((entry) => ({
+  const directoryResults = includeDirectoryEntries ? eligibleEntries.filter((entry) => !entry.store_id).map((entry) => ({
     id: entry.id, name: entry.business_name, slug: entry.slug,
     category: entry.category || "otros", tagline: "", description: entry.description || "",
     logoUrl: entry.logo_url || "", city: entry.city || "", region: entry.region || "",
@@ -97,7 +106,7 @@ Deno.serve(async (req: Request) => {
     phone: entry.phone || "", whatsappNumber: entry.whatsapp_number || "",
     googleMapsUrl: entry.google_maps_url || "", countryCode: entry.country_code || "",
     hasStore: false, source: "directory", isBusinessBranch: false,
-  }));
+  })) : [];
   const results = [...storeResults, ...directoryResults]
     .sort((a, b) => a.name.localeCompare(b.name, "es"))
     .slice(0, limit * 2);
