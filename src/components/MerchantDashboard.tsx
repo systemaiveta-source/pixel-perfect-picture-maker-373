@@ -1651,6 +1651,7 @@ export function MerchantDashboard({
         planLimits={planLimits}
         saveStatus={saveStatus}
         initialTab={editorInitialTab}
+        allowAdvanced={canAccessModule('advanced', 'view') && canAccessModule('inventory', 'edit')}
         onUpdateConfig={handleUpdateConfig}
         onSaveProduct={handleSaveProduct}
         onToggleProductPublication={handleToggleProductPublication}
