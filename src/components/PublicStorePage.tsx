@@ -928,6 +928,7 @@ export function PublicStorePage({
         agentActionToken={urlAgentActionToken}
         ownerActionToken={urlOwnerActionToken}
         isStoreOwner={Boolean(currentUid && bundle.store.ownerUid === currentUid)}
+        onOberDeliveryReady={() => setTrackerOpen(true)}
       />
     </>
   );

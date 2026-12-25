@@ -33,6 +33,7 @@ interface OrderTrackerModalProps {
   agentActionToken?: string;
   ownerActionToken?: string;
   isStoreOwner?: boolean;
+  onOberDeliveryReady?: () => void;
 }
 
 const TRACKING_STEPS: { status: OrderStatus; label: string }[] = [
@@ -58,6 +59,7 @@ export function OrderTrackerModal({
   agentActionToken = '',
   ownerActionToken = '',
   isStoreOwner = false,
+  onOberDeliveryReady,
 }: OrderTrackerModalProps) {
   const [activeOrderId, setActiveOrderId] = useState(
     initialOrderId || recentOrderIds[0] || ''
@@ -72,7 +74,7 @@ export function OrderTrackerModal({
   const [agentNote, setAgentNote] = useState('');
   const [agentUpdating, setAgentUpdating] = useState(false);
   const [agentError, setAgentError] = useState('');
-  const oberTrackingRedirectedRef = useRef('');
+  const notifiedOberDeliveryFor = useRef('');
 
   useEffect(() => {
     // Keep the customer's latest order observable even while the tracker panel
@@ -109,6 +111,12 @@ export function OrderTrackerModal({
       (rec) => {
         setTracking(rec);
         setLoading(false);
+        const deliveryStatus = rec?.oberDelivery?.status || '';
+        const dispatchedStatuses = ['searching', 'assigned', 'accepted', 'at_pickup', 'picked_up', 'in_transit', 'no_driver'];
+        if (!isStoreOwner && !agentActionToken && !ownerActionToken && rec?.id && dispatchedStatuses.includes(deliveryStatus) && notifiedOberDeliveryFor.current !== rec.id) {
+          notifiedOberDeliveryFor.current = rec.id;
+          onOberDeliveryReady?.();
+        }
       },
       () => {
         setError('No se pudo consultar el estado del pedido.');
@@ -117,29 +125,7 @@ export function OrderTrackerModal({
     );
 
     return () => unsubscribe();
-  }, [open, activeOrderId, storeSlug, isStoreOwner, agentActionToken, ownerActionToken]);
-
-  useEffect(() => {
-    if (isStoreOwner || agentActionToken || ownerActionToken || !tracking?.trackingCode || !tracking.storeId) return;
-    const status = tracking.oberDelivery?.status;
-    // Open Ober as soon as the customer's Ober delivery order is trackable,
-    // including merchant review and the waiting-for-driver stage.
-    if (!status || !['awaiting_merchant', 'awaiting_dispatch', 'searching', 'no_driver', 'accepted', 'at_pickup', 'picked_up', 'in_transit'].includes(status)) return;
-    if (oberTrackingRedirectedRef.current === tracking.id) return;
-    if (!/^[0-9a-f-]{36}$/i.test(tracking.trackingCode) || !/^[0-9a-f-]{36}$/i.test(tracking.storeId)) return;
-    oberTrackingRedirectedRef.current = tracking.id;
-    const query = new URLSearchParams({ tracking_code: tracking.trackingCode, store_id: tracking.storeId });
-    const target = 'https://oberr.app/delivery?' + query.toString();
-    if (window.parent !== window) {
-      window.parent.postMessage({
-        type: 'WHATSShop_OBER_DELIVERY_TRACKING',
-        tracking_code: tracking.trackingCode,
-        store_id: tracking.storeId,
-      }, 'https://oberr.app');
-    } else {
-      window.location.assign(target);
-    }
-  }, [isStoreOwner, agentActionToken, ownerActionToken, tracking?.id, tracking?.trackingCode, tracking?.storeId, tracking?.oberDelivery?.status]);
+  }, [open, activeOrderId, storeSlug, isStoreOwner, agentActionToken, ownerActionToken, onOberDeliveryReady]);
 
   if (!open) return null;
 
@@ -500,21 +486,15 @@ export function OrderTrackerModal({
                       </div>
                       <div className="overflow-hidden rounded-xl border border-[var(--hairline)]">
                         <iframe
-                          title="Ubicación en vivo del conductor Ober"
-                          src={`https://www.google.com/maps?q=${tracking.oberDelivery.location.latitude},${tracking.oberDelivery.location.longitude}&z=16&output=embed`}
+                          title="Mapa de navegación y seguimiento del conductor Ober"
+                          src={`https://oberr.app/delivery?tracking_code=${encodeURIComponent(tracking.trackingCode)}&store_id=${encodeURIComponent(tracking.storeId)}&embed=map`}
                           loading="lazy"
-                          referrerPolicy="no-referrer-when-downgrade"
-                          className="w-full h-56 border-0"
+                          allow="geolocation"
+                          referrerPolicy="strict-origin-when-cross-origin"
+                          className="w-full h-[420px] border-0"
                         />
                       </div>
-                      <a
-                        href={`https://www.google.com/maps/search/?api=1&query=${tracking.oberDelivery.location.latitude},${tracking.oberDelivery.location.longitude}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex min-h-[38px] items-center justify-center rounded-lg bg-[var(--accent)] px-3 text-xs font-semibold text-[var(--accent-ink)]"
-                      >
-                        Ver ubicación en Google Maps
-                      </a>
+
                     </div>
                   )}
                   {tracking.oberDelivery.status === 'delivered' && (
