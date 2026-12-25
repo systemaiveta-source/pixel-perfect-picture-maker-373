@@ -22,9 +22,10 @@ export function SalesAgentDashboard({ userId, onSignOut, isCloser = false, hasDi
  const total=(data?.commissions||[]).filter(c=>c.status!=='reversed').reduce((s,c)=>s+Number(c.commission_amount_usd||0),0);
  const totalNio=(data?.commissions||[]).filter(c=>c.status!=='reversed').reduce((s,c)=>s+(Number(c.commission_amount_nio||0)>0?Number(c.commission_amount_nio):Number(c.commission_amount_usd||0)*37),0);
  const availableCommission=(data?.commissions||[]).filter(c=>c.status==='available').reduce((s,c)=>s+Number(c.commission_amount_usd||0),0);
+ const availableCommissionNio=(data?.commissions||[]).filter(c=>c.status==='available').reduce((s,c)=>s+(Number(c.commission_amount_nio||0)>0?Number(c.commission_amount_nio):Number(c.commission_amount_usd||0)*37),0);
  const reserved=(data?.withdrawals||[]).filter(w=>['pending','approved','paid'].includes(w.status)).reduce((s,w)=>s+Number(w.amount_usd||0),0);
  const available=Math.max(0,availableCommission-reserved);
- const availableNio=available*37;
+ const availableNio=Math.max(0,availableCommissionNio-reserved*37);
  const url=data?window.location.origin+'/crear?ref='+encodeURIComponent(data.agent.referral_code):'';
  const copyReferralLink=async()=>{try{await navigator.clipboard.writeText(url);setNotice('Enlace copiado. Envíalo al propietario para que cree su tienda desde su propia cuenta WhatsShop.');}catch{setError('No se pudo copiar el enlace. Puedes copiarlo desde Herramientas de gestión.');}};
  if(error&&!data)return <main className="sales-agent-dashboard min-h-screen bg-[#FAF9F6] p-5 flex items-center justify-center"><section className="max-w-md w-full rounded-xl bg-white border border-black/10 p-6 space-y-3"><h1 className="text-lg font-semibold">Acceso de promotor</h1><p className="text-sm text-red-700">{error}</p><button onClick={()=>void onSignOut()} className="rounded-lg border px-4 py-2 text-sm">Cerrar sesión</button></section></main>;
