@@ -41,6 +41,8 @@ Deno.serve(async (req: Request) => {
   const search = (params.get("q") || "").trim().slice(0, 60).replace(/[%,()]/g, "");
   const category = (params.get("category") || "").trim().slice(0, 40);
   const country = (params.get("country") || "").trim().toUpperCase().slice(0, 4);
+  const countryCallingCode = (params.get("country_calling_code") || "").trim().slice(0, 5);
+  const validCountryCallingCode = /^\\+[0-9]{1,4}$/.test(countryCallingCode);
   const limit = Math.min(100, Math.max(1, Number.parseInt(params.get("limit") || "50", 10) || 50));
   const latitude = Number(params.get("lat"));
   const longitude = Number(params.get("lon"));
@@ -48,7 +50,7 @@ Deno.serve(async (req: Request) => {
   const radiusKm = radiusParam === null ? 0 : Number(radiusParam);
   const geoFilter = radiusParam !== null;
   if (geoFilter && (
-    !/^[A-Z]{2}$/.test(country) ||
+    !/^[A-Z]{2}$/.test(country) || !validCountryCallingCode ||
     !Number.isFinite(latitude) || latitude < -90 || latitude > 90 ||
     !Number.isFinite(longitude) || longitude < -180 || longitude > 180 ||
     !Number.isFinite(radiusKm) || radiusKm <= 0 || radiusKm > 50
@@ -72,7 +74,11 @@ Deno.serve(async (req: Request) => {
     .or(`subscription_expires_at.is.null,subscription_expires_at.gt.${now}`)
     .order("created_at", { ascending: false }).limit(limit);
   if (category) storeQuery = storeQuery.eq("store_category", category);
-  if (country) storeQuery = storeQuery.or(`store_country_code.eq.${country},country_code.eq.${country}`);
+  if (country) {
+    const countryFilters = [`store_country_code.eq.${country}`, `country_code.eq.${country}`];
+    if (validCountryCallingCode) countryFilters.push(`store_country_code.eq.${countryCallingCode}`, `country_code.eq.${countryCallingCode}`);
+    storeQuery = storeQuery.or(countryFilters.join(","));
+  }
   if (geoFilter) {
     const latDelta = radiusKm / 111.32;
     const lonDelta = radiusKm / (111.32 * Math.max(0.1, Math.cos(latitude * Math.PI / 180)));
