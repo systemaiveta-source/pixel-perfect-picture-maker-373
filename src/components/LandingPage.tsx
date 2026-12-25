@@ -318,34 +318,23 @@ export function LandingPage({
               <img src="/whatsshop-logo.svg?v=20261203-official-v3" alt="WhatsShop" className="whatsshop-brand-logo whatsshop-brand-logo--dark block w-auto object-contain" />
             </span>
           </button>
-          <label className="landing-country-search flex min-w-0 items-center gap-2 rounded-full border border-white/50 bg-white px-3 text-[#174D39] shadow-sm">
-            <MapPin className="h-4 w-4 shrink-0 text-[#267A45]" />
-            <select value={countryFilter} onChange={(event) => setCountryFilter(event.target.value)} aria-label="Buscar tiendas por país" className="min-w-0 w-full cursor-pointer border-0 bg-transparent text-xs font-bold text-[#174D39] outline-none">
-              <option value="all">Tiendas por país</option>
-              {availableCountries.map((code) => <option key={code} value={code}>{countryLabel(code)}</option>)}
-            </select>
-          </label>
           <label className="landing-main-search flex min-w-0 w-full items-center gap-2 rounded-full border border-white/50 bg-white px-4 shadow-[0_5px_18px_rgba(0,0,0,.13)] transition focus-within:ring-4 focus-within:ring-white/20">
             <Search className="h-4 w-4 shrink-0 text-[#267A45]" />
             <input value={marketplaceQuery} onChange={(event) => setMarketplaceQuery(event.target.value)} onFocus={() => setShowFavorites(false)} placeholder="Buscar tiendas o productos..." aria-label="Buscar tiendas, productos o comercios" className="min-w-0 flex-1 border-0 bg-transparent text-sm font-medium text-[#202820] outline-none placeholder:text-[#8A928B]" />
             {marketplaceQuery && <button type="button" onClick={() => setMarketplaceQuery('')} aria-label="Limpiar búsqueda" className="rounded-full p-1 text-[#7B847C] hover:bg-[#F1F4EF]"><X className="h-4 w-4" /></button>}
-            <button type="button" onClick={() => scrollTo('comercios')} aria-label="Buscar" className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[#267A45] text-white shadow-sm transition hover:bg-[#1E6639]"><Search className="h-4 w-4" /></button>
+            <span className="landing-search-divider" aria-hidden="true" />
+            <MapPin className="landing-search-country-icon h-4 w-4 shrink-0 text-[#267A45]" />
+            <select value={countryFilter} onChange={(event) => setCountryFilter(event.target.value)} aria-label="Filtrar tiendas por país" className="landing-search-country-select min-w-0 border-0 bg-transparent text-xs font-bold text-[#31543B] outline-none">
+              <option value="all">Todos los países</option>
+              {availableCountries.map((code) => <option key={code} value={code}>{countryLabel(code)}</option>)}
+            </select>
+            <button type="button" onClick={() => scrollTo('comercios')} aria-label="Ver resultados" className="landing-search-submit grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[#267A45] text-white shadow-sm transition hover:bg-[#1E6639]"><Search className="h-4 w-4" /></button>
           </label>
           <div className="landing-header-actions flex min-w-0 items-center justify-end gap-2">
             {!user
               ? <button type="button" disabled={authLoading} onClick={() => onNavigate('/login')} aria-label="Entrar" className="landing-enter-button inline-flex items-center justify-center gap-1.5 rounded-full bg-white px-4 text-xs font-extrabold text-[#004B3C] shadow-sm transition hover:bg-emerald-50 disabled:opacity-50"><LogIn className="h-4 w-4" /><span>Entrar</span></button>
               : <button type="button" onClick={openAccount} aria-label="Abrir mi cuenta" className="landing-enter-button inline-flex items-center justify-center gap-1.5 rounded-full bg-white px-3 text-xs font-extrabold text-[#004B3C] shadow-sm transition hover:bg-emerald-50"><UserRound className="h-4 w-4" /><span>{user.accountType === 'customer' ? 'Explorar' : 'Mi cuenta'}</span></button>}
-            <button type="button" onClick={shareWhatsShop} aria-label="Compartir WhatsShop" className="landing-share-button inline-flex items-center justify-center gap-1.5 rounded-full border border-white/40 px-3 text-xs font-bold text-white transition hover:bg-white/10"><Share2 className="h-4 w-4" /><span>Compartir</span></button>
-            {user && <button type="button" onClick={onSignOut} aria-label="Cerrar sesión" className="landing-signout-button grid h-9 w-9 place-items-center rounded-full border border-white/35 text-white transition hover:bg-white/10"><LogOut className="h-4 w-4" /></button>}
-            {isAdmin && <button type="button" onClick={() => onNavigate('/admin')} className="hidden rounded-full border border-white/35 px-3 py-2 text-xs font-bold text-white hover:bg-white/10 xl:inline-flex">Administración</button>}
           </div>
-          <label className="landing-country-search-mobile flex min-w-0 items-center gap-2 rounded-full border border-[#E2E6E0] bg-white px-3 text-[#174D39] shadow-sm">
-            <MapPin className="h-4 w-4 shrink-0 text-[#267A45]" />
-            <select value={countryFilter} onChange={(event) => setCountryFilter(event.target.value)} aria-label="Buscar tiendas por país" className="min-w-0 w-full flex-1 border-0 bg-transparent text-xs font-bold text-[#31543B] outline-none">
-              <option value="all">Tiendas por país</option>
-              {availableCountries.map((code) => <option key={code} value={code}>{countryLabel(code)}</option>)}
-            </select>
-          </label>
         </div>
       </header>
 
