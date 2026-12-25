@@ -5859,3 +5859,173 @@ body {
 .whatsapp-barcode-scanner__panel button {
   color: inherit;
 }
+
+
+/* Compact WhatsShop marketplace header — keep every existing action, reduce visual height. */
+.christmas-home-lights {
+  display: none !important;
+}
+.christmas-home-ribbon {
+  min-height: 2rem;
+  padding: .35rem .75rem;
+  gap: .5rem;
+  font-size: clamp(.68rem, 1.5vw, .82rem);
+}
+.christmas-home-ribbon span:first-child,
+.christmas-home-ribbon span:last-child {
+  font-size: .95rem;
+}
+
+@media (min-width: 901px) {
+  .landing-page > .landing-header > .landing-header-inner.landing-header-grid {
+    display: grid !important;
+    grid-template-columns: minmax(9rem, 12rem) minmax(9rem, 12rem) minmax(18rem, 1fr) auto;
+    grid-template-areas: "brand country search actions";
+    align-items: center;
+    gap: .75rem 1rem;
+    min-height: 4.35rem;
+    padding: .45rem clamp(1rem, 2.4vw, 2.25rem);
+  }
+  .landing-page > .landing-header > .landing-header-inner.landing-header-grid > .landing-brand {
+    grid-area: brand;
+    min-width: 0;
+  }
+  .landing-page > .landing-header > .landing-header-inner.landing-header-grid > .landing-brand img.whatsshop-brand-logo {
+    width: clamp(9rem, 12vw, 12rem);
+    min-width: 0;
+    max-width: 100%;
+    max-height: 2.75rem;
+    height: auto;
+  }
+  .landing-page > .landing-header > .landing-header-inner.landing-header-grid > .landing-country-search {
+    grid-area: country;
+    display: flex !important;
+    width: 100%;
+    min-width: 0;
+    height: 2.65rem;
+    min-height: 2.65rem;
+  }
+  .landing-page > .landing-header > .landing-header-inner.landing-header-grid > .landing-main-search {
+    grid-area: search;
+    width: 100%;
+    max-width: none;
+    height: 2.65rem;
+    min-height: 2.65rem;
+  }
+  .landing-page > .landing-header > .landing-header-inner.landing-header-grid > .landing-header-actions {
+    grid-area: actions;
+    width: auto;
+    min-width: 0;
+    flex-wrap: nowrap;
+    gap: .4rem;
+  }
+  .landing-page > .landing-header > .landing-header-inner.landing-header-grid > .landing-country-search-mobile {
+    display: none !important;
+  }
+}
+
+@media (max-width: 900px) {
+  .landing-page > .landing-header > .landing-header-inner.landing-header-grid {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "brand actions" "search country";
+    align-items: center;
+    justify-content: stretch;
+    gap: .45rem .55rem;
+    width: 100%;
+    min-height: 0;
+    padding: .45rem max(.75rem, env(safe-area-inset-left, 0px)) .6rem max(.75rem, env(safe-area-inset-right, 0px));
+  }
+  .landing-page > .landing-header > .landing-header-inner.landing-header-grid > .landing-brand {
+    grid-area: brand;
+    min-width: 0;
+    width: max-content;
+    max-width: 100%;
+    min-height: 2.35rem;
+  }
+  .landing-page > .landing-header > .landing-header-inner.landing-header-grid > .landing-brand img.whatsshop-brand-logo {
+    width: clamp(6.8rem, 27vw, 8.6rem);
+    max-width: 100%;
+    max-height: 2.25rem;
+    height: auto;
+    transform: none;
+  }
+  .landing-page > .landing-header > .landing-header-inner.landing-header-grid > .landing-header-actions {
+    grid-area: actions;
+    width: max-content;
+    max-width: 100%;
+    min-width: 0;
+    flex-wrap: nowrap;
+    justify-self: end;
+    gap: .3rem;
+  }
+  .landing-page > .landing-header > .landing-header-inner.landing-header-grid .landing-enter-button,
+  .landing-page > .landing-header > .landing-header-inner.landing-header-grid .landing-share-button {
+    min-height: 2.25rem;
+    height: 2.25rem;
+    padding: .3rem .55rem;
+    font-size: .68rem;
+  }
+  .landing-page > .landing-header > .landing-header-inner.landing-header-grid > .landing-main-search {
+    grid-area: search;
+    display: flex !important;
+    width: 100%;
+    min-width: 0;
+    max-width: none;
+    height: 2.55rem;
+    min-height: 2.55rem;
+    margin: 0;
+  }
+  .landing-page > .landing-header > .landing-header-inner.landing-header-grid > .landing-country-search {
+    display: none !important;
+  }
+  .landing-page > .landing-header > .landing-header-inner.landing-header-grid > .landing-country-search-mobile {
+    grid-area: country;
+    display: flex !important;
+    justify-self: end;
+    width: clamp(7.7rem, 31vw, 9.6rem);
+    max-width: 100%;
+    min-width: 0;
+    height: 2.55rem;
+    min-height: 2.55rem;
+    margin: 0;
+    padding-inline: .55rem;
+  }
+  .landing-page > .landing-header > .landing-header-inner.landing-header-grid > .landing-country-search-mobile select {
+    width: 100%;
+    min-width: 0;
+    font-size: .67rem;
+  }
+}
+
+@media (max-width: 380px) {
+  .landing-page > .landing-header > .landing-header-inner.landing-header-grid .landing-brand img.whatsshop-brand-logo {
+    width: 6.25rem;
+    max-height: 2.1rem;
+  }
+  .landing-page > .landing-header > .landing-header-inner.landing-header-grid .landing-enter-button,
+  .landing-page > .landing-header > .landing-header-inner.landing-header-grid .landing-share-button {
+    padding-inline: .4rem;
+    font-size: .64rem;
+  }
+  .landing-page > .landing-header > .landing-header-inner.landing-header-grid > .landing-country-search-mobile {
+    width: 7.35rem;
+  }
+}
+
+/* Keep the existing four destinations, with safe-area-aware, lighter bottom navigation. */
+.landing-page > nav[aria-label="Navegación inferior"] {
+  min-height: 4.35rem;
+  padding-top: .45rem;
+  padding-bottom: max(.45rem, env(safe-area-inset-bottom, 0px));
+  border-top-color: rgba(16, 79, 53, .12);
+  box-shadow: 0 -6px 24px rgba(16, 48, 31, .07);
+}
+.landing-page > nav[aria-label="Navegación inferior"] > button {
+  min-height: 3.15rem;
+  border-radius: .8rem;
+  transition: color .18s ease, background-color .18s ease;
+}
+.landing-page > nav[aria-label="Navegación inferior"] > button:active {
+  background: rgba(38, 122, 69, .08);
+}
