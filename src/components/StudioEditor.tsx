@@ -74,6 +74,7 @@ interface StudioEditorProps {
   planLimits: { maxProducts: number; maxStorageMb: number; maxImagesPerProduct: number };
   saveStatus: 'idle' | 'saving' | 'saved' | 'error';
   initialTab?: StudioTab;
+  allowAdvanced: boolean;
   onUpdateConfig: (patch: Partial<CatalogConfig>) => void;
   onSaveProduct: (product: CatalogProduct, isNew: boolean) => Promise<void>;
   onToggleProductPublication: (product: CatalogProduct) => Promise<void>;
@@ -129,6 +130,7 @@ export function StudioEditor({
   planLimits,
   saveStatus,
   initialTab = 'products',
+  allowAdvanced,
   onUpdateConfig,
   onSaveProduct,
   onToggleProductPublication,
@@ -147,7 +149,10 @@ export function StudioEditor({
   focusProductId,
   onFocusSaved,
 }: StudioEditorProps) {
-  const [activeTab, setActiveTab] = useState<StudioTab>(initialTab);
+  const [activeTab, setActiveTab] = useState<StudioTab>(allowAdvanced ? initialTab : initialTab === 'import' ? 'products' : initialTab);
+  useEffect(() => {
+    if (!allowAdvanced && activeTab === 'import') setActiveTab('products');
+  }, [allowAdvanced, activeTab]);
   const [previewViewport, setPreviewViewport] = useState<'desktop' | 'mobile'>('desktop');
   const [showMobilePreview, setShowMobilePreview] = useState(false);
 
@@ -956,7 +961,7 @@ export function StudioEditor({
               { id: 'carousel' as StudioTab, label: 'Carrusel', icon: Images },
               { id: 'brand' as StudioTab, label: 'Negocio', icon: SlidersHorizontal },
               { id: 'whatsapp' as StudioTab, label: 'Compartir', icon: MessageCircle },
-              { id: 'import' as StudioTab, label: 'Administración avanzada', icon: FileSpreadsheet },
+              ...(allowAdvanced ? [{ id: 'import' as StudioTab, label: 'Administración avanzada', icon: FileSpreadsheet }] : []),
             ].map((tab) => {
               const Icon = tab.icon;
               const active = activeTab === tab.id;
@@ -2188,7 +2193,7 @@ export function StudioEditor({
             )}
 
             {/* TAB 4: IMPORT & STORE BACKUP (NO PUBLIC SOURCE EXPORT) */}
-            {activeTab === 'import' && (
+            {activeTab === 'import' && allowAdvanced && (
               <div className="space-y-6">
                 <header className="min-w-0 w-full max-w-full overflow-hidden rounded-xl border border-[#1B5E3A]/20 bg-[#F2F8F2] p-3 sm:p-4 space-y-1 break-words">
                   <h2 className="text-sm font-semibold text-[#1B5E3A]">Administración avanzada</h2>
