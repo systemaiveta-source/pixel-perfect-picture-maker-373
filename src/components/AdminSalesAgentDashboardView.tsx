@@ -5,6 +5,7 @@ import { supabase } from '../lib/supabase';
 type DashboardData = {
   agent: { id: string; name: string; email: string; phone: string; referral_code: string };
   referrals: { store_id: string; store_name: string; created_at: string }[];
+  directory_entries: { id: string; business_name: string; city: string; membership_status: string; is_published: boolean; created_at: string }[];
   commissions: { id: string; store_id: string; amount_usd: number; commission_percent: number; commission_amount_usd: number; commission_amount_nio?: number; commission_package_label?: string | null; status: string; created_at: string }[];
   bank_accounts: { id: string; bank_name: string; account_holder: string; account_number: string; currency: string }[];
   withdrawals: { id: string; amount_usd: number; status: string; created_at: string; admin_note?: string; payment_reference?: string }[];
@@ -18,11 +19,12 @@ export function AdminSalesAgentDashboardView({ userId, onClose }: { userId: stri
   const load = useCallback(async () => {
     setLoading(true);
     setError('');
-    const { data: result, error: requestError } = await supabase.rpc('admin_sales_agent_dashboard', {
-      p_agent_user_id: userId,
-    });
-    if (requestError) setError(requestError.message);
-    else setData(result as DashboardData);
+    const [dashboardResult, directoryResult] = await Promise.all([
+      supabase.rpc('admin_sales_agent_dashboard', { p_agent_user_id: userId }),
+      supabase.from('business_directory_entries').select('id,business_name,city,membership_status,is_published,created_at').eq('created_by', userId).is('store_id', null).order('created_at', { ascending: false }).limit(100),
+    ]);
+    if (dashboardResult.error || directoryResult.error) setError(dashboardResult.error?.message || directoryResult.error?.message || 'No se pudo cargar el historial del Directorio.');
+    else setData({ ...dashboardResult.data, directory_entries: directoryResult.data || [] } as DashboardData);
     setLoading(false);
   }, [userId]);
 
@@ -70,6 +72,10 @@ export function AdminSalesAgentDashboardView({ userId, onClose }: { userId: stri
           <section className="rounded-lg border p-3 space-y-2">
             <h4 className="text-sm font-semibold">Tiendas registradas</h4>
             {!data.referrals.length ? <p className="text-xs text-[#5C5B57]">Todavía no tiene tiendas referidas.</p> : data.referrals.map(item => <div key={item.store_id} className="flex justify-between gap-2 border-b py-2 text-xs last:border-0"><span>{item.store_name || item.store_id}</span><span className="text-[#5C5B57]">{new Date(item.created_at).toLocaleDateString()}</span></div>)}
+          </section>
+          <section className="rounded-lg border p-3 space-y-2">
+            <h4 className="text-sm font-semibold">Historial de registros del Directorio Nacional</h4>
+            {!data.directory_entries.length ? <p className="text-xs text-[#5C5B57]">No tiene comercios registrados en el Directorio.</p> : data.directory_entries.map(item => <div key={item.id} className="flex justify-between gap-2 border-b py-2 text-xs last:border-0"><span><strong>{item.business_name}</strong><span className="mt-1 block text-[#5C5B57]">{item.city} · {new Date(item.created_at).toLocaleDateString()}</span></span><span className="text-[#5C5B57]">{item.is_published ? "Publicado" : item.membership_status === "pending" ? "Pendiente de revisión" : item.membership_status}</span></div>)}
           </section>
           <section className="rounded-lg border p-3 space-y-2">
             <h4 className="text-sm font-semibold">Historial de comisiones</h4>
