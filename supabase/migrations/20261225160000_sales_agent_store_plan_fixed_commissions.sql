@@ -68,14 +68,17 @@ begin
     raise exception 'Solo el administrador general puede modificar las comisiones de tiendas.'
       using errcode = '42501';
   end if;
-  if jsonb_typeof(p_commissions) <> 'array' or jsonb_array_length(p_commissions) <> 4 then
+  if jsonb_typeof(p_commissions) is distinct from 'array' then
     raise exception 'Debes enviar la configuración de los cuatro paquetes de tienda.';
+  end if;
+  if jsonb_array_length(p_commissions) <> 4 then
+    raise exception 'Debes enviar exactamente cuatro paquetes de tienda.';
   end if;
 
   for v_item in select value from jsonb_array_elements(p_commissions)
   loop
     v_plan_id := v_item->>'subscription_plan_id';
-    if v_plan_id not in ('initial', 'gold', 'business', 'corporate') then
+    if v_plan_id is null or v_plan_id not in ('initial', 'gold', 'business', 'corporate') then
       raise exception 'El paquete de tienda indicado no es válido.';
     end if;
     if v_plan_id = any(v_seen) then
