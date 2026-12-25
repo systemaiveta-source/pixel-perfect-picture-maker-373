@@ -2053,7 +2053,7 @@ export function MerchantDashboard({
               <ShoppingBag className="w-4 h-4" />
               <span className="tabular-nums">Pedidos ({activeOrderCount})</span>
             </button>}
-            {(isAdmin || store?.ownerUid === profile.uid) && (!isBasicPlan || (isAdmin && !respectPlanEntitlements)) ? <button
+            {(isAdmin || store?.ownerUid === profile.uid) ? <button
               type="button"
               onClick={() => setSection('agents')}
               className={`min-h-[40px] px-4 py-2 inline-flex items-center gap-2 text-xs font-medium rounded-lg cursor-pointer ${
@@ -2064,7 +2064,7 @@ export function MerchantDashboard({
               <span>Agentes ({agents.length}/{planLimits.maxAgents})</span>
             </button> : null}
             
-            {(isAdmin || store?.ownerUid === profile.uid) && (!isBasicPlan || (isAdmin && !respectPlanEntitlements)) && <button type="button" onClick={() => setSection('advertising')} className={'min-h-[40px] px-4 py-2 inline-flex items-center gap-2 text-xs font-medium rounded-lg cursor-pointer ' + (section === 'advertising' ? 'bg-primary text-primary-foreground' : 'text-foreground hover:bg-muted hover:text-foreground')}>
+            {(isAdmin || store?.ownerUid === profile.uid) && <button type="button" onClick={() => setSection('advertising')} className={'min-h-[40px] px-4 py-2 inline-flex items-center gap-2 text-xs font-medium rounded-lg cursor-pointer ' + (section === 'advertising' ? 'bg-primary text-primary-foreground' : 'text-foreground hover:bg-muted hover:text-foreground')}>
               <Megaphone className="w-4 h-4" /><span>Publicidad</span>
             </button>}
             {(isAdmin || store?.ownerUid === profile.uid) && <button type="button" onClick={() => setSection('membership')} className={'min-h-[40px] px-4 py-2 inline-flex items-center gap-2 text-xs font-medium rounded-lg cursor-pointer ' + (section === 'membership' ? 'bg-primary text-primary-foreground' : 'text-foreground hover:bg-muted hover:text-foreground')}>
