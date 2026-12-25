@@ -36,6 +36,19 @@ alter table public.sales_agent_commissions
   add column if not exists commission_package_id text,
   add column if not exists commission_package_label text;
 
+do $realtime$
+begin
+  if not exists (
+    select 1 from pg_publication_tables
+    where pubname = 'supabase_realtime'
+      and schemaname = 'public'
+      and tablename = 'sales_agent_store_plan_commissions'
+  ) then
+    alter publication supabase_realtime add table public.sales_agent_store_plan_commissions;
+  end if;
+end;
+$realtime$;
+
 create or replace function public.admin_save_sales_agent_store_plan_commissions(p_commissions jsonb)
 returns jsonb
 language plpgsql
