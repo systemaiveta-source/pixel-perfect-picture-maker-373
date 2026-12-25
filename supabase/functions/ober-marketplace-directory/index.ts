@@ -49,7 +49,7 @@ Deno.serve(async (req: Request) => {
   // Each row keeps its own id, address and GPS coordinates.
   let storeQuery = admin.from("stores")
     .select("id,store_name,slug,store_category,tagline,logo_url,city,region,store_address,latitude,longitude,whatsapp_number,store_country_code,country_code,is_business_branch,created_at")
-    .eq("published", true).eq("status", "active")
+    .eq("published", true).eq("status", "active").eq("membership_status", "active")
     .or(`subscription_expires_at.is.null,subscription_expires_at.gt.${now}`)
     .order("created_at", { ascending: false }).limit(limit);
   if (category) storeQuery = storeQuery.eq("store_category", category);
