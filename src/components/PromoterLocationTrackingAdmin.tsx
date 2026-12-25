@@ -73,17 +73,18 @@ export function PromoterLocationTrackingAdmin() {
 
   const load = useCallback(async () => {
     setLoading(true); setError('');
-    const start = new Date(); start.setHours(0, 0, 0, 0);
-    const since = start.toISOString();
+    // A work shift remains active across midnight until the agent ends it.
+    // Do not discard connected agents just because their shift began yesterday.
     const [a, s] = await Promise.all([
       supabase.from('sales_agents').select('id,user_id,name,email,phone,status').eq('status', 'active').order('name'),
-      supabase.from('promoter_location_sessions').select('id,user_id,started_at,ended_at,status,last_seen_at').eq('status', 'active').gte('started_at', since).order('started_at', { ascending: false }),
+      supabase.from('promoter_location_sessions').select('id,user_id,started_at,ended_at,status,last_seen_at').eq('status', 'active').order('started_at', { ascending: false }),
     ]);
     if (a.error || s.error) { setError(a.error?.message || s.error?.message || 'No se pudo cargar el seguimiento.'); setLoading(false); return; }
     const active = (s.data || []) as Session[];
     let nextPoints: Point[] = [];
     if (active.length) {
-      const p = await supabase.from('promoter_location_points').select('id,session_id,user_id,latitude,longitude,accuracy_meters,recorded_at').in('session_id', active.map(x => x.id)).gte('recorded_at', since).order('recorded_at', { ascending: false }).limit(3000);
+      // Fetch the latest points for active shifts regardless of calendar date.
+      const p = await supabase.from('promoter_location_points').select('id,session_id,user_id,latitude,longitude,accuracy_meters,recorded_at').in('session_id', active.map(x => x.id)).order('recorded_at', { ascending: false }).limit(3000);
       if (p.error) { setError(p.error.message); setLoading(false); return; }
       nextPoints = (p.data || []) as Point[];
     }
@@ -122,10 +123,10 @@ export function PromoterLocationTrackingAdmin() {
   const waiting = Math.max(0, sessions.length - entries.length);
 
   return <section className="space-y-4 rounded-xl border border-emerald-800/20 bg-white p-4">
-    <div className="flex flex-wrap items-center justify-between gap-3"><div><h3 className="inline-flex items-center gap-2 text-sm font-semibold"><Activity className="h-4 w-4 text-emerald-700" />Mapa nacional de agentes en tiempo real</h3><p className="mt-1 text-xs text-[#5C5B57]">Todos los agentes con jornada GPS activa hoy aparecen juntos. Las posiciones se actualizan automáticamente.</p></div><button type="button" onClick={() => void load()} disabled={loading} className="inline-flex items-center gap-2 rounded-lg border border-black/15 px-3 py-2 text-xs disabled:opacity-50"><RefreshCw className="h-3.5 w-3.5" />Actualizar</button></div>
+    <div className="flex flex-wrap items-center justify-between gap-3"><div><h3 className="inline-flex items-center gap-2 text-sm font-semibold"><Activity className="h-4 w-4 text-emerald-700" />Mapa nacional de agentes en tiempo real</h3><p className="mt-1 text-xs text-[#5C5B57]">Todos los agentes con jornada GPS activa aparecen juntos, incluso si comenzaron su jornada otro día. Las posiciones se actualizan automáticamente.</p></div><button type="button" onClick={() => void load()} disabled={loading} className="inline-flex items-center gap-2 rounded-lg border border-black/15 px-3 py-2 text-xs disabled:opacity-50"><RefreshCw className="h-3.5 w-3.5" />Actualizar</button></div>
     {error && <p role="alert" className="rounded-lg bg-red-50 p-3 text-xs text-red-700">{error}</p>}
     <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-      <div className="rounded-lg bg-[#F3F7F3] p-3"><p className="text-[11px] text-slate-500">Jornadas activas hoy</p><p className="mt-1 text-2xl font-semibold tabular-nums">{sessions.length}</p></div>
+      <div className="rounded-lg bg-[#F3F7F3] p-3"><p className="text-[11px] text-slate-500">Jornadas activas</p><p className="mt-1 text-2xl font-semibold tabular-nums">{sessions.length}</p></div>
       <div className="rounded-lg bg-[#F3F7F3] p-3"><p className="inline-flex items-center gap-1 text-[11px] text-slate-500"><Wifi className="h-3 w-3" />En línea</p><p className="mt-1 text-2xl font-semibold tabular-nums text-emerald-700">{online}</p></div>
       <div className="rounded-lg bg-[#F3F7F3] p-3"><p className="inline-flex items-center gap-1 text-[11px] text-slate-500"><WifiOff className="h-3 w-3" />Sin señal reciente</p><p className="mt-1 text-2xl font-semibold tabular-nums">{lost}</p></div>
       <div className="rounded-lg bg-[#F3F7F3] p-3"><p className="inline-flex items-center gap-1 text-[11px] text-slate-500"><Users className="h-3 w-3" />Esperando GPS</p><p className="mt-1 text-2xl font-semibold tabular-nums">{waiting}</p></div>
