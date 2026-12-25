@@ -110,15 +110,29 @@ export function LandingPage({
     let refreshTimer: ReturnType<typeof setTimeout> | undefined;
     const loadMarketplace = async () => {
       try {
+        // The store directory is the primary content of the landing page.
+        // Render it as soon as its query completes; product discovery is
+        // secondary and must never keep the entire store list behind skeletons.
         const list = await getPublicStoresDirectory();
         if (!active) return;
         setDirectory(list);
-        const products = await getPublicMarketplaceProducts(list.map((store) => store.id)).catch(() => []);
-        if (active) setMarketplaceProducts(products);
+        setLoadingDir(false);
+
+        // Load marketplace products independently after stores are visible.
+        // A slow products/settings query must not delay the first useful screen.
+        void getPublicMarketplaceProducts(list.map((store) => store.id))
+          .then((products) => {
+            if (active) setMarketplaceProducts(products);
+          })
+          .catch(() => {
+            if (active) setMarketplaceProducts([]);
+          });
       } catch {
-        if (active) { setDirectory([]); setMarketplaceProducts([]); }
-      } finally {
-        if (active) setLoadingDir(false);
+        if (active) {
+          setDirectory([]);
+          setMarketplaceProducts([]);
+          setLoadingDir(false);
+        }
       }
     };
     const scheduleRefresh = () => {
