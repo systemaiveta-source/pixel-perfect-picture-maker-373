@@ -42,6 +42,25 @@ Deno.serve(async (req: Request) => {
   const category = (params.get("category") || "").trim().slice(0, 40);
   const country = (params.get("country") || "").trim().toUpperCase().slice(0, 4);
   const limit = Math.min(100, Math.max(1, Number.parseInt(params.get("limit") || "50", 10) || 50));
+  const latitude = Number(params.get("lat"));
+  const longitude = Number(params.get("lon"));
+  const radiusParam = params.get("radius_km");
+  const radiusKm = radiusParam === null ? 0 : Number(radiusParam);
+  const geoFilter = radiusParam !== null;
+  if (geoFilter && (
+    !/^[A-Z]{2}$/.test(country) ||
+    !Number.isFinite(latitude) || latitude < -90 || latitude > 90 ||
+    !Number.isFinite(longitude) || longitude < -180 || longitude > 180 ||
+    !Number.isFinite(radiusKm) || radiusKm <= 0 || radiusKm > 50
+  )) return json({ error: "Se requiere país y ubicación válidos para buscar comercios cercanos." }, 400);
+  const distanceKm = (lat: number, lon: number) => {
+    const radians = (value: number) => value * Math.PI / 180;
+    const dLat = radians(lat - latitude);
+    const dLon = radians(lon - longitude);
+    const a = Math.sin(dLat / 2) ** 2 +
+      Math.cos(radians(latitude)) * Math.cos(radians(lat)) * Math.sin(dLon / 2) ** 2;
+    return 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  };
   const now = new Date().toISOString();
   const admin = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
 
@@ -54,7 +73,16 @@ Deno.serve(async (req: Request) => {
     .order("created_at", { ascending: false }).limit(limit);
   if (category) storeQuery = storeQuery.eq("store_category", category);
   if (country) storeQuery = storeQuery.or(`store_country_code.eq.${country},country_code.eq.${country}`);
+  if (geoFilter) {
+    const latDelta = radiusKm / 111.32;
+    const lonDelta = radiusKm / (111.32 * Math.max(0.1, Math.cos(latitude * Math.PI / 180)));
+    storeQuery = storeQuery
+      .gte("latitude", latitude - latDelta).lte("latitude", latitude + latDelta)
+      .gte("longitude", longitude - lonDelta).lte("longitude", longitude + lonDelta)
+      .not("latitude", "is", null).not("longitude", "is", null);
+  }
   if (search) storeQuery = storeQuery.ilike("store_name", `%${search}%`);
+  storeQuery = storeQuery.limit(geoFilter ? 500 : limit);
 
   const directoryQuery = admin.from("business_directory_entries")
     .select("id,store_id,business_name,slug,category,description,logo_url,phone,whatsapp_number,address,city,region,country_code,latitude,longitude,google_maps_url,membership_status,membership_expires_at,created_at")
@@ -90,12 +118,16 @@ Deno.serve(async (req: Request) => {
   const directoryByStore = new Map(activeEntries.filter((entry) => entry.store_id).map((entry) => [entry.store_id, entry]));
   const storeResults = (stores || []).map((store) => {
     const membership = directoryByStore.get(store.id);
+    const distance = geoFilter && Number.isFinite(Number(store.latitude)) && Number.isFinite(Number(store.longitude))
+      ? distanceKm(Number(store.latitude), Number(store.longitude))
+      : null;
     return ({
       id: store.id, name: store.store_name, slug: store.slug,
       category: store.store_category || "tienda", tagline: store.tagline || "",
       description: store.tagline || "", logoUrl: store.logo_url || "",
       city: store.city || "", region: store.region || "", address: store.store_address || "",
       latitude: store.latitude, longitude: store.longitude,
+      distanceKm: distance,
       phone: store.whatsapp_number || "", whatsappNumber: store.whatsapp_number || "",
       googleMapsUrl: "", countryCode: store.store_country_code || store.country_code || "",
       hasStore: true, source: "whatsshop",
@@ -103,7 +135,7 @@ Deno.serve(async (req: Request) => {
       directoryMembership: membership?.membership_status || null,
       directoryMembershipExpiresAt: membership?.membership_expires_at || null,
     });
-  });
+  }).filter((store) => !geoFilter || (store.distanceKm !== null && store.distanceKm <= radiusKm));
   const directoryResults = includeDirectoryEntries ? eligibleEntries.filter((entry) => !entry.store_id).map((entry) => ({
     id: entry.id, name: entry.business_name, slug: entry.slug,
     category: entry.category || "otros", tagline: "", description: entry.description || "",
@@ -113,8 +145,8 @@ Deno.serve(async (req: Request) => {
     googleMapsUrl: entry.google_maps_url || "", countryCode: entry.country_code || "",
     hasStore: false, source: "directory", isBusinessBranch: false,
   })) : [];
-  const results = [...storeResults, ...directoryResults]
-    .sort((a, b) => a.name.localeCompare(b.name, "es"))
-    .slice(0, limit * 2);
-  return json({ stores: results, count: results.length, source: "WhatsShop Go" });
+  const results = geoFilter
+    ? storeResults.sort((a, b) => (a.distanceKm ?? Infinity) - (b.distanceKm ?? Infinity)).slice(0, limit)
+    : [...storeResults, ...directoryResults].sort((a, b) => a.name.localeCompare(b.name, "es")).slice(0, limit * 2);
+  return json({ stores: results, count: results.length, source: "WhatsShop Go", ...(geoFilter ? { radius_km: radiusKm, country_code: country } : {}) });
 });
