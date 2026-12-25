@@ -6,7 +6,7 @@ type DashboardData = {
   agent: { id: string; name: string; email: string; phone: string; referral_code: string };
   referrals: { store_id: string; store_name: string; created_at: string }[];
   directory_entries: { id: string; business_name: string; city: string; membership_status: string; is_published: boolean; created_at: string }[];
-  commissions: { id: string; store_id: string; amount_usd: number; commission_percent: number; commission_amount_usd: number; commission_amount_nio?: number; commission_package_label?: string | null; status: string; created_at: string }[];
+  commissions: { id: string; store_id: string; store_name?: string | null; amount_usd: number; commission_percent: number; commission_amount_usd: number; commission_amount_nio?: number; commission_package_label?: string | null; status: string; created_at: string }[];
   bank_accounts: { id: string; bank_name: string; account_holder: string; account_number: string; currency: string }[];
   withdrawals: { id: string; amount_usd: number; status: string; created_at: string; admin_note?: string; payment_reference?: string }[];
 };
@@ -79,7 +79,7 @@ export function AdminSalesAgentDashboardView({ userId, onClose }: { userId: stri
           </section>
           <section className="rounded-lg border p-3 space-y-2">
             <h4 className="text-sm font-semibold">Historial de comisiones</h4>
-            {!data.commissions.length ? <p className="text-xs text-[#5C5B57]">Aún no hay comisiones registradas.</p> : data.commissions.map(item => <div key={item.id} className="flex justify-between gap-2 border-b py-2 text-xs last:border-0"><span>Tienda {item.store_id} · {item.commission_package_label||`${item.commission_percent}%`} · {item.status}</span><strong>{Number(item.commission_amount_nio||0)>0?`C${Number(item.commission_amount_nio).toFixed(2)}`:`${Number(item.commission_amount_usd).toFixed(2)} USD`}</strong></div>)}
+            {!data.commissions.length ? <p className="text-xs text-[#5C5B57]">Aún no hay comisiones registradas.</p> : data.commissions.map(item => <div key={item.id} className="flex justify-between gap-2 border-b py-2 text-xs last:border-0"><span>Tienda {item.store_name || item.store_id} · {item.commission_package_label || 'Comisión por activación inicial'} · Activación inicial · {item.status === 'available' ? 'Disponible' : item.status === 'paid' ? 'Pagada' : item.status === 'reversed' ? 'Revertida' : item.status}</span><strong>C${Number(item.commission_amount_nio || 0).toFixed(2)}</strong></div>)}
           </section>
           <section className="rounded-lg border p-3 space-y-2">
             <h4 className="text-sm font-semibold">Cuentas bancarias</h4>
