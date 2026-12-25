@@ -73,6 +73,7 @@ import type { StoreVerificationDocumentRecord } from '../lib/catalogService';
 import { supabase } from '../lib/supabase';
 import { ResilientImage } from './ResilientImage';
 import { SalesAgentsManager } from './SalesAgentsManager';
+import { SalesAgentStoreCommissionSettings } from './SalesAgentStoreCommissionSettings';
 import { StoreMembershipGrant } from './StoreMembershipGrant';
 import { AdvertisingAdminManager } from './AdvertisingComponents';
 import { LivePlatformMonitor } from './LivePlatformMonitor';
@@ -90,7 +91,7 @@ interface PlatformAdminPanelProps {
   onSignOut: () => Promise<void>;
 }
 
-type AdminTab = 'payments' | 'share' | 'users' | 'stores' | 'orders' | 'plans' | 'methods' | 'logs' | 'agents' | 'advertising' | 'live' | 'roles' | 'pwa' | 'customers' | 'branches' | 'closers' | 'directory';
+type AdminTab = 'payments' | 'share' | 'users' | 'stores' | 'orders' | 'plans' | 'methods' | 'logs' | 'agents' | 'agent-commissions' | 'advertising' | 'live' | 'roles' | 'pwa' | 'customers' | 'branches' | 'closers' | 'directory';
 
 const ADMIN_SHARE_BASE_KEY = 'catalogo_admin_share_base_url';
 
@@ -805,6 +806,7 @@ export function PlatformAdminPanel({ onNavigate, onSignOut }: PlatformAdminPanel
             },
             { id: 'share' as AdminTab, icon: Share2, label: 'Compartir sistema' },
             { id: 'agents' as AdminTab, icon: Users, label: 'Promotores comerciales' },
+            { id: 'agent-commissions' as AdminTab, icon: CreditCard, label: 'Comisiones de promotores' },
             { id: 'closers' as AdminTab, icon: Users, label: 'Closers digitales / CRM' },
             { id: 'roles' as AdminTab, icon: ShieldCheck, label: 'Roles y permisos' },
             { id: 'live' as AdminTab, icon: Activity, label: 'Rendimiento internacional' },
@@ -836,6 +838,7 @@ export function PlatformAdminPanel({ onNavigate, onSignOut }: PlatformAdminPanel
         </div>
 
         {tab === 'agents' && <SalesAgentsManager />}
+        {tab === 'agent-commissions' && <section className="space-y-4"><div><h2 className="text-base font-semibold">Comisiones por planes de tienda</h2><p className="mt-1 text-xs text-[#5C5B57]">Configura cuánto recibe cada ejecutivo o promotor por una venta aprobada de creación o suscripción de tienda. Los registros del Directorio Nacional no generan comisión.</p></div><SalesAgentStoreCommissionSettings /></section>}
         {tab === 'closers' && <ClosersCRM mode="admin" />}
         {tab === 'roles' && <StoreRolesManager profiles={profiles} stores={stores} />}
         {tab === 'live' && <LivePlatformMonitor stores={stores} orders={orders} paymentRequests={paymentRequests} />}
