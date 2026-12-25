@@ -6180,3 +6180,80 @@ body {
     max-height: 2.5rem;
   }
 }
+
+
+/* Structural minimal navbar: one brand row and one unified search control. */
+.landing-page > .landing-header > .landing-header-inner.landing-header-grid {
+  display: grid !important;
+  grid-template-columns: minmax(9rem, auto) minmax(0, 1fr) auto;
+  grid-template-areas: "brand search actions";
+  align-items: center;
+  gap: .85rem;
+  min-height: 4.35rem;
+  padding-top: .55rem;
+  padding-bottom: .55rem;
+}
+.landing-page > .landing-header > .landing-header-inner.landing-header-grid > .landing-brand {
+  grid-area: brand;
+  min-height: 2.6rem;
+  display: flex;
+  align-items: center;
+}
+.landing-page > .landing-header > .landing-header-inner.landing-header-grid > .landing-brand img.whatsshop-brand-logo {
+  width: clamp(8.2rem, 12vw, 10.5rem);
+  max-height: 2.55rem;
+  height: auto;
+}
+.landing-page > .landing-header > .landing-header-inner.landing-header-grid > .landing-main-search {
+  grid-area: search;
+  display: flex !important;
+  width: 100%;
+  min-width: 0;
+  max-width: 46rem;
+  height: 2.9rem;
+  min-height: 2.9rem;
+  margin: 0 auto;
+  padding: 0 .45rem 0 .95rem;
+  gap: .55rem;
+  border: 1px solid rgba(13,80,54,.12);
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: 0 2px 12px rgba(0,0,0,.07);
+}
+.landing-page > .landing-header > .landing-header-inner.landing-header-grid > .landing-main-search input {
+  flex: 1 1 auto;
+  width: 0;
+  min-width: 2rem;
+  font-size: .9rem;
+}
+.landing-search-divider { width: 1px; height: 1.45rem; flex: 0 0 1px; background: #e2e9e2; }
+.landing-search-country-icon { flex: 0 0 auto; }
+.landing-search-country-select { width: clamp(7rem, 13vw, 9.5rem); flex: 0 1 auto; cursor: pointer; font-size: .75rem !important; white-space: nowrap; }
+.landing-page > .landing-header > .landing-header-inner.landing-header-grid .landing-search-submit { width: 2.15rem; height: 2.15rem; }
+.landing-page > .landing-header > .landing-header-inner.landing-header-grid > .landing-header-actions {
+  grid-area: actions; width: auto; min-width: 0; justify-self: end; display: flex; align-items: center;
+}
+@media (max-width: 900px) {
+  .landing-page > .landing-header > .landing-header-inner.landing-header-grid {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "brand actions" "search search";
+    gap: .55rem; min-height: 0; padding: .55rem .85rem .7rem;
+  }
+  .landing-page > .landing-header > .landing-header-inner.landing-header-grid > .landing-brand img.whatsshop-brand-logo { width: 7.8rem; max-height: 2.25rem; }
+  .landing-page > .landing-header > .landing-header-inner.landing-header-grid > .landing-main-search {
+    height: 2.85rem; min-height: 2.85rem; max-width: none; padding-left: .85rem; gap: .4rem;
+  }
+  .landing-search-country-select { width: clamp(6.5rem, 31vw, 8.5rem); font-size: .68rem !important; }
+  .landing-page > .landing-header > .landing-header-inner.landing-header-grid .landing-enter-button {
+    width: 2.55rem; min-width: 2.55rem; max-width: 2.55rem; height: 2.55rem; min-height: 2.55rem;
+    padding: 0; justify-content: center; border: 1px solid rgba(255,255,255,.22); border-radius: 50%;
+    background: rgba(255,255,255,.10); color: #fff; box-shadow: none;
+  }
+  .landing-page > .landing-header > .landing-header-inner.landing-header-grid .landing-enter-button > span { display: none; }
+}
+@media (max-width: 380px) {
+  .landing-page > .landing-header > .landing-header-inner.landing-header-grid { padding-inline: .65rem; }
+  .landing-search-country-select { width: 6.15rem; }
+  .landing-search-country-icon { display: none; }
+  .landing-page > .landing-header > .landing-header-inner.landing-header-grid > .landing-main-search { gap: .3rem; }
+}
