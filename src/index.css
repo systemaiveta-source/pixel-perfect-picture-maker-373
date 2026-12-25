@@ -6116,13 +6116,15 @@ body {
   .landing-page > .landing-header > .landing-header-inner.landing-header-grid > .landing-main-search > button[aria-label="Buscar"] {
     display: none;
   }
-  .landing-page > .landing-header > .landing-header-inner.landing-header-grid > .landing-country-search,
+  .landing-page > .landing-header > .landing-header-inner.landing-header-grid > .landing-country-search {
+    display: none !important;
+  }
   .landing-page > .landing-header > .landing-header-inner.landing-header-grid > .landing-country-search-mobile {
     position: absolute;
     z-index: 2;
-    top: auto;
+    top: 3.45rem;
     right: 1.25rem;
-    bottom: .98rem;
+    bottom: auto;
     display: flex !important;
     align-items: center;
     width: 8.25rem;
@@ -6139,12 +6141,10 @@ body {
     box-shadow: none;
     color: #31543b;
   }
-  .landing-page > .landing-header > .landing-header-inner.landing-header-grid > .landing-country-search svg,
   .landing-page > .landing-header > .landing-header-inner.landing-header-grid > .landing-country-search-mobile svg {
     width: .9rem;
     height: .9rem;
   }
-  .landing-page > .landing-header > .landing-header-inner.landing-header-grid > .landing-country-search select,
   .landing-page > .landing-header > .landing-header-inner.landing-header-grid > .landing-country-search-mobile select {
     width: 100%;
     min-width: 0;
@@ -6158,7 +6158,6 @@ body {
   .landing-page > .landing-header > .landing-header-inner.landing-header-grid > .landing-main-search {
     padding-right: 8.2rem;
   }
-  .landing-page > .landing-header > .landing-header-inner.landing-header-grid > .landing-country-search,
   .landing-page > .landing-header > .landing-header-inner.landing-header-grid > .landing-country-search-mobile {
     right: 1.15rem;
     width: 7.3rem;
