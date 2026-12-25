@@ -127,7 +127,7 @@ Deno.serve(async (req: Request) => {
       description: store.tagline || "", logoUrl: store.logo_url || "",
       city: store.city || "", region: store.region || "", address: store.store_address || "",
       latitude: store.latitude, longitude: store.longitude,
-      ...(geoFilter ? { distanceKm: distance } : {}),
+      distanceKm: distance,
       phone: store.whatsapp_number || "", whatsappNumber: store.whatsapp_number || "",
       googleMapsUrl: "", countryCode: store.store_country_code || store.country_code || "",
       hasStore: true, source: "whatsshop",
