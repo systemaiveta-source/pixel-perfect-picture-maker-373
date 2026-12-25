@@ -4,7 +4,6 @@ import { supabase } from '../lib/supabase';
 import { AdminStoreAttribution } from './AdminStoreAttribution';
 import { PromoterLocationTrackingAdmin } from './PromoterLocationTrackingAdmin';
 import { AdminSalesAgentDashboardView } from './AdminSalesAgentDashboardView';
-import { SalesAgentStoreCommissionSettings } from './SalesAgentStoreCommissionSettings';
 
 type Agent = { id:string; user_id:string; name:string; email:string; phone:string; referral_code:string; referral_url:string|null; status:'active'|'blocked'|'disabled'|'deleted'; directory_access_enabled:boolean; created_at:string };
 type Withdrawal = { id:string; agent_id:string; amount_usd:number; status:string; bank_name_snapshot:string; account_holder_snapshot:string; account_number_snapshot:string; created_at:string };
@@ -117,7 +116,6 @@ export function SalesAgentsManager() {
     <AdminStoreAttribution />
     <PromoterLocationTrackingAdmin />
     {selectedAgentPanel && <AdminSalesAgentDashboardView userId={selectedAgentPanel} onClose={() => setSelectedAgentPanel(null)} />}
-    <SalesAgentStoreCommissionSettings />
     <section className="rounded-xl border border-black/10 bg-white p-4 space-y-3">
       <h3 className="text-sm font-semibold">Asignar rol a una cuenta registrada</h3>
       <input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Buscar usuario por nombre o correo" className="w-full rounded-lg border border-black/15 px-3 py-2 text-sm"/>
@@ -144,7 +142,7 @@ export function SalesAgentsManager() {
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#1B5E3A]/20 bg-[#F7F7F5] p-3"><div><p className="text-xs font-semibold">Acceso exclusivo al Directorio Nacional</p><p className="text-[11px] text-[#5C5B57]">{agent.directory_access_enabled?'Puede registrar comercios independientes.':'No tiene permiso para registrar comercios.'}</p></div><label className="flex items-center gap-2 text-xs font-semibold"><input type="checkbox" checked={agent.directory_access_enabled} disabled={busy||agent.status!=='active'} onChange={e=>void setDirectoryAccess(agent,e.target.checked)} />Habilitar acceso</label></div>
         <div className="rounded-lg bg-[#F7F7F5] p-3 space-y-2"><p className="text-xs font-semibold inline-flex items-center gap-2"><LinkIcon className="h-3.5 w-3.5"/>Enlace exclusivo</p><p className="break-all text-xs">{linkFor(agent)}</p><button type="button" onClick={()=>void navigator.clipboard.writeText(linkFor(agent))} className="inline-flex items-center gap-2 rounded border border-black/15 bg-white px-3 py-2 text-xs"><Copy className="h-3.5 w-3.5"/>Copiar enlace</button></div>
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#1B5E3A]/20 bg-[#F7F7F5] p-3"><div><p className="text-xs font-semibold">Acceso Closer Digital</p><p className="text-[11px] text-[#5C5B57]">{closerAccess.some(c=>c.user_id===agent.user_id&&c.status==='active')?'Panel de closer habilitado para este promotor.':'El panel de closer está deshabilitado.'}</p></div><div className="flex flex-wrap gap-2">{closerAccess.some(c=>c.user_id===agent.user_id&&c.status==='active')?<><a href={'/admin/closer-workspace?closer='+closerAccess.find(c=>c.user_id===agent.user_id)?.id} className="min-h-9 rounded-lg bg-[#1B5E3A] px-3 py-2 text-xs text-white">Ver panel de este Closer</a><button type="button" disabled={busy} onClick={()=>void setCloserRole(agent,false)} className="min-h-9 rounded-lg border border-red-200 px-3 py-2 text-xs text-red-700">Desactivar closer</button></>:<span className="text-[11px] text-[#5C5B57]">Para agregarlo, utiliza el buscador en Closers Digital.</span>}</div></div>
-        <p className="text-xs text-[#5C5B57]">Comisiones aplicadas según la configuración general por plan indicada arriba.</p>
+        <p className="text-xs text-[#5C5B57]">Las comisiones por paquete de tienda se configuran desde la pestaña independiente «Comisiones de promotores» del administrador general.</p>
       </article>)}
     </section>
     <section className="rounded-xl border border-black/10 bg-white p-4 space-y-3"><h3 className="text-sm font-semibold">Solicitudes de retiro ({withdrawals.length})</h3>
