@@ -616,6 +616,7 @@ function AppContent() {
         stores={stores}
         initialSlug={ownedStore.slug}
         isAdmin={isAdmin}
+        respectPlanEntitlements={isAdmin}
         onRefreshStores={() => refreshAccount(user)}
         onUpdateProfileLocal={(patch) =>
           setProfile((prev) => (prev ? { ...prev, ...patch } : prev))

@@ -174,12 +174,14 @@ export function MerchantDashboard({
   const [moduleEntitlementsError, setModuleEntitlementsError] = useState(false);
   const canAccessModule = (module: string, action = 'view') => {
     if (isAdmin && !respectPlanEntitlements) return true;
-    const toolKey = module === 'branches' ? 'multiStore' : module;
-    const isPlanTool = ['pos', 'accounting', 'multiStore', 'advanced'].includes(toolKey);
-    // Never expose paid modules while the store's active plan is still loading
-    // or when entitlement verification fails. Legacy stores receive their
-    // grandfathered all-tools result from the RPC itself.
-    if (isPlanTool && (storeModuleTools === null || storeModuleTools[toolKey] !== true)) return false;
+    const toolKey = module === 'branches' ? 'multiStore' : module === 'editor' ? 'store' : module === 'inventory' ? 'advanced' : module;
+    // Apply every tool explicitly defined by the active subscription entitlement,
+    // not only POS/accounting. This also governs admin previews of a store dashboard.
+    if (Object.prototype.hasOwnProperty.call(storeModuleTools || {}, toolKey) &&
+        (storeModuleTools === null || storeModuleTools[toolKey] !== true)) return false;
+    // Paid tools fail closed while entitlements are loading or unavailable.
+    if (['pos', 'accounting', 'multiStore', 'advanced', 'store'].includes(toolKey) &&
+        (storeModuleTools === null || storeModuleTools[toolKey] !== true)) return false;
     return store?.ownerUid === profile.uid || (rolePermissions[module] || []).includes(action);
   };
   // Keep the verification checkout draft across mobile file-picker app switches
@@ -698,10 +700,22 @@ export function MerchantDashboard({
     const activeSlug = store.slug;
     return subscribeStoreMembership(activeStoreId, (source) => {
       if (source === 'store') {
-        void getStoreBundle(activeSlug, false).then((bundle) => {
+        void getStoreBundle(activeSlug, false).then(async (bundle) => {
           if (!bundle || bundle.store.id !== activeStoreId) return;
           setStore((current) => current?.id === activeStoreId ? { ...current, ...bundle.store } : current);
-        }).catch(() => undefined);
+          const { data: entitlements, error: entitlementError } = await supabase.rpc('get_store_module_entitlements', { p_store_id: activeStoreId });
+          if (entitlementError || !entitlements?.tools) {
+            setStoreModuleTools(null);
+            setModuleEntitlementsError(true);
+            return;
+          }
+          setStoreModuleTools(entitlements.tools as Record<string, boolean>);
+          setHasModularEntitlements(Boolean(entitlements.is_modular));
+          setModuleEntitlementsError(false);
+        }).catch(() => {
+          setStoreModuleTools(null);
+          setModuleEntitlementsError(true);
+        });
         return;
       }
       void getUserPaymentRequests(profile.uid, activeSlug)
@@ -2051,7 +2065,7 @@ export function MerchantDashboard({
               <ShoppingBag className="w-4 h-4" />
               <span className="tabular-nums">Pedidos ({activeOrderCount})</span>
             </button>}
-            {(isAdmin || store?.ownerUid === profile.uid) && (!isBasicPlan || (isAdmin && !respectPlanEntitlements)) ? <button
+            {(isAdmin || store?.ownerUid === profile.uid) ? <button
               type="button"
               onClick={() => setSection('agents')}
               className={`min-h-[40px] px-4 py-2 inline-flex items-center gap-2 text-xs font-medium rounded-lg cursor-pointer ${
@@ -2062,7 +2076,7 @@ export function MerchantDashboard({
               <span>Agentes ({agents.length}/{planLimits.maxAgents})</span>
             </button> : null}
             
-            {(isAdmin || store?.ownerUid === profile.uid) && (!isBasicPlan || isAdmin) && <button type="button" onClick={() => setSection('advertising')} className={'min-h-[40px] px-4 py-2 inline-flex items-center gap-2 text-xs font-medium rounded-lg cursor-pointer ' + (section === 'advertising' ? 'bg-primary text-primary-foreground' : 'text-foreground hover:bg-muted hover:text-foreground')}>
+            {(isAdmin || store?.ownerUid === profile.uid) && <button type="button" onClick={() => setSection('advertising')} className={'min-h-[40px] px-4 py-2 inline-flex items-center gap-2 text-xs font-medium rounded-lg cursor-pointer ' + (section === 'advertising' ? 'bg-primary text-primary-foreground' : 'text-foreground hover:bg-muted hover:text-foreground')}>
               <Megaphone className="w-4 h-4" /><span>Publicidad</span>
             </button>}
             {(isAdmin || store?.ownerUid === profile.uid) && <button type="button" onClick={() => setSection('membership')} className={'min-h-[40px] px-4 py-2 inline-flex items-center gap-2 text-xs font-medium rounded-lg cursor-pointer ' + (section === 'membership' ? 'bg-primary text-primary-foreground' : 'text-foreground hover:bg-muted hover:text-foreground')}>
@@ -2120,14 +2134,14 @@ export function MerchantDashboard({
             </button>}
           </div>
 
-          <button
+          {(!isBasicPlan || (isAdmin && !respectPlanEntitlements)) && <button
             type="button"
             onClick={onCreateNewStore}
             className="hidden sm:inline-flex min-h-[40px] px-4 py-2 items-center gap-1.5 text-xs font-medium rounded-lg border border-black/15 bg-white hover:bg-neutral-50 cursor-pointer"
           >
             <Plus className="w-4 h-4" />
             <span>Crear otro catálogo</span>
-          </button>
+          </button>}
         </div>
 
 
