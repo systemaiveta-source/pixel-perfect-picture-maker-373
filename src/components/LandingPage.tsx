@@ -310,10 +310,6 @@ export function LandingPage({
 
   return (
     <div className="landing-page min-h-screen w-full max-w-full overflow-x-clip bg-[#F7F7F5] pb-20 text-[#20251F] md:pb-0">
-      <div className="christmas-home-atmosphere" aria-label="Ambiente navideño de WhatsShop">
-        <div className="christmas-home-lights" aria-hidden="true"><span>✦</span><span>❄</span><span>✧</span><span>❄</span><span>✦</span><span>❄</span><span>✧</span><span>❄</span><span>✦</span></div>
-        <div className="christmas-home-ribbon"><span aria-hidden="true">🎄</span><span>¡La Navidad se vive y se compra en WhatsShop!</span><span aria-hidden="true">🎁</span></div>
-      </div>
       <header className="landing-header md:sticky md:top-0 z-40 touch-pan-y border-b border-emerald-950/20 bg-[#004B3C] text-white shadow-[0_3px_20px_rgba(0,0,0,0.14)]">
         <div className="landing-header-inner landing-header-grid mx-auto grid w-full max-w-[1600px] items-center px-4 sm:px-6 lg:px-9">
           <button type="button" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })} aria-label="WhatsShop, inicio" className="landing-brand shrink-0">
@@ -337,10 +333,10 @@ export function LandingPage({
           </label>
           <div className="landing-header-actions flex min-w-0 items-center justify-end gap-2">
             {!user
-              ? <button type="button" disabled={authLoading} onClick={() => onNavigate('/login')} className="landing-enter-button inline-flex items-center justify-center gap-1.5 rounded-full bg-white px-4 text-xs font-extrabold text-[#004B3C] shadow-sm transition hover:bg-emerald-50 disabled:opacity-50"><LogIn className="h-4 w-4" /><span>Entrar</span></button>
-              : <button type="button" onClick={openAccount} className="landing-enter-button inline-flex items-center justify-center gap-1.5 rounded-full bg-white px-4 text-xs font-extrabold text-[#004B3C] shadow-sm transition hover:bg-emerald-50"><LayoutDashboard className="h-4 w-4" /><span>{user.accountType === 'customer' ? 'Explorar' : 'Mi cuenta'}</span></button>}
+              ? <button type="button" disabled={authLoading} onClick={() => onNavigate('/login')} aria-label="Entrar" className="landing-enter-button inline-flex items-center justify-center gap-1.5 rounded-full bg-white px-4 text-xs font-extrabold text-[#004B3C] shadow-sm transition hover:bg-emerald-50 disabled:opacity-50"><LogIn className="h-4 w-4" /><span>Entrar</span></button>
+              : <button type="button" onClick={openAccount} aria-label="Abrir mi cuenta" className="landing-enter-button inline-flex items-center justify-center gap-1.5 rounded-full bg-white px-3 text-xs font-extrabold text-[#004B3C] shadow-sm transition hover:bg-emerald-50"><UserRound className="h-4 w-4" /><span>{user.accountType === 'customer' ? 'Explorar' : 'Mi cuenta'}</span></button>}
             <button type="button" onClick={shareWhatsShop} aria-label="Compartir WhatsShop" className="landing-share-button inline-flex items-center justify-center gap-1.5 rounded-full border border-white/40 px-3 text-xs font-bold text-white transition hover:bg-white/10"><Share2 className="h-4 w-4" /><span>Compartir</span></button>
-            {user && <button type="button" onClick={onSignOut} aria-label="Cerrar sesión" className="grid h-9 w-9 place-items-center rounded-full border border-white/35 text-white transition hover:bg-white/10"><LogOut className="h-4 w-4" /></button>}
+            {user && <button type="button" onClick={onSignOut} aria-label="Cerrar sesión" className="landing-signout-button grid h-9 w-9 place-items-center rounded-full border border-white/35 text-white transition hover:bg-white/10"><LogOut className="h-4 w-4" /></button>}
             {isAdmin && <button type="button" onClick={() => onNavigate('/admin')} className="hidden rounded-full border border-white/35 px-3 py-2 text-xs font-bold text-white hover:bg-white/10 xl:inline-flex">Administración</button>}
           </div>
           <label className="landing-country-search-mobile flex min-w-0 items-center gap-2 rounded-full border border-[#E2E6E0] bg-white px-3 text-[#174D39] shadow-sm">
