@@ -308,18 +308,10 @@ function AppContent() {
     setIsSalesAgent(false);
     setIsDirectoryPromoter(false);
     setIsCloser(false);
-    if (
-      path === '/panel' ||
-      path.startsWith('/panel/') ||
-      path === '/crear' ||
-      path === '/admin' ||
-      path === '/promotor-directorio' ||
-      path === '/agente' ||
-      path === '/closer'
-    ) {
-      navigate('/');
-    }
-  }, [navigate, path]);
+    // Always leave protected and customer-facing screens after ending the
+    // Supabase session; do not leave the user on a panel that now has no session.
+    navigate('/');
+  }, [navigate]);
 
   const handleOnboardingComplete = useCallback(
     async (createdStore: StoreRecord) => {
@@ -498,7 +490,7 @@ function AppContent() {
       return <LandingPage user={user} profile={profile} stores={stores} isAdmin={isAdmin}
         authLoading={authLoading} onSignIn={handleSignIn} onSignOut={handleSignOut} onNavigate={navigate} />;
     }
-    return <CloserWorkspace adminView onNavigate={navigate} />;
+    return <CloserWorkspace adminView onNavigate={navigate} onSignOut={handleSignOut} />;
   }
 
   // Route 2: Platform General Admin (/admin)
@@ -527,7 +519,7 @@ function AppContent() {
       return <LandingPage user={user} profile={profile} stores={stores} isAdmin={isAdmin}
         authLoading={authLoading} onSignIn={handleSignIn} onSignOut={handleSignOut} onNavigate={navigate} />;
     }
-    return <AdminStoreEditor slug={adminStoreMatch[1].toLowerCase()} onNavigate={navigate} isCloser={!isAdmin && isCloser} />;
+    return <AdminStoreEditor slug={adminStoreMatch[1].toLowerCase()} onNavigate={navigate} onSignOut={handleSignOut} isCloser={!isAdmin && isCloser} />;
   }
 
   // Route 3: Merchant Onboarding (/crear)
