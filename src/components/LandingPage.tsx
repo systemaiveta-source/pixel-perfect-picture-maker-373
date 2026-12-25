@@ -36,6 +36,36 @@ const money = (price: number, currency?: string) => {
   }
 };
 
+const normalizeSearchText = (value: unknown) => String(value || '')
+  .normalize('NFD')
+  .replace(/[\\u0300-\\u036f]/g, '')
+  .toLocaleLowerCase('es')
+  .replace(/[^a-z0-9]+/g, ' ')
+  .trim();
+
+const CATEGORY_SEARCH_ALIASES: Record<string, string[]> = {
+  restaurante: ['restaurante', 'restaurantes', 'restaurant', 'restaurants', 'comida', 'comidas', 'alimentos', 'food'],
+  supermercado: ['supermercado', 'supermercados', 'minisuper', 'mini super', 'abarrotes', 'pulperia', 'pulperias'],
+  tienda: ['tienda', 'tiendas', 'variedades', 'comercio', 'comercios', 'negocio', 'negocios'],
+  farmacia: ['farmacia', 'farmacias', 'medicina', 'medicinas', 'medicamentos', 'botica', 'boticas'],
+  libreria: ['libreria', 'librerias', 'papeleria', 'papelerias', 'libros', 'utiles escolares'],
+  panaderia: ['panaderia', 'panaderias', 'pasteleria', 'pastelerias', 'pan', 'reposteria'],
+  ferreteria: ['ferreteria', 'ferreterias', 'construccion', 'herramientas'],
+  ropa: ['ropa', 'vestuario', 'calzado', 'zapatos', 'accesorios'],
+  tecnologia: ['tecnologia', 'electronica', 'celulares', 'computadoras'],
+  belleza: ['belleza', 'cosmetica', 'cosmeticos', 'peluqueria', 'salon'],
+  mascotas: ['mascotas', 'veterinaria', 'veterinarias', 'veterinario'],
+  clinicas: ['clinica', 'clinicas', 'consultorio', 'consultorios', 'salud'],
+  opticas: ['optica', 'opticas', 'lentes', 'anteojos'],
+};
+
+const searchTokensMatch = (query: string, fields: unknown[]) => {
+  const tokens = normalizeSearchText(query).split(/\\s+/).filter(Boolean);
+  if (!tokens.length) return true;
+  const searchable = normalizeSearchText(fields.filter(Boolean).join(' '));
+  return tokens.every((token) => searchable.includes(token));
+};
+
 const SHOWCASE_PRODUCTS: PublicMarketplaceProduct[] = [
   { id: 'showcase-restaurante-1', storeId: '', storeName: 'Ejemplo de restaurante', storeSlug: '', storeCategory: 'restaurante', storeLogoUrl: '', name: 'Hamburguesa clásica', category: 'Hamburguesas', description: 'Carne a la parrilla, queso, vegetales frescos y papas.', imageUrl: 'https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=640&auto=format&fit=crop&q=85', price: 185, currency: 'NIO', consultationsCount: 0 },
   { id: 'showcase-restaurante-2', storeId: '', storeName: 'Ejemplo de restaurante', storeSlug: '', storeCategory: 'restaurante', storeLogoUrl: '', name: 'Pizza familiar', category: 'Pizzas', description: 'Pizza horneada con queso mozzarella y salsa de la casa.', imageUrl: 'https://images.unsplash.com/photo-1513104890138-7c749659a591?w=640&auto=format&fit=crop&q=85', price: 360, currency: 'NIO', consultationsCount: 0 },
@@ -172,20 +202,41 @@ export function LandingPage({
   const countryLabel = (code: string) => countryNames[code] || code;
   const countryStoreIds = useMemo(() => new Set(directory.filter((store) => countryFilter === 'all' || String(store.storeCountryCode || store.countryCode || '').toUpperCase() === countryFilter).map((store) => store.id)), [directory, countryFilter]);
 
-  const term = marketplaceQuery.trim().toLocaleLowerCase();
+  const term = marketplaceQuery.trim();
+  const normalizedTerm = normalizeSearchText(term);
+  const matchingCategoryIds = useMemo(() => {
+    if (!normalizedTerm) return [];
+    return STORE_CATEGORIES.filter((category) => {
+      const categoryTerms = [
+        category.id,
+        category.label,
+        ...(CATEGORY_SEARCH_ALIASES[category.id] || []),
+      ].map(normalizeSearchText);
+      return categoryTerms.some((candidate) => candidate && (
+        candidate.includes(normalizedTerm) || normalizedTerm.split(' ').some((token) => token.length > 2 && candidate.includes(token))
+      ));
+    }).map((category) => category.id);
+  }, [normalizedTerm]);
+
   const matchingStores = useMemo(() => {
-    const filtered = directory.filter((store) =>
-      (countryFilter === 'all' || String(store.storeCountryCode || store.countryCode || '').toUpperCase() === countryFilter) &&
-      (!term || [store.storeName, store.tagline, store.slug, store.storeAddress, store.city, store.region]
-        .some((value) => String(value || '').toLocaleLowerCase().includes(term)))
-    );
+    const filtered = directory.filter((store) => {
+      if (countryFilter !== 'all' && String(store.storeCountryCode || store.countryCode || '').toUpperCase() !== countryFilter) return false;
+      if (!term) return true;
+      const categoryId = normalizeSearchText(store.storeCategory || 'tienda').replace(/ /g, '-');
+      const categoryLabel = getStoreCategoryLabel(store.storeCategory || 'tienda');
+      const matchesCategory = matchingCategoryIds.includes(store.storeCategory || 'tienda');
+      const matchesText = searchTokensMatch(term, [
+        store.storeName, store.tagline, store.slug, store.storeAddress, store.city, store.region,
+        store.storeCategory, categoryLabel,
+      ]);
+      return matchesCategory || matchesText || matchingCategoryIds.includes(categoryId);
+    });
     return buyerCoordinates ? [...filtered].sort((a, b) => distanceBetween(a, buyerCoordinates) - distanceBetween(b, buyerCoordinates)) : filtered;
-  }, [directory, term, countryFilter, buyerCoordinates]);
+  }, [directory, term, normalizedTerm, matchingCategoryIds, countryFilter, buyerCoordinates]);
 
   const matchingProducts = useMemo(() => marketplaceProducts.filter((product) =>
     (countryFilter === 'all' || countryStoreIds.has(product.storeId)) &&
-    (!term || [product.name, product.category, product.description, product.storeName]
-      .some((value) => String(value || '').toLocaleLowerCase().includes(term))) &&
+    (!term || searchTokensMatch(term, [product.name, product.category, product.description, product.storeName, product.storeCategory, getStoreCategoryLabel(product.storeCategory)])) &&
     (marketplaceCategory === 'Todo' || (product.storeCategory || 'tienda') === marketplaceCategory) &&
     (!showFavorites || favorites.includes(product.id))
   ), [marketplaceProducts, term, marketplaceCategory, showFavorites, favorites, countryFilter, countryStoreIds]);
