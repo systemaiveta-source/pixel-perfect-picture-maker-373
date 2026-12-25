@@ -34,7 +34,11 @@ export function AdminSalesAgentDashboardView({ userId, onClose }: { userId: stri
     .reduce((sum, item) => sum + (Number(item.commission_amount_nio || 0) > 0 ? Number(item.commission_amount_nio) : Number(item.commission_amount_usd || 0) * 37), 0);
   const available = (data?.commissions || []).filter(item => item.status === 'available')
     .reduce((sum, item) => sum + Number(item.commission_amount_usd || 0), 0);
-  const availableNio = available * 37;
+  const availableCommissionNio = (data?.commissions || []).filter(item => item.status === 'available')
+    .reduce((sum, item) => sum + (Number(item.commission_amount_nio || 0) > 0 ? Number(item.commission_amount_nio) : Number(item.commission_amount_usd || 0) * 37), 0);
+  const reservedNio = (data?.withdrawals || []).filter(item => ['pending', 'approved', 'paid'].includes(item.status))
+    .reduce((sum, item) => sum + Number(item.amount_usd || 0) * 37, 0);
+  const availableNio = Math.max(0, availableCommissionNio - reservedNio);
 
   return (
     <section className="rounded-xl border-2 border-emerald-800/20 bg-white p-4 sm:p-5 space-y-4">
