@@ -173,15 +173,16 @@ export function MerchantDashboard({
   const [hasModularEntitlements, setHasModularEntitlements] = useState(false);
   const [moduleEntitlementsError, setModuleEntitlementsError] = useState(false);
   const canAccessModule = (module: string, action = 'view') => {
-    if (isAdmin && !respectPlanEntitlements) return true;
     const toolKey = module === 'branches' ? 'multiStore' : module === 'editor' ? 'store' : module === 'inventory' ? 'advanced' : module;
-    // Apply every tool explicitly defined by the active subscription entitlement,
-    // not only POS/accounting. This also governs admin previews of a store dashboard.
+    // Plan-controlled modules must be explicitly granted by the active store plan.
+    // This rule applies equally to owners and platform admins viewing a store;
+    // role permissions must never override a plan restriction.
+    if (['pos', 'accounting', 'multiStore', 'advanced', 'store'].includes(toolKey)) {
+      return storeModuleTools?.[toolKey] === true;
+    }
+    // A tool explicitly disabled by the plan cannot be re-enabled by a role.
     if (Object.prototype.hasOwnProperty.call(storeModuleTools || {}, toolKey) &&
-        (storeModuleTools === null || storeModuleTools[toolKey] !== true)) return false;
-    // Paid tools fail closed while entitlements are loading or unavailable.
-    if (['pos', 'accounting', 'multiStore', 'advanced', 'store'].includes(toolKey) &&
-        (storeModuleTools === null || storeModuleTools[toolKey] !== true)) return false;
+        storeModuleTools?.[toolKey] !== true) return false;
     return store?.ownerUid === profile.uid || (rolePermissions[module] || []).includes(action);
   };
   // Keep the verification checkout draft across mobile file-picker app switches
@@ -2153,7 +2154,7 @@ export function MerchantDashboard({
           <BusinessBranchesManager key={store.id} store={store} profile={profile} onOpenStore={(slug) => onNavigate(`/panel/${slug}`)} />
         )}
 
-        {section === 'advertising' && store && (!isBasicPlan || isAdmin) && (
+        {section === 'advertising' && store && (
           <AdvertisingCampaignManager store={store} pricing={platformPlans?.advertisingPricing || { category: { day: 5, week: 15, month: 25 }, homepage: { day: 10, week: 20, month: 50 } }} />
         )}
 
@@ -2210,7 +2211,7 @@ export function MerchantDashboard({
           />
         )}
 
-        {section === 'agents' && (!isBasicPlan || isAdmin) && (
+        {section === 'agents' && store && (store.ownerUid === profile.uid || isAdmin) && (
           <section className="rounded-2xl border border-black/10 bg-white p-5 sm:p-7 space-y-6">
             <div>
               <h2 className="text-xl font-semibold">Agentes de WhatsApp</h2>
