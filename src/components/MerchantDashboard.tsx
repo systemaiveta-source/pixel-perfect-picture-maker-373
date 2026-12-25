@@ -700,10 +700,22 @@ export function MerchantDashboard({
     const activeSlug = store.slug;
     return subscribeStoreMembership(activeStoreId, (source) => {
       if (source === 'store') {
-        void getStoreBundle(activeSlug, false).then((bundle) => {
+        void getStoreBundle(activeSlug, false).then(async (bundle) => {
           if (!bundle || bundle.store.id !== activeStoreId) return;
           setStore((current) => current?.id === activeStoreId ? { ...current, ...bundle.store } : current);
-        }).catch(() => undefined);
+          const { data: entitlements, error: entitlementError } = await supabase.rpc('get_store_module_entitlements', { p_store_id: activeStoreId });
+          if (entitlementError || !entitlements?.tools) {
+            setStoreModuleTools(null);
+            setModuleEntitlementsError(true);
+            return;
+          }
+          setStoreModuleTools(entitlements.tools as Record<string, boolean>);
+          setHasModularEntitlements(Boolean(entitlements.is_modular));
+          setModuleEntitlementsError(false);
+        }).catch(() => {
+          setStoreModuleTools(null);
+          setModuleEntitlementsError(true);
+        });
         return;
       }
       void getUserPaymentRequests(profile.uid, activeSlug)
