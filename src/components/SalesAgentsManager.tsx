@@ -38,11 +38,10 @@ export function SalesAgentsManager() {
   },[]);
   useEffect(()=>{void load();},[load]);
 
-  // La comisión es una configuración global: mantener todos los paneles administrativos
-  // abiertos sincronizados cuando otro administrador la modifica.
+  // Mantener sincronizada la configuración de comisiones por paquete de tienda.
   useEffect(()=>{
-    const channel=supabase.channel('sales-agent-default-commissions-live')
-      .on('postgres_changes',{event:'*',schema:'public',table:'sales_agent_default_commissions'},()=>{void load();})
+    const channel=supabase.channel('sales-agent-store-plan-commissions-live')
+      .on('postgres_changes',{event:'*',schema:'public',table:'sales_agent_store_plan_commissions'},()=>{void load();})
       .on('postgres_changes',{event:'*',schema:'public',table:'whatsapp_closers'},()=>{void load();})
       .subscribe();
     return ()=>{void supabase.removeChannel(channel);};
