@@ -5,7 +5,7 @@ import { supabase } from '../lib/supabase';
 type DashboardData = {
   agent: { id: string; name: string; email: string; phone: string; referral_code: string };
   referrals: { store_id: string; store_name: string; created_at: string }[];
-  commissions: { id: string; store_id: string; amount_usd: number; commission_percent: number; commission_amount_usd: number; status: string; created_at: string }[];
+  commissions: { id: string; store_id: string; amount_usd: number; commission_percent: number; commission_amount_usd: number; commission_amount_nio?: number; commission_package_label?: string | null; status: string; created_at: string }[];
   bank_accounts: { id: string; bank_name: string; account_holder: string; account_number: string; currency: string }[];
   withdrawals: { id: string; amount_usd: number; status: string; created_at: string; admin_note?: string; payment_reference?: string }[];
 };
@@ -30,8 +30,15 @@ export function AdminSalesAgentDashboardView({ userId, onClose }: { userId: stri
 
   const total = (data?.commissions || []).filter(item => item.status !== 'reversed')
     .reduce((sum, item) => sum + Number(item.commission_amount_usd || 0), 0);
+  const totalNio = (data?.commissions || []).filter(item => item.status !== 'reversed')
+    .reduce((sum, item) => sum + (Number(item.commission_amount_nio || 0) > 0 ? Number(item.commission_amount_nio) : Number(item.commission_amount_usd || 0) * 37), 0);
   const available = (data?.commissions || []).filter(item => item.status === 'available')
     .reduce((sum, item) => sum + Number(item.commission_amount_usd || 0), 0);
+  const availableCommissionNio = (data?.commissions || []).filter(item => item.status === 'available')
+    .reduce((sum, item) => sum + (Number(item.commission_amount_nio || 0) > 0 ? Number(item.commission_amount_nio) : Number(item.commission_amount_usd || 0) * 37), 0);
+  const reservedNio = (data?.withdrawals || []).filter(item => ['pending', 'approved', 'paid'].includes(item.status))
+    .reduce((sum, item) => sum + Number(item.amount_usd || 0) * 37, 0);
+  const availableNio = Math.max(0, availableCommissionNio - reservedNio);
 
   return (
     <section className="rounded-xl border-2 border-emerald-800/20 bg-white p-4 sm:p-5 space-y-4">
@@ -55,8 +62,8 @@ export function AdminSalesAgentDashboardView({ userId, onClose }: { userId: stri
           <p>Código de referido: {data.agent.referral_code}</p>
         </div>
         <div className="grid gap-3 sm:grid-cols-3">
-          <article className="rounded-lg border p-3"><p className="text-xs text-[#5C5B57]">Comisiones generadas</p><p className="mt-1 text-xl font-semibold tabular-nums">${total.toFixed(2)} USD</p></article>
-          <article className="rounded-lg border p-3"><p className="text-xs text-[#5C5B57]">Saldo disponible</p><p className="mt-1 text-xl font-semibold tabular-nums">${available.toFixed(2)} USD</p></article>
+          <article className="rounded-lg border p-3"><p className="text-xs text-[#5C5B57]">Comisiones generadas</p><p className="mt-1 text-xl font-semibold tabular-nums">C${totalNio.toFixed(2)}</p><p className="text-[11px] text-[#5C5B57]">Equivalente de retiro: ${total.toFixed(2)} USD</p></article>
+          <article className="rounded-lg border p-3"><p className="text-xs text-[#5C5B57]">Saldo disponible</p><p className="mt-1 text-xl font-semibold tabular-nums">C${availableNio.toFixed(2)}</p><p className="text-[11px] text-[#5C5B57]">Equivalente para retiro: ${available.toFixed(2)} USD</p></article>
           <article className="rounded-lg border p-3"><p className="text-xs text-[#5C5B57]">Tiendas referidas</p><p className="mt-1 text-xl font-semibold tabular-nums">{data.referrals.length}</p></article>
         </div>
         <div className="grid gap-4 lg:grid-cols-2">
@@ -66,7 +73,7 @@ export function AdminSalesAgentDashboardView({ userId, onClose }: { userId: stri
           </section>
           <section className="rounded-lg border p-3 space-y-2">
             <h4 className="text-sm font-semibold">Historial de comisiones</h4>
-            {!data.commissions.length ? <p className="text-xs text-[#5C5B57]">Aún no hay comisiones registradas.</p> : data.commissions.map(item => <div key={item.id} className="flex justify-between gap-2 border-b py-2 text-xs last:border-0"><span>Tienda {item.store_id} · {item.commission_percent}% · {item.status}</span><strong>${Number(item.commission_amount_usd).toFixed(2)}</strong></div>)}
+            {!data.commissions.length ? <p className="text-xs text-[#5C5B57]">Aún no hay comisiones registradas.</p> : data.commissions.map(item => <div key={item.id} className="flex justify-between gap-2 border-b py-2 text-xs last:border-0"><span>Tienda {item.store_id} · {item.commission_package_label||`${item.commission_percent}%`} · {item.status}</span><strong>{Number(item.commission_amount_nio||0)>0?`C${Number(item.commission_amount_nio).toFixed(2)}`:`${Number(item.commission_amount_usd).toFixed(2)} USD`}</strong></div>)}
           </section>
           <section className="rounded-lg border p-3 space-y-2">
             <h4 className="text-sm font-semibold">Cuentas bancarias</h4>
