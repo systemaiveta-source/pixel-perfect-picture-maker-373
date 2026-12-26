@@ -66,8 +66,11 @@ begin
     raise exception 'Solo el administrador general puede configurar los bonos mensuales.'
       using errcode = '42501';
   end if;
-  if jsonb_typeof(p_goals) is distinct from 'array' or jsonb_array_length(p_goals) <> 4 then
+  if jsonb_typeof(p_goals) is distinct from 'array' then
     raise exception 'Debes enviar la configuración de los cuatro planes.';
+  end if;
+  if jsonb_array_length(p_goals) <> 4 then
+    raise exception 'Debes enviar exactamente cuatro metas, una por cada plan.';
   end if;
 
   for v_item in select value from jsonb_array_elements(p_goals)
@@ -149,7 +152,6 @@ begin
     from public.payment_requests pr
     where pr.status = 'approved'
       and pr.request_type = 'subscription'
-      and pr.subscription_plan_id in ('initial', 'gold', 'business', 'corporate')
     order by pr.store_id, pr.updated_at asc, pr.created_at asc
   ),
   monthly_counts as (
@@ -158,7 +160,8 @@ begin
     join public.sales_agent_referrals referral
       on referral.store_id = first_activation.store_id
      and referral.agent_id = v_agent_id
-    where first_activation.approved_at_local >= v_month_start
+    where first_activation.subscription_plan_id in ('initial', 'gold', 'business', 'corporate')
+      and first_activation.approved_at_local >= v_month_start
       and first_activation.approved_at_local < v_month_end
     group by first_activation.subscription_plan_id
   )
