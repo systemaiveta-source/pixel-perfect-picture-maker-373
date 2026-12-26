@@ -38,7 +38,7 @@ export function AdminSalesAgentDashboardView({ userId, onClose }: { userId: stri
     .reduce((sum, item) => sum + Number(item.commission_amount_usd || 0), 0);
   const availableCommissionNio = (data?.commissions || []).filter(item => item.status === 'available')
     .reduce((sum, item) => sum + (Number(item.commission_amount_nio || 0) > 0 ? Number(item.commission_amount_nio) : Number(item.commission_amount_usd || 0) * 37), 0);
-  const reservedNio = (data?.withdrawals || []).filter(item => ['pending', 'approved', 'paid'].includes(item.status))
+  const reservedNio = (data?.withdrawals || []).filter(item => ['pending', 'approved', 'paid'].includes(item.status) && item.payout_type !== 'goal_bonus')
     .reduce((sum, item) => sum + Number(item.amount_usd || 0) * 37, 0);
   const availableNio = Math.max(0, availableCommissionNio - reservedNio);
 
