@@ -8,7 +8,7 @@ type DashboardData = {
   directory_entries: { id: string; business_name: string; city: string; membership_status: string; is_published: boolean; created_at: string }[];
   commissions: { id: string; store_id: string; store_name?: string | null; amount_usd: number; commission_percent: number; commission_amount_usd: number; commission_amount_nio?: number; commission_package_label?: string | null; status: string; created_at: string }[];
   bank_accounts: { id: string; bank_name: string; account_holder: string; account_number: string; currency: string }[];
-  withdrawals: { id: string; amount_usd: number; status: string; created_at: string; admin_note?: string; payment_reference?: string }[];
+  withdrawals: { id: string; amount_usd: number; amount_nio?: number | null; payout_type?: string; status: string; created_at: string; admin_note?: string; payment_reference?: string }[];
 };
 
 export function AdminSalesAgentDashboardView({ userId, onClose }: { userId: string; onClose: () => void }) {
@@ -38,7 +38,7 @@ export function AdminSalesAgentDashboardView({ userId, onClose }: { userId: stri
     .reduce((sum, item) => sum + Number(item.commission_amount_usd || 0), 0);
   const availableCommissionNio = (data?.commissions || []).filter(item => item.status === 'available')
     .reduce((sum, item) => sum + (Number(item.commission_amount_nio || 0) > 0 ? Number(item.commission_amount_nio) : Number(item.commission_amount_usd || 0) * 37), 0);
-  const reservedNio = (data?.withdrawals || []).filter(item => ['pending', 'approved', 'paid'].includes(item.status))
+  const reservedNio = (data?.withdrawals || []).filter(item => ['pending', 'approved', 'paid'].includes(item.status) && item.payout_type !== 'goal_bonus')
     .reduce((sum, item) => sum + Number(item.amount_usd || 0) * 37, 0);
   const availableNio = Math.max(0, availableCommissionNio - reservedNio);
 
@@ -87,7 +87,7 @@ export function AdminSalesAgentDashboardView({ userId, onClose }: { userId: stri
           </section>
           <section className="rounded-lg border p-3 space-y-2">
             <h4 className="text-sm font-semibold">Solicitudes de retiro</h4>
-            {!data.withdrawals.length ? <p className="text-xs text-[#5C5B57]">No tiene solicitudes de retiro.</p> : data.withdrawals.map(item => <div key={item.id} className="border-b py-2 text-xs last:border-0"><p className="font-semibold">${Number(item.amount_usd).toFixed(2)} USD · {item.status}</p><p>{new Date(item.created_at).toLocaleDateString()} {item.admin_note || ''} {item.payment_reference || ''}</p></div>)}
+            {!data.withdrawals.length ? <p className="text-xs text-[#5C5B57]">No tiene solicitudes de retiro.</p> : data.withdrawals.map(item => <div key={item.id} className="border-b py-2 text-xs last:border-0"><p className="font-semibold">{item.payout_type==='goal_bonus' ? ('Bono de meta · C$'+Number(item.amount_nio||0).toFixed(2)) : ('$'+Number(item.amount_usd).toFixed(2)+' USD')} · {item.status}</p><p>{new Date(item.created_at).toLocaleDateString()} {item.admin_note || ''} {item.payment_reference || ''}</p></div>)}
           </section>
         </div>
       </>}
