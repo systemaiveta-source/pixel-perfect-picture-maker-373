@@ -527,6 +527,7 @@ export function BusinessDirectoryPromoterWorkspace({
       setForm(initialForm);
       setOwnerEmail('');
       setDirectoryMatch(null);
+      setStoreMatch(null);
       setDirectoryLookupStatus('idle');
       setDirectoryReceiptPath('');
       setDirectoryReferenceNumber('');
