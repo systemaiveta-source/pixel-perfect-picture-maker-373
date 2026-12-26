@@ -81,7 +81,20 @@ create or replace function public.sales_agent_register_directory_business_from_s
   p_owner_email text,
   p_payment_method_id text,
   p_receipt_path text default '',
-  p_reference_number text default ''
+  p_reference_number text default '',
+  p_category text default '',
+  p_description text default '',
+  p_logo_url text default '',
+  p_phone text default '',
+  p_whatsapp_number text default '',
+  p_owner_contact_name text default '',
+  p_address text default '',
+  p_city text default '',
+  p_region text default '',
+  p_country_code text default '',
+  p_google_maps_url text default '',
+  p_latitude double precision default null,
+  p_longitude double precision default null
 )
 returns jsonb
 language plpgsql
@@ -143,20 +156,20 @@ begin
   v_result := public.sales_agent_register_directory_business(
     v_store.store_name,
     v_slug,
-    coalesce(nullif(v_store.store_category, ''), 'otros'),
-    coalesce(v_store.tagline, ''),
-    coalesce(v_store.logo_url, ''),
-    coalesce(v_store.owner_phone, ''),
-    coalesce(v_store.whatsapp_number, ''),
-    coalesce(v_store.owner_contact_name, ''),
-    coalesce(v_store.store_address, ''),
-    coalesce(v_store.city, ''),
-    coalesce(v_store.region, ''),
-    coalesce(nullif(v_store.store_country_code, ''), nullif(v_store.country_code, ''), '+505'),
-    '',
+    coalesce(nullif(p_category, ''), nullif(v_store.store_category, ''), 'otros'),
+    coalesce(nullif(p_description, ''), v_store.tagline, ''),
+    coalesce(nullif(p_logo_url, ''), v_store.logo_url, ''),
+    coalesce(nullif(p_phone, ''), v_store.owner_phone, ''),
+    coalesce(nullif(p_whatsapp_number, ''), v_store.whatsapp_number, ''),
+    coalesce(nullif(p_owner_contact_name, ''), v_store.owner_contact_name, ''),
+    coalesce(nullif(p_address, ''), v_store.store_address, ''),
+    coalesce(nullif(p_city, ''), v_store.city, ''),
+    coalesce(nullif(p_region, ''), v_store.region, ''),
+    coalesce(nullif(p_country_code, ''), nullif(v_store.store_country_code, ''), nullif(v_store.country_code, ''), '+505'),
+    coalesce(p_google_maps_url, ''),
     'manual_address',
-    v_store.latitude,
-    v_store.longitude,
+    coalesce(p_latitude, v_store.latitude),
+    coalesce(p_longitude, v_store.longitude),
     p_payment_method_id,
     coalesce(p_receipt_path, ''),
     coalesce(p_reference_number, '')
@@ -180,5 +193,9 @@ begin
 end;
 $function$;
 
-revoke all on function public.sales_agent_register_directory_business_from_store_email(text,text,text,text) from public;
-grant execute on function public.sales_agent_register_directory_business_from_store_email(text,text,text,text) to authenticated;
+revoke all on function public.sales_agent_register_directory_business_from_store_email(
+  text,text,text,text,text,text,text,text,text,text,text,text,text,text,double precision,double precision
+) from public;
+grant execute on function public.sales_agent_register_directory_business_from_store_email(
+  text,text,text,text,text,text,text,text,text,text,text,text,text,text,double precision,double precision
+) to authenticated;
