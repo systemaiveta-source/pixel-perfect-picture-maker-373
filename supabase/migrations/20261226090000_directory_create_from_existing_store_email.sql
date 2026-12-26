@@ -194,8 +194,8 @@ end;
 $function$;
 
 revoke all on function public.sales_agent_register_directory_business_from_store_email(
-  text,text,text,text,text,text,text,text,text,text,text,text,text,text,double precision,double precision
+  text,text,text,text,text,text,text,text,text,text,text,text,text,text,text,double precision,double precision
 ) from public;
 grant execute on function public.sales_agent_register_directory_business_from_store_email(
-  text,text,text,text,text,text,text,text,text,text,text,text,text,text,double precision,double precision
+  text,text,text,text,text,text,text,text,text,text,text,text,text,text,text,double precision,double precision
 ) to authenticated;
