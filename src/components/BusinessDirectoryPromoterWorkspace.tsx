@@ -183,7 +183,7 @@ export function BusinessDirectoryPromoterWorkspace({
     const email = ownerEmail.trim().toLowerCase();
     setDirectoryMatch(null);
     setStoreMatch(null);
-    if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       setDirectoryLookupStatus('idle');
       return;
     }
