@@ -4,6 +4,7 @@ import { supabase } from '../lib/supabase';
 import { AdminStoreAttribution } from './AdminStoreAttribution';
 import { PromoterLocationTrackingAdmin } from './PromoterLocationTrackingAdmin';
 import { AdminSalesAgentDashboardView } from './AdminSalesAgentDashboardView';
+import { SalesAgentMonthlyBonusSettings } from './SalesAgentMonthlyBonusSettings';
 
 type Agent = { id:string; user_id:string; name:string; email:string; phone:string; referral_code:string; referral_url:string|null; status:'active'|'blocked'|'disabled'|'deleted'; directory_access_enabled:boolean; created_at:string };
 type Withdrawal = { id:string; agent_id:string; amount_usd:number; status:string; bank_name_snapshot:string; account_holder_snapshot:string; account_number_snapshot:string; created_at:string };
@@ -114,6 +115,7 @@ export function SalesAgentsManager() {
     <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-base font-semibold">Promotores comerciales</h2><p className="text-xs text-[#5C5B57]">Los promotores se registran como usuarios normales. Aquí el administrador les asigna o retira el rol.</p></div><div className="flex flex-wrap gap-2"><a href="/admin/closer-workspace" className="min-h-9 rounded-lg bg-[#1B5E3A] px-3 py-2 text-xs font-semibold text-white inline-flex items-center gap-2">Abrir panel administrador Closer</a><button type="button" onClick={()=>void load()} disabled={busy} className="min-h-9 rounded-lg border border-black/15 bg-white px-3 text-xs inline-flex items-center gap-2"><RefreshCw className="h-3.5 w-3.5"/>Actualizar</button></div></div>
     {message&&<p role="status" className="rounded-lg border border-black/10 bg-white p-3 text-xs">{message}</p>}
     <AdminStoreAttribution />
+    <SalesAgentMonthlyBonusSettings />
     <PromoterLocationTrackingAdmin />
     {selectedAgentPanel && <AdminSalesAgentDashboardView userId={selectedAgentPanel} onClose={() => setSelectedAgentPanel(null)} />}
     <section className="rounded-xl border border-black/10 bg-white p-4 space-y-3">
