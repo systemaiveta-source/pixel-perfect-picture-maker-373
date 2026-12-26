@@ -45,7 +45,7 @@ export function SalesAgentDashboard({ userId, onSignOut, isCloser = false, hasDi
  const totalNio=(data?.commissions||[]).filter(c=>c.status!=='reversed').reduce((s,c)=>s+(Number(c.commission_amount_nio||0)>0?Number(c.commission_amount_nio):Number(c.commission_amount_usd||0)*37),0);
  const availableCommission=(data?.commissions||[]).filter(c=>c.status==='available').reduce((s,c)=>s+Number(c.commission_amount_usd||0),0);
  const availableCommissionNio=(data?.commissions||[]).filter(c=>c.status==='available').reduce((s,c)=>s+(Number(c.commission_amount_nio||0)>0?Number(c.commission_amount_nio):Number(c.commission_amount_usd||0)*37),0);
- const reserved=(data?.withdrawals||[]).filter(w=>['pending','approved','paid'].includes(w.status)).reduce((s,w)=>s+Number(w.amount_usd||0),0);
+ const reserved=(data?.withdrawals||[]).filter(w=>['pending','approved','paid'].includes(w.status)&&w.payout_type!=='goal_bonus').reduce((s,w)=>s+Number(w.amount_usd||0),0);
  const available=Math.max(0,availableCommission-reserved);
  const availableNio=Math.max(0,availableCommissionNio-reserved*37);
  const url=data?window.location.origin+'/crear?ref='+encodeURIComponent(data.agent.referral_code):'';
