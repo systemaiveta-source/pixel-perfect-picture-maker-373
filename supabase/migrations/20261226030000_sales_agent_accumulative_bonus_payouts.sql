@@ -268,3 +268,43 @@ end;
 $function$;
 revoke all on function public.admin_review_sales_agent_withdrawal(uuid,text,text,text) from public, anon;
 grant execute on function public.admin_review_sales_agent_withdrawal(uuid,text,text,text) to authenticated;
+
+-- NIO-only account validation and retry-safe release of rejected bonus requests.
+create or replace function public.sales_agent_request_goal_bonus_payout(p_award_id uuid, p_bank_account_id uuid)
+returns uuid language plpgsql security definer set search_path = ''
+as $function$
+declare v_agent_id uuid; v_award public.sales_agent_goal_bonus_awards%rowtype; v_account public.sales_agent_bank_accounts%rowtype; v_withdrawal_id uuid;
+begin
+  select id into v_agent_id from public.sales_agents where user_id=auth.uid() and status='active' for update;
+  if auth.uid() is null or v_agent_id is null then raise exception 'Acceso de ejecutivo comercial no autorizado.' using errcode='42501'; end if;
+  select * into v_award from public.sales_agent_goal_bonus_awards where id=p_award_id and agent_id=v_agent_id for update;
+  if not found or v_award.status<>'available' then raise exception 'Este bono no está disponible para cobro o ya tiene una solicitud.'; end if;
+  select * into v_account from public.sales_agent_bank_accounts where id=p_bank_account_id and agent_id=v_agent_id;
+  if not found then raise exception 'Selecciona una cuenta bancaria válida.'; end if;
+  if upper(coalesce(v_account.currency,''))<>'NIO' then raise exception 'Para cobrar bonos en córdobas, registra y selecciona una cuenta bancaria en NIO.'; end if;
+  insert into public.sales_agent_withdrawals(agent_id,bank_account_id,amount_usd,amount_nio,payout_type,goal_bonus_award_id,bank_name_snapshot,account_holder_snapshot,account_number_snapshot)
+  values(v_agent_id,v_account.id,round(v_award.bonus_amount_nio/37.0,2),v_award.bonus_amount_nio,'goal_bonus',v_award.id,v_account.bank_name,v_account.account_holder,v_account.account_number)
+  returning id into v_withdrawal_id;
+  update public.sales_agent_goal_bonus_awards set status='requested' where id=v_award.id;
+  return v_withdrawal_id;
+end;
+$function$;
+
+create or replace function public.admin_review_sales_agent_withdrawal(p_withdrawal_id uuid,p_decision text,p_note text default '',p_payment_reference text default '')
+returns void language plpgsql security definer set search_path = ''
+as $function$
+declare v_row public.sales_agent_withdrawals%rowtype;
+begin
+  if auth.uid() is null or not coalesce(private.is_platform_admin(),false) then raise exception 'No autorizado' using errcode='42501'; end if;
+  select * into v_row from public.sales_agent_withdrawals where id=p_withdrawal_id for update;
+  if not found then raise exception 'Solicitud de retiro no encontrada'; end if;
+  if v_row.status not in ('pending','approved') then raise exception 'La solicitud ya fue procesada'; end if;
+  if p_decision not in ('approved','rejected','paid') then raise exception 'Decisión no válida'; end if;
+  if p_decision='paid' and v_row.status<>'approved' then raise exception 'Primero debes aprobar el retiro'; end if;
+  update public.sales_agent_withdrawals set status=p_decision,admin_note=left(coalesce(p_note,''),1000),payment_reference=left(coalesce(p_payment_reference,''),200),paid_at=case when p_decision='paid' then now() else paid_at end,updated_at=now() where id=p_withdrawal_id;
+  if v_row.payout_type='goal_bonus' and v_row.goal_bonus_award_id is not null then
+    update public.sales_agent_goal_bonus_awards set status=case when p_decision='paid' then 'paid' when p_decision='rejected' then 'available' else 'requested' end,paid_at=case when p_decision='paid' then now() else null end where id=v_row.goal_bonus_award_id;
+    if p_decision='rejected' then update public.sales_agent_withdrawals set goal_bonus_award_id=null where id=p_withdrawal_id; end if;
+  end if;
+end;
+$function$;
