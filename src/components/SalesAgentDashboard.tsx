@@ -81,15 +81,7 @@ export function SalesAgentDashboard({ userId, onSignOut, isCloser = false, hasDi
  <form onSubmit={addBank} className="grid grid-cols-1 sm:grid-cols-4 gap-2"><input required placeholder="Banco" value={bank} onChange={e=>setBank(e.target.value)} className="rounded-lg border px-3 py-2 text-xs"/><input required placeholder="Titular" value={holder} onChange={e=>setHolder(e.target.value)} className="rounded-lg border px-3 py-2 text-xs"/><input required placeholder="Número de cuenta" value={account} onChange={e=>setAccount(e.target.value)} className="rounded-lg border px-3 py-2 text-xs"/><button disabled={busy} className="rounded-lg bg-[#171716] text-white px-3 py-2 text-xs">Guardar cuenta</button><select value={currency} onChange={e=>setCurrency(e.target.value)} className="rounded-lg border px-3 py-2 text-xs sm:col-span-1"><option value="NIO">NIO</option><option value="USD">USD</option></select></form>
  {data?.bank_accounts.map(b=><p key={b.id} className="text-xs text-[#5C5B57]">{b.bank_name} · {b.account_holder} · {b.account_number} ({b.currency})</p>)}
  <form onSubmit={withdraw} className="flex flex-col sm:flex-row gap-2"><input type="number" required min="0.01" step="0.01" value={amount} onChange={e=>setAmount(e.target.value)} placeholder="Monto a retirar (USD)" className="flex-1 rounded-lg border px-3 py-2 text-xs"/><button disabled={busy||!data?.bank_accounts.length} className="rounded-lg bg-[#1B5E3A] text-white px-4 py-2 text-xs">Solicitar retiro</button></form>
- {data?.withdrawals.map(w=><p key={w.id} className="border-t py-2 text-xs">{w.payout_type==='goal_bonus'?'Bono de meta · ':''}{w.amount_nio!=null?'C
- </section></div>}
- </section></div></main>;
-}
-+Number(w.amount_nio).toFixed(2):'
- </section></div>}
- </section></div></main>;
-}
-+Number(w.amount_usd).toFixed(2)+' USD'} · {w.status} · {new Date(w.created_at).toLocaleDateString()} {w.admin_note||''} {w.payment_reference||''}</p>)}
+ {data?.withdrawals.map(w=><p key={w.id} className="border-t py-2 text-xs">{w.payout_type==='goal_bonus'?'Bono de meta · ':''}{w.amount_nio!=null?('C$'+Number(w.amount_nio).toFixed(2)):('$'+Number(w.amount_usd).toFixed(2)+' USD')} · {w.status} · {new Date(w.created_at).toLocaleDateString()} {w.admin_note||''} {w.payment_reference||''}</p>)}
  </section></div>}
  </section></div></main>;
 }
