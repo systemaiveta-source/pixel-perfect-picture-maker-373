@@ -12,8 +12,12 @@ type BonusGoalProgress = {
  remaining_stores: number;
  progress_percent: number;
  completed: boolean;
+ cycle_stores: number;
+ completed_cycles: number;
  is_active: boolean;
 };
+
+type BonusAward = { id: string; subscription_plan_id: string; plan_label: string; cycle_number: number; target_stores: number; bonus_amount_nio: number; status: 'available' | 'requested' | 'paid'; awarded_at: string; paid_at: string | null };
 
 type DashboardData = {
  agent: { id: string; name: string; email: string; phone: string; referral_code: string };
@@ -21,15 +25,15 @@ type DashboardData = {
  directory_entries: { id: string; business_name: string; city: string; membership_status: string; is_published: boolean; created_at: string }[];
  commissions: { id: string; store_id: string; store_name?: string | null; amount_usd: number; commission_percent: number; commission_amount_usd: number; commission_amount_nio?: number; commission_package_label?: string | null; status: string; created_at: string }[];
  bank_accounts: { id: string; bank_name: string; account_holder: string; account_number: string; currency: string }[];
- withdrawals: { id: string; amount_usd: number; status: string; created_at: string; admin_note?: string; payment_reference?: string }[];
+ withdrawals: { id: string; amount_usd: number; amount_nio?: number; payout_type?: string; status: string; created_at: string; admin_note?: string; payment_reference?: string }[];
 };
 
 export function SalesAgentDashboard({ userId, onSignOut, isCloser = false, hasDirectoryAccess = false }: { userId: string; onSignOut: () => Promise<void>; isCloser?: boolean; hasDirectoryAccess?: boolean }) {
  const [data,setData]=useState<DashboardData|null>(null);
- const [bonusData,setBonusData]=useState<{month:string;workdays:number;daily_target:number;monthly_reference_target:number;goals:BonusGoalProgress[]}|null>(null);
+ const [bonusData,setBonusData]=useState<{workdays:number;daily_target:number;monthly_reference_target:number;tracking_mode:string;available_bonus_nio:number;goals:BonusGoalProgress[];awards:BonusAward[]}|null>(null);
  const [bank,setBank]=useState(''); const [holder,setHolder]=useState(''); const [account,setAccount]=useState(''); const [currency,setCurrency]=useState('NIO'); const [amount,setAmount]=useState('');
  const [busy,setBusy]=useState(false); const [error,setError]=useState(''); const [notice,setNotice]=useState(''); const [toolsMenuOpen,setToolsMenuOpen]=useState(false);
- const load=useCallback(async()=>{setBusy(true);setError('');try{const [dashboardResult,directoryResult,bonusResult]=await Promise.all([supabase.rpc('sales_agent_dashboard'),supabase.from('business_directory_entries').select('id,business_name,city,membership_status,is_published,created_at').eq('created_by',userId).is('store_id',null).order('created_at',{ascending:false}).limit(100),supabase.rpc('sales_agent_monthly_bonus_progress')]);if(dashboardResult.error)throw dashboardResult.error;if(directoryResult.error)throw directoryResult.error;if(bonusResult.error)throw bonusResult.error;setData({...dashboardResult.data,directory_entries:directoryResult.data||[]} as DashboardData);setBonusData(bonusResult.data as {month:string;workdays:number;daily_target:number;monthly_reference_target:number;goals:BonusGoalProgress[]});}catch(e){setError(e instanceof Error?e.message:'No se pudo abrir el panel. Verifica que tu cuenta de promotor esté activa.');}finally{setBusy(false);}},[userId]);
+ const load=useCallback(async()=>{setBusy(true);setError('');try{const [dashboardResult,directoryResult,bonusResult]=await Promise.all([supabase.rpc('sales_agent_dashboard'),supabase.from('business_directory_entries').select('id,business_name,city,membership_status,is_published,created_at').eq('created_by',userId).is('store_id',null).order('created_at',{ascending:false}).limit(100),supabase.rpc('sales_agent_monthly_bonus_progress')]);if(dashboardResult.error)throw dashboardResult.error;if(directoryResult.error)throw directoryResult.error;if(bonusResult.error)throw bonusResult.error;setData({...dashboardResult.data,directory_entries:directoryResult.data||[]} as DashboardData);setBonusData(bonusResult.data as {workdays:number;daily_target:number;monthly_reference_target:number;tracking_mode:string;available_bonus_nio:number;goals:BonusGoalProgress[];awards:BonusAward[]});}catch(e){setError(e instanceof Error?e.message:'No se pudo abrir el panel. Verifica que tu cuenta de promotor esté activa.');}finally{setBusy(false);}},[userId]);
  useEffect(()=>{void load();},[load]);
  const refreshBonusProgress=useCallback(async()=>{const {data,error}=await supabase.rpc('sales_agent_monthly_bonus_progress');if(!error)setBonusData(data as {month:string;workdays:number;daily_target:number;monthly_reference_target:number;goals:BonusGoalProgress[]});},[]);
  useEffect(()=>{const interval=window.setInterval(()=>{void refreshBonusProgress();},60000);return()=>window.clearInterval(interval);},[refreshBonusProgress]);
