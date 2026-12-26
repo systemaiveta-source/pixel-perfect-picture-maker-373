@@ -100,6 +100,7 @@ export function BusinessDirectoryPromoterWorkspace({
   const [referralCode, setReferralCode] = useState('');
   const [ownerEmail, setOwnerEmail] = useState('');
   const [directoryMatch, setDirectoryMatch] = useState<DirectoryMatch | null>(null);
+  const [storeMatch, setStoreMatch] = useState<DirectoryMatch | null>(null);
   const [bannerUrl, setBannerUrl] = useState('');
   const [uploadingBanner, setUploadingBanner] = useState(false);
   const [directoryLookupStatus, setDirectoryLookupStatus] = useState<'idle' | 'searching' | 'found' | 'not_found' | 'multiple' | 'linked'>('idle');
@@ -180,56 +181,95 @@ export function BusinessDirectoryPromoterWorkspace({
 
   useEffect(() => {
     const email = ownerEmail.trim().toLowerCase();
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      setDirectoryMatch(null);
+    setDirectoryMatch(null);
+    setStoreMatch(null);
+    if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
       setDirectoryLookupStatus('idle');
       return;
     }
     let active = true;
     setDirectoryLookupStatus('searching');
     const timer = window.setTimeout(async () => {
-      const { data, error } = await supabase.rpc('sales_agent_lookup_directory_business_by_email', {
+      const { data: directoryRows, error: directoryError } = await supabase.rpc('sales_agent_lookup_directory_business_by_email', {
         p_owner_email: email,
       });
       if (!active) return;
-      if (error) {
-        setDirectoryMatch(null);
+      if (directoryError) {
         setDirectoryLookupStatus('idle');
-        setFeedback('No se pudo consultar el Directorio para ese correo: ' + error.message);
+        setFeedback('No se pudo consultar el Directorio para ese correo: ' + directoryError.message);
         return;
       }
-      if ((data || []).length > 1) {
-        setDirectoryMatch(null);
+      if ((directoryRows || []).length > 1) {
         setDirectoryLookupStatus('multiple');
         return;
       }
-      const match = (data || [])[0] as DirectoryMatch | undefined;
-      if (!match) {
-        setDirectoryMatch(null);
+      const directory = (directoryRows || [])[0] as DirectoryMatch | undefined;
+      if (directory) {
+        setDirectoryMatch(directory);
+        setDirectoryLookupStatus(directory.store_id ? 'linked' : 'found');
+        if (!directory.store_id) {
+          setForm(current => ({
+            ...current,
+            business_name: directory.business_name || '',
+            category: directory.category || 'otros',
+            description: directory.description || '',
+            logo_url: directory.logo_url || '',
+            phone: directory.phone || '',
+            whatsapp_number: directory.whatsapp_number || '',
+            owner_contact_name: directory.owner_contact_name || '',
+            address: directory.address || '',
+            city: directory.city || '',
+            region: directory.region || '',
+            country_code: directory.country_code || '+505',
+            google_maps_url: directory.google_maps_url || '',
+            latitude: directory.latitude ?? null,
+            longitude: directory.longitude ?? null,
+          }));
+        }
+        return;
+      }
+      const { data: storeRows, error: storeError } = await supabase.rpc('sales_agent_lookup_store_for_directory_by_email', {
+        p_owner_email: email,
+      });
+      if (!active) return;
+      if (storeError) {
+        setDirectoryLookupStatus('idle');
+        setFeedback('No se pudo consultar la tienda WhatsShop para ese correo: ' + storeError.message);
+        return;
+      }
+      if ((storeRows || []).length > 1) {
+        setDirectoryLookupStatus('multiple');
+        return;
+      }
+      const store = (storeRows || [])[0] as (DirectoryMatch & { store_id: string; already_in_directory: boolean }) | undefined;
+      if (!store) {
         setDirectoryLookupStatus('not_found');
         return;
       }
-      setDirectoryMatch(match);
-      setDirectoryLookupStatus(match.store_id ? 'linked' : 'found');
-      if (!match.store_id) {
-        setForm(current => ({
-          ...current,
-          business_name: match.business_name || '',
-          category: match.category || 'otros',
-          description: match.description || '',
-          logo_url: match.logo_url || '',
-          phone: match.phone || '',
-          whatsapp_number: match.whatsapp_number || '',
-          owner_contact_name: match.owner_contact_name || '',
-          address: match.address || '',
-          city: match.city || '',
-          region: match.region || '',
-          country_code: match.country_code || '+505',
-          google_maps_url: match.google_maps_url || '',
-          latitude: match.latitude ?? null,
-          longitude: match.longitude ?? null,
-        }));
+      if (store.already_in_directory) {
+        setDirectoryLookupStatus('linked');
+        setFeedback('Esta tienda ya tiene una ficha vinculada al Directorio. No se creará una ficha duplicada.');
+        return;
       }
+      setStoreMatch(store);
+      setDirectoryLookupStatus('store_found');
+      setForm(current => ({
+        ...current,
+        business_name: store.business_name || '',
+        category: store.category || 'otros',
+        description: store.description || '',
+        logo_url: store.logo_url || '',
+        phone: store.phone || '',
+        whatsapp_number: store.whatsapp_number || '',
+        owner_contact_name: store.owner_contact_name || '',
+        address: store.address || '',
+        city: store.city || '',
+        region: store.region || '',
+        country_code: store.country_code || '+505',
+        google_maps_url: store.google_maps_url || '',
+        latitude: store.latitude ?? null,
+        longitude: store.longitude ?? null,
+      }));
     }, 350);
     return () => { active = false; window.clearTimeout(timer); };
   }, [ownerEmail, userId]);
@@ -358,7 +398,14 @@ export function BusinessDirectoryPromoterWorkspace({
       .toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 72);
     const slug = (slugBase || 'comercio') + '-' + crypto.randomUUID().slice(0, 8);
     try {
-      const { data, error } = await supabase.rpc('sales_agent_register_directory_business_with_email', {
+      const { data, error } = storeMatch
+        ? await supabase.rpc('sales_agent_register_directory_business_from_store_email', {
+            p_owner_email: ownerEmail.trim().toLowerCase(),
+            p_payment_method_id: directoryPaymentMethodId,
+            p_receipt_path: isCash ? '' : directoryReceiptPath,
+            p_reference_number: directoryReferenceNumber.trim(),
+          })
+        : await supabase.rpc('sales_agent_register_directory_business_with_email', {
         p_business_name: form.business_name.trim(),
         p_slug: slug,
         p_category: form.category,
@@ -388,6 +435,7 @@ export function BusinessDirectoryPromoterWorkspace({
       setForm(initialForm);
       setOwnerEmail('');
       setDirectoryMatch(null);
+      setStoreMatch(null);
       setDirectoryLookupStatus('idle');
       setDirectoryReceiptPath('');
       setDirectoryReferenceNumber('');
@@ -557,8 +605,8 @@ export function BusinessDirectoryPromoterWorkspace({
               <input maxLength={100} value={form.owner_contact_name} onChange={e => setField('owner_contact_name', e.target.value)} className="mt-1 w-full rounded-lg border px-3 py-2.5 text-sm font-normal" />
             </label>
             <label className="text-xs font-semibold sm:col-span-2">Correo electrónico del propietario (para vincular la tienda WhatsShop)
-              <input type="email" value={ownerEmail} onChange={e => { if (directoryMatch) setForm(initialForm); setDirectoryMatch(null); setDirectoryLookupStatus('idle'); setBannerUrl(''); setOwnerEmail(e.target.value); }} placeholder="propietario@correo.com" className="mt-1 w-full rounded-lg border px-3 py-2.5 text-sm font-normal" />
-              <span className="mt-1 block text-[11px] font-normal text-[#697669]">Usa el mismo correo de la cuenta WhatsShop. Al ingresarlo, buscaremos los datos del comercio en el Directorio.</span>
+              <input type="email" value={ownerEmail} onChange={e => { if (directoryMatch || storeMatch) setForm(initialForm); setDirectoryMatch(null); setStoreMatch(null); setDirectoryLookupStatus('idle'); setBannerUrl(''); setOwnerEmail(e.target.value); }} placeholder="propietario@correo.com" className="mt-1 w-full rounded-lg border px-3 py-2.5 text-sm font-normal" />
+              <span className="mt-1 block text-[11px] font-normal text-[#697669]">Usa el correo de la cuenta propietaria. WhatsShop buscará primero en el Directorio y después entre las tiendas registradas para completar automáticamente los datos.</span>
             </label>
             <label className="text-xs font-semibold sm:col-span-2">Descripción breve
               <textarea maxLength={500} rows={3} value={form.description} onChange={e => setField('description', e.target.value)} className="mt-1 w-full rounded-lg border px-3 py-2.5 text-sm font-normal" />
@@ -621,12 +669,13 @@ export function BusinessDirectoryPromoterWorkspace({
           <div id="crear-tienda-whatsapp" className="sm:col-span-2 scroll-mt-4 rounded-xl border border-[#DDE6DB] bg-[#F5F8F3] p-3 space-y-3">
             <h3 className="text-sm font-bold">Crear tienda WhatsShop para este propietario</h3>
             <p className="text-[11px] leading-5 text-[#697669]">El correo del propietario se captura en los datos del comercio. Si existe un registro del Directorio con ese correo, sus datos se cargan automáticamente. El plan de tienda se cobra por separado de la membresía del Directorio.</p>
-            {directoryLookupStatus === 'searching' && <p role="status" className="text-xs text-[#697669]">Buscando comercio en el Directorio…</p>}
+            {directoryLookupStatus === 'searching' && <p role="status" className="text-xs text-[#697669]">Buscando el correo en el Directorio y en las tiendas WhatsShop…</p>}
+            {directoryLookupStatus === 'store_found' && <p role="status" className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-xs font-semibold text-emerald-800">Tienda WhatsShop encontrada. Se cargaron automáticamente sus datos; al crear el Directorio, la ficha quedará vinculada a esta tienda sin duplicarla.</p>}
             {directoryLookupStatus === 'found' && <p role="status" className="text-xs font-semibold text-emerald-700">Datos cargados desde el Directorio. Al crear la tienda quedará vinculada a esa afiliación. Si necesitas corregirlos, edita primero el registro del Directorio.</p>}
             {directoryMatch && directoryMatch.membership_status === 'active' && (!directoryMatch.membership_expires_at || new Date(directoryMatch.membership_expires_at).getTime() > Date.now()) && <p role="status" className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-xs font-semibold text-emerald-800">Directorio activo. No necesitas volver a pagar ni adjuntar otro comprobante del Directorio; solo se solicitará el pago del plan de la tienda.</p>}
             {directoryMatch && (directoryMatch.membership_status !== 'active' || (directoryMatch.membership_expires_at && new Date(directoryMatch.membership_expires_at).getTime() <= Date.now())) && <p role="status" className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs font-semibold text-amber-800">Directorio no activo ({directoryMatch.membership_status}). Selecciona el método de pago del Directorio y adjunta su comprobante; este pago se registrará por separado del plan de la tienda.</p>}
             {directoryLookupStatus === 'linked' && <p role="status" className="text-xs font-semibold text-emerald-700">Este comercio ya tiene una tienda WhatsShop vinculada. No se creará otra.</p>}
-            {directoryLookupStatus === 'not_found' && <p role="status" className="text-xs text-amber-700">No hay un registro del Directorio disponible para este promotor con ese correo. Se usarán los datos manuales; si ya existe una ficha o tienda, solicita a administración vincularla para evitar duplicados.</p>}
+            {directoryLookupStatus === 'not_found' && <p role="status" className="text-xs text-amber-700">No encontramos una ficha del Directorio ni una tienda WhatsShop para ese correo. Puedes registrar el comercio manualmente.</p>}
             {directoryLookupStatus === 'multiple' && <p role="alert" className="text-xs font-semibold text-red-700">Hay varios comercios del Directorio con ese correo. No se creará una tienda para evitar vincular el comercio equivocado.</p>}
             <label className="block text-xs font-semibold">Plan de WhatsShop
               <select value={selectedPlanId} onChange={e => setSelectedPlanId(e.target.value)} className="mt-1 w-full rounded-lg border bg-white px-3 py-2.5 text-sm font-normal">
@@ -666,7 +715,7 @@ export function BusinessDirectoryPromoterWorkspace({
             </button>
           </div>
           <button type="submit" aria-busy={saving} disabled={saving || uploading || uploadingReceipt || creatingStore} className="min-h-11 w-full rounded-lg bg-[#1B5E3A] px-4 py-3 text-sm font-bold text-white disabled:opacity-50">
-            {saving ? 'Creando directorio…' : 'Crear directorio'}
+            {saving ? 'Creando directorio…' : storeMatch ? 'Crear Directorio y vincular tienda' : 'Crear directorio'}
           </button>
           <p className="text-[11px] leading-5 text-[#788578]">El registro no publica el comercio automáticamente. La administración revisa los datos, pagos y membresía antes de activar su ficha pública.</p>
         </form>
