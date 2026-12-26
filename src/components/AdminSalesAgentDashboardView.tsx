@@ -94,10 +94,3 @@ export function AdminSalesAgentDashboardView({ userId, onClose }: { userId: stri
     </section>
   );
 }
-+Number(item.amount_usd).toFixed(2)+' USD'} · {item.status}</p><p>{new Date(item.created_at).toLocaleDateString()} {item.admin_note || ''} {item.payment_reference || ''}</p></div>)}
-          </section>
-        </div>
-      </>}
-    </section>
-  );
-}
