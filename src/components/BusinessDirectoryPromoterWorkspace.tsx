@@ -103,7 +103,7 @@ export function BusinessDirectoryPromoterWorkspace({
   const [storeMatch, setStoreMatch] = useState<DirectoryMatch | null>(null);
   const [bannerUrl, setBannerUrl] = useState('');
   const [uploadingBanner, setUploadingBanner] = useState(false);
-  const [directoryLookupStatus, setDirectoryLookupStatus] = useState<'idle' | 'searching' | 'found' | 'not_found' | 'multiple' | 'linked'>('idle');
+  const [directoryLookupStatus, setDirectoryLookupStatus] = useState<'idle' | 'searching' | 'found' | 'store_found' | 'not_found' | 'multiple' | 'linked'>('idle');
   const [creatingStore, setCreatingStore] = useState(false);
   const [subscriptionPlans, setSubscriptionPlans] = useState<SubscriptionPlanConfig[]>([]);
   const [paymentMethods, setPaymentMethods] = useState<PaymentMethodConfig[]>([]);
