@@ -100,7 +100,7 @@ export function OnboardingFlow({ user, existingProfile, onComplete, onCancel }: 
   const [heroImageUrl, setHeroImageUrl] = useState(savedOnboardingDraft.heroImageUrl || '');
   const seedStarterProducts = true;
   const [uploading, setUploading] = useState<'logo' | 'hero' | 'receipt' | 'identity' | 'business' | null>(null);
-  const [selectedPlan, setSelectedPlan] = useState<SubscriptionChoice>(savedOnboardingDraft.selectedPlan || 'trial');
+  const [selectedPlan, setSelectedPlan] = useState<SubscriptionChoice>(savedOnboardingDraft.selectedPlan && savedOnboardingDraft.selectedPlan !== 'trial' ? savedOnboardingDraft.selectedPlan : 'monthly');
   const [billingCycle, setBillingCycle] = useState<'monthly' | 'annual'>(savedOnboardingDraft.billingCycle || 'monthly');
   const [applyPromotion, setApplyPromotion] = useState(Boolean(savedOnboardingDraft.applyPromotion));
   const [branchQuantity, setBranchQuantity] = useState(Math.max(0, Number(savedOnboardingDraft.branchQuantity || 0)));
