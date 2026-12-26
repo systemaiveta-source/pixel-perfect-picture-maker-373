@@ -16,10 +16,11 @@ export interface SubscriptionOption {
 // These keys are kept stable for saved onboarding drafts. Commercial names and
 // prices are loaded from platform_settings.subscription_plans at runtime.
 export const SUBSCRIPTION_OPTIONS: Record<SubscriptionChoice, SubscriptionOption> = {
-  trial: { label: 'Mes de prueba', price: '$1', description: 'Primer mes de prueba por un dólar · 30 días', plan: 'free', durationMonths: 1, isTrial: false, configId: 'trial-month', introductory: true },
-  monthly: { label: 'Inicial', price: '$5', description: 'Plan Inicial · facturación mensual', plan: 'free', durationMonths: 1, isTrial: false, configId: 'initial' },
-  quarterly: { label: 'Pro', price: '$15', description: 'Plan Pro · facturación mensual', plan: 'pro', durationMonths: 1, isTrial: false, configId: 'gold' },
-  semiannual: { label: 'Empresarial', price: '$25', description: 'Plan Empresarial · facturación mensual', plan: 'business', durationMonths: 1, isTrial: false, configId: 'business' },
+  // Retained only to migrate old saved drafts; this retired choice is never offered because its plan is absent from the active catalog.
+  trial: { label: 'Plan retirado', price: '', description: 'Esta opción ya no está disponible.', plan: 'free', durationMonths: 1, isTrial: false, configId: 'trial-month', introductory: true },
+  monthly: { label: 'Tienda', price: '$5', description: 'Tienda · facturación mensual', plan: 'free', durationMonths: 1, isTrial: false, configId: 'initial' },
+  quarterly: { label: 'Tienda + POS', price: '$15', description: 'Tienda + POS · facturación mensual', plan: 'pro', durationMonths: 1, isTrial: false, configId: 'gold' },
+  semiannual: { label: 'Tienda + POS + Contabilidad', price: '$25', description: 'Tienda + POS + Contabilidad · facturación mensual', plan: 'business', durationMonths: 1, isTrial: false, configId: 'business' },
   multistore: { label: 'Multitiendas', price: '$0', description: 'Plan Multitiendas · facturación mensual', plan: 'enterprise', durationMonths: 1, isTrial: false, configId: 'multistore' },
-  annual: { label: 'Empresarial completo', price: '$35', description: 'Plan Corporativo · facturación mensual', plan: 'enterprise', durationMonths: 1, isTrial: false, configId: 'corporate' },
+  annual: { label: 'Empresarial completo', price: '$35', description: 'Empresarial completo · facturación mensual', plan: 'enterprise', durationMonths: 1, isTrial: false, configId: 'corporate' },
 };
