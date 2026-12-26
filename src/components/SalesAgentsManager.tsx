@@ -149,7 +149,43 @@ export function SalesAgentsManager() {
     </section>
     <section className="rounded-xl border border-black/10 bg-white p-4 space-y-3"><h3 className="text-sm font-semibold">Solicitudes de retiro ({withdrawals.length})</h3>
       {!withdrawals.length?<p className="text-xs text-[#5C5B57]">No hay solicitudes.</p>:withdrawals.map(w=><article key={w.id} className="rounded-lg border border-black/10 p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="text-xs"><p className="font-semibold">{agents.find(a=>a.id===w.agent_id)?.name||'Promotor'} · {w.payout_type==='goal_bonus'?'Bono de meta · C<p>{w.bank_name_snapshot} · {w.account_holder_snapshot} · {w.account_number_snapshot}</p><p className="text-[#5C5B57]">{w.status} · {new Date(w.created_at).toLocaleString()}</p></div>
+        <div className="text-xs"><p className="font-semibold">{agents.find(a=>a.id===w.agent_id)?.name||'Promotor'} · {w.payout_type==='goal_bonus' ? 'Bono de meta · C{w.bank_name_snapshot} · {w.account_holder_snapshot} · {w.account_number_snapshot}</p><p className="text-[#5C5B57]">{w.status} · {new Date(w.created_at).toLocaleString()}</p></div>
+        {w.status==='pending'?<div className="flex gap-2"><button type="button" disabled={busy} onClick={()=>void reviewWithdrawal(w.id,'approved')} className="rounded-lg bg-[#1B5E3A] px-3 py-2 text-xs text-white">Aprobar</button><button type="button" disabled={busy} onClick={()=>void reviewWithdrawal(w.id,'rejected')} className="rounded-lg border border-red-200 px-3 py-2 text-xs text-red-700">Rechazar</button></div>:w.status==='approved'?<button type="button" disabled={busy} onClick={()=>void reviewWithdrawal(w.id,'paid')} className="rounded-lg bg-[#171716] px-3 py-2 text-xs text-white">Marcar pagado</button>:null}
+      </article>)}
+    </section>
+  </section>;
+}
++Number(w.amount_nio||0).toFixed(2):'<p>{w.bank_name_snapshot} · {w.account_holder_snapshot} · {w.account_number_snapshot}</p><p className="text-[#5C5B57]">{w.status} · {new Date(w.created_at).toLocaleString()}</p></div>
+        {w.status==='pending'?<div className="flex gap-2"><button type="button" disabled={busy} onClick={()=>void reviewWithdrawal(w.id,'approved')} className="rounded-lg bg-[#1B5E3A] px-3 py-2 text-xs text-white">Aprobar</button><button type="button" disabled={busy} onClick={()=>void reviewWithdrawal(w.id,'rejected')} className="rounded-lg border border-red-200 px-3 py-2 text-xs text-red-700">Rechazar</button></div>:w.status==='approved'?<button type="button" disabled={busy} onClick={()=>void reviewWithdrawal(w.id,'paid')} className="rounded-lg bg-[#171716] px-3 py-2 text-xs text-white">Marcar pagado</button>:null}
+      </article>)}
+    </section>
+  </section>;
+}
++Number(w.amount_usd).toFixed(2)+' USD'}</p><p>{w.bank_name_snapshot} · {w.account_holder_snapshot} · {w.account_number_snapshot}</p><p className="text-[#5C5B57]">{w.status} · {new Date(w.created_at).toLocaleString()}</p></div>
+        {w.status==='pending'?<div className="flex gap-2"><button type="button" disabled={busy} onClick={()=>void reviewWithdrawal(w.id,'approved')} className="rounded-lg bg-[#1B5E3A] px-3 py-2 text-xs text-white">Aprobar</button><button type="button" disabled={busy} onClick={()=>void reviewWithdrawal(w.id,'rejected')} className="rounded-lg border border-red-200 px-3 py-2 text-xs text-red-700">Rechazar</button></div>:w.status==='approved'?<button type="button" disabled={busy} onClick={()=>void reviewWithdrawal(w.id,'paid')} className="rounded-lg bg-[#171716] px-3 py-2 text-xs text-white">Marcar pagado</button>:null}
+      </article>)}
+    </section>
+  </section>;
+}
++Number(w.amount_nio||0).toFixed(2) : '{w.bank_name_snapshot} · {w.account_holder_snapshot} · {w.account_number_snapshot}</p><p className="text-[#5C5B57]">{w.status} · {new Date(w.created_at).toLocaleString()}</p></div>
+        {w.status==='pending'?<div className="flex gap-2"><button type="button" disabled={busy} onClick={()=>void reviewWithdrawal(w.id,'approved')} className="rounded-lg bg-[#1B5E3A] px-3 py-2 text-xs text-white">Aprobar</button><button type="button" disabled={busy} onClick={()=>void reviewWithdrawal(w.id,'rejected')} className="rounded-lg border border-red-200 px-3 py-2 text-xs text-red-700">Rechazar</button></div>:w.status==='approved'?<button type="button" disabled={busy} onClick={()=>void reviewWithdrawal(w.id,'paid')} className="rounded-lg bg-[#171716] px-3 py-2 text-xs text-white">Marcar pagado</button>:null}
+      </article>)}
+    </section>
+  </section>;
+}
++Number(w.amount_nio||0).toFixed(2):'<p>{w.bank_name_snapshot} · {w.account_holder_snapshot} · {w.account_number_snapshot}</p><p className="text-[#5C5B57]">{w.status} · {new Date(w.created_at).toLocaleString()}</p></div>
+        {w.status==='pending'?<div className="flex gap-2"><button type="button" disabled={busy} onClick={()=>void reviewWithdrawal(w.id,'approved')} className="rounded-lg bg-[#1B5E3A] px-3 py-2 text-xs text-white">Aprobar</button><button type="button" disabled={busy} onClick={()=>void reviewWithdrawal(w.id,'rejected')} className="rounded-lg border border-red-200 px-3 py-2 text-xs text-red-700">Rechazar</button></div>:w.status==='approved'?<button type="button" disabled={busy} onClick={()=>void reviewWithdrawal(w.id,'paid')} className="rounded-lg bg-[#171716] px-3 py-2 text-xs text-white">Marcar pagado</button>:null}
+      </article>)}
+    </section>
+  </section>;
+}
++Number(w.amount_usd).toFixed(2)+' USD'}</p><p>{w.bank_name_snapshot} · {w.account_holder_snapshot} · {w.account_number_snapshot}</p><p className="text-[#5C5B57]">{w.status} · {new Date(w.created_at).toLocaleString()}</p></div>
+        {w.status==='pending'?<div className="flex gap-2"><button type="button" disabled={busy} onClick={()=>void reviewWithdrawal(w.id,'approved')} className="rounded-lg bg-[#1B5E3A] px-3 py-2 text-xs text-white">Aprobar</button><button type="button" disabled={busy} onClick={()=>void reviewWithdrawal(w.id,'rejected')} className="rounded-lg border border-red-200 px-3 py-2 text-xs text-red-700">Rechazar</button></div>:w.status==='approved'?<button type="button" disabled={busy} onClick={()=>void reviewWithdrawal(w.id,'paid')} className="rounded-lg bg-[#171716] px-3 py-2 text-xs text-white">Marcar pagado</button>:null}
+      </article>)}
+    </section>
+  </section>;
+}
++Number(w.amount_usd).toFixed(2)+' USD'}</p>{w.bank_name_snapshot} · {w.account_holder_snapshot} · {w.account_number_snapshot}</p><p className="text-[#5C5B57]">{w.status} · {new Date(w.created_at).toLocaleString()}</p></div>
         {w.status==='pending'?<div className="flex gap-2"><button type="button" disabled={busy} onClick={()=>void reviewWithdrawal(w.id,'approved')} className="rounded-lg bg-[#1B5E3A] px-3 py-2 text-xs text-white">Aprobar</button><button type="button" disabled={busy} onClick={()=>void reviewWithdrawal(w.id,'rejected')} className="rounded-lg border border-red-200 px-3 py-2 text-xs text-red-700">Rechazar</button></div>:w.status==='approved'?<button type="button" disabled={busy} onClick={()=>void reviewWithdrawal(w.id,'paid')} className="rounded-lg bg-[#171716] px-3 py-2 text-xs text-white">Marcar pagado</button>:null}
       </article>)}
     </section>
