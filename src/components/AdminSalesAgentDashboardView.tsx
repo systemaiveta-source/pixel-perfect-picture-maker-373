@@ -87,14 +87,7 @@ export function AdminSalesAgentDashboardView({ userId, onClose }: { userId: stri
           </section>
           <section className="rounded-lg border p-3 space-y-2">
             <h4 className="text-sm font-semibold">Solicitudes de retiro</h4>
-            {!data.withdrawals.length ? <p className="text-xs text-[#5C5B57]">No tiene solicitudes de retiro.</p> : data.withdrawals.map(item => <div key={item.id} className="border-b py-2 text-xs last:border-0"><p className="font-semibold">{item.payout_type==='goal_bonus' ? 'Bono de meta · C{new Date(item.created_at).toLocaleDateString()} {item.admin_note || ''} {item.payment_reference || ''}</p></div>)}
-          </section>
-        </div>
-      </>}
-    </section>
-  );
-}
-+Number(item.amount_nio||0).toFixed(2):'<p>{new Date(item.created_at).toLocaleDateString()} {item.admin_note || ''} {item.payment_reference || ''}</p></div>)}
+            {!data.withdrawals.length ? <p className="text-xs text-[#5C5B57]">No tiene solicitudes de retiro.</p> : data.withdrawals.map(item => <div key={item.id} className="border-b py-2 text-xs last:border-0"><p className="font-semibold">{item.payout_type==='goal_bonus' ? ('Bono de meta · C$'+Number(item.amount_nio||0).toFixed(2)) : ('$'+Number(item.amount_usd).toFixed(2)+' USD')} · {item.status}</p><p>{new Date(item.created_at).toLocaleDateString()} {item.admin_note || ''} {item.payment_reference || ''}</p></div>)}
           </section>
         </div>
       </>}
