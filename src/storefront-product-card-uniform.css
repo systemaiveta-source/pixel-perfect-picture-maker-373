@@ -771,3 +771,146 @@
     width: 100% !important;
   }
 }
+
+
+/* Mosaico refinement: independent editorial cards with natural content height.
+   CSS columns preserve a flowing masonry composition without stretching cards
+   to the height of their neighbors. This is presentation-only. */
+.storefront-page .catalog-products-carousel[data-product-display="mosaic"],
+.storefront-page .catalog-products-layout--mosaic {
+  display: block !important;
+  column-count: 2 !important;
+  column-gap: clamp(.65rem, 1.7vw, 1rem) !important;
+  column-fill: balance !important;
+  width: 100% !important;
+  overflow: visible !important;
+  padding: .15rem 0 .5rem !important;
+}
+.storefront-page .catalog-products-carousel[data-product-display="mosaic"] > .category-product-card,
+.storefront-page .catalog-products-layout--mosaic > .category-product-card {
+  display: inline-flex !important;
+  flex-direction: column !important;
+  vertical-align: top !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  height: auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  margin: 0 0 .85rem !important;
+  break-inside: avoid !important;
+  -webkit-column-break-inside: avoid !important;
+  overflow: hidden !important;
+  border-radius: 1rem !important;
+  box-shadow: 0 3px 14px rgba(20, 35, 26, .07) !important;
+}
+.storefront-page .category-product-card--display-mosaic > button:first-child {
+  display: block !important;
+  flex: 0 0 auto !important;
+  width: 100% !important;
+  height: auto !important;
+  min-height: 0 !important;
+  overflow: hidden !important;
+}
+.storefront-page .category-product-card--display-mosaic .category-product-card__media {
+  display: block !important;
+  width: 100% !important;
+  height: auto !important;
+  min-height: 0 !important;
+  aspect-ratio: 4 / 5 !important;
+  overflow: hidden !important;
+}
+.storefront-page .category-product-card--display-mosaic:nth-child(4n + 1) .category-product-card__media {
+  aspect-ratio: 4 / 5 !important;
+}
+.storefront-page .category-product-card--display-mosaic:nth-child(4n + 2) .category-product-card__media {
+  aspect-ratio: 5 / 4 !important;
+}
+.storefront-page .category-product-card--display-mosaic:nth-child(4n + 3) .category-product-card__media {
+  aspect-ratio: 3 / 4 !important;
+}
+.storefront-page .category-product-card--display-mosaic:nth-child(4n + 4) .category-product-card__media {
+  aspect-ratio: 1 / 1 !important;
+}
+.storefront-page .category-product-card--display-mosaic .category-product-card__media img {
+  display: block !important;
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: cover !important;
+}
+.storefront-page .category-product-card--display-mosaic .category-product-card__body {
+  display: flex !important;
+  flex: 0 0 auto !important;
+  flex-direction: column !important;
+  gap: .55rem !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  height: auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  padding: clamp(.7rem, 2.5vw, .9rem) !important;
+  overflow: visible !important;
+}
+.storefront-page .category-product-card--display-mosaic .category-product-card__body h3 {
+  font-size: clamp(.92rem, 3.2vw, 1.05rem) !important;
+  line-height: 1.28 !important;
+  letter-spacing: -.015em !important;
+}
+.storefront-page .category-product-card--display-mosaic .category-product-card__body > button:nth-of-type(1) p {
+  display: -webkit-box !important;
+  -webkit-box-orient: vertical !important;
+  -webkit-line-clamp: 2 !important;
+  overflow: hidden !important;
+  line-height: 1.45 !important;
+}
+.storefront-page .category-product-card--display-mosaic .category-product-card__footer {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  gap: .55rem !important;
+  width: 100% !important;
+  height: auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  margin-top: .15rem !important;
+  padding-top: .7rem !important;
+  overflow: visible !important;
+}
+.storefront-page .category-product-card--display-mosaic .category-product-card__price {
+  font-size: 1.05rem !important;
+  font-weight: 700 !important;
+  line-height: 1.25 !important;
+}
+.storefront-page .category-product-card--display-mosaic .category-product-card__actions {
+  display: grid !important;
+  grid-template-columns: 2.65rem minmax(0, 1fr) !important;
+  align-items: stretch !important;
+  gap: .5rem !important;
+  width: 100% !important;
+}
+.storefront-page .category-product-card--display-mosaic .category-product-card__actions > button {
+  min-height: 2.75rem !important;
+  border-radius: .8rem !important;
+}
+.storefront-page .category-product-card--display-mosaic .category-product-card__add-button {
+  min-width: 0 !important;
+  padding: .55rem .45rem !important;
+  font-size: .76rem !important;
+  line-height: 1.2 !important;
+  white-space: normal !important;
+  overflow-wrap: anywhere !important;
+}
+@media (min-width: 700px) {
+  .storefront-page .catalog-products-carousel[data-product-display="mosaic"],
+  .storefront-page .catalog-products-layout--mosaic {
+    column-count: 3 !important;
+    column-gap: 1rem !important;
+  }
+}
+@media (min-width: 1120px) {
+  .storefront-page .catalog-products-carousel[data-product-display="mosaic"],
+  .storefront-page .catalog-products-layout--mosaic {
+    column-count: 4 !important;
+    column-gap: 1.15rem !important;
+  }
+}
