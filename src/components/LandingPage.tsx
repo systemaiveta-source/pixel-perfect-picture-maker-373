@@ -92,6 +92,7 @@ export function LandingPage({
   user, profile: _profile, stores, authLoading, onNavigate,
 }: LandingPageProps) {
   const [directory, setDirectory] = useState<StoreRecord[]>([]);
+  const [nationalDirectoryBusinesses, setNationalDirectoryBusinesses] = useState<Array<{ id: string; business_name: string; logo_url: string; country_code: string }>>([]);
   const [marketplaceProducts, setMarketplaceProducts] = useState<PublicMarketplaceProduct[]>([]);
   const [marketplaceQuery, setMarketplaceQuery] = useState('');
   const [countryFilter, setCountryFilter] = useState('all');
@@ -190,9 +191,43 @@ export function LandingPage({
     };
   }, []);
 
+  useEffect(() => {
+    let active = true;
+    const loadNationalDirectory = async () => {
+      const { data, error } = await supabase.functions.invoke('whatsshop-business-directory', { body: {} });
+      if (!active) return;
+      if (error) {
+        console.error('No se pudo cargar el Directorio Nacional para el mapa:', error);
+        return;
+      }
+      const businesses = Array.isArray(data?.businesses) ? data.businesses : [];
+      setNationalDirectoryBusinesses(businesses.map((business: Record<string, unknown>) => ({
+        id: String(business.id || ''),
+        business_name: String(business.business_name || ''),
+        logo_url: String(business.logo_url || ''),
+        country_code: String(business.country_code || '+505').trim().toUpperCase(),
+      })).filter((business: { id: string; business_name: string; logo_url: string; country_code: string }) => business.id && business.business_name));
+    };
+    void loadNationalDirectory();
+    const refresh = window.setInterval(() => { void loadNationalDirectory(); }, 30000);
+    const channel = supabase.channel('national-directory-map-live')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'business_directory_entries' }, () => { void loadNationalDirectory(); })
+      .subscribe();
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') void loadNationalDirectory();
+    };
+    document.addEventListener('visibilitychange', handleVisibility);
+    return () => {
+      active = false;
+      window.clearInterval(refresh);
+      document.removeEventListener('visibilitychange', handleVisibility);
+      void supabase.removeChannel(channel);
+    };
+  }, []);
+
   const categoryLabel = (value: string) => getStoreCategoryLabel(value);
   const categories = useMemo(() => ['Todo', ...STORE_CATEGORIES.map((category) => category.id)], []);
-  const availableCountries = useMemo(() => Array.from(new Set(directory.map((store) => String(store.storeCountryCode || store.countryCode || '').trim().toUpperCase()).filter(Boolean))).sort(), [directory]);
+  const availableCountries = useMemo(() => Array.from(new Set(nationalDirectoryBusinesses.map((business) => business.country_code).filter(Boolean))).sort(), [nationalDirectoryBusinesses]);
   const countryNames: Record<string, string> = {
     '+505': 'Nicaragua (+505)', '+506': 'Costa Rica (+506)', '+503': 'El Salvador (+503)',
     '+504': 'Honduras (+504)', '+502': 'Guatemala (+502)', '+507': 'Panamá (+507)',
@@ -313,10 +348,20 @@ export function LandingPage({
   const activeDirectoryCountryName = directoryCountryNames[activeDirectoryCountryCode]
     || countryNames[activeDirectoryCountryCode]?.replace(/\s*\([^)]*\)$/, '')
     || activeDirectoryCountryCode;
-  const countryDirectoryStores = directory.filter((store) =>
-    String(store.storeCountryCode || store.countryCode || '').toUpperCase() === activeDirectoryCountryCode.toUpperCase()
+  const countryDirectoryBusinesses = nationalDirectoryBusinesses.filter((business) =>
+    business.country_code === activeDirectoryCountryCode.toUpperCase()
   );
-  const countryMapStores = countryDirectoryStores.slice(0, 7);
+  const countryMapBusinesses = countryDirectoryBusinesses;
+  const mapMarkerPosition = (index: number) => {
+    const columns = 5;
+    const column = index % columns;
+    const row = Math.floor(index / columns);
+    const rowCount = Math.max(1, Math.ceil(countryMapBusinesses.length / columns));
+    return {
+      x: 34 + column * 48,
+      y: rowCount === 1 ? 70 : 24 + row * (92 / Math.max(1, rowCount - 1)),
+    };
+  };
 
   const findNearbyStores = () => {
     if (!navigator.geolocation) { setNearbyStatus('Este dispositivo no permite compartir ubicación.'); return; }
@@ -482,7 +527,7 @@ export function LandingPage({
                 <p className="mt-3 max-w-md text-sm leading-6 text-emerald-50/90 sm:text-base">Descubre comercios, servicios y negocios de tu país. Cada luz representa un comercio que puedes conocer.</p>
                 <div className="mt-5 flex flex-wrap items-center gap-3">
                   <button type="button" onClick={() => onNavigate('/directorio')} className="group inline-flex min-h-12 items-center gap-2 rounded-full bg-white px-5 py-3 text-sm font-extrabold text-[#07543d] shadow-lg shadow-black/15 transition hover:-translate-y-0.5 hover:bg-emerald-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white">Explorar directorio <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1"/></button>
-                  <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-100/85"><MapPin className="h-3.5 w-3.5"/> {countryDirectoryStores.length} {countryDirectoryStores.length === 1 ? 'comercio activo' : 'comercios activos'}</span>
+                  <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-100/85"><MapPin className="h-3.5 w-3.5"/> {countryDirectoryBusinesses.length} {countryDirectoryBusinesses.length === 1 ? 'comercio activo' : 'comercios activos'}</span>
                 </div>
               </div>
               <div className="relative mx-auto w-full max-w-[350px]">
@@ -493,20 +538,20 @@ export function LandingPage({
                     <svg viewBox="0 0 260 140" className="absolute inset-0 h-full w-full" fill="none" aria-hidden="true">
                       <path d="M35 28 66 18 91 29 113 17 143 30 169 24 190 43 220 47 229 70 213 91 187 96 166 119 139 109 116 125 91 106 65 111 49 88 29 78 42 57Z" fill="rgba(167,243,197,.15)" stroke="#b7f7d0" strokeWidth="1.6"/>
                       <path d="M48 83 Q85 34 119 66 T211 64" stroke="#d2ffe1" strokeWidth="1.8" strokeDasharray="4 5" strokeLinecap="round" opacity=".8"/>
-                      {countryMapStores.map((store, index) => {
-                        const points = [{x:52,y:75},{x:82,y:48},{x:111,y:88},{x:143,y:56},{x:174,y:91},{x:204,y:62},{x:126,y:112}];
-                        const point = points[index];
-                        return <g key={store.id}><circle cx={point.x} cy={point.y} r="10" fill="#d1fae5" fillOpacity=".2"/><circle cx={point.x} cy={point.y} r="5.5" fill="#d1fae5"/><circle cx={point.x} cy={point.y} r="12" stroke="#bbf7d0" strokeOpacity=".7"><animate attributeName="r" values="9;14;9" dur={`${2 + index * .18}s`} repeatCount="indefinite"/></circle></g>;
+                      {countryMapBusinesses.map((business, index) => {
+                        const point = mapMarkerPosition(index);
+                        return <g key={business.id}><circle cx={point.x} cy={point.y} r="10" fill="#d1fae5" fillOpacity=".2"/><circle cx={point.x} cy={point.y} r="5.5" fill="#d1fae5"/><circle cx={point.x} cy={point.y} r="12" stroke="#bbf7d0" strokeOpacity=".7"><animate attributeName="r" values="9;14;9" dur={`${2 + index * .08}s`} repeatCount="indefinite"/></circle></g>;
                       })}
                       {!countryMapStores.length && <><circle cx="83" cy="66" r="6" fill="#d1fae5"/><circle cx="151" cy="83" r="6" fill="#d1fae5"/><circle cx="203" cy="54" r="6" fill="#d1fae5"/></>}
                     </svg>
-                    {countryMapStores.map((store, index) => {
-                      const positions = [{left:'16%',top:'42%'},{left:'28%',top:'20%'},{left:'39%',top:'53%'},{left:'52%',top:'28%'},{left:'64%',top:'56%'},{left:'76%',top:'34%'},{left:'46%',top:'72%'}];
-                      return <span key={store.id} className="absolute grid h-5 w-5 place-items-center overflow-hidden rounded-full border border-emerald-100 bg-white p-0.5 text-[#08704D] shadow-[0_0_14px_4px_rgba(167,243,197,.55)]" style={positions[index]}>{store.logoUrl ? <img src={store.logoUrl} alt="" className="h-full w-full rounded-full object-contain" loading="lazy"/> : <Store className="h-3 w-3"/>}</span>;
+                    {countryMapBusinesses.map((business, index) => {
+                      const point = mapMarkerPosition(index);
+                      const position = { left: `${(point.x / 260) * 100}%`, top: `${(point.y / 140) * 100}%` };
+                      return <span key={business.id} className="absolute grid h-5 w-5 place-items-center overflow-hidden rounded-full border border-emerald-100 bg-white p-0.5 text-[#08704D] shadow-[0_0_14px_4px_rgba(167,243,197,.55)]" style={position}>{business.logo_url ? <img src={business.logo_url} alt="" className="h-full w-full rounded-full object-contain" loading="lazy"/> : <span className="h-2.5 w-2.5 rounded-full bg-[#d1fae5] shadow-[0_0_8px_3px_rgba(167,243,197,.9)]"/>}</span>;
                     })}
                     <span className="absolute bottom-2 left-3 rounded-full bg-white/15 px-2.5 py-1 text-[9px] font-bold text-white backdrop-blur">{activeDirectoryCountryName}</span>
                   </div>
-                  <div className="mt-3 flex items-center justify-between gap-2"><div className="flex items-center gap-2"><span className="h-2 w-2 animate-pulse rounded-full bg-emerald-200 shadow-[0_0_10px_3px_rgba(167,243,197,.5)]"/><span className="text-[10px] font-bold text-white">Comercios activos</span></div><span className="text-[10px] font-bold text-emerald-100">{countryDirectoryStores.length} luces encendidas</span></div>
+                  <div className="mt-3 flex items-center justify-between gap-2"><div className="flex items-center gap-2"><span className="h-2 w-2 animate-pulse rounded-full bg-emerald-200 shadow-[0_0_10px_3px_rgba(167,243,197,.5)]"/><span className="text-[10px] font-bold text-white">Comercios activos</span></div><span className="text-[10px] font-bold text-emerald-100">{countryDirectoryBusinesses.length} luces encendidas</span></div>
                 </div>
                 <div className="absolute -right-2 -top-3 rounded-xl border border-white/20 bg-[#e4ffed] p-2.5 text-[#07543d] shadow-lg"><ShoppingBag className="h-5 w-5"/></div>
               </div>
