@@ -6257,3 +6257,22 @@ body {
   .landing-search-country-icon { display: none; }
   .landing-page > .landing-header > .landing-header-inner.landing-header-grid > .landing-main-search { gap: .3rem; }
 }
+
+/* Keep the country filter visually integrated with the white landing search
+   field when the global dark theme styles native select elements. */
+html.dark .landing-main-search {
+  background-color: #ffffff;
+  color: #202820;
+  border-color: rgba(255, 255, 255, 0.55);
+}
+
+html.dark .landing-main-search select {
+  background-color: transparent;
+  color: #31543B;
+  border-color: transparent;
+}
+
+html.dark .landing-main-search select option {
+  background-color: #ffffff;
+  color: #202820;
+}
