@@ -316,7 +316,7 @@ export function LandingPage({
   const countryDirectoryStores = directory.filter((store) =>
     String(store.storeCountryCode || store.countryCode || '').toUpperCase() === activeDirectoryCountryCode.toUpperCase()
   );
-  const countryLogoStores = countryDirectoryStores.filter((store) => store.logoUrl).slice(0, 7);
+  const countryMapStores = countryDirectoryStores.slice(0, 7);
 
   const findNearbyStores = () => {
     if (!navigator.geolocation) { setNearbyStatus('Este dispositivo no permite compartir ubicación.'); return; }
@@ -493,16 +493,16 @@ export function LandingPage({
                     <svg viewBox="0 0 260 140" className="absolute inset-0 h-full w-full" fill="none" aria-hidden="true">
                       <path d="M35 28 66 18 91 29 113 17 143 30 169 24 190 43 220 47 229 70 213 91 187 96 166 119 139 109 116 125 91 106 65 111 49 88 29 78 42 57Z" fill="rgba(167,243,197,.15)" stroke="#b7f7d0" strokeWidth="1.6"/>
                       <path d="M48 83 Q85 34 119 66 T211 64" stroke="#d2ffe1" strokeWidth="1.8" strokeDasharray="4 5" strokeLinecap="round" opacity=".8"/>
-                      {countryLogoStores.map((store, index) => {
+                      {countryMapStores.map((store, index) => {
                         const points = [{x:52,y:75},{x:82,y:48},{x:111,y:88},{x:143,y:56},{x:174,y:91},{x:204,y:62},{x:126,y:112}];
                         const point = points[index];
                         return <g key={store.id}><circle cx={point.x} cy={point.y} r="10" fill="#d1fae5" fillOpacity=".2"/><circle cx={point.x} cy={point.y} r="5.5" fill="#d1fae5"/><circle cx={point.x} cy={point.y} r="12" stroke="#bbf7d0" strokeOpacity=".7"><animate attributeName="r" values="9;14;9" dur={`${2 + index * .18}s`} repeatCount="indefinite"/></circle></g>;
                       })}
-                      {!countryLogoStores.length && <><circle cx="83" cy="66" r="6" fill="#d1fae5"/><circle cx="151" cy="83" r="6" fill="#d1fae5"/><circle cx="203" cy="54" r="6" fill="#d1fae5"/></>}
+                      {!countryMapStores.length && <><circle cx="83" cy="66" r="6" fill="#d1fae5"/><circle cx="151" cy="83" r="6" fill="#d1fae5"/><circle cx="203" cy="54" r="6" fill="#d1fae5"/></>}
                     </svg>
-                    {countryLogoStores.map((store, index) => {
+                    {countryMapStores.map((store, index) => {
                       const positions = [{left:'16%',top:'42%'},{left:'28%',top:'20%'},{left:'39%',top:'53%'},{left:'52%',top:'28%'},{left:'64%',top:'56%'},{left:'76%',top:'34%'},{left:'46%',top:'72%'}];
-                      return <span key={store.id} className="absolute h-5 w-5 overflow-hidden rounded-full border border-emerald-100 bg-white p-0.5 shadow-[0_0_14px_4px_rgba(167,243,197,.55)]" style={positions[index]}><img src={store.logoUrl} alt="" className="h-full w-full rounded-full object-contain" loading="lazy"/></span>;
+                      return <span key={store.id} className="absolute grid h-5 w-5 place-items-center overflow-hidden rounded-full border border-emerald-100 bg-white p-0.5 text-[#08704D] shadow-[0_0_14px_4px_rgba(167,243,197,.55)]" style={positions[index]}>{store.logoUrl ? <img src={store.logoUrl} alt="" className="h-full w-full rounded-full object-contain" loading="lazy"/> : <Store className="h-3 w-3"/>}</span>;
                     })}
                     <span className="absolute bottom-2 left-3 rounded-full bg-white/15 px-2.5 py-1 text-[9px] font-bold text-white backdrop-blur">{activeDirectoryCountryName}</span>
                   </div>
