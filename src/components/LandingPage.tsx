@@ -542,7 +542,7 @@ export function LandingPage({
                         const point = mapMarkerPosition(index);
                         return <g key={business.id}><circle cx={point.x} cy={point.y} r="10" fill="#d1fae5" fillOpacity=".2"/><circle cx={point.x} cy={point.y} r="5.5" fill="#d1fae5"/><circle cx={point.x} cy={point.y} r="12" stroke="#bbf7d0" strokeOpacity=".7"><animate attributeName="r" values="9;14;9" dur={`${2 + index * .08}s`} repeatCount="indefinite"/></circle></g>;
                       })}
-                      {!countryMapStores.length && <><circle cx="83" cy="66" r="6" fill="#d1fae5"/><circle cx="151" cy="83" r="6" fill="#d1fae5"/><circle cx="203" cy="54" r="6" fill="#d1fae5"/></>}
+                      {!countryMapBusinesses.length && <><circle cx="83" cy="66" r="6" fill="#d1fae5"/><circle cx="151" cy="83" r="6" fill="#d1fae5"/><circle cx="203" cy="54" r="6" fill="#d1fae5"/></>}
                     </svg>
                     {countryMapBusinesses.map((business, index) => {
                       const point = mapMarkerPosition(index);
