@@ -96,6 +96,7 @@ export function LandingPage({
   const [marketplaceProducts, setMarketplaceProducts] = useState<PublicMarketplaceProduct[]>([]);
   const [marketplaceQuery, setMarketplaceQuery] = useState('');
   const [countryFilter, setCountryFilter] = useState('all');
+  const [ipDetectedCountryCode, setIpDetectedCountryCode] = useState('');
   const [buyerCoordinates, setBuyerCoordinates] = useState<{ latitude: number; longitude: number } | null>(null);
   const [nearbyStatus, setNearbyStatus] = useState('');
   const [marketplaceCategory, setMarketplaceCategory] = useState('Todo');
@@ -188,6 +189,55 @@ export function LandingPage({
       document.removeEventListener('visibilitychange', handleVisibility);
       window.removeEventListener('focus', handleVisibility);
       void supabase.removeChannel(channel);
+    };
+  }, []);
+
+  // Detect the visitor's country from the public IP. This takes priority over
+  // browser language and saved profile country so visitors see their actual region.
+  useEffect(() => {
+    let active = true;
+    const controller = new AbortController();
+    const timeout = window.setTimeout(() => controller.abort(), 5000);
+    const detectCountryFromIp = async () => {
+      try {
+        const response = await fetch('https://ipwho.is/', {
+          method: 'GET',
+          headers: { Accept: 'application/json' },
+          cache: 'no-store',
+          signal: controller.signal,
+        });
+        if (!response.ok) throw new Error(`IP geolocation failed: ${response.status}`);
+        const result = await response.json() as { success?: boolean; country_code?: string; calling_code?: string };
+        if (!active || result.success === false) return;
+        const callingCode = String(result.calling_code || '').replace(/[^0-9]/g, '');
+        const countryIso = String(result.country_code || '').trim().toUpperCase();
+        const isoToDialCode: Record<string, string> = {
+          NI: '+505', CR: '+506', SV: '+503', HN: '+504', GT: '+502', PA: '+507',
+          MX: '+52', US: '+1', CA: '+1', CO: '+57', PE: '+51', CL: '+56', AR: '+54',
+          VE: '+58', EC: '+593', BO: '+591', PY: '+595', UY: '+598', BR: '+55',
+          ES: '+34', CU: '+53', DO: '+1809', BZ: '+501', PR: '+1787', JM: '+1876',
+          GB: '+44', IE: '+353', FR: '+33', DE: '+49', IT: '+39', PT: '+351',
+          NL: '+31', BE: '+32', CH: '+41', AT: '+43', SE: '+46', NO: '+47',
+          DK: '+45', FI: '+358', PL: '+48', UA: '+380', RU: '+7', TR: '+90',
+          IN: '+91', CN: '+86', JP: '+81', KR: '+82', SG: '+65', MY: '+60',
+          TH: '+66', PH: '+63', ID: '+62', AU: '+61', NZ: '+64', ZA: '+27',
+          NG: '+234', KE: '+254', EG: '+20', MA: '+212', SA: '+966', AE: '+971',
+        };
+        const detected = callingCode ? `+${callingCode}` : isoToDialCode[countryIso] || '';
+        if (detected) setIpDetectedCountryCode(detected);
+      } catch (error) {
+        if (active && !(error instanceof DOMException && error.name === 'AbortError')) {
+          console.warn('No se pudo detectar el país por IP; se usará la configuración regional disponible.', error);
+        }
+      } finally {
+        window.clearTimeout(timeout);
+      }
+    };
+    void detectCountryFromIp();
+    return () => {
+      active = false;
+      controller.abort();
+      window.clearTimeout(timeout);
     };
   }, []);
 
@@ -344,7 +394,7 @@ export function LandingPage({
   const preferredCountryCode = String(_profile?.storeCountryCode || _profile?.countryCode || '').trim();
   const activeDirectoryCountryCode = countryFilter !== 'all'
     ? countryFilter
-    : (preferredCountryCode || localeDialCodes[browserRegion] || (availableCountries.length === 1 ? availableCountries[0] : '+505'));
+    : (ipDetectedCountryCode || preferredCountryCode || localeDialCodes[browserRegion] || (availableCountries.length === 1 ? availableCountries[0] : '+505'));
   const activeDirectoryCountryName = directoryCountryNames[activeDirectoryCountryCode]
     || countryNames[activeDirectoryCountryCode]?.replace(/\s*\([^)]*\)$/, '')
     || activeDirectoryCountryCode;
