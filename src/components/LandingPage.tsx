@@ -383,7 +383,7 @@ export function LandingPage({
           </label>
           <div className="landing-header-actions flex min-w-0 items-center justify-end gap-2">
             <a
-              href="https://wa.me/50577042368"
+              href="https://wa.me/50577042368?text=Hola%2C%20necesito%20informaci%C3%B3n%20sobre%20c%C3%B3mo%20registrarme%20en%20una%20tienda%20de%20WhatsShop%20o%20adquirir%20mi%20propia%20tienda.%20%C2%BFPodr%C3%ADan%20orientarme%20sobre%20los%20requisitos%20y%20el%20proceso%20de%20registro%3F"
               target="_blank"
               rel="noopener noreferrer"
               aria-label="Atención al cliente por WhatsApp"
