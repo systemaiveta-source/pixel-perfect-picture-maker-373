@@ -1,6 +1,6 @@
 import {
   ArrowRight, ChevronLeft, ChevronRight, ClipboardList, Compass, Heart, Home, LayoutDashboard,
-  LogIn, MapPin, Plus, Search, ShoppingBag, Smartphone, Store, UserRound, X,
+  LogIn, MapPin, MessageCircle, Plus, Search, ShoppingBag, Smartphone, Store, UserRound, X,
 } from 'lucide-react';
 import type { AppUser } from '../types/auth';
 import { useEffect, useMemo, useRef, useState, type PointerEvent, type MouseEvent, type WheelEvent } from 'react';
@@ -382,6 +382,16 @@ export function LandingPage({
             <button type="button" onClick={() => scrollTo('comercios')} aria-label="Ver resultados" className="landing-search-submit grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[#267A45] text-white shadow-sm transition hover:bg-[#1E6639]"><Search className="h-4 w-4" /></button>
           </label>
           <div className="landing-header-actions flex min-w-0 items-center justify-end gap-2">
+            <a
+              href="https://wa.me/50577042368"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Atención al cliente por WhatsApp"
+              className="inline-flex min-h-8 items-center justify-center gap-1.5 rounded-full border border-white/35 bg-white/10 px-2.5 text-[10px] font-bold text-white shadow-sm transition hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 sm:px-3 sm:text-[11px]"
+            >
+              <MessageCircle className="h-3.5 w-3.5 shrink-0" />
+              <span className="whitespace-nowrap">Atención al cliente</span>
+            </a>
             {!user
               ? <button type="button" disabled={authLoading} onClick={() => onNavigate('/login')} aria-label="Entrar" className="landing-enter-button inline-flex items-center justify-center gap-1.5 rounded-full bg-white px-4 text-xs font-extrabold text-[#004B3C] shadow-sm transition hover:bg-emerald-50 disabled:opacity-50"><LogIn className="h-4 w-4" /><span>Entrar</span></button>
               : <button type="button" onClick={openAccount} aria-label="Abrir mi cuenta" className="landing-enter-button inline-flex items-center justify-center gap-1.5 rounded-full bg-white px-3 text-xs font-extrabold text-[#004B3C] shadow-sm transition hover:bg-emerald-50"><UserRound className="h-4 w-4" /><span>{user.accountType === 'customer' ? 'Explorar' : 'Mi cuenta'}</span></button>}
