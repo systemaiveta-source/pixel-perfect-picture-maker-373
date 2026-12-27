@@ -537,3 +537,237 @@
     padding-inline: .3rem !important;
   }
 }
+
+
+/* WhatsShop storefront visual refresh — presentation only.
+   Keeps product data, pricing, stock, and existing action handlers untouched. */
+.storefront-page .catalog-products-carousel[data-product-display] {
+  align-items: start !important;
+  gap: clamp(.7rem, 1.7vw, 1.25rem) !important;
+}
+.storefront-page .catalog-products-carousel[data-product-display] > .category-product-card {
+  border-radius: 1.05rem !important;
+  border-color: color-mix(in srgb, var(--hairline) 78%, transparent) !important;
+  background: var(--surface) !important;
+  box-shadow: 0 3px 14px rgba(20, 35, 26, .055) !important;
+  transition: transform .22s ease, box-shadow .22s ease, border-color .22s ease !important;
+}
+.storefront-page .catalog-products-carousel[data-product-display] > .category-product-card:hover {
+  transform: translateY(-3px) !important;
+  box-shadow: 0 12px 28px rgba(20, 35, 26, .11) !important;
+}
+.storefront-page .category-product-card__media {
+  background: var(--surface-muted) !important;
+}
+.storefront-page .category-product-card__media img {
+  object-fit: cover !important;
+}
+.storefront-page .category-product-card__body {
+  gap: .7rem !important;
+  padding: clamp(.75rem, 1.35vw, 1.1rem) !important;
+}
+.storefront-page .category-product-card__body h3 {
+  font-size: clamp(.9rem, 1.1vw, 1.04rem) !important;
+  line-height: 1.32 !important;
+  letter-spacing: -.015em !important;
+}
+.storefront-page .category-product-card__body > button:nth-of-type(1) p {
+  color: var(--ink-muted) !important;
+  line-height: 1.48 !important;
+}
+.storefront-page .category-product-card__footer {
+  gap: .65rem !important;
+  padding-top: .75rem !important;
+  border-color: var(--hairline) !important;
+}
+.storefront-page .category-product-card__price > span:first-child {
+  font-size: 1.05rem !important;
+  letter-spacing: -.025em !important;
+}
+.storefront-page .category-product-card__actions > button {
+  border-radius: .75rem !important;
+  min-height: 2.65rem !important;
+}
+.storefront-page .category-product-card__add-button {
+  font-size: .78rem !important;
+  letter-spacing: .005em !important;
+}
+
+/* 1. Cuadrícula: clean, balanced product cards with consistent photography. */
+.storefront-page .catalog-products-carousel[data-product-display="grid"] {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: clamp(.7rem, 1.8vw, 1.35rem) !important;
+}
+@media (min-width: 640px) {
+  .storefront-page .catalog-products-carousel[data-product-display="grid"] {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  }
+}
+@media (min-width: 1100px) {
+  .storefront-page .catalog-products-carousel[data-product-display="grid"] {
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  }
+}
+.storefront-page .category-product-card--display-grid .category-product-card__media {
+  aspect-ratio: 4 / 3 !important;
+}
+.storefront-page .category-product-card--display-grid .category-product-card__body {
+  min-height: 12rem !important;
+}
+
+/* 2. Mosaico: editorial, staggered image rhythm; original image proportions
+   are preserved with object-fit cover and no fixed card heights. */
+.storefront-page .catalog-products-carousel[data-product-display="mosaic"] {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  align-items: start !important;
+  gap: clamp(.65rem, 1.7vw, 1.2rem) !important;
+}
+@media (min-width: 700px) {
+  .storefront-page .catalog-products-carousel[data-product-display="mosaic"] {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  }
+}
+@media (min-width: 1120px) {
+  .storefront-page .catalog-products-carousel[data-product-display="mosaic"] {
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  }
+}
+.storefront-page .category-product-card--display-mosaic {
+  align-self: start !important;
+  height: auto !important;
+}
+.storefront-page .category-product-card--display-mosaic:nth-child(4n + 1) .category-product-card__media {
+  aspect-ratio: 4 / 5 !important;
+}
+.storefront-page .category-product-card--display-mosaic:nth-child(4n + 2) .category-product-card__media {
+  aspect-ratio: 4 / 3 !important;
+}
+.storefront-page .category-product-card--display-mosaic:nth-child(4n + 3) .category-product-card__media {
+  aspect-ratio: 3 / 4 !important;
+}
+.storefront-page .category-product-card--display-mosaic:nth-child(4n + 4) .category-product-card__media {
+  aspect-ratio: 1 / 1 !important;
+}
+.storefront-page .category-product-card--display-mosaic .category-product-card__body {
+  padding: .8rem !important;
+}
+
+/* 3. Compacto: higher product density, tighter copy, quick-buy emphasis. */
+.storefront-page .catalog-products-carousel[data-product-display="compact"] {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: .6rem !important;
+}
+@media (min-width: 640px) {
+  .storefront-page .catalog-products-carousel[data-product-display="compact"] {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: .85rem !important;
+  }
+}
+@media (min-width: 1050px) {
+  .storefront-page .catalog-products-carousel[data-product-display="compact"] {
+    grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+  }
+}
+.storefront-page .category-product-card--display-compact {
+  border-radius: .85rem !important;
+  box-shadow: 0 2px 9px rgba(20, 35, 26, .045) !important;
+}
+.storefront-page .category-product-card--display-compact .category-product-card__media {
+  aspect-ratio: 1 / 1 !important;
+}
+.storefront-page .category-product-card--display-compact .category-product-card__body {
+  padding: .65rem !important;
+  gap: .4rem !important;
+}
+.storefront-page .category-product-card--display-compact .category-product-card__body h3 {
+  font-size: .84rem !important;
+  line-height: 1.28 !important;
+}
+.storefront-page .category-product-card--display-compact .category-product-card__body > button:nth-of-type(1) p {
+  font-size: .7rem !important;
+  line-height: 1.35 !important;
+  -webkit-line-clamp: 2 !important;
+}
+.storefront-page .category-product-card--display-compact .category-product-card__footer {
+  flex-direction: column !important;
+  align-items: stretch !important;
+  gap: .45rem !important;
+  padding-top: .5rem !important;
+}
+.storefront-page .category-product-card--display-compact .category-product-card__price > span:first-child {
+  font-size: .92rem !important;
+}
+.storefront-page .category-product-card--display-compact .category-product-card__actions > button {
+  min-height: 2.35rem !important;
+}
+.storefront-page .category-product-card--display-compact .category-product-card__actions > button:first-child {
+  flex-basis: 2.35rem !important;
+  width: 2.35rem !important;
+  min-width: 2.35rem !important;
+}
+
+/* 4. Lista: horizontal catalog rows with aligned content and clear actions. */
+.storefront-page .catalog-products-carousel[data-product-display="list"] {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: .8rem !important;
+}
+.storefront-page .category-product-card--display-list {
+  display: grid !important;
+  grid-template-columns: clamp(6.5rem, 20vw, 11rem) minmax(0, 1fr) !important;
+  border-radius: 1rem !important;
+}
+.storefront-page .category-product-card--display-list > button:first-child {
+  width: 100% !important;
+  min-width: 0 !important;
+  height: 100% !important;
+  align-self: stretch !important;
+}
+.storefront-page .category-product-card--display-list .category-product-card__media {
+  width: 100% !important;
+  height: 100% !important;
+  min-height: 9rem !important;
+  aspect-ratio: 1 / 1 !important;
+}
+.storefront-page .category-product-card--display-list .category-product-card__body {
+  width: 100% !important;
+  min-width: 0 !important;
+  padding: .9rem 1.1rem !important;
+  gap: .55rem !important;
+}
+.storefront-page .category-product-card--display-list .category-product-card__footer {
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: .8rem !important;
+}
+.storefront-page .category-product-card--display-list .category-product-card__price {
+  width: auto !important;
+  flex: 0 1 auto !important;
+}
+.storefront-page .category-product-card--display-list .category-product-card__actions {
+  width: min(52%, 17rem) !important;
+  flex: 0 0 auto !important;
+}
+.storefront-page .category-product-card--display-list .category-product-card__body h3 {
+  font-size: 1rem !important;
+}
+@media (max-width: 480px) {
+  .storefront-page .category-product-card--display-list {
+    grid-template-columns: 6.25rem minmax(0, 1fr) !important;
+  }
+  .storefront-page .category-product-card--display-list .category-product-card__body {
+    padding: .65rem !important;
+    gap: .4rem !important;
+  }
+  .storefront-page .category-product-card--display-list .category-product-card__footer {
+    flex-direction: column !important;
+    align-items: stretch !important;
+  }
+  .storefront-page .category-product-card--display-list .category-product-card__actions {
+    width: 100% !important;
+  }
+}
