@@ -443,7 +443,41 @@ export function LandingPage({
               </section>;
             })}
           </div> : <p className="rounded-2xl border border-dashed border-[#DCE5D9] bg-white p-8 text-center text-sm text-[#778078]">{term ? 'No encontramos comercios con esa búsqueda.' : 'Todavía no hay comercios públicos disponibles.'}</p>}
-          <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#DDE5DA] bg-white p-4"><div><p className="text-sm font-extrabold text-[#273128]">Directorio Nacional de WhatsShop</p><p className="mt-1 text-xs text-[#7B847C]">Descubre comercios afiliados, con o sin tienda virtual.</p></div><button type="button" onClick={() => onNavigate('/directorio')} className="inline-flex min-h-10 items-center rounded-full bg-[#1B5E3A] px-4 py-2 text-xs font-bold text-white">Abrir directorio</button></div>
+          <section aria-label="Directorio Nacional de WhatsShop" className="national-directory-feature relative isolate mt-7 mb-2 overflow-hidden rounded-[1.6rem] border border-emerald-300/30 bg-[linear-gradient(118deg,#073f32_0%,#075b43_52%,#0b7650_100%)] p-5 text-white shadow-[0_18px_45px_rgba(4,69,47,0.22)] sm:mt-8 sm:rounded-[2rem] sm:p-7 lg:p-8">
+            <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
+              <div className="absolute -right-16 -top-24 h-72 w-72 rounded-full border border-white/10 sm:h-96 sm:w-96"/><div className="absolute -right-7 -top-14 h-56 w-56 rounded-full border border-white/10 sm:h-80 sm:w-80"/>
+              <div className="absolute inset-0 opacity-[.12]" style={{backgroundImage:'radial-gradient(rgba(255,255,255,.8) 1px, transparent 1px)',backgroundSize:'18px 18px'}}/>
+              <svg viewBox="0 0 520 330" className="absolute -right-20 top-0 h-full w-[72%] max-w-[560px] opacity-70 sm:right-0 sm:w-[58%]" fill="none" aria-hidden="true">
+                <path d="M285 12 330 37 357 29 382 62 421 69 434 103 473 116 457 148 483 174 450 198 461 233 425 246 410 284 370 276 347 312 309 291 276 310 248 278 211 285 193 251 154 246 168 208 139 180 172 153 160 116 197 102 214 64 251 71Z" stroke="rgba(255,255,255,.48)" strokeWidth="2" strokeDasharray="5 7"/>
+                <path d="M190 210 C240 178 255 130 305 143 S374 207 427 155" stroke="#a7f3c5" strokeWidth="3" strokeLinecap="round" strokeDasharray="5 9"/><path d="M260 83 C290 120 330 105 352 151 S390 211 426 230" stroke="rgba(255,255,255,.7)" strokeWidth="2" strokeDasharray="3 9"/>
+                <circle cx="190" cy="210" r="7" fill="#d5ffe3"/><circle cx="190" cy="210" r="15" stroke="#d5ffe3" strokeOpacity=".5"/><circle cx="305" cy="143" r="7" fill="#d5ffe3"/><circle cx="305" cy="143" r="16" stroke="#d5ffe3" strokeOpacity=".45"/><circle cx="427" cy="155" r="7" fill="#d5ffe3"/><circle cx="427" cy="155" r="16" stroke="#d5ffe3" strokeOpacity=".45"/>
+              </svg>
+              <div className="absolute right-[16%] top-[23%] h-3 w-3 animate-pulse rounded-full bg-emerald-200 shadow-[0_0_22px_7px_rgba(167,243,197,.4)]"/><div className="absolute right-[35%] bottom-[22%] h-2.5 w-2.5 animate-pulse rounded-full bg-white shadow-[0_0_18px_6px_rgba(255,255,255,.3)]"/>
+            </div>
+            <div className="relative z-10 grid items-center gap-6 sm:grid-cols-[minmax(0,1fr)_minmax(220px,.8fr)] sm:gap-8">
+              <div className="max-w-xl">
+                <span className="inline-flex items-center gap-2 rounded-full border border-emerald-100/25 bg-white/10 px-3 py-1.5 text-[10px] font-extrabold uppercase tracking-[.18em] text-emerald-100"><Compass className="h-3.5 w-3.5"/> Explora Nicaragua</span>
+                <h2 className="mt-4 max-w-lg text-[1.65rem] font-black leading-[1.08] tracking-tight text-white sm:text-3xl lg:text-[2.55rem]">Directorio Nacional <span className="text-emerald-200">de WhatsShop</span></h2>
+                <p className="mt-3 max-w-md text-sm leading-6 text-emerald-50/90 sm:text-base">Descubre comercios, servicios y negocios de todo el país. Encuentra lo que buscas y conecta directamente con cada negocio.</p>
+                <div className="mt-5 flex flex-wrap items-center gap-3">
+                  <button type="button" onClick={() => onNavigate('/directorio')} className="group inline-flex min-h-12 items-center gap-2 rounded-full bg-white px-5 py-3 text-sm font-extrabold text-[#07543d] shadow-lg shadow-black/15 transition hover:-translate-y-0.5 hover:bg-emerald-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white">Explorar directorio <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1"/></button>
+                  <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-100/85"><MapPin className="h-3.5 w-3.5"/> Negocios cerca y en todo el país</span>
+                </div>
+              </div>
+              <div className="relative mx-auto hidden w-full max-w-[330px] sm:block">
+                <div className="rounded-[1.5rem] border border-white/20 bg-white/[.11] p-4 shadow-2xl shadow-black/20 backdrop-blur-md">
+                  <div className="mb-3 flex items-center justify-between"><div><p className="text-[10px] font-bold uppercase tracking-[.16em] text-emerald-100/75">Conecta local</p><p className="mt-1 text-sm font-extrabold text-white">Un país de comercios</p></div><span className="rounded-xl bg-emerald-200/15 p-2 text-emerald-100"><Store className="h-5 w-5"/></span></div>
+                  <div className="relative flex h-32 items-center justify-center overflow-hidden rounded-xl border border-white/10 bg-[#063c30]/55">
+                    <div className="absolute inset-0 opacity-25" style={{backgroundImage:'linear-gradient(rgba(255,255,255,.18) 1px, transparent 1px),linear-gradient(90deg,rgba(255,255,255,.18) 1px,transparent 1px)',backgroundSize:'22px 22px'}}/>
+                    <svg viewBox="0 0 260 120" className="relative h-full w-full" fill="none" aria-hidden="true"><path d="M45 18 78 27 95 16 121 32 150 27 168 43 204 47 215 70 194 88 165 82 145 103 117 87 91 96 72 75 48 70 56 48Z" fill="rgba(167,243,197,.14)" stroke="#b7f7d0" strokeWidth="1.5"/><path d="M60 62 Q103 15 133 57 T202 58" stroke="#d2ffe1" strokeWidth="2" strokeDasharray="4 5" strokeLinecap="round"/><circle cx="60" cy="62" r="5" fill="#fff"/><circle cx="133" cy="57" r="5" fill="#fff"/><circle cx="202" cy="58" r="5" fill="#fff"/><circle cx="60" cy="62" r="11" stroke="#b7f7d0" strokeOpacity=".7"/><circle cx="133" cy="57" r="11" stroke="#b7f7d0" strokeOpacity=".7"/><circle cx="202" cy="58" r="11" stroke="#b7f7d0" strokeOpacity=".7"/></svg>
+                    <span className="absolute bottom-2 left-3 rounded-full bg-white/15 px-2 py-1 text-[9px] font-bold text-white backdrop-blur">Nicaragua</span>
+                  </div>
+                  <div className="mt-3 grid grid-cols-2 gap-2"><div className="flex items-center gap-2 rounded-xl bg-white/10 p-2.5"><Store className="h-4 w-4 text-emerald-200"/><span className="text-[10px] font-bold text-white">Comercios</span></div><div className="flex items-center gap-2 rounded-xl bg-white/10 p-2.5"><MapPin className="h-4 w-4 text-emerald-200"/><span className="text-[10px] font-bold text-white">Ubicaciones</span></div></div>
+                </div>
+                <div className="absolute -right-3 -top-3 rounded-xl border border-white/20 bg-[#e4ffed] p-2.5 text-[#07543d] shadow-lg"><ShoppingBag className="h-5 w-5"/></div>
+              </div>
+            </div>
+          </section>
 
         </section>
 
