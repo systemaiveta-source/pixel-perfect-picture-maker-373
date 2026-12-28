@@ -1,6 +1,6 @@
 import {
   ArrowRight, ChevronLeft, ChevronRight, ClipboardList, Compass, Heart, Home, LayoutDashboard,
-  LogIn, MapPin, MessageCircle, Plus, Search, ShoppingBag, Smartphone, Store, UserRound, X,
+  LogIn, MapPin, MessageCircle, Plus, Search, ShoppingBag, Smartphone, Sparkles, Store, UserRound, X,
 } from 'lucide-react';
 import type { AppUser } from '../types/auth';
 import { useEffect, useMemo, useRef, useState, type PointerEvent, type MouseEvent, type WheelEvent } from 'react';
@@ -724,10 +724,35 @@ export function LandingPage({
               <button type="button" onClick={shareWhatsShop} className="transition hover:translate-x-1 hover:text-white">Compartir WhatsShop</button>
             </div>
           </div>
-          <div className="rounded-2xl border border-white/15 bg-white/[0.07] p-4 backdrop-blur-sm">
-            <p className="text-sm font-extrabold">Tu próximo cliente puede estar aquí.</p>
-            <p className="mt-2 text-xs leading-5 text-emerald-50/75">Haz que más personas descubran tu catálogo y tus productos.</p>
-            {stores.length > 0 && <button type="button" onClick={() => onNavigate(`/panel/${stores[0].slug}`)} className="mt-4 inline-flex items-center gap-2 text-xs font-extrabold text-lime-200 transition hover:gap-3">Ir a mi tienda <ArrowRight className="h-4 w-4" /></button>}
+          <div className="group relative isolate overflow-hidden rounded-[1.4rem] border border-white/20 bg-gradient-to-br from-[#145D43] via-[#0B4939] to-[#07372F] p-4 shadow-[0_18px_45px_rgba(0,0,0,0.2)] sm:p-5">
+            <div aria-hidden="true" className="pointer-events-none absolute -right-12 -top-14 h-44 w-44 rounded-full bg-lime-300/15 blur-2xl" />
+            <div aria-hidden="true" className="pointer-events-none absolute -bottom-16 -left-12 h-40 w-40 rounded-full bg-emerald-300/10 blur-2xl" />
+            <div className="relative">
+              <div className="flex items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-lime-200/25 bg-lime-200/10 px-2.5 py-1 text-[9px] font-extrabold uppercase tracking-[.15em] text-lime-100"><Sparkles className="h-3 w-3" /> Crece con WhatsShop</span>
+                <span className="rounded-full bg-white/10 px-2 py-1 text-[9px] font-bold text-white/70">Tu vitrina digital</span>
+              </div>
+              <div className="relative mt-5 flex min-h-[126px] items-center gap-3">
+                <div className="min-w-0 flex-1">
+                  <p className="text-lg font-black leading-[1.12] tracking-tight text-white sm:text-xl">Tu próximo cliente puede estar aquí.</p>
+                  <p className="mt-2 text-[11px] leading-[1.55] text-emerald-50/80">Haz que más personas conecten, descubran tu catálogo y tus productos.</p>
+                </div>
+                <div aria-hidden="true" className="relative h-[116px] w-[104px] shrink-0">
+                  <div className="absolute right-1 top-1 h-[88px] w-[88px] rotate-6 rounded-[1.35rem] border border-white/20 bg-white/10 shadow-xl backdrop-blur-sm" />
+                  <div className="absolute right-3 top-3 grid h-[76px] w-[76px] -rotate-3 place-items-center rounded-[1.15rem] border border-white/25 bg-gradient-to-br from-lime-200 to-emerald-300 text-[#145D43] shadow-lg transition duration-300 group-hover:-translate-y-1 group-hover:rotate-0">
+                    <Store className="h-9 w-9" strokeWidth={1.7} />
+                  </div>
+                  <div className="absolute bottom-0 left-0 grid h-10 w-10 place-items-center rounded-xl border border-white/25 bg-white text-[#187348] shadow-lg">
+                    <ShoppingBag className="h-5 w-5" />
+                  </div>
+                  <span className="absolute bottom-2 right-0 h-3 w-3 rounded-full border-2 border-[#0B4939] bg-lime-300" />
+                </div>
+              </div>
+              <div className="mt-4 flex items-center justify-between gap-3 border-t border-white/15 pt-3">
+                <span className="text-[10px] font-semibold text-white/60">Tu negocio, siempre a la vista.</span>
+                {stores.length > 0 && <button type="button" onClick={() => onNavigate(`/panel/${stores[0].slug}`)} className="inline-flex min-h-9 items-center gap-2 rounded-full bg-lime-200 px-3.5 text-[10px] font-extrabold text-[#104B36] shadow-md transition hover:-translate-y-0.5 hover:bg-lime-100">Ir a mi tienda <ArrowRight className="h-3.5 w-3.5" /></button>}
+              </div>
+            </div>
           </div>
         </div>
         <div className="relative mx-auto mt-9 flex max-w-[1320px] flex-col items-center justify-between gap-3 border-t border-white/15 pt-5 text-center text-[11px] text-emerald-50/65 sm:flex-row sm:text-left">
