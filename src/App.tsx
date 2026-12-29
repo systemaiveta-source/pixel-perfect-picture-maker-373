@@ -490,7 +490,7 @@ function AppContent() {
       return <LandingPage user={user} profile={profile} stores={stores} isAdmin={isAdmin}
         authLoading={authLoading} onSignIn={handleSignIn} onSignOut={handleSignOut} onNavigate={navigate} />;
     }
-    return <CloserWorkspace adminView onNavigate={navigate} onSignOut={handleSignOut} />;
+    return <CloserWorkspace userId={user.uid} adminView onNavigate={navigate} onSignOut={handleSignOut} />;
   }
 
   // Route 2: Platform General Admin (/admin)
