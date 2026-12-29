@@ -4,8 +4,9 @@ import { supabase } from '../lib/supabase';
 import { ClosersCRM } from './ClosersCRM';
 import { CloserDemoStore } from './CloserDemoStore';
 import { STORE_CATEGORIES } from '../data/storeCategories';
+import { SalesAgentDashboard } from './SalesAgentDashboard';
 
-type Tab = 'inicio' | 'academia' | 'asistente' | 'demo' | 'crm';
+type Tab = 'inicio' | 'academia' | 'asistente' | 'demo' | 'crm' | 'promotor';
 type Lesson = { title: string; body: string; practice: string };
 type Module = { title: string; summary: string; lessons: Lesson[]; quiz: string; answer: string };
 
@@ -88,7 +89,7 @@ const guides = [
   { area: 'Contabilidad y reportes', icon: BarChart3, steps: ['Ubica las secciones de registros, libros y reportes disponibles.', 'Explica qué información debe registrar el comercio.', 'Revisa los reportes con datos de prueba y valida los periodos.', 'No ofrezcas asesoría fiscal ni prometas funciones no incluidas en su plan.'] },
 ];
 
-export function CloserWorkspace({ onNavigate, onSignOut, adminView = false }: { onNavigate: (path: string) => void; onSignOut?: () => Promise<void>; adminView?: boolean }) {
+export function CloserWorkspace({ userId, onNavigate, onSignOut, adminView = false }: { userId: string; onNavigate: (path: string) => void; onSignOut?: () => Promise<void>; adminView?: boolean }) {
   const [tab, setTab] = useState<Tab>('inicio');
   const [closerName, setCloserName] = useState('Closer');
   const [closerOptions, setCloserOptions] = useState<{id:string;user_id:string;display_name:string;status:string}[]>([]);
@@ -201,7 +202,7 @@ export function CloserWorkspace({ onNavigate, onSignOut, adminView = false }: { 
         {adminView && <section className="flex flex-wrap items-center gap-3 rounded-xl border bg-white p-4"><div className="min-w-0 flex-1"><p className="text-xs font-semibold text-[#1B5E3A]">Supervisión del equipo</p><p className="text-xs text-[#666]">Selecciona un closer para revisar su espacio de trabajo y su enlace de referido. No se inicia sesión como ese usuario.</p></div><select aria-label="Seleccionar closer" value={selectedCloserId} onChange={event=>{setSelectedCloserId(event.target.value);const url=new URL(window.location.href);url.searchParams.set('closer',event.target.value);window.history.replaceState({},'',url.toString());}} className="min-w-52 rounded-lg border bg-white px-3 py-2 text-xs">{closerOptions.map(item=><option key={item.id} value={item.id}>{item.display_name} · {item.status}</option>)}</select></section>}
 
         <nav className="grid grid-cols-2 gap-2 sm:grid-cols-5">
-          {([{id:'inicio',label:'Mi espacio',icon:Store},{id:'academia',label:'Academia',icon:GraduationCap},{id:'asistente',label:'Asistente paso a paso',icon:ClipboardCheck},{id:'demo',label:'Tienda demo',icon:ShoppingBag},{id:'crm',label:'Mis clientes y ventas',icon:Users}] as const).map(item => {
+          {([{id:'inicio',label:'Mi espacio',icon:Store},{id:'academia',label:'Academia',icon:GraduationCap},{id:'asistente',label:'Asistente paso a paso',icon:ClipboardCheck},{id:'demo',label:'Tienda demo',icon:ShoppingBag},{id:'crm',label:'Mis clientes y ventas',icon:Users},{id:'promotor',label:'Panel comercial',icon:BarChart3}] as const).map(item => {
             const Icon = item.icon;
             return <button key={item.id} onClick={() => setTab(item.id)} className={'flex min-h-12 items-center justify-center gap-2 rounded-xl border px-3 py-2 text-xs font-semibold ' + (tab === item.id ? 'border-[#1B5E3A] bg-white text-[#1B5E3A] shadow-sm' : 'border-black/10 bg-white/70 text-[#555] hover:bg-white')}><Icon className="h-4 w-4"/>{item.label}</button>;
           })}
@@ -219,6 +220,9 @@ export function CloserWorkspace({ onNavigate, onSignOut, adminView = false }: { 
         {tab === 'demo' && <section className="rounded-2xl border bg-white p-6 space-y-3"><h2 className="text-lg font-bold">Tienda demo WhatsShop</h2><p className="text-sm text-[#5C5B57]">Abre el panel administrativo original de la tienda demo. Los cambios que realices se guardarán en esta tienda compartida.</p><div className="flex flex-wrap gap-2"><button onClick={() => onNavigate('/admin/tienda/whatshop')} className="rounded-lg bg-[#1B5E3A] px-5 py-3 text-sm font-semibold text-white">Entrar al panel administrativo</button><a href="/tienda/whatshop" target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 rounded-lg border px-5 py-3 text-sm font-semibold"><ExternalLink className="h-4 w-4"/>Visitar tienda</a><a href="https://wa.me/?text=Hola%2C%20quiero%20conocer%20la%20tienda%20demo%20de%20WhatsShop." target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 rounded-lg border px-5 py-3 text-sm font-semibold"><MessageCircle className="h-4 w-4"/>WhatsApp</a></div></section>}
 
         {tab === 'crm' && <section className="overflow-hidden rounded-2xl border bg-white"><ClosersCRM mode={adminView ? 'admin' : 'closer'} previewCloserId={adminView ? selectedCloserId : undefined} onNavigate={onNavigate}/></section>}
+
+        {tab === 'promotor' && !adminView && <SalesAgentDashboard userId={userId} onSignOut={onSignOut || (async () => {})} isCloser hasDirectoryAccess={false} />}
+        {tab === 'promotor' && adminView && <section className="rounded-xl border bg-white p-5 text-sm text-[#5C5B57]">El panel comercial personal solo está disponible cuando el closer inicia sesión con su propia cuenta.</section>}
       </div>
     </main>
   );
