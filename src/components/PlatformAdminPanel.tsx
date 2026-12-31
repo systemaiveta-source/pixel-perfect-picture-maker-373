@@ -150,6 +150,9 @@ export function PlatformAdminPanel({ onNavigate, onSignOut }: PlatformAdminPanel
   const [profiles, setProfiles] = useState<UserProfile[]>([]);
   const [stores, setStores] = useState<StoreRecord[]>([]);
   const [paymentRequests, setPaymentRequests] = useState<PaymentRequestRecord[]>([]);
+  const [branchPaymentRequests, setBranchPaymentRequests] = useState<Array<Record<string, any>>>([]);
+  const [processingBranchPaymentId, setProcessingBranchPaymentId] = useState<string | null>(null);
+  const [branchPaymentNotes, setBranchPaymentNotes] = useState<Record<string, string>>({});
   const [rejectReasons, setRejectReasons] = useState<Record<string, string>>({});
   const [processingPaymentId, setProcessingPaymentId] = useState<string | null>(null);
   const [previewReceiptReq, setPreviewReceiptReq] = useState<PaymentRequestRecord | null>(null);
@@ -287,11 +290,14 @@ export function PlatformAdminPanel({ onNavigate, onSignOut }: PlatformAdminPanel
     if (showLoader) setLoading(true);
     setError(null);
     try {
-      const [data, ordersData, payments] = await Promise.all([
+      const [data, ordersData, payments, branchPaymentsResult] = await Promise.all([
         getPlatformAdminOverview(),
         getAllPlatformOrdersForAdmin(),
         getAllPaymentRequestsForAdmin(),
+        supabase.from('business_branch_payment_requests').select('*').order('created_at', { ascending: false }),
       ]);
+      if (branchPaymentsResult.error) throw branchPaymentsResult.error;
+      setBranchPaymentRequests(branchPaymentsResult.data || []);
       const safeSettings = normalizeAdminSettings(data);
       setProfiles(Array.isArray(data.profiles) ? data.profiles : []);
       setStores(Array.isArray(data.stores) ? data.stores : []);
@@ -629,6 +635,21 @@ export function PlatformAdminPanel({ onNavigate, onSignOut }: PlatformAdminPanel
     } finally {
       setProcessingVerificationDocumentId(null);
     }
+  };
+
+  const handleReviewBranchPayment = async (requestId: string, decision: 'approved' | 'rejected') => {
+    setProcessingBranchPaymentId(requestId);
+    setFeedback(null);
+    try {
+      const { error: reviewError } = await supabase.rpc('admin_review_business_branch_payment', {
+        p_request_id: requestId, p_decision: decision, p_admin_note: branchPaymentNotes[requestId] || '',
+      });
+      if (reviewError) throw reviewError;
+      setFeedback(decision === 'approved' ? 'Compra de sucursal aprobada.' : 'Solicitud de compra de sucursal rechazada.');
+      await loadOverview(false);
+    } catch (err) {
+      setFeedback(err instanceof Error ? err.message : 'No se pudo procesar la compra de sucursal.');
+    } finally { setProcessingBranchPaymentId(null); }
   };
 
   const handleRejectPayment = async (req: PaymentRequestRecord) => {
@@ -1290,6 +1311,33 @@ export function PlatformAdminPanel({ onNavigate, onSignOut }: PlatformAdminPanel
                 })}
               </div>
             )}
+          </section>
+        )}
+
+        {tab === 'payments' && (
+          <section className="mt-5 rounded-xl border border-amber-300 bg-white p-5 space-y-4">
+            <div className="flex items-center justify-between gap-3">
+              <div><h2 className="text-sm font-semibold">Compras de sucursales</h2><p className="text-xs text-[#5C5B57]">Revisa cada comprobante antes de aprobar o rechazar la compra.</p></div>
+              <span className="rounded-full bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-800">{branchPaymentRequests.filter((r) => r.status === 'pending').length} pendientes</span>
+            </div>
+            {branchPaymentRequests.length === 0 ? <p className="py-5 text-center text-xs text-[#5C5B57]">No hay solicitudes de compra de sucursales.</p> : branchPaymentRequests.map((request) => {
+              const busy = processingBranchPaymentId === request.id;
+              return <article key={request.id} className="grid gap-4 rounded-xl border border-black/10 bg-[#FAF9F6] p-4 md:grid-cols-[120px_1fr_auto] md:items-center">
+                <a href={request.receipt_image_url} target="_blank" rel="noreferrer"><ResilientImage src={request.receipt_image_url} alt="Comprobante de compra de sucursal" fallbackTitle="Comprobante de sucursal" className="h-28 w-full rounded-lg border border-black/10 bg-white object-contain" /></a>
+                <div className="space-y-1 text-xs">
+                  <p className="font-semibold">Tienda: {request.primary_store_id || 'No especificada'}</p>
+                  <p>{request.quantity} sucursal(es) · {request.duration_months} mes(es) · <strong>${Number(request.amount_usd).toFixed(2)} USD</strong></p>
+                  <p>{request.payment_method_name} {request.reference_number ? '· Ref: ' + request.reference_number : ''}</p>
+                  <p className="text-[11px] text-[#5C5B57]">{new Date(request.created_at).toLocaleString('es-NI')}</p>
+                  <p className={request.status === 'pending' ? 'font-semibold text-amber-800' : request.status === 'approved' ? 'font-semibold text-emerald-700' : 'font-semibold text-red-700'}>{request.status === 'pending' ? 'Pendiente de revisión' : request.status === 'approved' ? 'Aprobada' : 'Rechazada'}</p>
+                  {request.status === 'pending' && <input value={branchPaymentNotes[request.id] || ''} onChange={(event) => setBranchPaymentNotes((current) => ({ ...current, [request.id]: event.target.value }))} placeholder="Nota administrativa (opcional)" className="mt-2 min-h-9 w-full rounded-lg border border-black/15 bg-white px-3 text-xs" />}
+                </div>
+                {request.status === 'pending' && <div className="flex flex-wrap gap-2 md:flex-col">
+                  <button type="button" disabled={busy} onClick={() => handleReviewBranchPayment(request.id, 'approved')} className="rounded-lg bg-[#1B5E3A] px-4 py-2 text-xs font-semibold text-white disabled:opacity-50">{busy ? 'Procesando…' : 'Aprobar sucursal'}</button>
+                  <button type="button" disabled={busy} onClick={() => handleReviewBranchPayment(request.id, 'rejected')} className="rounded-lg border border-red-200 bg-white px-4 py-2 text-xs font-semibold text-red-700 disabled:opacity-50">Rechazar</button>
+                </div>}
+              </article>;
+            })}
           </section>
         )}
 
